@@ -20,9 +20,10 @@ In the gym, in order of frequency:
 2. **See what is next**: exercise, set, target repetitions, weight, machine
    settings and last time's values, at a glance.
 3. **Rest** with a timer that keeps running when the phone is locked.
-4. **Change the order** because a machine is taken, or substitute an exercise
-   that this gym does not have.
-5. **Start the next training day**, optionally in a different gym.
+4. **Adapt on the fly**: change exercise order, split or link a superset when
+   machines are taken or free, or adopt/create a variant in a new gym.
+5. **Start a workout**: launch the next training day or a free workout without
+   a plan, optionally in a different gym.
 
 Outside the gym:
 

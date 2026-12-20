@@ -33,33 +33,64 @@ cardio tracking UI, Apple Watch, sync between devices, Android, web.
 |---|---|
 | Gym | Name |
 | Exercise | Name, primary and secondary muscle groups, description (movement, focus, common mistakes) |
-| Variant | Exercise, zero or more gyms, equipment, weight kind, weight step or list of available weights, machine settings (free text), optional photo, video and external link |
+| Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, weight kind, weight step or list of available weights, machine settings (free text), optional photo, video and external link |
 
 - A plan refers to exercises; a session uses a variant of each exercise.
 - History and progression belong to the variant, not to the gym.
+- Adding a new gym requires only its name; no upfront exercise assignment is
+  needed. Variants marked `allGyms` (for example free weights or body weight)
+  are available automatically in every gym. Variants marked `selectedGyms` can
+  belong to one or several gyms and share one progression history across those
+  gyms.
 - Starting a session optionally selects a gym (preselected: the last one).
   "No gym" offers all variants.
-- If a gym has no variant for a plan exercise, the user picks a substitute,
-  creates a variant or skips the exercise for this session.
+- If the selected gym has no variant for a plan exercise, the user can resolve
+  it directly in the active session: adopt an existing variant for this gym
+  (sharing its history), create a new variant for this gym, pick a substitute
+  or skip the exercise for this session.
 - Weight kinds: absolute weight, added weight on top of body weight, assisted
   (body weight minus assistance), body weight only.
 - Metric kinds: weight × repetitions; distance × time (stored, no UI in 1.0).
 
 ## Guided training
 
-- Start the next (or any) day, optionally choose a gym, then the app shows one
-  exercise at a time: name, set x of y, target repetitions, suggested weight,
-  machine settings and the values of the last session of this variant.
-- Tapping a set accepts the suggestion; steppers adjust weight and repetitions.
-  Extra sets, notes per exercise and an optional RIR value per set are possible.
-- Set types: warm-up and working. Warm-up sets can be suggested from the
-  working weight for selected exercises (for example 50 % × 10, 75 % × 5).
-- Day overview with all open exercises; reorder by drag and drop or choose
-  "next" when a machine is taken. The plan itself does not change.
-- Supersets alternate A1 → B1 → rest → A2 → B2.
-- Rest timer starts after each logged set (after the group in a superset),
-  notifies when it ends and shows a Live Activity on the Lock Screen.
-- Sessions can be finished, cancelled and edited later; duration is recorded.
+- Start the next (or any) day of a plan, or start a **free workout without a
+  plan**, optionally choosing a gym. Free workouts allow adding exercises on
+  the fly; logged sets feed variant history, weight suggestions and statistics
+  normally, while leaving the plan cycle unchanged.
+- The active workout shows a horizontal strip of individual exercises at the
+  top plus one exercise at a time: name, target repetitions, suggested weight
+  with a short rationale, machine settings (sliders icon) and the values of the
+  last session of this variant in a tabular set list.
+- Sets are checked off sequentially: only the next unlogged set is active to
+  check off (later unlogged sets are muted and disabled until the preceding set
+  is logged; tapping a logged green checkmark resets it). No separate "set
+  logged" popup is shown because the completed row provides direct visual
+  feedback.
+- Tapping any weight, repetition or RIR cell opens a slide-up input overlay
+  with a numeric keypad, steppers and quick-pick pills. "Confirm & check off"
+  appears in the overlay only for the next unlogged set; editing later or
+  already logged sets shows only "Done".
+- Extra working sets, notes per exercise and an optional RIR column are
+  supported. The RIR column is off by default and toggled in Settings.
+- Set types: warm-up and working. Tapping `+ Warm-up` adds one warm-up set
+  derived from the working weight (for example 60 % × 8, further sets
+  75 % × 5). Any set (warm-up or working) can be deleted with an undo banner.
+- Day overview (`List`) with all exercises in the session; reorder by drag and
+  drop, choose "next" when a machine is taken, add an extra exercise, or
+  substitute/skip. The plan itself does not change.
+- Supersets appear as individual, visually linked exercises in the top exercise
+  strip and alternate automatically (`A1 → B1 → rest → A2 → B2`). Depending on
+  machine availability, exercises can be split or linked into a superset
+  directly during the session without changing the plan.
+- Rest timer starts after each logged set (after the final exercise in a
+  superset), notifies when it ends and shows an interactive Live Activity on
+  the Lock Screen. When the timer reaches `0:00`, it stays visible as "Rest
+  finished" with quick extend buttons (`+15 s`, `+30 s`) and a dismiss control.
+- Sessions can be minimized to a persistent mini-bar above the tab bar,
+  finished, cancelled while incomplete, and edited later; duration is recorded.
+  Once all planned non-skipped working sets are completed, the finish dialog
+  offers saving or returning to the session without a discard option.
 
 ## Weight suggestions
 
@@ -121,7 +152,9 @@ logs it. The normative examples are in
 - Full JSON export and import (backup), versioned by
   [`spec/export.schema.json`](../spec/export.schema.json), through the Files app
   and the share sheet.
-- One-time import of Alpha Progression's CSV export (see below) with a preview.
+- One-time CSV history import compatible with Alpha Progression's CSV export
+  (see below) with a preview; labeled neutrally in the UI ("Import CSV
+  history") with factual compatibility text.
 - Later: write workouts to Apple Health, optional iCloud sync.
 
 ### Alpha Progression import
