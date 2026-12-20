@@ -1,0 +1,56 @@
+# Development
+
+## Prerequisites
+
+| Tool | Needed for | Version |
+|---|---|---|
+| Swift toolchain | `Core` on macOS, Linux or Windows | 6.4 (see [swift.org/install](https://www.swift.org/install/)) |
+| Node.js | skill pointer sync, releases | 26 |
+| Xcode | App build and run (macOS only) | as on the `macos-26` CI runner |
+| XcodeGen | generating the Xcode project (macOS only) | latest (`brew install xcodegen`) |
+
+Without a Mac, all `Core` work happens locally; the app is built and tested by
+CI on macOS runners (free for this public repository).
+
+## Commands
+
+```sh
+# Core (any platform)
+cd Core
+swift build
+swift test
+
+# App (macOS)
+xcodegen generate --spec App/project.yml
+open App/JustAnotherGymApp.xcodeproj
+
+# Agent skill pointers
+node tools/sync-claude-skills.mjs          # after changing .agents/skills
+node tools/sync-claude-skills.mjs --check  # what CI runs
+```
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on `main`:
+
+| Job | Runner | What it checks |
+|---|---|---|
+| Core tests | `ubuntu-24.04`, Swift container | `swift build` and `swift test` in `Core/`, including the progression cases |
+| App build | `macos-26` | generates the project with XcodeGen and builds the app for the iOS Simulator |
+| Spec files | `ubuntu-24.04` | every JSON file in `spec/` parses |
+| Agent skill pointers | `ubuntu-24.04` | `.claude/skills` is in sync |
+| Dependency review | `ubuntu-24.04` | pull requests only: no vulnerable or AGPL-incompatible dependencies |
+| `ci` | `ubuntu-24.04` | aggregates all jobs; required status check |
+
+`pr-title` checks the Conventional Commit title of pull requests.
+
+## Repository settings
+
+The rulesets in `.github/rulesets/` are the reference for the GitHub settings.
+They are applied manually under Settings → Rules → Rulesets (import the JSON
+files); changes to the files do not apply themselves.
+
+## Test data
+
+Test data is synthetic. Never commit real exports, screenshots with real
+training data or anything that identifies a person.

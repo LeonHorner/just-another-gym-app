@@ -1,0 +1,21 @@
+name: Bug report
+description: Report something that does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the problem, the steps to reproduce it and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App and iOS version
+      description: For example "0.3.0 (TestFlight), iOS 26.2, iPhone 15".
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots or an export with invented data. Do not attach your real training data.

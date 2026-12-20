@@ -1,0 +1,33 @@
+# Editors and operating systems
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved.orig
+
+# Xcode (the project is generated from App/project.yml)
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+*.xcresult
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.p12
+*.mobileprovision
+*.p8
+
+# Tooling
+node_modules/
+
+# Personal data never belongs in the repository
+*.alphaprogression.csv
+exports/

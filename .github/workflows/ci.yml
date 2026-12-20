@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  core:
+    # Domain logic and the normative progression cases. Runs on Linux so that
+    # Core stays free of Apple-only frameworks.
+    name: Core tests
+    runs-on: ubuntu-24.04
+    container: swift:6.4-noble
+    defaults:
+      run:
+        working-directory: Core
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show toolchain
+        run: swift --version
+      - name: Build without warnings
+        run: swift build -Xswiftc -warnings-as-errors
+      - name: Test
+        run: swift test
+
+  app:
+    # Generates the Xcode project from App/project.yml and builds the app for
+    # the iOS Simulator without signing.
+    name: App build
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show toolchain
+        run: xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate the Xcode project
+        run: xcodegen generate --spec App/project.yml
+      - name: Build for the iOS Simulator
+        run: |
+          xcodebuild \
+            -project App/JustAnotherGymApp.xcodeproj \
+            -scheme JustAnotherGymApp \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+  spec:
+    name: Spec files
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that every JSON file in spec/ parses
+        run: |
+          find spec -name '*.json' -print0 | while IFS= read -r -d '' file; do
+            python3 -m json.tool "$file" > /dev/null
+            echo "valid: $file"
+          done
+
+  agent-skills:
+    name: Agent skill pointers
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Check Claude Code skill pointers
+        run: node tools/sync-claude-skills.mjs --check
+
+  dependency-review:
+    # Blocks new vulnerable or AGPL-incompatible dependencies. Pull requests only.
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          config-file: ./.github/dependency-review-config.yml
+
+  ci:
+    # Single required status check that aggregates all jobs.
+    name: ci
+    if: always()
+    needs:
+      - core
+      - app
+      - spec
+      - agent-skills
+      - dependency-review
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require all jobs to succeed
+        # Jobs that only apply to pull requests are skipped on pushes to main.
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
+              echo "::error::A required job did not succeed: $RESULTS"
+              exit 1
+            fi
+          done
+          echo "All jobs succeeded or were skipped: $RESULTS"
