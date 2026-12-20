@@ -17,3 +17,14 @@ deny-licenses:
   - CC-BY-NC-SA-4.0
   - CC-BY-NC-ND-4.0
 comment-summary-in-pr: never
+# Accepted advisories (maintainer approval, 2026-12-20). tar 7.5.22 is bundled
+# inside npm, which semantic-release pulls in through @semantic-release/npm
+# (tools/release). No npm release ships a patched tar yet. The release tooling
+# runs only in the manually started Release workflow on main and never extracts
+# untrusted archives, so these denial-of-service issues are not reachable.
+# Remove the entries once npm bundles a fixed tar.
+allow-ghsas:
+  - GHSA-5qxq-cgm8-6j7r
+  - GHSA-343g-5v7x-x325
+  - GHSA-9239-v992-p74f
+  - GHSA-25mm-r35j-6hgm
