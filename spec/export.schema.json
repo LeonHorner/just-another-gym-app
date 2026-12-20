@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LeonHorner/just-another-gym-app/blob/main/spec/export.schema.json",
+  "title": "Just Another Gym App export",
+  "description": "Backup and exchange format. Draft until the first release: version 1 may still change. Importers ignore unknown properties.",
+  "type": "object",
+  "required": ["formatVersion", "exportedAt", "weightUnit"],
+  "properties": {
+    "formatVersion": { "const": 1 },
+    "exportedAt": { "type": "string", "format": "date-time" },
+    "weightUnit": { "enum": ["kg", "lb"] },
+    "gyms": { "type": "array", "items": { "$ref": "#/$defs/gym" } },
+    "exercises": { "type": "array", "items": { "$ref": "#/$defs/exercise" } },
+    "variants": { "type": "array", "items": { "$ref": "#/$defs/variant" } },
+    "plans": { "type": "array", "items": { "$ref": "#/$defs/plan" } },
+    "sessions": { "type": "array", "items": { "$ref": "#/$defs/session" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "format": "uuid" },
+    "gym": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 }
+      }
+    },
+    "exercise": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "primaryMuscles": { "type": "array", "items": { "type": "string" } },
+        "secondaryMuscles": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": "string" }
+      }
+    },
+    "variant": {
+      "type": "object",
+      "required": ["id", "exerciseId", "equipment", "weightKind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "exerciseId": { "$ref": "#/$defs/id" },
+        "gymIds": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "equipment": { "type": "string" },
+        "weightKind": { "enum": ["absolute", "added", "assisted", "bodyweight"] },
+        "weightStep": { "type": "number", "exclusiveMinimum": 0 },
+        "availableWeights": { "type": "array", "items": { "type": "number", "minimum": 0 } },
+        "settings": { "type": "string" },
+        "externalVideoURL": { "type": "string", "format": "uri" }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "required": ["id", "name", "versions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "versions": { "type": "array", "items": { "$ref": "#/$defs/planVersion" } }
+      }
+    },
+    "planVersion": {
+      "type": "object",
+      "required": ["id", "createdAt", "days"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "reason": { "type": "string" },
+        "days": { "type": "array", "items": { "$ref": "#/$defs/trainingDay" } }
+      }
+    },
+    "trainingDay": {
+      "type": "object",
+      "required": ["id", "name", "exercises"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "exercises": { "type": "array", "items": { "$ref": "#/$defs/planExercise" } }
+      }
+    },
+    "planExercise": {
+      "type": "object",
+      "required": ["exerciseId", "sets", "repRange"],
+      "properties": {
+        "exerciseId": { "$ref": "#/$defs/id" },
+        "sets": { "type": "integer", "minimum": 1 },
+        "repRange": {
+          "type": "object",
+          "required": ["min", "max"],
+          "properties": {
+            "min": { "type": "integer", "minimum": 1 },
+            "max": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "restSeconds": { "type": "integer", "minimum": 0 },
+        "supersetGroup": { "type": "integer", "minimum": 1 },
+        "note": { "type": "string" }
+      }
+    },
+    "session": {
+      "type": "object",
+      "required": ["id", "startedAt", "exercises"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "planVersionId": { "$ref": "#/$defs/id" },
+        "trainingDayId": { "$ref": "#/$defs/id" },
+        "gymId": { "$ref": "#/$defs/id" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "durationSeconds": { "type": "integer", "minimum": 0 },
+        "exercises": { "type": "array", "items": { "$ref": "#/$defs/sessionExercise" } }
+      }
+    },
+    "sessionExercise": {
+      "type": "object",
+      "required": ["variantId", "sets"],
+      "properties": {
+        "variantId": { "$ref": "#/$defs/id" },
+        "note": { "type": "string" },
+        "sets": { "type": "array", "items": { "$ref": "#/$defs/set" } }
+      }
+    },
+    "set": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["warmUp", "working"] },
+        "weight": { "type": "number", "minimum": 0 },
+        "reps": { "type": "integer", "minimum": 0 },
+        "distanceMeters": { "type": "number", "minimum": 0 },
+        "durationSeconds": { "type": "integer", "minimum": 0 },
+        "rir": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

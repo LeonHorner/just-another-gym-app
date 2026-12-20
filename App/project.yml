@@ -1,0 +1,46 @@
+# Source of truth for the Xcode project. Generate with:
+#   xcodegen generate --spec App/project.yml
+# The generated JustAnotherGymApp.xcodeproj is not committed.
+name: JustAnotherGymApp
+
+options:
+  bundleIdPrefix: at.leonhorner
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+packages:
+  GymCore:
+    path: ../Core
+
+targets:
+  JustAnotherGymApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources
+    dependencies:
+      - package: GymCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: at.leonhorner.justanothergymapp
+        PRODUCT_NAME: JustAnotherGymApp
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Just Another Gym App
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+    scheme:
+      gatherCoverageData: false

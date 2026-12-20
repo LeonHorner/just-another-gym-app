@@ -1,0 +1,56 @@
+---
+name: progression-rules
+description: Domain rules and vocabulary for weight suggestions in Just Another Gym App - working weight, warm-up versus working sets, double progression, in-session reduction, stagnation reset, weight steps and available weights, and the normative test cases in spec/progression. Use when working on weight suggestions, working weight, stagnation, statistics that read training history, or the Alpha Progression import.
+---
+
+# Progression rules
+
+Weight suggestions are deterministic and identical on every platform. The
+rules are described in
+[`docs/requirements.md`](../../../docs/requirements.md#weight-suggestions);
+[`spec/progression/cases.json`](../../../spec/progression/cases.json) is
+normative. If the description and the cases disagree, stop and ask.
+
+## Vocabulary
+
+| Term | Meaning |
+|---|---|
+| Variant | A concrete way to do an exercise (equipment, machine, gym). History and progression belong to the variant. |
+| Set type | `warmUp` or `working`. Only working sets count. |
+| Working weight | Weight of the first working set of a variant in a session. |
+| Repetition range | `min`–`max` per plan exercise (presets 6–10, 8–12, 10–15). |
+| Weight step | Increment of a variant (for example 2.5 kg), or an ordered list of available weights for machines with uneven stacks. |
+| Next weight / previous weight | One step up or down, or the neighboring entry in the list of available weights. |
+| Weight kind | `absolute`, `added` (body weight plus load), `assisted` (body weight minus assistance), `bodyweight`. For `assisted`, more assistance means less load: "increase" moves to less assistance. |
+| Stagnation | The last three sessions of a variant have the same working weight and no working set in the second or third session has more repetitions than the same set in the first of the three. |
+| Reset weight | 90 % of the working weight, rounded to the nearest step or available weight; exact ties round down. |
+
+## Rules (summary)
+
+1. Working weight = first working set; warm-up sets are ignored.
+2. All working sets at the working weight and at `max` → next weight, target
+   `min`.
+3. Otherwise → same weight, target per set = last repetitions + 1, capped at
+   `max`.
+4. In a session, a set below `min` → suggest the previous weight for the
+   remaining sets; the next session starts at the old working weight.
+5. First working set below `min` → next session starts at the previous weight.
+6. Stagnation → flag and suggest a reset to about 90 %, rounded to the nearest
+   step or available weight; applied only after confirmation.
+7. No history → no suggestion.
+
+## Working on the rules
+
+- Change cases first, then code: add or update a case in
+  `spec/progression/cases.json`, see it fail in `swift test`, then implement.
+- Every case has a unique `id`, the `rule` it covers and a one-line
+  `description`. Never renumber or reuse ids; remove a case only with a reason
+  in the pull request.
+- A rule change updates the cases, `Core` and `docs/requirements.md` in the
+  same pull request and adds a dated entry to `docs/architecture.md`.
+- Rounding: weights are compared and rounded in the smallest unit of the
+  variant (for example 0.25 kg); never compare floating point values directly.
+- Suggestions never change stored data. The app shows them; a set counts only
+  when the user logs it.
+- Keep test data synthetic. Patterns may be inspired by real training logs, but
+  values and dates are invented.

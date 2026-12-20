@@ -1,0 +1,54 @@
+---
+name: export-format
+description: Rules for the versioned JSON export and backup format, the AI exchange format and importers (including Alpha Progression CSV) in Just Another Gym App. Use when changing spec/export.schema.json, the export or import code, the AI export text or plan proposal schema, or adding an importer.
+---
+
+# Export format
+
+Exports are backups users rely on and the contract between platforms. An
+export written by any released version must remain importable by every later
+version.
+
+## Contract
+
+- [`spec/export.schema.json`](../../../spec/export.schema.json) defines the
+  format (JSON Schema 2020-12). The top-level `formatVersion` is an integer.
+- `GymCore` exposes the current version; a test checks that it matches the
+  schema.
+- Identity is the `id` (UUID) of each object; imports merge or skip by `id`,
+  never by name.
+- Times are ISO 8601 in UTC; weights are numbers in the unit stated in the
+  export (`kg` or `lb`), never localized strings.
+
+## Changing the format
+
+| Change | Version | Required |
+|---|---|---|
+| New optional field, new object type | same | Importers ignore unknown fields; document the field in the schema |
+| New required field, renamed or removed field, changed meaning | +1 | Import of every older version still works (upgrade step in `Core`), tests with a fixture per older version |
+
+- Change the schema, `Core` and the fixtures in the same pull request.
+- Fixtures live in `Core/Tests/GymCoreTests/Fixtures` and are synthetic.
+- A format version increase is a breaking change for other implementations;
+  mention it in the pull request.
+
+## AI exchange
+
+- The export for AI contains instructions, the plan, rules, gyms, variants and
+  recent history as compact JSON. It contains no personal data beyond training
+  data and the user's own request.
+- The plan proposal schema is part of `spec/` once implemented. The app
+  validates a pasted proposal against it and shows a diff; invalid input is
+  rejected with an explanation, never partially applied.
+
+## Importers
+
+- Importers are pure functions in `Core`: input text or data in, a preview
+  model with warnings out. Writing to SwiftData happens in the app only after
+  the user confirms the preview.
+- Parsers are strict about structure and lenient about formatting (optional
+  quotes, decimal commas, `<br>` in notes). Unknown lines become warnings, not
+  crashes.
+- The Alpha Progression format is described in
+  [`docs/requirements.md`](../../../docs/requirements.md#alpha-progression-import).
+  Never commit real exports; build fixtures with invented values.

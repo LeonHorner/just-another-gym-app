@@ -1,0 +1,213 @@
+{
+  "formatVersion": 1,
+  "description": "Normative test cases for weight suggestions. Every implementation must produce the expected result for every case. Values are synthetic.",
+  "conventions": {
+    "history": "Sessions of the same variant, oldest first. Each session lists its sets in the order they were logged.",
+    "weight": "For weightKind 'absolute' and 'added' the load in the export unit; for 'assisted' the assistance (more assistance = less load, so an increase lowers the number); omitted for 'bodyweight'.",
+    "steps": "With 'weightStep', the next and previous weight are one step up or down. With 'availableWeights', they are the neighboring entries of the sorted list.",
+    "targetReps": "Target repetitions per planned working set of the next session. Omitted where the case does not define them.",
+    "stagnation": "A variant stagnates when its last three sessions have the same working weight and no working set in the second or third session has more repetitions than the same set in the first of the three.",
+    "reset": "The reset weight is 90 % of the working weight, rounded to the nearest step or available weight; exact ties round down."
+  },
+  "cases": [
+    {
+      "id": "no-history",
+      "rule": 7,
+      "description": "Without history there is no suggestion.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [],
+      "expected": { "action": "none" }
+    },
+    {
+      "id": "increase-all-sets-at-max",
+      "rule": 2,
+      "description": "All working sets at the upper bound increase the working weight by one step and reset the target to the lower bound.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 12 },
+          { "type": "working", "weight": 60, "reps": 12 },
+          { "type": "working", "weight": 60, "reps": 12 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 62.5, "targetReps": [8, 8, 8] }
+    },
+    {
+      "id": "hold-below-max",
+      "rule": 3,
+      "description": "Sets below the upper bound keep the weight and add one repetition per set.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 9 },
+          { "type": "working", "weight": 60, "reps": 8 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "targetReps": [11, 10, 9] }
+    },
+    {
+      "id": "hold-target-capped-at-max",
+      "rule": 3,
+      "description": "Targets never exceed the upper bound.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 12 },
+          { "type": "working", "weight": 60, "reps": 11 },
+          { "type": "working", "weight": 60, "reps": 10 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "targetReps": [12, 12, 11] }
+    },
+    {
+      "id": "warm-up-ignored",
+      "rule": 1,
+      "description": "A lighter warm-up set before the working sets does not count as working weight.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "warmUp", "weight": 40, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 12 },
+          { "type": "working", "weight": 60, "reps": 12 },
+          { "type": "working", "weight": 60, "reps": 12 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 62.5, "targetReps": [8, 8, 8] }
+    },
+    {
+      "id": "increase-to-next-available-weight",
+      "rule": 2,
+      "description": "With a list of available weights, an increase moves to the next entry.",
+      "variant": { "weightKind": "absolute", "availableWeights": [41, 49, 53, 61, 69, 77] },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 61, "reps": 12 },
+          { "type": "working", "weight": 61, "reps": 12 },
+          { "type": "working", "weight": 61, "reps": 12 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 69, "targetReps": [8, 8, 8] }
+    },
+    {
+      "id": "in-session-reduction-after-set-below-min",
+      "rule": 4,
+      "description": "Within a session, a set below the lower bound lowers the suggestion for the remaining sets by one step.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [],
+      "currentSession": { "sets": [
+        { "type": "working", "weight": 60, "reps": 9 },
+        { "type": "working", "weight": 60, "reps": 7 }
+      ] },
+      "expected": { "nextSetWeight": 57.5 }
+    },
+    {
+      "id": "next-session-returns-to-working-weight",
+      "rule": 4,
+      "description": "After an in-session reduction, the next session starts at the previous working weight without an increase.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 9 },
+          { "type": "working", "weight": 60, "reps": 7 },
+          { "type": "working", "weight": 57.5, "reps": 8 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60 }
+    },
+    {
+      "id": "first-set-below-min-decreases",
+      "rule": 5,
+      "description": "If already the first working set is below the lower bound, the next session starts one step lower.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 7 },
+          { "type": "working", "weight": 57.5, "reps": 8 },
+          { "type": "working", "weight": 57.5, "reps": 8 }
+        ] }
+      ],
+      "expected": { "action": "decrease", "workingWeight": 57.5 }
+    },
+    {
+      "id": "stagnation-after-three-sessions",
+      "rule": 6,
+      "description": "Three sessions at the same weight without more repetitions flag stagnation and suggest a reset to about 90 %.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 9 },
+          { "type": "working", "weight": 60, "reps": 8 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 9 },
+          { "type": "working", "weight": 60, "reps": 8 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 8 },
+          { "type": "working", "weight": 60, "reps": 8 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "stagnation": true, "resetWeight": 55 }
+    },
+    {
+      "id": "no-stagnation-after-two-sessions",
+      "rule": 6,
+      "description": "Two sessions without progress are not yet stagnation.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 9 },
+          { "type": "working", "weight": 60, "reps": 8 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 9 },
+          { "type": "working", "weight": 60, "reps": 8 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "stagnation": false }
+    },
+    {
+      "id": "assisted-increase-reduces-assistance",
+      "rule": 2,
+      "description": "For assisted exercises an increase in load means less assistance.",
+      "variant": { "weightKind": "assisted", "weightStep": 5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 25, "reps": 12 },
+          { "type": "working", "weight": 25, "reps": 12 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 20, "targetReps": [8, 8] }
+    }
+  ]
+}

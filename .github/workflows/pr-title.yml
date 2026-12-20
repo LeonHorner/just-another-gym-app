@@ -1,0 +1,25 @@
+name: PR title
+
+# The PR title becomes the squash commit and the release-note entry.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require a Conventional Commit title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|perf|refactor|docs|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: [^ ].*$'
+          if [[ "$TITLE" =~ $pattern ]]; then
+            echo "Valid title: $TITLE"
+          else
+            echo "::error::Use an English Conventional Commit title, for example 'feat(app): add rest timer'."
+            exit 1
+          fi

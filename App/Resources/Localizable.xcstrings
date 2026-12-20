@@ -1,0 +1,29 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Create a plan or import your history to get started." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle einen Plan oder importiere deinen Verlauf, um loszulegen."
+          }
+        }
+      }
+    },
+    "Just Another Gym App" : {
+      "shouldTranslate" : false
+    },
+    "No training plan yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch kein Trainingsplan"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

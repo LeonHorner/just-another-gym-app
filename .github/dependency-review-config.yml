@@ -1,0 +1,27 @@
+# Dependency review for pull requests (see docs/development.md).
+# Fails when a pull request adds a runtime dependency with a known vulnerability
+# of high or critical severity, or with a license that is incompatible with
+# AGPL-3.0.
+#
+# Only the runtime scope is checked (maintainer decision, 2026-12-20). The only
+# development dependencies are the release tooling in tools/release
+# (semantic-release), which bundles npm and with it tar 7.5.22 with known
+# advisories and no patched npm release yet. That tooling runs only in the
+# manually started Release workflow on main and never extracts untrusted
+# archives. Everything that ships in the app is a runtime dependency and stays
+# fully checked.
+fail-on-severity: high
+fail-on-scopes:
+  - runtime
+deny-licenses:
+  - GPL-1.0-only
+  - GPL-2.0-only
+  - LGPL-2.0-only
+  - AGPL-1.0-only
+  - SSPL-1.0
+  - BUSL-1.1
+  - Elastic-2.0
+  - CC-BY-NC-4.0
+  - CC-BY-NC-SA-4.0
+  - CC-BY-NC-ND-4.0
+comment-summary-in-pr: never
