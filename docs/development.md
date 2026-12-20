@@ -39,7 +39,7 @@ node tools/sync-claude-skills.mjs --check  # what CI runs
 | App build | `macos-26` | generates the project with XcodeGen and builds the app for the iOS Simulator |
 | Spec files | `ubuntu-24.04` | every JSON file in `spec/` parses |
 | Agent skill pointers | `ubuntu-24.04` | `.claude/skills` is in sync |
-| Dependency review | `ubuntu-24.04` | pull requests only: no vulnerable or AGPL-incompatible dependencies |
+| Dependency review | `ubuntu-24.04` | pull requests only: no vulnerable or AGPL-incompatible runtime dependencies (release tooling excluded, see the config) |
 | `ci` | `ubuntu-24.04` | aggregates all jobs; required status check |
 
 `pr-title` checks the Conventional Commit title of pull requests.

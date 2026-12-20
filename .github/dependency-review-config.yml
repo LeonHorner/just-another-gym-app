@@ -1,10 +1,18 @@
 # Dependency review for pull requests (see docs/development.md).
-# Fails when a pull request adds a dependency with a known vulnerability of high
-# or critical severity, or with a license that is incompatible with AGPL-3.0.
+# Fails when a pull request adds a runtime dependency with a known vulnerability
+# of high or critical severity, or with a license that is incompatible with
+# AGPL-3.0.
+#
+# Only the runtime scope is checked (maintainer decision, 2026-12-20). The only
+# development dependencies are the release tooling in tools/release
+# (semantic-release), which bundles npm and with it tar 7.5.22 with known
+# advisories and no patched npm release yet. That tooling runs only in the
+# manually started Release workflow on main and never extracts untrusted
+# archives. Everything that ships in the app is a runtime dependency and stays
+# fully checked.
 fail-on-severity: high
 fail-on-scopes:
   - runtime
-  - development
 deny-licenses:
   - GPL-1.0-only
   - GPL-2.0-only
@@ -17,14 +25,3 @@ deny-licenses:
   - CC-BY-NC-SA-4.0
   - CC-BY-NC-ND-4.0
 comment-summary-in-pr: never
-# Accepted advisories (maintainer approval, 2026-12-20). tar 7.5.22 is bundled
-# inside npm, which semantic-release pulls in through @semantic-release/npm
-# (tools/release). No npm release ships a patched tar yet. The release tooling
-# runs only in the manually started Release workflow on main and never extracts
-# untrusted archives, so these denial-of-service issues are not reachable.
-# Remove the entries once npm bundles a fixed tar.
-allow-ghsas:
-  - GHSA-5qxq-cgm8-6j7r
-  - GHSA-343g-5v7x-x325
-  - GHSA-9239-v992-p74f
-  - GHSA-25mm-r35j-6hgm
