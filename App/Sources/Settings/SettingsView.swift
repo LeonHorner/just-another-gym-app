@@ -176,7 +176,7 @@ struct SettingsView: View {
             let needsStop = url.startAccessingSecurityScopedResource()
             defer { if needsStop { url.stopAccessingSecurityScopedResource() } }
             let data = try Data(contentsOf: url)
-            backupPreview = try BackupCodec.previewImport(from: data, existing: store.snapshot)
+            backupPreview = try BackupCodec.previewImport(data: data, existing: store.snapshot)
         } catch {
             backupError = error.localizedDescription
         }
