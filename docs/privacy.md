@@ -1,0 +1,114 @@
+# Privacy Policy / Datenschutzerklärung
+
+**App:** Just Another Gym App  
+**Last updated:** 2026-12-21  
+**Source code (AGPL-3.0):** <https://github.com/LeonHorner/just-another-gym-app>
+
+---
+
+## English
+
+### Overview
+
+Just Another Gym App is designed to store your data exclusively on your device.
+The developer does not collect, receive, transmit, sell, or share any personal or
+training data.
+
+**App Store Privacy Label:** Data Not Collected.
+
+### Data Stored on Your Device
+
+All data you enter or import—training plans, plan versions, workouts, gyms,
+exercise variants, notes, settings, and optional exercise photos or short
+videos—is stored locally on your iPhone using SwiftData and local app storage.
+
+- **No account** is required.
+- **No servers** are operated by the app.
+- **No analytics, tracking, crash-reporting, or advertising SDKs** are included.
+- **No automatic cloud sync** takes place.
+
+### Optional Device Permissions
+
+- **Camera and Photo Library:** Requested only when you choose to attach a photo
+  or short video to an exercise variant. Media is saved locally on your device.
+  External video URLs are stored as links only and are not fetched or copied.
+- **Notifications:** Requested once when you first start a rest timer, after an
+  in-app explanation. Local notifications are scheduled solely on your device
+  to alert you when a rest period ends. The app works without notifications if
+  declined.
+
+### User-Initiated Exports and Backups
+
+Data leaves your device only when **you** explicitly share or export it:
+
+- **JSON Backup:** Exported through the iOS share sheet or Files app.
+- **AI Plan Exchange:** The app never calls an AI service or sends data over the
+  network. "Export for AI" generates plain text that you choose where to share
+  via the iOS share sheet or clipboard.
+
+### Data Deletion
+
+You can delete individual gyms, exercises, variants, plans, or sessions inside
+the app, or remove all app data at any time by deleting the app from your
+iPhone.
+
+### Contact
+
+For privacy questions or issues, please open an issue in the public repository:
+<https://github.com/LeonHorner/just-another-gym-app/issues>.
+
+---
+
+## Deutsch
+
+### Überblick
+
+Just Another Gym App ist so aufgebaut, dass sämtliche Daten ausschließlich auf
+deinem Gerät gespeichert werden. Der Entwickler erhebt, erhält, überträgt,
+verkauft oder teilt keinerlei personenbezogene Daten oder Trainingsdaten.
+
+**App-Store-Datenschutzlabel:** Keine Daten erhoben (*Data Not Collected*).
+
+### Lokal gespeicherte Daten
+
+Alle Daten, die du eingibst oder importierst – Trainingspläne, Planversionen,
+Einheiten, Gyms, Gerätevarianten, Notizen, Einstellungen sowie optionale Fotos
+oder kurze Videos – werden lokal auf deinem iPhone gespeichert (SwiftData und
+lokaler App-Speicher).
+
+- **Kein Konto** erforderlich.
+- **Keine eigenen Server** im Einsatz.
+- **Keine Analyse-, Tracking-, Crash-Reporting- oder Werbe-SDKs** enthalten.
+- **Keine automatische Cloud-Synchronisierung**.
+
+### Optionale Geräteberechtigungen
+
+- **Kamera und Fotomediathek:** Werden nur angefragt, wenn du einer
+  Übungsvariante ein Foto oder kurzes Video hinzufügen möchtest. Medien bleiben
+  lokal auf deinem Gerät. Externe Video-URLs werden nur verlinkt, nicht geladen
+  oder kopiert.
+- **Mitteilungen:** Werden einmalig beim ersten Start eines Pausentimers nach
+  einer kurzen Erklärung in der App angefragt. Lokale Mitteilungen werden
+  ausschließlich auf deinem Gerät geplant, um das Ende der Pause anzuzeigen.
+  Die App funktioniert auch ohne Mitteilungen.
+
+### Von dir ausgelöste Exporte und Backups
+
+Daten verlassen dein Gerät nur, wenn **du** sie ausdrücklich exportierst oder
+teilst:
+
+- **JSON-Backup:** Über das iOS-Teilen-Menü oder die Dateien-App.
+- **KI-Planaustausch:** Die App ruft niemals selbst einen KI-Dienst auf und
+  sendet keine Daten ins Netz. „Für KI exportieren“ erzeugt reinen Text, den du
+  selbst über das Teilen-Menü oder die Zwischenablage weitergeben kannst.
+
+### Löschung von Daten
+
+Du kannst einzelne Gyms, Übungen, Varianten, Pläne oder Einheiten direkt in der
+App löschen – oder alle App-Daten jederzeit durch Löschen der App vom iPhone
+entfernen.
+
+### Kontakt
+
+Bei Fragen zum Datenschutz kannst du ein Issue im öffentlichen Repository
+erstellen: <https://github.com/LeonHorner/just-another-gym-app/issues>.
