@@ -5,6 +5,7 @@ import SwiftUI
 /// or the active next-day hero card, gym selector, free-workout button, and recent sessions.
 struct HomeView: View {
     @Environment(GymStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var onOpenPlans: () -> Void = {}
     var onOpenCSVImport: () -> Void = {}
     var onOpenBackupImport: () -> Void = {}
@@ -121,25 +122,39 @@ struct HomeView: View {
     }
 
     private var unitPickerCard: some View {
-        HStack {
-            Text(String(localized: "Weight unit"))
-                .font(.subheadline.weight(.medium))
-            Spacer()
-            Picker(
-                String(localized: "Weight unit"),
-                selection: Binding(
-                    get: { store.weightUnit },
-                    set: { store.setWeightUnit($0) }
-                )
-            ) {
-                Text("kg").tag(WeightUnit.kg)
-                Text("lb").tag(WeightUnit.lb)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(String(localized: "Weight unit"))
+                        .font(.subheadline.weight(.medium))
+                    unitSegmentedPicker
+                }
+            } else {
+                HStack {
+                    Text(String(localized: "Weight unit"))
+                        .font(.subheadline.weight(.medium))
+                    Spacer()
+                    unitSegmentedPicker
+                        .frame(maxWidth: 140)
+                }
             }
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 140)
         }
         .solidCardStyle()
         .padding(.horizontal)
+    }
+
+    private var unitSegmentedPicker: some View {
+        Picker(
+            String(localized: "Weight unit"),
+            selection: Binding(
+                get: { store.weightUnit },
+                set: { store.setWeightUnit($0) }
+            )
+        ) {
+            Text("kg").tag(WeightUnit.kg)
+            Text("lb").tag(WeightUnit.lb)
+        }
+        .pickerStyle(.segmented)
     }
 
     private func emptyChoiceRow(
@@ -214,23 +229,20 @@ struct HomeView: View {
             showCalendarSheet = true
         } label: {
             VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text(String(localized: "Last 7 days"))
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    HStack(spacing: 5) {
-                        if recentCount > 0 {
-                            Text(AppFormatting.formatSessionCount(recentCount))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Image(systemName: "calendar")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tint)
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.tertiary)
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(String(localized: "Last 7 days"))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        weeklyRhythmTrailing(recentCount: recentCount)
+                    }
+                } else {
+                    HStack {
+                        Text(String(localized: "Last 7 days"))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        weeklyRhythmTrailing(recentCount: recentCount)
                     }
                 }
 
@@ -243,7 +255,7 @@ struct HomeView: View {
                                 .font(.caption2.weight(isToday ? .bold : .regular))
                                 .foregroundStyle(isToday ? .primary : .secondary)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.8)
+                                .minimumScaleFactor(0.6)
                             Circle()
                                 .fill(trained ? Color.green : Color(.tertiarySystemFill))
                                 .frame(width: 14, height: 14)
@@ -272,18 +284,47 @@ struct HomeView: View {
         .accessibilityHint(String(localized: "Opens the training calendar"))
     }
 
+    private func weeklyRhythmTrailing(recentCount: Int) -> some View {
+        HStack(spacing: 5) {
+            if recentCount > 0 {
+                Text(AppFormatting.formatSessionCount(recentCount))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Image(systemName: "calendar")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tint)
+            Image(systemName: "chevron.right")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
+    }
+
     private func nextDayHeroCard(plan: Plan, version: PlanVersion, day: TrainingDay) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(plan.name)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text(day.name)
-                        .font(.title2.bold())
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(plan.name)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text(day.name)
+                            .font(.title2.bold())
+                    }
+                    gymSelectorMenu
                 }
-                Spacer()
-                gymSelectorMenu
+            } else {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(plan.name)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text(day.name)
+                            .font(.title2.bold())
+                    }
+                    Spacer()
+                    gymSelectorMenu
+                }
             }
 
             Text(AppFormatting.formatExerciseCount(day.exercises.count))
@@ -313,11 +354,19 @@ struct HomeView: View {
 
     private var noActivePlanCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(String(localized: "Free workout"))
-                    .font(.title2.bold())
-                Spacer()
-                gymSelectorMenu
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(String(localized: "Free workout"))
+                        .font(.title2.bold())
+                    gymSelectorMenu
+                }
+            } else {
+                HStack {
+                    Text(String(localized: "Free workout"))
+                        .font(.title2.bold())
+                    Spacer()
+                    gymSelectorMenu
+                }
             }
             Text(String(localized: "No active training plan yet. Start a free workout or create a plan anytime."))
                 .font(.subheadline)
@@ -441,18 +490,25 @@ struct HomeView: View {
                             onSelectSession?(session)
                         } label: {
                             HStack {
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? 4 : 2) {
                                     Text(sessionTitle(session))
                                         .font(.body.weight(.medium))
                                         .foregroundStyle(.primary)
                                     Text(session.startedAt.formatted(date: .abbreviated, time: .shortened))
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
+                                    if dynamicTypeSize.isAccessibilitySize {
+                                        Text(AppFormatting.formatDuration(seconds: session.durationSeconds))
+                                            .font(.subheadline)
+                                            .foregroundStyle(.secondary)
+                                    }
                                 }
                                 Spacer()
-                                Text(AppFormatting.formatDuration(seconds: session.durationSeconds))
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                                if !dynamicTypeSize.isAccessibilitySize {
+                                    Text(AppFormatting.formatDuration(seconds: session.durationSeconds))
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
                                 if onSelectSession != nil {
                                     Image(systemName: "chevron.right")
                                         .font(.caption.weight(.semibold))

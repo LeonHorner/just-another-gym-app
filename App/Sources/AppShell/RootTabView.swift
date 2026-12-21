@@ -250,6 +250,7 @@ private struct MinimizedWorkoutAccessoryView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
             Spacer(minLength: 4)
             compactTrailingStatus
         }
@@ -268,11 +269,13 @@ private struct MinimizedWorkoutAccessoryView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 if !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
             }
 
@@ -288,6 +291,8 @@ private struct MinimizedWorkoutAccessoryView: View {
             Text(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds))
                 .font(.caption2.weight(.bold))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .foregroundStyle(.tint)
         case .finished:
             Image(systemName: "checkmark.circle.fill")
@@ -297,6 +302,8 @@ private struct MinimizedWorkoutAccessoryView: View {
             Text("\(vm.completedWorkingSetCount)/\(vm.totalWorkingSetCount)")
                 .font(.caption2.weight(.bold))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .foregroundStyle(.secondary)
         }
     }
@@ -309,12 +316,16 @@ private struct MinimizedWorkoutAccessoryView: View {
                 Image(systemName: "timer")
                 Text(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             .font(.caption.weight(.bold))
             .foregroundStyle(.tint)
         case .finished:
             Text(String(localized: "Rest finished"))
                 .font(.caption.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .foregroundStyle(.green)
         case .idle:
             HStack(spacing: 4) {
@@ -322,6 +333,8 @@ private struct MinimizedWorkoutAccessoryView: View {
                     .font(.caption2)
                 Text("\(vm.completedWorkingSetCount)/\(vm.totalWorkingSetCount)")
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             .font(.caption.weight(.bold))
             .foregroundStyle(.white)

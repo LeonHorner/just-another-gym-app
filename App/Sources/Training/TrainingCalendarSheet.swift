@@ -67,6 +67,7 @@ struct TrainingCalendarModel: Sendable {
 struct TrainingCalendarSheet: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var onSelectSession: ((WorkoutSession) -> Void)?
 
     @State private var displayedMonth: Date = .distantPast
@@ -180,6 +181,9 @@ struct TrainingCalendarSheet: View {
                 VStack(spacing: 2) {
                     Text(activeMonth.formatted(.dateTime.month(.wide).year()))
                         .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.75)
                     Text(AppFormatting.formatSessionCount(sessionsInDisplayedMonth.count))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -202,6 +206,8 @@ struct TrainingCalendarSheet: View {
                     Text(symbol)
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .frame(maxWidth: .infinity)
                 }
 
@@ -245,16 +251,19 @@ struct TrainingCalendarSheet: View {
                 Text("\(dayNumber)")
                     .font(.subheadline.weight(isSelected || isToday ? .bold : .regular))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .foregroundStyle(isSelected ? .white : .primary)
-                    .frame(width: 30, height: 30)
+                    .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 4 : 0)
+                    .frame(minWidth: 30, minHeight: 30)
                     .background {
                         if isSelected {
-                            Circle().fill(Color.accentColor)
+                            Capsule().fill(Color.accentColor)
                         }
                     }
                     .overlay {
                         if isToday && !isSelected {
-                            Circle().strokeBorder(Color.accentColor, lineWidth: 1.5)
+                            Capsule().strokeBorder(Color.accentColor, lineWidth: 1.5)
                         }
                     }
 
@@ -288,19 +297,27 @@ struct TrainingCalendarSheet: View {
                             onSelectSession?(session)
                         } label: {
                             HStack {
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? 4 : 2) {
                                     Text(sessionTitle(session))
                                         .font(.body.weight(.semibold))
                                         .foregroundStyle(.primary)
                                     Text(sessionMetadata(session))
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
+                                    if dynamicTypeSize.isAccessibilitySize {
+                                        Text(AppFormatting.formatSetCount(workingSetCount(in: session)))
+                                            .font(.caption.weight(.medium))
+                                            .foregroundStyle(.secondary)
+                                            .monospacedDigit()
+                                    }
                                 }
                                 Spacer()
-                                Text(AppFormatting.formatSetCount(workingSetCount(in: session)))
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(.secondary)
-                                    .monospacedDigit()
+                                if !dynamicTypeSize.isAccessibilitySize {
+                                    Text(AppFormatting.formatSetCount(workingSetCount(in: session)))
+                                        .font(.caption.weight(.medium))
+                                        .foregroundStyle(.secondary)
+                                        .monospacedDigit()
+                                }
                                 if onSelectSession != nil {
                                     Image(systemName: "chevron.right")
                                         .font(.caption.weight(.semibold))

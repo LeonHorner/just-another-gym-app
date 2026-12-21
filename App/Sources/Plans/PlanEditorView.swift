@@ -6,6 +6,7 @@ import SwiftUI
 struct PlanEditorView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let existingPlan: Plan?
 
@@ -62,18 +63,29 @@ struct PlanEditorView: View {
                             Label(String(localized: "Add exercise"), systemImage: "plus.circle")
                         }
                     } header: {
-                        HStack {
-                            Text(
-                                days[dayIdx].name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                    ? String(localized: "Day \(dayIdx + 1)")
-                                    : days[dayIdx].name
-                            )
-                            Spacer()
-                            if days.count > 1 {
-                                Button(String(localized: "Remove day"), role: .destructive) {
-                                    days.remove(at: dayIdx)
+                        let headerTitle = days[dayIdx].name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            ? String(localized: "Day \(dayIdx + 1)")
+                            : days[dayIdx].name
+                        if dynamicTypeSize.isAccessibilitySize {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(headerTitle)
+                                if days.count > 1 {
+                                    Button(String(localized: "Remove day"), role: .destructive) {
+                                        days.remove(at: dayIdx)
+                                    }
+                                    .font(.caption)
                                 }
-                                .font(.caption)
+                            }
+                        } else {
+                            HStack {
+                                Text(headerTitle)
+                                Spacer()
+                                if days.count > 1 {
+                                    Button(String(localized: "Remove day"), role: .destructive) {
+                                        days.remove(at: dayIdx)
+                                    }
+                                    .font(.caption)
+                                }
                             }
                         }
                     }
@@ -150,64 +162,25 @@ struct PlanEditorView: View {
         let group = days[dayIndex].exercises[exerciseIndex].supersetGroup
 
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 8) {
-                Text(name)
-                    .font(.headline)
-                    .lineLimit(2)
-                Spacer()
-                Menu {
-                    Button(String(localized: "No superset")) {
-                        days[dayIndex].exercises[exerciseIndex].supersetGroup = nil
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(name)
+                        .font(.headline)
+                    HStack(spacing: 8) {
+                        supersetMenu(dayIndex: dayIndex, exerciseIndex: exerciseIndex, group: group)
+                        Spacer()
+                        exerciseActionsMenu(dayIndex: dayIndex, exerciseIndex: exerciseIndex)
                     }
-                    ForEach(1...4, id: \.self) { g in
-                        Button(String(localized: "Superset \(g)")) {
-                            days[dayIndex].exercises[exerciseIndex].supersetGroup = g
-                        }
-                    }
-                } label: {
-                    Label(
-                        group.map { "S\($0)" } ?? String(localized: "Solo"),
-                        systemImage: "link"
-                    )
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(
-                        Capsule()
-                            .fill(group != nil ? Color.accentColor.opacity(0.16) : Color(.tertiarySystemFill))
-                    )
-                    .foregroundStyle(group != nil ? Color.accentColor : Color.secondary)
                 }
-                .accessibilityLabel(String(localized: "Superset"))
-
-                Menu {
-                    if exerciseIndex > 0 {
-                        Button {
-                            days[dayIndex].exercises.swapAt(exerciseIndex, exerciseIndex - 1)
-                        } label: {
-                            Label(String(localized: "Move up"), systemImage: "arrow.up")
-                        }
-                    }
-                    if exerciseIndex < days[dayIndex].exercises.count - 1 {
-                        Button {
-                            days[dayIndex].exercises.swapAt(exerciseIndex, exerciseIndex + 1)
-                        } label: {
-                            Label(String(localized: "Move down"), systemImage: "arrow.down")
-                        }
-                    }
-                    Divider()
-                    Button(role: .destructive) {
-                        days[dayIndex].exercises.remove(at: exerciseIndex)
-                    } label: {
-                        Label(String(localized: "Remove exercise"), systemImage: "trash")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, height: 44)
+            } else {
+                HStack(alignment: .center, spacing: 8) {
+                    Text(name)
+                        .font(.headline)
+                        .lineLimit(2)
+                    Spacer()
+                    supersetMenu(dayIndex: dayIndex, exerciseIndex: exerciseIndex, group: group)
+                    exerciseActionsMenu(dayIndex: dayIndex, exerciseIndex: exerciseIndex)
                 }
-                .accessibilityLabel(String(localized: "Actions"))
             }
 
             Stepper(
@@ -217,19 +190,24 @@ struct PlanEditorView: View {
             )
             .font(.subheadline)
 
-            HStack(spacing: 8) {
-                Text(String(localized: "Reps"))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                ForEach(RepRange.presets, id: \.self) { preset in
-                    let active = range == preset
-                    Button(AppFormatting.formatRepRange(preset)) {
-                        days[dayIndex].exercises[exerciseIndex].repRange = preset
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(String(localized: "Reps"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            repPresetButtons(dayIndex: dayIndex, exerciseIndex: exerciseIndex, range: range)
+                        }
                     }
-                    .buttonStyle(.bordered)
-                    .tint(active ? .accentColor : .gray)
-                    .controlSize(.small)
+                }
+            } else {
+                HStack(spacing: 8) {
+                    Text(String(localized: "Reps"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    repPresetButtons(dayIndex: dayIndex, exerciseIndex: exerciseIndex, range: range)
                 }
             }
 
@@ -277,6 +255,76 @@ struct PlanEditorView: View {
             .font(.subheadline)
         }
         .padding(.vertical, 6)
+    }
+
+    private func supersetMenu(dayIndex: Int, exerciseIndex: Int, group: Int?) -> some View {
+        Menu {
+            Button(String(localized: "No superset")) {
+                days[dayIndex].exercises[exerciseIndex].supersetGroup = nil
+            }
+            ForEach(1...4, id: \.self) { g in
+                Button(String(localized: "Superset \(g)")) {
+                    days[dayIndex].exercises[exerciseIndex].supersetGroup = g
+                }
+            }
+        } label: {
+            Label(
+                group.map { "S\($0)" } ?? String(localized: "Solo"),
+                systemImage: "link"
+            )
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(
+                Capsule()
+                    .fill(group != nil ? Color.accentColor.opacity(0.16) : Color(.tertiarySystemFill))
+            )
+            .foregroundStyle(group != nil ? Color.accentColor : Color.secondary)
+        }
+        .accessibilityLabel(String(localized: "Superset"))
+    }
+
+    private func exerciseActionsMenu(dayIndex: Int, exerciseIndex: Int) -> some View {
+        Menu {
+            if exerciseIndex > 0 {
+                Button {
+                    days[dayIndex].exercises.swapAt(exerciseIndex, exerciseIndex - 1)
+                } label: {
+                    Label(String(localized: "Move up"), systemImage: "arrow.up")
+                }
+            }
+            if exerciseIndex < days[dayIndex].exercises.count - 1 {
+                Button {
+                    days[dayIndex].exercises.swapAt(exerciseIndex, exerciseIndex + 1)
+                } label: {
+                    Label(String(localized: "Move down"), systemImage: "arrow.down")
+                }
+            }
+            Divider()
+            Button(role: .destructive) {
+                days[dayIndex].exercises.remove(at: exerciseIndex)
+            } label: {
+                Label(String(localized: "Remove exercise"), systemImage: "trash")
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .frame(width: 44, height: 44)
+        }
+        .accessibilityLabel(String(localized: "Actions"))
+    }
+
+    private func repPresetButtons(dayIndex: Int, exerciseIndex: Int, range: RepRange) -> some View {
+        ForEach(RepRange.presets, id: \.self) { preset in
+            let active = range == preset
+            Button(AppFormatting.formatRepRange(preset)) {
+                days[dayIndex].exercises[exerciseIndex].repRange = preset
+            }
+            .buttonStyle(.bordered)
+            .tint(active ? .accentColor : .gray)
+            .controlSize(.small)
+        }
     }
 
     private func savePlanVersion() {
