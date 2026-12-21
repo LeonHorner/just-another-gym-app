@@ -13,6 +13,10 @@ let package = Package(
     ],
     targets: [
         .target(name: "GymCore"),
-        .testTarget(name: "GymCoreTests", dependencies: ["GymCore"]),
+        .testTarget(
+            name: "GymCoreTests",
+            dependencies: ["GymCore"],
+            exclude: ["Fixtures"]
+        ),
     ]
 )
