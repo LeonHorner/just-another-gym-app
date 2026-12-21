@@ -27,9 +27,12 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+      - path: SharedLiveActivity
       - path: Resources
     dependencies:
       - package: GymCore
+      - target: RestTimerLiveActivityExtension
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: at.leonhorner.justanothergymapp
@@ -39,6 +42,7 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
         TARGETED_DEVICE_FAMILY: "1"
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
@@ -48,6 +52,26 @@ targets:
       gatherCoverageData: false
       testTargets:
         - JustAnotherGymAppTests
+
+  RestTimerLiveActivityExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: LiveActivity
+        excludes:
+          - Info.plist
+      - path: SharedLiveActivity
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: at.leonhorner.justanothergymapp.RestTimerLiveActivity
+        PRODUCT_NAME: RestTimerLiveActivityExtension
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: LiveActivity/Info.plist
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
 
   JustAnotherGymAppTests:
     type: bundle.unit-test

@@ -22,6 +22,7 @@ struct ActiveWorkoutView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
     @Bindable var viewModel: ActiveWorkoutViewModel
+    @Bindable var restTimer: RestTimerController
     let onMinimize: () -> Void
     let onFinished: () -> Void
     let onDiscarded: () -> Void
@@ -61,6 +62,8 @@ struct ActiveWorkoutView: View {
                 if let undo = viewModel.undoDeletedSet {
                     undoBanner(undo)
                 }
+
+                restTimerPill
             }
             .background(Color(.systemGroupedBackground))
             .navigationBarTitleDisplayMode(.inline)
@@ -102,6 +105,23 @@ struct ActiveWorkoutView: View {
                 }
             }
             .sensoryFeedback(.success, trigger: hapticSuccessCount)
+            .sensoryFeedback(.warning, trigger: restTimer.finishedAnnouncementCount)
+            .onChange(of: restTimer.finishedAnnouncementCount) { _, _ in
+                announce(String(localized: "Rest finished"))
+            }
+            .alert(
+                String(localized: "Rest timer notifications"),
+                isPresented: $restTimer.showNotificationExplanation
+            ) {
+                Button(String(localized: "Not now"), role: .cancel) {
+                    restTimer.dismissNotificationExplanation()
+                }
+                Button(String(localized: "Allow notifications")) {
+                    restTimer.confirmNotificationPermission()
+                }
+            } message: {
+                Text(String(localized: "Get a local alert when your rest ends while the app is in the background. Everything works without notifications too."))
+            }
             .sheet(item: $inputContext) { ctx in
                 SetInputOverlayView(
                     viewModel: viewModel,
@@ -572,6 +592,82 @@ struct ActiveWorkoutView: View {
         .liquidGlassChrome(in: Capsule())
         .padding(.horizontal)
         .padding(.bottom, 8)
+    }
+
+    @ViewBuilder
+    private var restTimerPill: some View {
+        switch restTimer.state {
+        case .idle:
+            EmptyView()
+        case .running:
+            HStack(spacing: 10) {
+                Image(systemName: "timer")
+                    .foregroundStyle(.tint)
+                Text(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds))
+                    .font(.headline.monospacedDigit())
+                Spacer()
+                Button("−15 s") {
+                    restTimer.adjust(by: -15, sessionId: viewModel.sessionId)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel(String(localized: "Subtract 15 seconds"))
+
+                Button("+15 s") {
+                    restTimer.adjust(by: 15, sessionId: viewModel.sessionId)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel(String(localized: "Add 15 seconds"))
+
+                Button {
+                    restTimer.cancelAndDismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .frame(minWidth: 32, minHeight: 32)
+                }
+                .accessibilityLabel(String(localized: "Dismiss rest timer"))
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .liquidGlassChrome(in: Capsule(), tint: Color.accentColor.opacity(0.18))
+            .padding(.horizontal)
+            .padding(.bottom, 8)
+
+        case .finished:
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(AppTheme.completedAccentText(for: colorScheme))
+                Text(String(localized: "Rest finished"))
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(AppTheme.completedAccentText(for: colorScheme))
+                Spacer()
+                Button("+15 s") {
+                    restTimer.adjust(by: 15, sessionId: viewModel.sessionId)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+
+                Button("+30 s") {
+                    restTimer.adjust(by: 30, sessionId: viewModel.sessionId)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+
+                Button {
+                    restTimer.cancelAndDismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .frame(minWidth: 32, minHeight: 32)
+                }
+                .accessibilityLabel(String(localized: "Dismiss rest timer"))
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .liquidGlassChrome(in: Capsule(), tint: Color.green.opacity(0.28))
+            .padding(.horizontal)
+            .padding(.bottom, 8)
+        }
     }
 
     private func allWorkingDone(_ item: ActiveExerciseItem) -> Bool {

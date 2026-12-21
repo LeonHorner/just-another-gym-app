@@ -81,6 +81,16 @@
         }
       }
     },
+    "Add 15 seconds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 Sekunden hinzufügen"
+          }
+        }
+      }
+    },
     "Add a gym name anytime. You can assign machines right inside your workout.": {
       "localizations": {
         "de": {
@@ -187,6 +197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Arbeitssätze haben das obere Ende erreicht — nächstes Mal erhöhen."
+          }
+        }
+      }
+    },
+    "Allow notifications": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitteilungen erlauben"
           }
         }
       }
@@ -551,6 +571,16 @@
         }
       }
     },
+    "Dismiss rest timer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausentimer schließen"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "de": {
@@ -747,6 +777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Freies Training"
+          }
+        }
+      }
+    },
+    "Get a local alert when your rest ends while the app is in the background. Everything works without notifications too.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erhalte einen lokalen Hinweis, wenn deine Pause im Hintergrund abläuft. Alles funktioniert auch ohne Mitteilungen."
           }
         }
       }
@@ -1024,6 +1064,16 @@
         }
       }
     },
+    "Next up: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Nächstes: %@"
+          }
+        }
+      }
+    },
     "No active training plan yet. Start a free workout or create a plan anytime.": {
       "localizations": {
         "de": {
@@ -1130,6 +1180,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Variante für dieses Gym zugewiesen"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt nicht"
           }
         }
       }
@@ -1360,6 +1420,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf Vorschlag zurücksetzen"
+          }
+        }
+      }
+    },
+    "Rest finished": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause vorbei"
+          }
+        }
+      }
+    },
+    "Rest timer notifications": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausentimer-Mitteilungen"
           }
         }
       }
@@ -1654,6 +1734,16 @@
         }
       }
     },
+    "Subtract 15 seconds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 Sekunden abziehen"
+          }
+        }
+      }
+    },
     "Summary": {
       "localizations": {
         "de": {
@@ -1680,6 +1770,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tauschen"
+          }
+        }
+      }
+    },
+    "Time for your next set.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeit für deinen nächsten Satz."
           }
         }
       }
