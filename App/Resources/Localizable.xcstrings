@@ -493,6 +493,22 @@
         }
       }
     },
+    "All gym-specific variants are already assigned to this gym.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle gym-spezifischen Varianten sind diesem Gym bereits zugewiesen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All gym-specific variants are already assigned to this gym."
+          }
+        }
+      }
+    },
     "All gyms": {
       "localizations": {
         "de": {
@@ -519,6 +535,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Arbeitssätze haben das obere Ende erreicht — nächstes Mal erhöhen."
+          }
+        }
+      }
+    },
+    "All-gym variants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varianten für alle Gyms"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All-gym variants"
           }
         }
       }
@@ -563,6 +595,38 @@
         }
       }
     },
+    "Assign existing variant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestehende Variante zuweisen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assign existing variant"
+          }
+        }
+      }
+    },
+    "Assigned machines": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugewiesene Geräte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned machines"
+          }
+        }
+      }
+    },
     "Assisted weight": {
       "localizations": {
         "de": {
@@ -579,6 +643,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automatisch in jedem aktuellen und zukünftigen Gym mit einem gemeinsamen Verlauf verfügbar."
+          }
+        }
+      }
+    },
+    "Available automatically in every gym.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch in jedem Gym verfügbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Available automatically in every gym."
           }
         }
       }
@@ -1145,12 +1225,44 @@
         }
       }
     },
+    "Delete gym": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gym löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete gym"
+          }
+        }
+      }
+    },
     "Delete set": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Satz löschen"
+          }
+        }
+      }
+    },
+    "Delete this gym?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gym löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this gym?"
           }
         }
       }
@@ -1647,12 +1759,44 @@
         }
       }
     },
+    "Gym details": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gym-Details"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gym details"
+          }
+        }
+      }
+    },
     "Gym name": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Studio-Name"
+          }
+        }
+      }
+    },
+    "Gym not found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gym nicht gefunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gym not found"
           }
         }
       }
@@ -2206,6 +2350,22 @@
         }
       }
     },
+    "No gym-specific machines assigned yet. You can assign them here or directly inside your workout.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine gym-spezifischen Geräte zugewiesen. Du kannst sie hier oder direkt im Training zuweisen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No gym-specific machines assigned yet. You can assign them here or directly inside your workout."
+          }
+        }
+      }
+    },
     "No gyms added yet. You can leave this unassigned and assign it later.": {
       "localizations": {
         "de": {
@@ -2298,6 +2458,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch keine Trainingspläne"
+          }
+        }
+      }
+    },
+    "No unassigned variants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine unzugewiesenen Varianten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No unassigned variants"
+          }
+        }
+      }
+    },
+    "No universal variants yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine universellen Varianten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No universal variants yet."
           }
         }
       }
@@ -2858,6 +3050,22 @@
         }
       }
     },
+    "Remove from gym": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vom Gym entfernen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from gym"
+          }
+        }
+      }
+    },
     "Reps": {
       "localizations": {
         "de": {
@@ -3038,6 +3246,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Speichern"
+          }
+        }
+      }
+    },
+    "Save name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen speichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save name"
           }
         }
       }
@@ -3668,6 +3892,22 @@
         }
       }
     },
+    "Use as default gym": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Standard-Gym verwenden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use as default gym"
+          }
+        }
+      }
+    },
     "Validate": {
       "localizations": {
         "de": {
@@ -3936,6 +4176,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine abgeschlossenen Trainings erscheinen hier."
+          }
+        }
+      }
+    },
+    "Your workouts and exercise history stay intact. Gym-specific variants will only be unassigned from this gym.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Trainings und dein Übungsverlauf bleiben erhalten. Gym-spezifische Varianten werden nur von diesem Gym entfernt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workouts and exercise history stay intact. Gym-specific variants will only be unassigned from this gym."
           }
         }
       }

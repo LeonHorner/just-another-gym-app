@@ -56,4 +56,30 @@ struct StoreAndLibraryTests {
         #expect(en.variants.contains { $0.equipment == "Barbell" })
         #expect(en.variants.contains { $0.equipment == "Machine" })
     }
+
+    @Test("renaming a gym and assigning or unassigning variants preserves variant data")
+    func gymRenameAndVariantAssignment() throws {
+        let container = try ModelContainerFactory.makeContainer(inMemory: true)
+        let store = GymStore(modelContainer: container, now: { fixedNow })
+
+        let gym = try #require(store.addGym(name: "Old Name"))
+        store.renameGym(id: gym.id, to: "Perg")
+        let renamed = try #require(store.snapshot.gyms.first(where: { $0.id == gym.id }))
+        #expect(renamed.name == "Perg")
+
+        let ex = store.saveExercise(Exercise(name: "Chest Press"))
+        let variant = store.saveVariant(
+            Variant(exerciseId: ex.id, gymAvailability: .selectedGyms, gymIds: [], equipment: "Machine")
+        )
+        #expect(!variant.isAvailable(in: gym.id))
+
+        store.adoptVariant(variant.id, forGym: gym.id)
+        let afterAssign = try #require(store.snapshot.variants.first(where: { $0.id == variant.id }))
+        #expect(afterAssign.gymIds == [gym.id])
+
+        store.removeVariant(variant.id, fromGym: gym.id)
+        let afterRemove = try #require(store.snapshot.variants.first(where: { $0.id == variant.id }))
+        #expect(afterRemove.gymIds.isEmpty)
+        #expect(afterRemove.equipment == "Machine")
+    }
 }

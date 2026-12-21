@@ -249,6 +249,19 @@ final class GymStore {
         }
     }
 
+    /// Unassigns a gym-specific variant from `gymId` without deleting the variant or its history.
+    func removeVariant(_ variantId: UUID, fromGym gymId: UUID) {
+        perform { context in
+            guard let model = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+                .first(where: { $0.id == variantId })
+            else { return }
+            if model.gymIds.contains(gymId) {
+                model.gymIds.removeAll { $0 == gymId }
+                try context.save()
+            }
+        }
+    }
+
     func deleteVariant(id: UUID) {
         perform { context in
             if let target = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())

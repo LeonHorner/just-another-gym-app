@@ -633,7 +633,7 @@ final class ActiveWorkoutViewModel {
     func refreshVariant(_ variant: Variant, forExerciseAt index: Int, store: GymStore) {
         guard exercises.indices.contains(index) else { return }
         let current = exercises[index]
-        let hasCompletedSet = current.sets.contains(\.isCompleted)
+        let hasCompletedSet = current.sets.contains(where: \.isCompleted)
         let variantChanged = current.variantId != variant.id
 
         if hasCompletedSet {

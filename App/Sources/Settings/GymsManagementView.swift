@@ -18,20 +18,25 @@ struct GymsManagementView: View {
             } else {
                 ForEach(store.snapshot.gyms) { gym in
                     let count = store.snapshot.variants.filter { $0.isAvailable(in: gym.id) }.count
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(gym.name)
-                                .font(.body.weight(.medium))
-                            Text(AppFormatting.formatAvailableVariantCount(count))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                    NavigationLink {
+                        GymDetailView(gymId: gym.id)
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(gym.name)
+                                    .font(.body.weight(.medium))
+                                Text(AppFormatting.formatAvailableVariantCount(count))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if store.lastSelectedGymId == gym.id {
+                                Text(String(localized: "Default"))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.tint)
+                            }
                         }
-                        Spacer()
-                        if store.lastSelectedGymId == gym.id {
-                            Text(String(localized: "Default"))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tint)
-                        }
+                        .frame(minHeight: 44)
                     }
                 }
                 .onDelete { offsets in
