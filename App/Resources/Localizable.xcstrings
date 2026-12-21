@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%1$lld flat sessions at %2$@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Einheiten ohne Fortschritt bei %2$@"
+          }
+        }
+      }
+    },
     "%@ sets": {
       "localizations": {
         "de": {
@@ -71,12 +81,12 @@
         }
       }
     },
-    "%lld flat sessions at %@": {
+    "%lld sets": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld Einheiten ohne Fortschritt bei %@"
+            "value": "%lld Sätze"
           }
         }
       }
@@ -421,22 +431,22 @@
         }
       }
     },
+    "Below %1$lld reps — next sets adjusted to %2$@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter %1$lld Wdh — nächste Sätze angepasst auf %2$@."
+          }
+        }
+      }
+    },
     "Below %lld reps — lighter weight suggested for remaining sets.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Unter %lld Wdh — leichteres Gewicht für die restlichen Sätze empfohlen."
-          }
-        }
-      }
-    },
-    "Below %lld reps — next sets adjusted to %@.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unter %lld Wdh — nächste Sätze angepasst auf %@."
           }
         }
       }
@@ -847,6 +857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ÄNDERN"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeiten"
           }
         }
       }
@@ -1374,6 +1394,16 @@
         }
       }
     },
+    "Max %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max %lld"
+          }
+        }
+      }
+    },
     "Media & reference": {
       "localizations": {
         "de": {
@@ -1400,6 +1430,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kennzahl"
+          }
+        }
+      }
+    },
+    "Min %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Min %lld"
           }
         }
       }
@@ -2124,12 +2164,12 @@
         }
       }
     },
-    "Saved reset note (%@) on %@.": {
+    "Saved reset note (%1$@) on %2$@.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reset-Hinweis (%@) für %@ gespeichert."
+            "value": "Reset-Hinweis (%1$@) für %2$@ gespeichert."
           }
         }
       }
@@ -2240,6 +2280,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Satz für %@ abgehakt"
+          }
+        }
+      }
+    },
+    "Sets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sätze"
           }
         }
       }
@@ -2574,12 +2624,12 @@
         }
       }
     },
-    "Version %lld · %@": {
+    "Version %1$lld · %2$@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Version %lld · %@"
+            "value": "Version %1$lld · %2$@"
           }
         }
       }

@@ -61,4 +61,21 @@ struct PlansAndStatisticsTests {
         #expect(reloaded.latestVersion?.days[0].exercises.count == 2)
         #expect(store.snapshot.exercises.contains { $0.name == "Curl" })
     }
+
+    @Test("custom RepRange persists cleanly in SwiftData via GymStore")
+    func customRepRangeRoundTrips() throws {
+        let container = try ModelContainerFactory.makeContainer(inMemory: true)
+        let store = GymStore(modelContainer: container, now: { fixedNow })
+        let ex = store.saveExercise(Exercise(name: "Squat", primaryMuscles: ["Quads"]))
+        let custom = RepRange(min: 5, max: 8)
+        let v1 = PlanVersion(
+            createdAt: fixedNow,
+            reason: "Strength focus",
+            days: [TrainingDay(name: "Legs", exercises: [PlanExercise(exerciseId: ex.id, sets: 4, repRange: custom)])]
+        )
+        let plan = store.createPlan(name: "Strength", initialVersion: v1)
+
+        let reloaded = try #require(store.snapshot.plans.first { $0.id == plan.id })
+        #expect(reloaded.latestVersion?.days[0].exercises[0].repRange == custom)
+    }
 }

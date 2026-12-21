@@ -33,6 +33,7 @@ struct ActiveWorkoutView: View {
     @State private var showFinishSheet = false
     @State private var showLinkSuperset = false
     @State private var showCreateVariant = false
+    @State private var isEditingSets = false
     @State private var hapticSuccessCount = 0
 
     var body: some View {
@@ -200,6 +201,7 @@ struct ActiveWorkoutView: View {
                     }
 
                     Button {
+                        isEditingSets = false
                         viewModel.selectedExerciseIndex = idx
                     } label: {
                         HStack(spacing: 4) {
@@ -385,6 +387,21 @@ struct ActiveWorkoutView: View {
         let nextIndex = viewModel.nextUnloggedSetIndex(for: exerciseIndex)
 
         return VStack(spacing: 8) {
+            HStack {
+                Text(String(localized: "Sets"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if !item.sets.isEmpty {
+                    Button(isEditingSets ? String(localized: "Done") : String(localized: "Edit")) {
+                        isEditingSets.toggle()
+                    }
+                    .font(.caption.weight(.semibold))
+                    .frame(minHeight: 32)
+                }
+            }
+            .padding(.horizontal, 6)
+
             // Column headers
             HStack(spacing: 6) {
                 Text(String(localized: "SET"))
@@ -399,7 +416,7 @@ struct ActiveWorkoutView: View {
                     Text(String(localized: "RIR"))
                         .frame(width: 40, alignment: .center)
                 }
-                Image(systemName: "checkmark")
+                Image(systemName: isEditingSets ? "trash" : "checkmark")
                     .frame(width: 44, alignment: .center)
             }
             .font(.caption2.weight(.semibold))
@@ -528,22 +545,35 @@ struct ActiveWorkoutView: View {
                 .accessibilityLabel(String(localized: "RIR"))
             }
 
-            Button {
-                let wasCompleted = row.isCompleted
-                viewModel.toggleCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
-                if !wasCompleted && viewModel.exercises[exerciseIndex].sets[setIndex].isCompleted {
-                    hapticSuccessCount += 1
-                    announce(viewModel.lastAnnouncement)
+            if isEditingSets {
+                Button(role: .destructive) {
+                    viewModel.deleteSet(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
+                } label: {
+                    Image(systemName: "minus.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(.red)
+                        .frame(width: 44, height: 44)
                 }
-            } label: {
-                Image(systemName: checkSymbol)
-                    .font(.title2)
-                    .foregroundStyle(checkColor)
-                    .frame(width: 44, height: 44)
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Delete set"))
+            } else {
+                Button {
+                    let wasCompleted = row.isCompleted
+                    viewModel.toggleCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
+                    if !wasCompleted && viewModel.exercises[exerciseIndex].sets[setIndex].isCompleted {
+                        hapticSuccessCount += 1
+                        announce(viewModel.lastAnnouncement)
+                    }
+                } label: {
+                    Image(systemName: checkSymbol)
+                        .font(.title2)
+                        .foregroundStyle(checkColor)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .disabled(!canCheck)
+                .accessibilityLabel(checkAccessibility)
             }
-            .buttonStyle(.plain)
-            .disabled(!canCheck)
-            .accessibilityLabel(checkAccessibility)
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
