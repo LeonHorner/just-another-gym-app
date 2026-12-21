@@ -57,6 +57,33 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             build
+      - name: Run App unit tests on the iOS Simulator
+        run: |
+          SIM_UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          candidates = []
+          for runtime, devs in data.items():
+              if "iOS" not in runtime:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      candidates.append((runtime, d["name"], d["udid"]))
+          candidates.sort(reverse=True)
+          print(candidates[0][2] if candidates else "")
+          ')
+          if [ -z "$SIM_UDID" ]; then
+            echo "::error::No available iPhone Simulator found"
+            exit 1
+          fi
+          echo "Using Simulator UDID: $SIM_UDID"
+          xcodebuild \
+            -project App/JustAnotherGymApp.xcodeproj \
+            -scheme JustAnotherGymApp \
+            -destination "id=$SIM_UDID" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            test
 
   spec:
     name: Spec files
