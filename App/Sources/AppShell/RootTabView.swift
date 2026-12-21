@@ -19,6 +19,7 @@ struct RootTabView: View {
     @State private var openBackupImportFromEmpty = false
 
     @State private var activeWorkout: ActiveWorkoutViewModel?
+    @State private var restTimer = RestTimerController()
     @State private var showWorkoutCover = false
     @State private var editingSession: WorkoutSession?
 
@@ -37,20 +38,24 @@ struct RootTabView: View {
                         openBackupImportFromEmpty = true
                     },
                     onStartPlanDay: { version, day, gymId in
-                        activeWorkout = ActiveWorkoutViewModel.startPlanDay(
+                        let vm = ActiveWorkoutViewModel.startPlanDay(
                             day: day,
                             planVersionId: version.id,
                             gymId: gymId,
                             store: store
                         )
+                        attachRestTimer(to: vm)
+                        activeWorkout = vm
                         showWorkoutCover = true
                     },
                     onStartFreeWorkout: { gymId in
-                        activeWorkout = ActiveWorkoutViewModel.startFreeWorkout(
+                        let vm = ActiveWorkoutViewModel.startFreeWorkout(
                             title: String(localized: "Free workout"),
                             gymId: gymId,
                             store: store
                         )
+                        attachRestTimer(to: vm)
+                        activeWorkout = vm
                         showWorkoutCover = true
                     },
                     onSelectSession: { session in
@@ -104,10 +109,7 @@ struct RootTabView: View {
                             .font(.subheadline.weight(.semibold))
                             .lineLimit(1)
                         Spacer()
-                        Text("\(vm.completedWorkingSetCount)/\(vm.totalWorkingSetCount)")
-                            .font(.caption.weight(.bold))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                        miniBarTrailingBadge(vm: vm)
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: 44)
@@ -119,14 +121,17 @@ struct RootTabView: View {
             if let vm = activeWorkout {
                 ActiveWorkoutView(
                     viewModel: vm,
+                    restTimer: restTimer,
                     onMinimize: {
                         showWorkoutCover = false
                     },
                     onFinished: {
+                        restTimer.cancelAndDismiss()
                         showWorkoutCover = false
                         activeWorkout = nil
                     },
                     onDiscarded: {
+                        restTimer.cancelAndDismiss()
                         showWorkoutCover = false
                         activeWorkout = nil
                     }
@@ -148,6 +153,37 @@ struct RootTabView: View {
             }
         } message: {
             Text(store.lastError ?? "")
+        }
+    }
+
+    private func attachRestTimer(to vm: ActiveWorkoutViewModel) {
+        vm.onWorkingSetRestEvent = { event in
+            restTimer.handleWorkingSetEvent(
+                sessionId: vm.sessionId,
+                event: event,
+                hasRequestedPermission: store.hasRequestedNotificationPermission,
+                onMarkPermissionRequested: { store.markNotificationPermissionRequested() }
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func miniBarTrailingBadge(vm: ActiveWorkoutViewModel) -> some View {
+        switch restTimer.state {
+        case .running:
+            Text(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds))
+                .font(.caption.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(.tint)
+        case .finished:
+            Text(String(localized: "Rest finished"))
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.green)
+        case .idle:
+            Text("\(vm.completedWorkingSetCount)/\(vm.totalWorkingSetCount)")
+                .font(.caption.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
         }
     }
 }
