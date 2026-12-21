@@ -134,8 +134,9 @@ struct PlanEditorView: View {
                 .font(.subheadline.weight(.semibold))
 
             HStack(spacing: 12) {
+                let setCount = days[dayIndex].exercises[exerciseIndex].sets
                 Stepper(
-                    "\(days[dayIndex].exercises[exerciseIndex].sets) sets",
+                    String(localized: "\(setCount) sets"),
                     value: $days[dayIndex].exercises[exerciseIndex].sets,
                     in: 1...12
                 )
@@ -172,6 +173,41 @@ struct PlanEditorView: View {
                     )
                     .font(.caption)
                 }
+            }
+
+            HStack(spacing: 12) {
+                let range = days[dayIndex].exercises[exerciseIndex].repRange
+                Stepper(
+                    String(localized: "Min \(range.min)"),
+                    value: Binding(
+                        get: { days[dayIndex].exercises[exerciseIndex].repRange.min },
+                        set: { newMin in
+                            let currentMax = days[dayIndex].exercises[exerciseIndex].repRange.max
+                            days[dayIndex].exercises[exerciseIndex].repRange = RepRange(
+                                min: newMin,
+                                max: max(newMin, currentMax)
+                            )
+                        }
+                    ),
+                    in: 1...50
+                )
+                .font(.caption)
+
+                Stepper(
+                    String(localized: "Max \(range.max)"),
+                    value: Binding(
+                        get: { days[dayIndex].exercises[exerciseIndex].repRange.max },
+                        set: { newMax in
+                            let currentMin = days[dayIndex].exercises[exerciseIndex].repRange.min
+                            days[dayIndex].exercises[exerciseIndex].repRange = RepRange(
+                                min: min(currentMin, newMax),
+                                max: newMax
+                            )
+                        }
+                    ),
+                    in: 1...50
+                )
+                .font(.caption)
             }
 
             HStack(spacing: 12) {
