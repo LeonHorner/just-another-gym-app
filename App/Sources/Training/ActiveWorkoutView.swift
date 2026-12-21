@@ -1213,7 +1213,7 @@ struct ActiveWorkoutView: View {
         } label: {
             Text(title)
                 .font(.caption.weight(.bold))
-                .frame(maxWidth: expand ? .infinity : nil, minWidth: 44, minHeight: 44)
+                .frame(minWidth: 44, maxWidth: expand ? .infinity : nil, minHeight: 44)
         }
         .buttonStyle(.bordered)
         .accessibilityLabel(label)
