@@ -1,6 +1,7 @@
 import GymCore
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Editor for a single exercise variant, including weight configuration, machine settings,
 /// multi-gym availability (`All gyms` vs. `Selected gyms`), local photo/video attachment, and external link.
