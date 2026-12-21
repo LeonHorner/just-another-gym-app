@@ -122,4 +122,10 @@ Dated entries; newest last. Each states the decision and its rationale.
   `baseWeight + assistance`, e.g., `35 + 25 = −60 kg` on the machine; for
   absolute: `max(0, total − baseWeight)` plates to load; for added:
   `baseWeight + added`).
+- **2026-12-21 — Unsigned device IPA builds via GitHub Actions for
+  sideloading.** `.github/workflows/build-ipa.yml` builds an unsigned `Release`
+  `.ipa` on `macos-26` (automatically on `App/` or `Core/` changes to `main`
+  and manually via `workflow_dispatch`) without signing secrets, enabling
+  personal device installation from Windows, Linux, or macOS prior to
+  TestFlight or App Store setup.
 
