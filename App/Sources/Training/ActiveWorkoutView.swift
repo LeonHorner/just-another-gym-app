@@ -21,6 +21,7 @@ struct SetInputContext: Identifiable, Equatable {
 struct ActiveWorkoutView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var viewModel: ActiveWorkoutViewModel
     @Bindable var restTimer: RestTimerController
     let onMinimize: () -> Void
@@ -33,6 +34,7 @@ struct ActiveWorkoutView: View {
     @State private var showFinishSheet = false
     @State private var showLinkSuperset = false
     @State private var showCreateVariant = false
+    @State private var showExerciseDetails = false
     @State private var isEditingSets = false
     @State private var hapticSuccessCount = 0
 
@@ -65,6 +67,13 @@ struct ActiveWorkoutView: View {
                 }
 
                 restTimerPill
+
+                if let index = validCurrentIndex {
+                    let item = viewModel.exercises[index]
+                    if !(item.variantId == nil && viewModel.gymId != nil) {
+                        bottomActionBar(item: item, index: index)
+                    }
+                }
             }
             .background(Color(.systemGroupedBackground))
             .navigationBarTitleDisplayMode(.inline)
@@ -81,10 +90,13 @@ struct ActiveWorkoutView: View {
 
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 1) {
-                        Text(viewModel.title)
+                        Text(toolbarTitle)
                             .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
                         Text(
-                            "\(viewModel.completedWorkingSetCount)/\(viewModel.totalWorkingSetCount)"
+                            String(
+                                localized: "\(viewModel.completedWorkingSetCount)/\(viewModel.totalWorkingSetCount) sets"
+                            )
                         )
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -135,6 +147,11 @@ struct ActiveWorkoutView: View {
                     }
                 )
             }
+            .sheet(isPresented: $showExerciseDetails) {
+                if let index = validCurrentIndex {
+                    ActiveExerciseDetailSheet(viewModel: viewModel, exerciseIndex: index)
+                }
+            }
             .sheet(isPresented: $showDayOverview) {
                 DayOverviewSheet(viewModel: viewModel)
             }
@@ -176,109 +193,241 @@ struct ActiveWorkoutView: View {
         }
     }
 
+    private var toolbarTitle: String {
+        if let gymId = viewModel.gymId,
+            let gym = store.snapshot.gyms.first(where: { $0.id == gymId })
+        {
+            return "\(viewModel.title) · \(gym.name)"
+        }
+        return viewModel.title
+    }
+
     private var validCurrentIndex: Int? {
         viewModel.exercises.indices.contains(viewModel.selectedExerciseIndex)
             ? viewModel.selectedExerciseIndex
             : nil
     }
 
-    // MARK: - Top exercise pill strip (supersets visually linked)
+    // MARK: - Top exercise pill strip (names visible, supersets visually linked)
 
     private var topExerciseStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(Array(viewModel.exercises.enumerated()), id: \.element.id) { idx, item in
-                    let isSelected = idx == viewModel.selectedExerciseIndex
-                    let prevSameGroup = idx > 0
-                        && item.supersetGroup != nil
-                        && viewModel.exercises[idx - 1].supersetGroup == item.supersetGroup
-
-                    if prevSameGroup {
-                        Image(systemName: "link")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(.tint)
-                            .accessibilityHidden(true)
+        let grouped = buildPagerGroups()
+        return ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(grouped) { group in
+                        if group.indices.count > 1 {
+                            supersetPillGroup(indices: group.indices)
+                        } else if let idx = group.indices.first {
+                            singleExercisePill(index: idx, insideGroup: false)
+                        }
                     }
 
                     Button {
-                        isEditingSets = false
-                        viewModel.selectedExerciseIndex = idx
+                        showAddExercise = true
                     } label: {
-                        HStack(spacing: 4) {
-                            Text(viewModel.pillLabel(for: idx))
-                                .font(.caption.weight(.bold))
-                            if allWorkingDone(item) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.caption2)
-                            }
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .frame(minHeight: 44)
-                        .foregroundStyle(isSelected ? .white : (item.isSkipped ? .secondary : .primary))
-                        .background {
-                            if isSelected {
-                                Capsule().fill(Color.accentColor)
-                            } else {
-                                Capsule().fill(Color(.secondarySystemGroupedBackground))
-                            }
-                        }
-                        .overlay {
-                            if item.supersetGroup != nil && !isSelected {
-                                Capsule().strokeBorder(Color.accentColor.opacity(0.6), lineWidth: 1.5)
-                            }
-                        }
+                        Label(String(localized: "Exercise"), systemImage: "plus")
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .frame(minHeight: 44)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(pillAccessibilityLabel(index: idx, item: item))
+                    .liquidGlassChrome(in: Capsule())
                 }
-
-                Button {
-                    showAddExercise = true
-                } label: {
-                    Label(String(localized: "Exercise"), systemImage: "plus")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .frame(minHeight: 44)
-                }
-                .liquidGlassChrome(in: Capsule())
+                .padding(.horizontal)
+                .padding(.vertical, 8)
             }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
+            .onChange(of: viewModel.selectedExerciseIndex) { _, newIdx in
+                if reduceMotion {
+                    proxy.scrollTo(newIdx, anchor: .center)
+                } else {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        proxy.scrollTo(newIdx, anchor: .center)
+                    }
+                }
+            }
         }
         .background(Color(.systemGroupedBackground))
     }
 
-    // MARK: - Exercise header
+    private func buildPagerGroups() -> [PagerGroup] {
+        var groups: [PagerGroup] = []
+        var idx = 0
+        while idx < viewModel.exercises.count {
+            let currentGroup = viewModel.exercises[idx].supersetGroup
+            if let currentGroup {
+                var members = [idx]
+                var next = idx + 1
+                while next < viewModel.exercises.count && viewModel.exercises[next].supersetGroup == currentGroup {
+                    members.append(next)
+                    next += 1
+                }
+                groups.append(PagerGroup(id: "g-\(idx)", indices: members))
+                idx = next
+            } else {
+                groups.append(PagerGroup(id: "s-\(idx)", indices: [idx]))
+                idx += 1
+            }
+        }
+        return groups
+    }
+
+    private func supersetPillGroup(indices: [Int]) -> some View {
+        HStack(spacing: 4) {
+            ForEach(Array(indices.enumerated()), id: \.element) { offset, exIdx in
+                if offset > 0 {
+                    Image(systemName: "link")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
+                }
+                singleExercisePill(index: exIdx, insideGroup: true)
+            }
+        }
+        .padding(3)
+        .background(
+            Capsule()
+                .fill(Color.accentColor.opacity(0.12))
+                .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 1))
+        )
+    }
+
+    private func singleExercisePill(index idx: Int, insideGroup: Bool) -> some View {
+        let item = viewModel.exercises[idx]
+        let isSelected = idx == viewModel.selectedExerciseIndex
+        let isDone = allWorkingDone(item)
+        let exerciseName = store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name
+            ?? String(localized: "Exercise")
+        let labelText = "\(viewModel.pillLabel(for: idx)). \(exerciseName)"
+
+        let fgColor: Color = isSelected
+            ? .white
+            : (isDone ? AppTheme.completedAccentText(for: colorScheme) : (item.isSkipped ? .secondary : .primary))
+        let bgColor: Color = isSelected
+            ? Color.accentColor
+            : (isDone ? AppTheme.completedRowBackground(for: colorScheme) : Color(.secondarySystemGroupedBackground))
+
+        return Button {
+            isEditingSets = false
+            viewModel.selectedExerciseIndex = idx
+        } label: {
+            HStack(spacing: 5) {
+                if isDone {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.caption2)
+                }
+                Text(labelText)
+                    .font(.caption.weight(.bold))
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: 190)
+            .frame(minHeight: insideGroup ? 38 : 44)
+            .foregroundStyle(fgColor)
+            .background(Capsule().fill(bgColor))
+            .overlay {
+                if isDone && !isSelected {
+                    Capsule().strokeBorder(AppTheme.completedAccentText(for: colorScheme).opacity(0.45), lineWidth: 1)
+                } else if item.supersetGroup != nil && !isSelected && !insideGroup {
+                    Capsule().strokeBorder(Color.accentColor.opacity(0.55), lineWidth: 1.5)
+                }
+            }
+        }
+        .id(idx)
+        .buttonStyle(.plain)
+        .accessibilityLabel(pillAccessibilityLabel(index: idx, item: item))
+    }
+
+    // MARK: - Exercise header (tappable for details)
 
     private func exerciseHeaderCard(item: ActiveExerciseItem, index: Int) -> some View {
         let exercise = store.snapshot.exercises.first { $0.id == item.exerciseId }
         let variant = item.variantId.flatMap { id in store.snapshot.variants.first { $0.id == id } }
+        let partnerNames = viewModel.supersetPartnerIndices(for: index)
+            .filter { $0 != index }
+            .compactMap { partnerIdx in
+                let partnerExId = viewModel.exercises[partnerIdx].exerciseId
+                return store.snapshot.exercises.first { $0.id == partnerExId }?.name
+            }
 
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(exercise?.name ?? String(localized: "Exercise"))
-                        .font(.title3.bold())
-                    if let variant {
-                        Text("\(variant.equipment) · \(AppFormatting.formatRepRange(item.repRange)) reps")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text(String(localized: "No variant assigned for this gym"))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                Button {
+                    showExerciseDetails = true
+                } label: {
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 6) {
+                                Text(exercise?.name ?? String(localized: "Exercise"))
+                                    .font(.title3.bold())
+                                    .foregroundStyle(.primary)
+                                    .multilineTextAlignment(.leading)
+                                Image(systemName: "info.circle")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.tint)
+                            }
+                            if let variant {
+                                Text(
+                                    String(
+                                        localized: "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.formatRepRange(item.repRange)) reps"
+                                    )
+                                )
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            } else {
+                                Text(String(localized: "No variant assigned for this gym"))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer(minLength: 4)
                     }
+                    .frame(minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                Spacer()
+                .buttonStyle(.plain)
+                .accessibilityHint(String(localized: "Opens exercise and machine details"))
+
                 supersetButton(item: item, index: index)
             }
 
+            if !partnerNames.isEmpty {
+                let partnersText = partnerNames.joined(separator: ", ")
+                HStack(spacing: 8) {
+                    Image(systemName: "link")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.tint)
+                    Text(String(localized: "Superset with \(partnersText)"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tint)
+                        .lineLimit(1)
+                    Spacer()
+                    Button(String(localized: "Split")) {
+                        viewModel.splitSuperset(exerciseIndex: index)
+                    }
+                    .font(.caption.weight(.bold))
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color.accentColor.opacity(0.10))
+                )
+            }
+
             if let settings = variant?.settings, !settings.isEmpty {
-                Label(settings, systemImage: "slider.horizontal.3")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Button {
+                    showExerciseDetails = true
+                } label: {
+                    Label(settings, systemImage: "slider.horizontal.3")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                }
+                .buttonStyle(.plain)
             }
 
             if let variant,
@@ -307,6 +456,47 @@ struct ActiveWorkoutView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 
+            if let resetWeight = item.stagnationResetWeight, !item.stagnationHandled {
+                let formattedReset = AppFormatting.formatWeight(
+                    resetWeight,
+                    kind: variant?.weightKind ?? .absolute,
+                    unit: store.weightUnit
+                )
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                        Text(String(localized: "Reset to \(formattedReset) is optional and applies only after you confirm."))
+                            .font(.footnote.weight(.medium))
+                    }
+                    HStack(spacing: 8) {
+                        Button {
+                            viewModel.applyStagnationReset(exerciseIndex: index)
+                        } label: {
+                            Text(String(localized: "Reset to \(formattedReset)"))
+                                .font(.caption.weight(.bold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.borderedProminent)
+
+                        Button {
+                            viewModel.dismissStagnation(exerciseIndex: index)
+                        } label: {
+                            Text(String(localized: "Keep current"))
+                                .font(.caption.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+                .foregroundStyle(AppTheme.warningText(for: colorScheme))
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(AppTheme.warningBackground(for: colorScheme))
+                )
+            }
+
             if let reduced = item.reductionWeight {
                 HStack(spacing: 8) {
                     Image(systemName: "arrow.down.circle.fill")
@@ -331,16 +521,7 @@ struct ActiveWorkoutView: View {
 
     @ViewBuilder
     private func supersetButton(item: ActiveExerciseItem, index: Int) -> some View {
-        if item.supersetGroup != nil {
-            Button {
-                viewModel.splitSuperset(exerciseIndex: index)
-            } label: {
-                Label(String(localized: "Split"), systemImage: "link.badge.minus")
-                    .font(.caption.weight(.semibold))
-                    .frame(minHeight: 44)
-            }
-            .buttonStyle(.bordered)
-        } else if viewModel.exercises.count >= 2 {
+        if item.supersetGroup == nil && viewModel.exercises.count >= 2 {
             Button {
                 showLinkSuperset = true
             } label: {
@@ -419,7 +600,7 @@ struct ActiveWorkoutView: View {
                         isEditingSets.toggle()
                     }
                     .font(.caption.weight(.semibold))
-                    .frame(minHeight: 32)
+                    .frame(minHeight: 44)
                 }
             }
             .padding(.horizontal, 6)
@@ -427,7 +608,7 @@ struct ActiveWorkoutView: View {
             // Column headers
             HStack(spacing: 6) {
                 Text(String(localized: "SET"))
-                    .frame(width: 34, alignment: .leading)
+                    .frame(width: 36, alignment: .center)
                 Text(String(localized: "PREV"))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(store.weightUnit.rawValue.uppercased())
@@ -493,7 +674,18 @@ struct ActiveWorkoutView: View {
         let canCheck = viewModel.canCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex)
         let workingOrdinal = workingSetOrdinal(in: item.sets, at: setIndex)
         let setLabel: String = row.type == .warmUp ? "W" : String(workingOrdinal ?? (setIndex + 1))
-        let setColor: Color = row.type == .warmUp ? .orange : .primary
+        let setBadgeFG: Color = {
+            if row.type == .warmUp { return .orange }
+            if row.isCompleted { return AppTheme.completedAccentText(for: colorScheme) }
+            if isNext { return Color.accentColor }
+            return .secondary
+        }()
+        let setBadgeBG: Color = {
+            if row.type == .warmUp { return Color.orange.opacity(0.16) }
+            if row.isCompleted { return AppTheme.completedAccentText(for: colorScheme).opacity(0.16) }
+            if isNext { return Color.accentColor.opacity(0.14) }
+            return Color(.tertiarySystemFill)
+        }()
         let weightText: String = AppFormatting.formatSignedWeightCell(row.weight, kind: kind)
         let repsText: String = row.reps.map(String.init) ?? "—"
         let rirText: String = row.rir.map(String.init) ?? "—"
@@ -504,10 +696,6 @@ struct ActiveWorkoutView: View {
             else { return "—" }
             return AppFormatting.formatSetCompact(item.previousSets[ord - 1], unit: store.weightUnit, kind: kind)
         }()
-        let checkSymbol = row.isCompleted ? "checkmark.circle.fill" : "checkmark.circle"
-        let checkColor: Color = row.isCompleted
-            ? AppTheme.completedAccentText(for: colorScheme)
-            : (isNext ? Color.accentColor : Color.secondary.opacity(0.35))
         let checkAccessibility: String = row.isCompleted
             ? String(localized: "Uncheck set")
             : (isNext ? String(localized: "Log set") : String(localized: "Complete previous set first"))
@@ -515,9 +703,12 @@ struct ActiveWorkoutView: View {
 
         return HStack(spacing: 6) {
             Text(setLabel)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(setColor)
-                .frame(width: 34, alignment: .leading)
+                .font(.caption.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(setBadgeFG)
+                .frame(width: 34, height: 34)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(setBadgeBG))
+                .frame(width: 36, alignment: .center)
 
             Text(prevText)
                 .font(.caption)
@@ -580,16 +771,9 @@ struct ActiveWorkoutView: View {
                 .accessibilityLabel(String(localized: "Delete set"))
             } else {
                 Button {
-                    let wasCompleted = row.isCompleted
-                    viewModel.toggleCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
-                    if !wasCompleted && viewModel.exercises[exerciseIndex].sets[setIndex].isCompleted {
-                        hapticSuccessCount += 1
-                        announce(viewModel.lastAnnouncement)
-                    }
+                    handleCheckOffTap(exerciseIndex: exerciseIndex, setIndex: setIndex, kind: kind, row: row)
                 } label: {
-                    Image(systemName: checkSymbol)
-                        .font(.title2)
-                        .foregroundStyle(checkColor)
+                    checkOffBadge(isCompleted: row.isCompleted, isNext: isNext)
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
@@ -632,15 +816,17 @@ struct ActiveWorkoutView: View {
                 viewModel.restoreDeletedSet(store: store)
             }
             .fontWeight(.semibold)
+            .frame(minHeight: 44)
             Button {
                 viewModel.dismissUndo()
             } label: {
                 Image(systemName: "xmark")
+                    .frame(minWidth: 44, minHeight: 44)
             }
             .accessibilityLabel(String(localized: "Dismiss"))
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 4)
         .liquidGlassChrome(in: Capsule())
         .padding(.horizontal)
         .padding(.bottom, 8)
@@ -652,73 +838,103 @@ struct ActiveWorkoutView: View {
         case .idle:
             EmptyView()
         case .running:
-            HStack(spacing: 10) {
+            HStack(spacing: 6) {
                 Image(systemName: "timer")
                     .foregroundStyle(.tint)
                 Text(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds))
                     .font(.headline.monospacedDigit())
                 Spacer()
-                Button("−15 s") {
+                Button {
                     restTimer.adjust(by: -15, sessionId: viewModel.sessionId)
+                } label: {
+                    Text("−15 s")
+                        .font(.caption.weight(.bold))
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
                 .accessibilityLabel(String(localized: "Subtract 15 seconds"))
 
-                Button("+15 s") {
+                Button {
                     restTimer.adjust(by: 15, sessionId: viewModel.sessionId)
+                } label: {
+                    Text("+15 s")
+                        .font(.caption.weight(.bold))
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
                 .accessibilityLabel(String(localized: "Add 15 seconds"))
 
                 Button {
                     restTimer.cancelAndDismiss()
                 } label: {
                     Image(systemName: "xmark")
-                        .frame(minWidth: 32, minHeight: 32)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .accessibilityLabel(String(localized: "Dismiss rest timer"))
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 4)
             .liquidGlassChrome(in: Capsule(), tint: Color.accentColor.opacity(0.18))
             .padding(.horizontal)
             .padding(.bottom, 8)
 
         case .finished:
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(AppTheme.completedAccentText(for: colorScheme))
                 Text(String(localized: "Rest finished"))
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(AppTheme.completedAccentText(for: colorScheme))
+                    .lineLimit(1)
                 Spacer()
-                Button("+15 s") {
+                Button {
                     restTimer.adjust(by: 15, sessionId: viewModel.sessionId)
+                } label: {
+                    Text("+15 s")
+                        .font(.caption.weight(.bold))
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
 
-                Button("+30 s") {
+                Button {
                     restTimer.adjust(by: 30, sessionId: viewModel.sessionId)
+                } label: {
+                    Text("+30 s")
+                        .font(.caption.weight(.bold))
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
 
                 Button {
                     restTimer.cancelAndDismiss()
                 } label: {
                     Image(systemName: "xmark")
-                        .frame(minWidth: 32, minHeight: 32)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .accessibilityLabel(String(localized: "Dismiss rest timer"))
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 4)
             .liquidGlassChrome(in: Capsule(), tint: Color.green.opacity(0.28))
             .padding(.horizontal)
             .padding(.bottom, 8)
+        }
+    }
+
+    private func handleCheckOffTap(exerciseIndex: Int, setIndex: Int, kind: WeightKind, row: ActiveSetRow) {
+        if !row.isCompleted && kind != .bodyweight && row.weight == nil {
+            inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .weight)
+            return
+        }
+        if !row.isCompleted && (row.reps ?? 0) <= 0 {
+            inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .reps)
+            return
+        }
+        let wasCompleted = row.isCompleted
+        viewModel.toggleCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
+        if !wasCompleted && viewModel.exercises[exerciseIndex].sets[setIndex].isCompleted {
+            hapticSuccessCount += 1
+            announce(viewModel.lastAnnouncement)
         }
     }
 
@@ -750,8 +966,102 @@ struct ActiveWorkoutView: View {
             ?? item.sets.first(where: { $0.weight != nil })?.weight
     }
 
+    private func checkOffBadge(isCompleted: Bool, isNext: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
+        return Group {
+            if isCompleted {
+                Image(systemName: "checkmark")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 34, height: 34)
+                    .background(shape.fill(Color.green))
+            } else if isNext {
+                Image(systemName: "checkmark")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 34, height: 34)
+                    .background(shape.fill(Color.accentColor))
+            } else {
+                Image(systemName: "checkmark")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.secondary.opacity(0.45))
+                    .frame(width: 34, height: 34)
+                    .background(shape.fill(Color(.tertiarySystemFill)))
+                    .overlay(shape.strokeBorder(Color(.separator).opacity(0.6), lineWidth: 1))
+                    .opacity(0.55)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func bottomActionBar(item: ActiveExerciseItem, index: Int) -> some View {
+        let variant = item.variantId.flatMap { id in store.snapshot.variants.first { $0.id == id } }
+        let kind = variant?.weightKind ?? .absolute
+        let nextSetIndex = viewModel.nextUnloggedSetIndex(for: index)
+
+        VStack(spacing: 6) {
+            if let setIdx = nextSetIndex, item.sets.indices.contains(setIdx) {
+                let row = item.sets[setIdx]
+                let workingOrd = workingSetOrdinal(in: item.sets, at: setIdx)
+                let setLabel = row.type == .warmUp ? "W" : String(workingOrd ?? (setIdx + 1))
+                let buttonTitle: String = {
+                    if kind != .bodyweight, let w = row.weight, let r = row.reps {
+                        let wt = AppFormatting.formatWeight(w, kind: kind, unit: store.weightUnit)
+                        return String(localized: "Check off set \(setLabel) (\(wt) × \(r))")
+                    } else if kind == .bodyweight, let r = row.reps {
+                        return String(localized: "Check off set \(setLabel) (BW × \(r))")
+                    } else {
+                        return String(localized: "Check off set \(setLabel)")
+                    }
+                }()
+
+                Button {
+                    handleCheckOffTap(exerciseIndex: index, setIndex: setIdx, kind: kind, row: row)
+                } label: {
+                    Label(buttonTitle, systemImage: "checkmark")
+                        .font(.subheadline.weight(.bold))
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                }
+                .buttonStyle(.borderedProminent)
+            } else if let nextExIdx = viewModel.nextOpenExerciseIndex(after: index) {
+                let nextExName = store.snapshot.exercises
+                    .first(where: { $0.id == viewModel.exercises[nextExIdx].exerciseId })?.name
+                    ?? String(localized: "Exercise")
+                Button {
+                    isEditingSets = false
+                    viewModel.selectedExerciseIndex = nextExIdx
+                } label: {
+                    Label(String(localized: "Continue to \(nextExName)"), systemImage: "arrow.right")
+                        .font(.subheadline.weight(.bold))
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                }
+                .buttonStyle(.borderedProminent)
+            } else {
+                Button {
+                    showFinishSheet = true
+                } label: {
+                    Label(String(localized: "Finish workout"), systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.bold))
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Color(.secondarySystemGroupedBackground))
+        .overlay(alignment: .top) {
+            Divider()
+        }
+    }
+
     private func announce(_ message: String) {
         guard !message.isEmpty else { return }
         AccessibilityNotification.Announcement(message).post()
     }
+}
+
+private struct PagerGroup: Identifiable {
+    let id: String
+    let indices: [Int]
 }

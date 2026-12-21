@@ -141,6 +141,80 @@ enum AppFormatting {
         return Double(normalized)
     }
 
+    static func formatExerciseCount(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "1 exercise")
+            : String(localized: "\(count) exercises")
+    }
+
+    static func formatVariantCount(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "1 variant")
+            : String(localized: "\(count) variants")
+    }
+
+    static func formatAvailableVariantCount(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "1 available variant")
+            : String(localized: "\(count) available variants")
+    }
+
+    static func formatSessionCount(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "1 workout")
+            : String(localized: "\(count) workouts")
+    }
+
+    static func formatSetCount(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "1 set")
+            : String(localized: "\(count) sets")
+    }
+
+    /// Maps starter-library English equipment labels to localized names while preserving custom labels.
+    static func localizedEquipment(_ raw: String) -> String {
+        switch raw {
+        case "Barbell": return String(localized: "Barbell")
+        case "Dumbbell": return String(localized: "Dumbbell")
+        case "Cable": return String(localized: "Cable")
+        case "Machine": return String(localized: "Machine")
+        case "Pull-Up Bar": return String(localized: "Pull-Up Bar")
+        case "Dip Station": return String(localized: "Dip Station")
+        default: return raw
+        }
+    }
+
+    /// Maps starter-library English muscle group names to localized names while preserving custom labels.
+    static func localizedMuscle(_ raw: String) -> String {
+        switch raw {
+        case "Chest": return String(localized: "Chest")
+        case "Back": return String(localized: "Back")
+        case "Triceps": return String(localized: "Triceps")
+        case "Biceps": return String(localized: "Biceps")
+        case "Front Delts": return String(localized: "Front Delts")
+        case "Side Delts": return String(localized: "Side Delts")
+        case "Rear Delts": return String(localized: "Rear Delts")
+        case "Traps": return String(localized: "Traps")
+        case "Forearms": return String(localized: "Forearms")
+        case "Quads": return String(localized: "Quads")
+        case "Hamstrings": return String(localized: "Hamstrings")
+        case "Glutes": return String(localized: "Glutes")
+        case "Adductors": return String(localized: "Adductors")
+        case "Lower Back": return String(localized: "Lower Back")
+        case "Calves": return String(localized: "Calves")
+        case "Abs": return String(localized: "Abs")
+        default: return raw
+        }
+    }
+
+    static func localizedMusclesJoined(_ muscles: [String]) -> String {
+        muscles.map(localizedMuscle).joined(separator: ", ")
+    }
+
+    static func decimalSeparator() -> String {
+        Locale.current.decimalSeparator ?? "."
+    }
+
     static func currentLanguageIsGerman() -> Bool {
         Locale.preferredLanguages.first?.lowercased().hasPrefix("de") ?? false
     }

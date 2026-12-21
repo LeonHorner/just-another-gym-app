@@ -6,6 +6,11 @@ struct ExerciseDetailView: View {
     @Environment(GymStore.self) private var store
     let exerciseId: UUID
     @State private var showNewVariant = false
+    @State private var showEditExercise = false
+    @State private var editName = ""
+    @State private var editPrimary = ""
+    @State private var editSecondary = ""
+    @State private var editDescription = ""
 
     private var exercise: Exercise? {
         store.snapshot.exercises.first { $0.id == exerciseId }
@@ -23,13 +28,13 @@ struct ExerciseDetailView: View {
                         if !exercise.primaryMuscles.isEmpty {
                             LabeledContent(
                                 String(localized: "Primary muscles"),
-                                value: exercise.primaryMuscles.joined(separator: ", ")
+                                value: AppFormatting.localizedMusclesJoined(exercise.primaryMuscles)
                             )
                         }
                         if !exercise.secondaryMuscles.isEmpty {
                             LabeledContent(
                                 String(localized: "Secondary muscles"),
-                                value: exercise.secondaryMuscles.joined(separator: ", ")
+                                value: AppFormatting.localizedMusclesJoined(exercise.secondaryMuscles)
                             )
                         }
                         if !exercise.description.isEmpty {
@@ -66,10 +71,24 @@ struct ExerciseDetailView: View {
                     }
                 }
                 .navigationTitle(exercise.name)
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(String(localized: "Edit")) {
+                            editName = exercise.name
+                            editPrimary = exercise.primaryMuscles.joined(separator: ", ")
+                            editSecondary = exercise.secondaryMuscles.joined(separator: ", ")
+                            editDescription = exercise.description
+                            showEditExercise = true
+                        }
+                    }
+                }
                 .sheet(isPresented: $showNewVariant) {
                     NavigationStack {
                         VariantEditorView(exerciseId: exercise.id, existingVariant: nil, isPresentedModally: true)
                     }
+                }
+                .sheet(isPresented: $showEditExercise) {
+                    editExerciseSheet(exercise: exercise)
                 }
             } else {
                 ContentUnavailableView(
@@ -80,9 +99,71 @@ struct ExerciseDetailView: View {
         }
     }
 
+    private func editExerciseSheet(exercise: Exercise) -> some View {
+        NavigationStack {
+            Form {
+                Section(String(localized: "Details")) {
+                    LabeledTextField(
+                        title: String(localized: "Exercise name"),
+                        placeholder: String(localized: "e.g., Incline Chest Press"),
+                        text: $editName
+                    )
+                    LabeledTextField(
+                        title: String(localized: "Primary muscles"),
+                        placeholder: String(localized: "Comma separated"),
+                        text: $editPrimary
+                    )
+                    LabeledTextField(
+                        title: String(localized: "Secondary muscles (optional)"),
+                        placeholder: String(localized: "Comma separated"),
+                        text: $editSecondary
+                    )
+                }
+                Section(String(localized: "Description")) {
+                    LabeledTextField(
+                        title: String(localized: "Description / cues"),
+                        placeholder: String(localized: "Notes or cues"),
+                        text: $editDescription,
+                        axis: .vertical,
+                        lineLimit: 3...6
+                    )
+                }
+            }
+            .navigationTitle(String(localized: "Edit exercise"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "Cancel")) { showEditExercise = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "Save")) {
+                        let primary = editPrimary
+                            .split(separator: ",")
+                            .map { $0.trimmingCharacters(in: .whitespaces) }
+                            .filter { !$0.isEmpty }
+                        let secondary = editSecondary
+                            .split(separator: ",")
+                            .map { $0.trimmingCharacters(in: .whitespaces) }
+                            .filter { !$0.isEmpty }
+                        let updated = Exercise(
+                            id: exercise.id,
+                            name: editName.trimmingCharacters(in: .whitespacesAndNewlines),
+                            primaryMuscles: primary,
+                            secondaryMuscles: secondary,
+                            description: editDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+                        )
+                        store.saveExercise(updated)
+                        showEditExercise = false
+                    }
+                    .disabled(editName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+    }
+
     private func variantRow(_ variant: Variant) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(variant.equipment)
+            Text(AppFormatting.localizedEquipment(variant.equipment))
                 .font(.body.weight(.medium))
             HStack(spacing: 8) {
                 Text(AppFormatting.weightKindLabel(variant.weightKind))

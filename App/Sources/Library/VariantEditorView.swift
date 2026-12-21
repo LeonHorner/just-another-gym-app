@@ -31,19 +31,32 @@ struct VariantEditorView: View {
     var body: some View {
         Form {
             Section {
-                TextField(String(localized: "e.g., Barbell, Cable, Plate Machine"), text: $equipment)
+                LabeledTextField(
+                    title: String(localized: "Equipment"),
+                    placeholder: String(localized: "e.g., Barbell, Cable, Plate Machine"),
+                    text: $equipment
+                )
                 Picker(String(localized: "Weight type"), selection: $weightKind) {
                     ForEach(WeightKind.allCases, id: \.self) { kind in
                         Text(AppFormatting.weightKindLabel(kind)).tag(kind)
                     }
                 }
                 if weightKind != .bodyweight {
-                    TextField(String(localized: "Weight step (e.g., 2.5)"), text: $weightStepText)
-                        .keyboardType(.decimalPad)
-                    TextField(String(localized: "Base weight (optional, e.g., 35)"), text: $baseWeightText)
-                        .keyboardType(.decimalPad)
-                    TextField(
-                        String(localized: "Fixed stack weights (optional, comma separated)"),
+                    LabeledTextField(
+                        title: String(localized: "Weight step (\(store.weightUnit.rawValue))"),
+                        placeholder: String(localized: "e.g., 2.5"),
+                        text: $weightStepText
+                    )
+                    .keyboardType(.decimalPad)
+                    LabeledTextField(
+                        title: String(localized: "Base weight (\(store.weightUnit.rawValue), optional)"),
+                        placeholder: String(localized: "e.g., 35"),
+                        text: $baseWeightText
+                    )
+                    .keyboardType(.decimalPad)
+                    LabeledTextField(
+                        title: String(localized: "Fixed stack weights (optional)"),
+                        placeholder: String(localized: "Comma separated, e.g., 20, 25, 30"),
                         text: $availableWeightsText
                     )
                     .keyboardType(.numbersAndPunctuation)
@@ -104,17 +117,14 @@ struct VariantEditorView: View {
             }
 
             Section {
-                Label {
-                    TextField(
-                        String(localized: "Seat height, handle, pin, cue"),
-                        text: $settings,
-                        axis: .vertical
-                    )
-                    .lineLimit(2...5)
-                } icon: {
-                    Image(systemName: "slider.horizontal.3")
-                        .foregroundStyle(.secondary)
-                }
+                LabeledTextField(
+                    title: String(localized: "Machine settings"),
+                    placeholder: String(localized: "Seat height, handle, pin, cue"),
+                    text: $settings,
+                    systemImage: "slider.horizontal.3",
+                    axis: .vertical,
+                    lineLimit: 2...5
+                )
             } header: {
                 Text(String(localized: "Machine settings"))
             }
@@ -143,10 +153,14 @@ struct VariantEditorView: View {
                     }
                 }
 
-                TextField(String(localized: "External video URL (optional, linked only)"), text: $externalURLText)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                LabeledTextField(
+                    title: String(localized: "External video URL (optional)"),
+                    placeholder: String(localized: "https://…"),
+                    text: $externalURLText
+                )
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
 
                 if let mediaError {
                     Text(mediaError)

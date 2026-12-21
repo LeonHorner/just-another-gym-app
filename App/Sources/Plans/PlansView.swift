@@ -4,9 +4,14 @@ import SwiftUI
 /// Plans tab displaying the active plan, days/exercises, plan switcher, editor, version history, and AI exchange.
 struct PlansView: View {
     @Environment(GymStore.self) private var store
+    @Binding var openCreatePlanTrigger: Bool
     @State private var showCreatePlan = false
     @State private var showEditPlan = false
     @State private var showAIExchange = false
+
+    init(openCreatePlanTrigger: Binding<Bool> = .constant(false)) {
+        _openCreatePlanTrigger = openCreatePlanTrigger
+    }
 
     private var activePlan: Plan? {
         store.activePlan
@@ -71,6 +76,18 @@ struct PlansView: View {
             }
             .sheet(isPresented: $showAIExchange) {
                 AIExchangeSheet(activePlan: activePlan)
+            }
+            .onAppear {
+                if openCreatePlanTrigger {
+                    showCreatePlan = true
+                    openCreatePlanTrigger = false
+                }
+            }
+            .onChange(of: openCreatePlanTrigger) { _, newValue in
+                if newValue {
+                    showCreatePlan = true
+                    openCreatePlanTrigger = false
+                }
             }
         }
     }

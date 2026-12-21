@@ -29,12 +29,25 @@ struct SessionEditorView: View {
                     let variant = store.snapshot.variants.first { $0.id == entry.variantId }
                     let exercise = variant.flatMap { v in store.snapshot.exercises.first { $0.id == v.exerciseId } }
                     Section(exercise?.name ?? String(localized: "Exercise")) {
+                        HStack {
+                            Text(String(localized: "SET"))
+                                .frame(width: 28, alignment: .leading)
+                            Text(store.weightUnit.rawValue.uppercased())
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(" ")
+                                .frame(width: 14)
+                            Text(String(localized: "REPS"))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+
                         ForEach(entry.sets.indices, id: \.self) { setIdx in
                             HStack {
                                 Text(entry.sets[setIdx].type == .warmUp ? "W" : "\(setIdx + 1)")
                                     .font(.caption.weight(.bold))
                                     .foregroundStyle(entry.sets[setIdx].type == .warmUp ? .orange : .secondary)
-                                    .frame(width: 24, alignment: .leading)
+                                    .frame(width: 28, alignment: .leading)
 
                                 TextField(
                                     store.weightUnit.rawValue,

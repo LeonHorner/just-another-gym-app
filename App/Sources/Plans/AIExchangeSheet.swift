@@ -32,8 +32,13 @@ struct AIExchangeSheet: View {
                     Text(String(localized: "Share your plan and recent history with any AI assistant you choose. The app never sends data automatically."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    TextField(String(localized: "Optional request (e.g., focus on upper back)"), text: $userRequest, axis: .vertical)
-                        .lineLimit(2...4)
+                    LabeledTextField(
+                        title: String(localized: "Request for AI (optional)"),
+                        placeholder: String(localized: "e.g., focus on upper back"),
+                        text: $userRequest,
+                        axis: .vertical,
+                        lineLimit: 2...4
+                    )
                     ShareLink(
                         item: exportText,
                         subject: Text(String(localized: "Training plan review request"))

@@ -54,14 +54,14 @@ struct ExerciseLibraryView: View {
                                         .font(.body.weight(.medium))
                                     HStack(spacing: 8) {
                                         if !exercise.primaryMuscles.isEmpty {
-                                            Text(exercise.primaryMuscles.joined(separator: ", "))
+                                            Text(AppFormatting.localizedMusclesJoined(exercise.primaryMuscles))
                                                 .font(.caption)
                                                 .foregroundStyle(.secondary)
                                         }
                                         Text("·")
                                             .font(.caption)
                                             .foregroundStyle(.tertiary)
-                                        Text(String(localized: "\(variantCount) variants"))
+                                        Text(AppFormatting.formatVariantCount(variantCount))
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                     }
@@ -124,13 +124,30 @@ struct ExerciseLibraryView: View {
         NavigationStack {
             Form {
                 Section(String(localized: "Details")) {
-                    TextField(String(localized: "Exercise name"), text: $newExerciseName)
-                    TextField(String(localized: "Primary muscles (comma separated)"), text: $newPrimaryMuscles)
-                    TextField(String(localized: "Secondary muscles (optional)"), text: $newSecondaryMuscles)
+                    LabeledTextField(
+                        title: String(localized: "Exercise name"),
+                        placeholder: String(localized: "e.g., Incline Chest Press"),
+                        text: $newExerciseName
+                    )
+                    LabeledTextField(
+                        title: String(localized: "Primary muscles"),
+                        placeholder: String(localized: "Comma separated"),
+                        text: $newPrimaryMuscles
+                    )
+                    LabeledTextField(
+                        title: String(localized: "Secondary muscles (optional)"),
+                        placeholder: String(localized: "Comma separated"),
+                        text: $newSecondaryMuscles
+                    )
                 }
                 Section(String(localized: "Description")) {
-                    TextField(String(localized: "Notes or cues"), text: $newDescription, axis: .vertical)
-                        .lineLimit(3...6)
+                    LabeledTextField(
+                        title: String(localized: "Description / cues"),
+                        placeholder: String(localized: "Notes or cues"),
+                        text: $newDescription,
+                        axis: .vertical,
+                        lineLimit: 3...6
+                    )
                 }
             }
             .navigationTitle(String(localized: "New exercise"))

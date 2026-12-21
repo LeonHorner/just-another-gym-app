@@ -10,6 +10,12 @@ enum AppTab: Hashable {
     case settings
 }
 
+/// Pending start request held while asking the user whether to replace an active workout.
+private enum PendingWorkoutStart {
+    case planDay(PlanVersion, TrainingDay, UUID?)
+    case free(UUID?)
+}
+
 /// Root five-tab iOS 26 navigation shell hosting the active workout fullScreenCover
 /// and persistent `.tabViewBottomAccessory` mini-bar when minimized.
 struct RootTabView: View {
@@ -17,10 +23,12 @@ struct RootTabView: View {
     @State private var selectedTab: AppTab = .training
     @State private var openCSVImportFromEmpty = false
     @State private var openBackupImportFromEmpty = false
+    @State private var openCreatePlanFromEmpty = false
 
     @State private var activeWorkout: ActiveWorkoutViewModel?
     @State private var restTimer = RestTimerController()
     @State private var showWorkoutCover = false
+    @State private var pendingWorkoutStart: PendingWorkoutStart?
     @State private var editingSession: WorkoutSession?
 
     var body: some View {
@@ -28,7 +36,10 @@ struct RootTabView: View {
         TabView(selection: $selectedTab) {
             Tab(String(localized: "Training"), systemImage: "figure.strengthtraining.traditional", value: .training) {
                 HomeView(
-                    onOpenPlans: { selectedTab = .plans },
+                    onOpenPlans: {
+                        selectedTab = .plans
+                        openCreatePlanFromEmpty = true
+                    },
                     onOpenCSVImport: {
                         selectedTab = .settings
                         openCSVImportFromEmpty = true
@@ -38,25 +49,10 @@ struct RootTabView: View {
                         openBackupImportFromEmpty = true
                     },
                     onStartPlanDay: { version, day, gymId in
-                        let vm = ActiveWorkoutViewModel.startPlanDay(
-                            day: day,
-                            planVersionId: version.id,
-                            gymId: gymId,
-                            store: store
-                        )
-                        attachRestTimer(to: vm)
-                        activeWorkout = vm
-                        showWorkoutCover = true
+                        requestStart(.planDay(version, day, gymId))
                     },
                     onStartFreeWorkout: { gymId in
-                        let vm = ActiveWorkoutViewModel.startFreeWorkout(
-                            title: String(localized: "Free workout"),
-                            gymId: gymId,
-                            store: store
-                        )
-                        attachRestTimer(to: vm)
-                        activeWorkout = vm
-                        showWorkoutCover = true
+                        requestStart(.free(gymId))
                     },
                     onSelectSession: { session in
                         editingSession = session
@@ -65,7 +61,7 @@ struct RootTabView: View {
             }
 
             Tab(String(localized: "Plans"), systemImage: "list.clipboard", value: .plans) {
-                PlansView()
+                PlansView(openCreatePlanTrigger: $openCreatePlanFromEmpty)
             }
 
             Tab(String(localized: "Statistics"), systemImage: "chart.xyaxis.line", value: .statistics) {
@@ -83,26 +79,20 @@ struct RootTabView: View {
                 )
             }
         }
-        .tabViewBottomAccessory {
-            if let vm = activeWorkout, !showWorkoutCover {
-                Button {
-                    showWorkoutCover = true
-                } label: {
-                    HStack {
-                        Image(systemName: "figure.strengthtraining.traditional")
-                            .foregroundStyle(.tint)
-                        Text(vm.title)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                        Spacer()
-                        miniBarTrailingBadge(vm: vm)
-                    }
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 44)
+        .modifier(
+            ConditionalTabBottomAccessory(isEnabled: activeWorkout != nil && !showWorkoutCover) {
+                if let vm = activeWorkout {
+                    MinimizedWorkoutAccessoryView(
+                        vm: vm,
+                        restTimer: restTimer,
+                        subtitle: minimizedWorkoutSubtitle(vm: vm),
+                        onOpen: {
+                            showWorkoutCover = true
+                        }
+                    )
                 }
-                .buttonStyle(.plain)
             }
-        }
+        )
         .fullScreenCover(isPresented: $showWorkoutCover) {
             if let vm = activeWorkout {
                 ActiveWorkoutView(
@@ -128,6 +118,30 @@ struct RootTabView: View {
             SessionEditorView(session: session)
         }
         .alert(
+            String(localized: "Workout in progress"),
+            isPresented: Binding(
+                get: { pendingWorkoutStart != nil },
+                set: { if !$0 { pendingWorkoutStart = nil } }
+            )
+        ) {
+            Button(String(localized: "Resume current workout")) {
+                pendingWorkoutStart = nil
+                showWorkoutCover = true
+            }
+            Button(String(localized: "Start new workout"), role: .destructive) {
+                if let request = pendingWorkoutStart {
+                    pendingWorkoutStart = nil
+                    restTimer.cancelAndDismiss()
+                    launchWorkout(request)
+                }
+            }
+            Button(String(localized: "Cancel"), role: .cancel) {
+                pendingWorkoutStart = nil
+            }
+        } message: {
+            Text(String(localized: "You already have an active workout. Resume it or replace it with a new one?"))
+        }
+        .alert(
             String(localized: "Something went wrong"),
             isPresented: Binding(
                 get: { store.lastError != nil },
@@ -142,6 +156,36 @@ struct RootTabView: View {
         }
     }
 
+    private func requestStart(_ request: PendingWorkoutStart) {
+        if activeWorkout != nil {
+            pendingWorkoutStart = request
+        } else {
+            launchWorkout(request)
+        }
+    }
+
+    private func launchWorkout(_ request: PendingWorkoutStart) {
+        let vm: ActiveWorkoutViewModel
+        switch request {
+        case .planDay(let version, let day, let gymId):
+            vm = ActiveWorkoutViewModel.startPlanDay(
+                day: day,
+                planVersionId: version.id,
+                gymId: gymId,
+                store: store
+            )
+        case .free(let gymId):
+            vm = ActiveWorkoutViewModel.startFreeWorkout(
+                title: String(localized: "Free workout"),
+                gymId: gymId,
+                store: store
+            )
+        }
+        attachRestTimer(to: vm)
+        activeWorkout = vm
+        showWorkoutCover = true
+    }
+
     private func attachRestTimer(to vm: ActiveWorkoutViewModel) {
         vm.onWorkingSetRestEvent = { event in
             restTimer.handleWorkingSetEvent(
@@ -153,23 +197,158 @@ struct RootTabView: View {
         }
     }
 
+    private func minimizedWorkoutSubtitle(vm: ActiveWorkoutViewModel) -> String {
+        var parts: [String] = []
+        if let gymId = vm.gymId, let gym = store.snapshot.gyms.first(where: { $0.id == gymId }) {
+            parts.append(gym.name)
+        }
+        if let current = vm.currentExercise,
+            let ex = store.snapshot.exercises.first(where: { $0.id == current.exerciseId })
+        {
+            parts.append(ex.name)
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Interactive minimized workout pill floating above the tab bar (or inline when collapsed).
+/// Covers the full width and height with `.contentShape(Rectangle())` so tapping anywhere opens the workout.
+private struct MinimizedWorkoutAccessoryView: View {
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    let vm: ActiveWorkoutViewModel
+    let restTimer: RestTimerController
+    let subtitle: String
+    let onOpen: () -> Void
+
+    var body: some View {
+        Button(action: onOpen) {
+            Group {
+                if placement == .inline {
+                    inlineContent
+                } else {
+                    expandedContent
+                }
+            }
+            .padding(.horizontal, placement == .inline ? 10 : 12)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(String(localized: "Resume \(vm.title)"))
+        .accessibilityHint(String(localized: "Opens the active workout"))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var inlineContent: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "figure.strengthtraining.traditional")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.tint)
+            Text(vm.title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            compactTrailingStatus
+        }
+    }
+
+    private var expandedContent: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "figure.strengthtraining.traditional")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(Color.accentColor))
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(vm.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                if !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: 8)
+            expandedTrailingBadge
+        }
+    }
+
     @ViewBuilder
-    private func miniBarTrailingBadge(vm: ActiveWorkoutViewModel) -> some View {
+    private var compactTrailingStatus: some View {
         switch restTimer.state {
         case .running:
             Text(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds))
-                .font(.caption.weight(.bold))
+                .font(.caption2.weight(.bold))
                 .monospacedDigit()
                 .foregroundStyle(.tint)
+        case .finished:
+            Image(systemName: "checkmark.circle.fill")
+                .font(.caption)
+                .foregroundStyle(.green)
+        case .idle:
+            Text("\(vm.completedWorkingSetCount)/\(vm.totalWorkingSetCount)")
+                .font(.caption2.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var expandedTrailingBadge: some View {
+        switch restTimer.state {
+        case .running:
+            HStack(spacing: 4) {
+                Image(systemName: "timer")
+                Text(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds))
+                    .monospacedDigit()
+            }
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.tint)
         case .finished:
             Text(String(localized: "Rest finished"))
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.green)
         case .idle:
-            Text("\(vm.completedWorkingSetCount)/\(vm.totalWorkingSetCount)")
-                .font(.caption.weight(.bold))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Image(systemName: "play.fill")
+                    .font(.caption2)
+                Text("\(vm.completedWorkingSetCount)/\(vm.totalWorkingSetCount)")
+                    .monospacedDigit()
+            }
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(Color.accentColor))
+        }
+    }
+}
+
+/// Conditionally enables the iOS 26.1+ `tabViewBottomAccessory(isEnabled:content:)` API
+/// so no empty glass pill floats above the tab bar when no workout is minimized.
+private struct ConditionalTabBottomAccessory<Accessory: View>: ViewModifier {
+    let isEnabled: Bool
+    @ViewBuilder let accessory: () -> Accessory
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.1, *) {
+            content.tabViewBottomAccessory(isEnabled: isEnabled) {
+                accessory()
+            }
+        } else {
+            content.tabViewBottomAccessory {
+                if isEnabled {
+                    accessory()
+                }
+            }
         }
     }
 }

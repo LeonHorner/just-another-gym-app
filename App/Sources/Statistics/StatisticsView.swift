@@ -93,7 +93,7 @@ struct StatisticsView: View {
                             }
                         }
                         .padding(.horizontal)
-                        .padding(.bottom, 28)
+                        .padding(.bottom, 40)
                     }
                     .background(Color(.systemGroupedBackground))
                 }
@@ -115,7 +115,8 @@ struct StatisticsView: View {
                 }
             } message: {
                 if let candidate = resetCandidate {
-                    let target = AppFormatting.formatWeight(candidate.resetWeight, unit: store.weightUnit)
+                    let kind = store.snapshot.variants.first(where: { $0.id == candidate.variantId })?.weightKind ?? .absolute
+                    let target = AppFormatting.formatWeight(candidate.resetWeight, kind: kind, unit: store.weightUnit)
                     Text(
                         String(
                             localized: "Log a reset note on this variant suggesting \(target) for your next session. Your history stays untouched."
@@ -190,7 +191,7 @@ struct StatisticsView: View {
             } else {
                 ForEach(muscleVolumes) { entry in
                     HStack {
-                        Text(entry.muscle)
+                        Text(AppFormatting.localizedMuscle(entry.muscle))
                             .font(.subheadline.weight(.medium))
                         Spacer()
                         Text(String(localized: "\(AppFormatting.formatNumber(entry.workingSets)) sets"))
@@ -215,7 +216,7 @@ struct StatisticsView: View {
                 Spacer()
                 Toggle(String(localized: "Table"), isOn: $showDataTable)
                     .toggleStyle(.button)
-                    .controlSize(.small)
+                    .frame(minHeight: 44)
             }
 
             if let variant = activeVariant {
@@ -261,13 +262,13 @@ struct StatisticsView: View {
                     Chart(points) { point in
                         let value = metric == .estimated1RM ? point.estimated1RM : point.topSetWeight
                         LineMark(
-                            x: .value("Date", point.date),
-                            y: .value("Load", value)
+                            x: .value(String(localized: "Date"), point.date),
+                            y: .value(String(localized: "Load"), value)
                         )
                         .foregroundStyle(Color.accentColor)
                         PointMark(
-                            x: .value("Date", point.date),
-                            y: .value("Load", value)
+                            x: .value(String(localized: "Date"), point.date),
+                            y: .value(String(localized: "Load"), value)
                         )
                         .foregroundStyle(Color.accentColor)
                     }
@@ -329,24 +330,31 @@ struct StatisticsView: View {
             ForEach(stagnating) { item in
                 let variant = store.snapshot.variants.first { $0.id == item.variantId }
                 let label = variant.map(variantDisplayName) ?? String(localized: "Variant")
+                let formattedLoad = AppFormatting.formatWeight(
+                    item.workingWeight,
+                    kind: variant?.weightKind ?? .absolute,
+                    unit: store.weightUnit
+                )
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(label)
                             .font(.subheadline.weight(.semibold))
                         Text(
                             String(
-                                localized: "\(item.sessionsWithoutProgress) flat sessions at \(AppFormatting.formatWeight(item.workingWeight, unit: store.weightUnit))"
+                                localized: "\(item.sessionsWithoutProgress) flat sessions at \(formattedLoad)"
                             )
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button(String(localized: "Reset")) {
+                    Button {
                         resetCandidate = item
+                    } label: {
+                        Text(String(localized: "Reset"))
+                            .frame(minWidth: 44, minHeight: 44)
                     }
                     .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
             }
         }
@@ -354,13 +362,13 @@ struct StatisticsView: View {
     }
 
     private func variantDisplayName(_ variant: Variant) -> String {
-        let exName = store.snapshot.exercises.first { $0.id == variant.exerciseId }?.name ?? "Exercise"
-        return "\(exName) · \(variant.equipment)"
+        let exName = store.snapshot.exercises.first { $0.id == variant.exerciseId }?.name ?? String(localized: "Exercise")
+        return "\(exName) · \(AppFormatting.localizedEquipment(variant.equipment))"
     }
 
     private func applyManualResetNote(_ candidate: StagnatingVariant) {
         guard var variant = store.snapshot.variants.first(where: { $0.id == candidate.variantId }) else { return }
-        let resetText = AppFormatting.formatWeight(candidate.resetWeight, unit: store.weightUnit)
+        let resetText = AppFormatting.formatWeight(candidate.resetWeight, kind: variant.weightKind, unit: store.weightUnit)
         let note = "Manual reset suggested: \(resetText)"
         if !variant.settings.contains(note) {
             variant.settings = variant.settings.isEmpty ? note : "\(variant.settings)\n\(note)"
@@ -384,11 +392,13 @@ private struct ProgressChartDescriptor: AXChartDescriptorRepresentable {
         let maxVal = max(minVal + 1, values.max() ?? 1)
 
         let xAxis = AXCategoricalDataAxisDescriptor(
-            title: "Date",
+            title: String(localized: "Date"),
             categoryOrder: xLabels
         )
         let yAxis = AXNumericDataAxisDescriptor(
-            title: use1RM ? "Estimated 1RM (\(unitLabel))" : "Top set (\(unitLabel))",
+            title: use1RM
+                ? String(localized: "Estimated 1RM (\(unitLabel))")
+                : String(localized: "Top set (\(unitLabel))"),
             range: minVal...maxVal,
             gridlinePositions: []
         ) { value in

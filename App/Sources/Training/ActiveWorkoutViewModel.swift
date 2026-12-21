@@ -48,6 +48,8 @@ struct ActiveExerciseItem: Identifiable, Equatable {
     var isPlanned: Bool
     var rationale: ProgressionRationale
     var reductionWeight: Double?
+    var stagnationResetWeight: Double?
+    var stagnationHandled: Bool
     var sets: [ActiveSetRow]
     var previousSets: [WorkoutSet]
 
@@ -64,6 +66,8 @@ struct ActiveExerciseItem: Identifiable, Equatable {
         isPlanned: Bool = true,
         rationale: ProgressionRationale = .noHistory,
         reductionWeight: Double? = nil,
+        stagnationResetWeight: Double? = nil,
+        stagnationHandled: Bool = false,
         sets: [ActiveSetRow] = [],
         previousSets: [WorkoutSet] = []
     ) {
@@ -79,6 +83,8 @@ struct ActiveExerciseItem: Identifiable, Equatable {
         self.isPlanned = isPlanned
         self.rationale = rationale
         self.reductionWeight = reductionWeight
+        self.stagnationResetWeight = stagnationResetWeight
+        self.stagnationHandled = stagnationHandled
         self.sets = sets
         self.previousSets = previousSets
     }
@@ -128,6 +134,14 @@ final class ActiveWorkoutViewModel {
     var currentExercise: ActiveExerciseItem? {
         guard exercises.indices.contains(selectedExerciseIndex) else { return nil }
         return exercises[selectedExerciseIndex]
+    }
+
+    var completedSetCount: Int {
+        exercises
+            .filter { !$0.isSkipped }
+            .flatMap(\.sets)
+            .filter(\.isCompleted)
+            .count
     }
 
     var completedWorkingSetCount: Int {
@@ -241,7 +255,8 @@ final class ActiveWorkoutViewModel {
             in: gymId,
             from: store.snapshot.variants
         )
-        let variant = matching.first
+        let variant = (gymId != nil ? matching.first(where: { $0.gymAvailability == .selectedGyms }) : nil)
+            ?? matching.first
         return populateItem(
             exerciseId: exerciseId,
             variant: variant,
@@ -324,6 +339,8 @@ final class ActiveWorkoutViewModel {
             isSkipped: false,
             isPlanned: isPlanned,
             rationale: suggestion.rationale,
+            stagnationResetWeight: suggestion.isStagnating ? suggestion.resetWeight : nil,
+            stagnationHandled: false,
             sets: rows,
             previousSets: previousWorking
         )
@@ -573,7 +590,24 @@ final class ActiveWorkoutViewModel {
     private func setProgressLabel(for index: Int) -> String {
         guard exercises.indices.contains(index) else { return "" }
         let nextIdx = nextUnloggedSetIndex(for: index) ?? max(0, exercises[index].sets.count - 1)
-        return "Set \(nextIdx + 1)"
+        return String(localized: "Set \(nextIdx + 1)")
+    }
+
+    /// Returns the index of another non-skipped exercise that still has an unlogged working set,
+    /// searching forward from `index` first and wrapping around.
+    func nextOpenExerciseIndex(after index: Int) -> Int? {
+        guard !exercises.isEmpty else { return nil }
+        let count = exercises.count
+        for offset in 1..<count {
+            let candidate = (index + offset) % count
+            let item = exercises[candidate]
+            if item.isSkipped { continue }
+            let hasOpenWorking = item.sets.contains { $0.type == .working && !$0.isCompleted }
+            if hasOpenWorking {
+                return candidate
+            }
+        }
+        return nil
     }
 
     private func nextTargetSummary(for index: Int, store: GymStore) -> String {
@@ -611,6 +645,44 @@ final class ActiveWorkoutViewModel {
         )
     }
 
+    /// Updates the exercise's variant after mid-workout editing or switching.
+    /// Preserves already-logged sets if any set is completed; otherwise reloads suggestions when switching variants.
+    func refreshVariant(_ variant: Variant, forExerciseAt index: Int, store: GymStore) {
+        guard exercises.indices.contains(index) else { return }
+        let current = exercises[index]
+        let hasCompletedSet = current.sets.contains(where: \.isCompleted)
+        let variantChanged = current.variantId != variant.id
+
+        if hasCompletedSet {
+            exercises[index].variantId = variant.id
+            recomputeRule4Reduction(exerciseIndex: index, store: store)
+        } else if variantChanged {
+            assignVariant(variant, toExerciseAt: index, store: store)
+        } else {
+            exercises[index].variantId = variant.id
+            recomputeRule4Reduction(exerciseIndex: index, store: store)
+        }
+    }
+
+    func applyStagnationReset(exerciseIndex: Int) {
+        guard exercises.indices.contains(exerciseIndex),
+            let resetWeight = exercises[exerciseIndex].stagnationResetWeight
+        else { return }
+        for idx in exercises[exerciseIndex].sets.indices
+            where !exercises[exerciseIndex].sets[idx].isCompleted
+            && exercises[exerciseIndex].sets[idx].type == .working
+        {
+            exercises[exerciseIndex].sets[idx].weight = resetWeight
+            exercises[exerciseIndex].sets[idx].suggestedWeight = resetWeight
+        }
+        exercises[exerciseIndex].stagnationHandled = true
+    }
+
+    func dismissStagnation(exerciseIndex: Int) {
+        guard exercises.indices.contains(exerciseIndex) else { return }
+        exercises[exerciseIndex].stagnationHandled = true
+    }
+
     func adoptVariant(_ variant: Variant, forExerciseAt index: Int, store: GymStore) {
         if let gymId {
             store.adoptVariant(variant.id, forGym: gymId)
@@ -620,8 +692,11 @@ final class ActiveWorkoutViewModel {
     }
 
     func addExercise(exerciseId: UUID, variantId: UUID? = nil, store: GymStore) {
+        let matching = VariantResolver.matchingVariants(for: exerciseId, in: gymId, from: store.snapshot.variants)
+        let preferred = (gymId != nil ? matching.first(where: { $0.gymAvailability == .selectedGyms }) : nil)
+            ?? matching.first
         let variant = variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
-            ?? VariantResolver.matchingVariants(for: exerciseId, in: gymId, from: store.snapshot.variants).first
+            ?? preferred
         let item = Self.populateItem(
             exerciseId: exerciseId,
             variant: variant,

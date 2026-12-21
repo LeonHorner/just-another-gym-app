@@ -45,12 +45,17 @@ struct AddExerciseSheet: View {
                                 Text(ex.name)
                                     .foregroundStyle(.primary)
                                 if !ex.primaryMuscles.isEmpty {
-                                    Text(ex.primaryMuscles.joined(separator: ", "))
+                                    Text(AppFormatting.localizedMusclesJoined(ex.primaryMuscles))
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
                             }
                             .frame(minHeight: 44)
+                        }
+                    }
+                    .overlay {
+                        if filtered.isEmpty {
+                            ContentUnavailableView.search(text: searchText)
                         }
                     }
                 }
