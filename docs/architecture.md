@@ -30,12 +30,13 @@ spec/ (platform-neutral contracts)
 
 ## Data model (outline)
 
-Gym · Exercise (muscle groups, description) · Variant (exercise, gyms, equipment,
-weight kind, weight step or available weights, settings, media) · Plan →
-PlanVersion → TrainingDay → PlanExercise (sets, rep range, rest, superset
-group) · Session (plan version, day, optional gym, start, duration) →
-SessionExercise (variant) → Set (type, weight, reps or distance and time, RIR,
-note).
+Gym · Exercise (muscle groups, description) · Variant (exercise, gym
+availability `allGyms`/`selectedGyms`, gyms, equipment, weight kind, weight
+step or available weights, settings, media) · Plan → PlanVersion → TrainingDay
+→ PlanExercise (sets, rep range, rest, superset group) · Session (optional plan
+version and day, optional gym, start, duration) → SessionExercise (variant,
+optional session superset group) → Set (type, weight, reps or distance and
+time, RIR, note).
 
 The SwiftData schema is versioned with `VersionedSchema` and a
 `SchemaMigrationPlan` from the first release on.
@@ -76,4 +77,39 @@ Dated entries; newest last. Each states the decision and its rationale.
   The goal is normal use without TestFlight; free without purchases keeps the
   app simple and outside commercial obligations.
 - **2026-12-20 — Alpha Progression CSV import in 1.0.** Existing history is
-  needed for meaningful suggestions from the first session.
+  needed for meaningful suggestions from the first session. The UI labels the
+  action neutrally ("Import CSV history") with factual compatibility notes
+  rather than presenting third-party branding as an official integration.
+- **2026-12-20 — Five-tab iOS 26 UI with Alpha-Blue accent and selective Liquid
+  Glass.** Top-level navigation uses five tabs (`Training`, `Plans`,
+  `Statistics`, `Exercises`, `Settings`). The accent color is blue meeting
+  WCAG 2.2 AA (`≥ 4.5:1`) in Light and Dark modes, while respecting iOS system
+  accessibility settings (`Increase Contrast`, `Reduce Transparency`, `Reduce
+  Motion`, Dynamic Type). iOS 26 Liquid Glass is applied only to floating
+  navigation and chrome layers (tab bar, `.tabViewBottomAccessory` active
+  session mini-bar, toolbar pills, rest timer pill, sheets, Live Activity);
+  content surfaces (set rows, cards, charts) stay solid for legibility in the
+  gym.
+- **2026-12-20 — Tabular workout entry, sequential check-off, opt-in RIR and
+  persistent rest-finished bar.** Each exercise uses a compact set table with a
+  slide-up numeric/stepper overlay and quick-pick pills. Only the next unlogged
+  set can be checked off to prevent mis-taps, completed rows turn green without
+  a redundant toast, RIR is hidden by default and enabled in Settings, `+ Warm-up`
+  adds one warm-up set per tap with undoable deletion on all sets, the rest
+  timer stays visible as "Rest finished" with `+15 s` / `+30 s` extend controls,
+  and the finish dialog omits discard once all planned sets are complete.
+- **2026-12-20 — Universal (`allGyms`) and multi-gym (`selectedGyms`) variant
+  availability with on-the-fly session assignment.** Free-weight and bodyweight
+  variants work across all gyms automatically, while identical machines can be
+  linked to several gyms sharing one progression history. Distinguishing
+  `allGyms` from an empty `selectedGyms` list preserves unassigned CSV-imported
+  variants, and adding a new gym requires no upfront mapping because missing
+  variants are adopted or created directly inside the active workout.
+- **2026-12-20 — Session-level superset splitting/linking and free workouts
+  without a plan.** Superset exercises appear as individual, visually linked
+  items in the top strip and can be split or linked during a session when
+  machines are busy or free without changing the saved plan (recorded via an
+  optional `supersetGroup` on `SessionExercise`). Users can also start a free
+  workout without a plan (`planVersionId` and `trainingDayId` optional); logged
+  sets count toward variant history and statistics without advancing the plan
+  cycle.

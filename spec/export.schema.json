@@ -42,6 +42,7 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "exerciseId": { "$ref": "#/$defs/id" },
+        "gymAvailability": { "enum": ["allGyms", "selectedGyms"] },
         "gymIds": { "type": "array", "items": { "$ref": "#/$defs/id" } },
         "equipment": { "type": "string" },
         "weightKind": { "enum": ["absolute", "added", "assisted", "bodyweight"] },
@@ -116,6 +117,7 @@
       "required": ["variantId", "sets"],
       "properties": {
         "variantId": { "$ref": "#/$defs/id" },
+        "supersetGroup": { "type": "integer", "minimum": 1 },
         "note": { "type": "string" },
         "sets": { "type": "array", "items": { "$ref": "#/$defs/set" } }
       }
