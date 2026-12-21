@@ -24,6 +24,41 @@ enum AppFormatting {
         }
     }
 
+    static func formatSignedWeightCell(_ value: Double?, kind: WeightKind) -> String {
+        if kind == .bodyweight {
+            return String(localized: "BW")
+        }
+        guard let value else { return "—" }
+        let formatted = formatNumber(value)
+        switch kind {
+        case .assisted: return "−\(formatted)"
+        case .added: return "+\(formatted)"
+        case .absolute: return formatted
+        case .bodyweight: return String(localized: "BW")
+        }
+    }
+
+    static func formatMachineLoadCue(_ breakdown: Variant.MachineLoadBreakdown, unit: WeightUnit) -> String {
+        let val = formatNumber(breakdown.value)
+        switch breakdown.kind {
+        case .assistedMachineSetting:
+            return String(localized: "On machine: −\(val) \(unit.rawValue)")
+        case .additionalPlates:
+            return String(localized: "Load plates: \(val) \(unit.rawValue)")
+        case .totalAddedWithBase:
+            return String(localized: "With base: +\(val) \(unit.rawValue)")
+        }
+    }
+
+    static func formatMachineLoadShort(_ breakdown: Variant.MachineLoadBreakdown) -> String {
+        let val = formatNumber(breakdown.value)
+        switch breakdown.kind {
+        case .assistedMachineSetting: return "−\(val)"
+        case .additionalPlates: return val
+        case .totalAddedWithBase: return "+\(val)"
+        }
+    }
+
     static func formatNumber(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal

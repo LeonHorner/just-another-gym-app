@@ -95,6 +95,14 @@ struct ExerciseDetailView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            if let base = variant.baseWeight {
+                Label(
+                    String(localized: "Base weight: \(AppFormatting.formatNumber(base)) \(store.weightUnit.rawValue)"),
+                    systemImage: "scalemass"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
             if !variant.settings.isEmpty {
                 Label(variant.settings, systemImage: "slider.horizontal.3")
                     .font(.caption)

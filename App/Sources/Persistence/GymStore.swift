@@ -206,6 +206,7 @@ final class GymStore {
                 existing.equipment = variant.equipment
                 existing.weightKindRaw = variant.weightKind.rawValue
                 existing.weightStep = variant.weightStep
+                existing.baseWeight = variant.baseWeight
                 existing.availableWeights = variant.availableWeights
                 existing.settings = variant.settings
                 existing.externalVideoURLString = variant.externalVideoURL?.absoluteString
@@ -222,6 +223,7 @@ final class GymStore {
                         equipment: variant.equipment,
                         weightKindRaw: variant.weightKind.rawValue,
                         weightStep: variant.weightStep,
+                        baseWeight: variant.baseWeight,
                         availableWeights: variant.availableWeights,
                         settings: variant.settings,
                         externalVideoURLString: variant.externalVideoURL?.absoluteString,

@@ -51,9 +51,31 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
     public var equipment: String
     public var weightKind: WeightKind
     public var weightStep: Double?
+    public var baseWeight: Double?
     public var availableWeights: [Double]?
     public var settings: String
     public var externalVideoURL: URL?
+
+    public struct MachineLoadBreakdown: Sendable, Equatable {
+        public enum Kind: Sendable, Equatable {
+            /// Assisted machine setting: `baseWeight + loggedAssistance`.
+            case assistedMachineSetting
+            /// Plates or stack load to add beyond `baseWeight`: `max(0, loggedTotal - baseWeight)`.
+            case additionalPlates
+            /// Combined external load including `baseWeight`: `baseWeight + loggedAdded`.
+            case totalAddedWithBase
+        }
+
+        public var kind: Kind
+        public var value: Double
+        public var baseWeight: Double
+
+        public init(kind: Kind, value: Double, baseWeight: Double) {
+            self.kind = kind
+            self.value = value
+            self.baseWeight = baseWeight
+        }
+    }
 
     public init(
         id: UUID = UUID(),
@@ -63,6 +85,7 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         equipment: String,
         weightKind: WeightKind = .absolute,
         weightStep: Double? = nil,
+        baseWeight: Double? = nil,
         availableWeights: [Double]? = nil,
         settings: String = "",
         externalVideoURL: URL? = nil
@@ -74,6 +97,7 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         self.equipment = equipment
         self.weightKind = weightKind
         self.weightStep = weightStep
+        self.baseWeight = Self.normalizeBaseWeight(baseWeight)
         self.availableWeights = WeightMath.sortedUnique(availableWeights)
         self.settings = settings
         self.externalVideoURL = externalVideoURL
@@ -87,6 +111,7 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         case equipment
         case weightKind
         case weightStep
+        case baseWeight
         case availableWeights
         case settings
         case externalVideoURL
@@ -103,10 +128,52 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         equipment = try container.decode(String.self, forKey: .equipment)
         weightKind = try container.decode(WeightKind.self, forKey: .weightKind)
         weightStep = try container.decodeIfPresent(Double.self, forKey: .weightStep)
+        let rawBase = try container.decodeIfPresent(Double.self, forKey: .baseWeight)
+        baseWeight = Self.normalizeBaseWeight(rawBase)
         let rawWeights = try container.decodeIfPresent([Double].self, forKey: .availableWeights)
         availableWeights = WeightMath.sortedUnique(rawWeights)
         settings = try container.decodeIfPresent(String.self, forKey: .settings) ?? ""
         externalVideoURL = try container.decodeIfPresent(URL.self, forKey: .externalVideoURL)
+    }
+
+    /// Computes the derived machine/plate setting from a logged net weight when `baseWeight` is configured.
+    public func machineLoadBreakdown(forLoggedWeight loggedWeight: Double?) -> MachineLoadBreakdown? {
+        guard
+            weightKind != .bodyweight,
+            let base = Self.normalizeBaseWeight(baseWeight),
+            let logged = loggedWeight,
+            logged.isFinite
+        else {
+            return nil
+        }
+        let magnitude = max(0, logged)
+        switch weightKind {
+        case .assisted:
+            return MachineLoadBreakdown(
+                kind: .assistedMachineSetting,
+                value: WeightMath.normalized(base + magnitude),
+                baseWeight: base
+            )
+        case .absolute:
+            return MachineLoadBreakdown(
+                kind: .additionalPlates,
+                value: WeightMath.normalized(max(0, magnitude - base)),
+                baseWeight: base
+            )
+        case .added:
+            return MachineLoadBreakdown(
+                kind: .totalAddedWithBase,
+                value: WeightMath.normalized(base + magnitude),
+                baseWeight: base
+            )
+        case .bodyweight:
+            return nil
+        }
+    }
+
+    private static func normalizeBaseWeight(_ raw: Double?) -> Double? {
+        guard let raw, raw.isFinite, raw > 0 else { return nil }
+        return WeightMath.normalized(raw)
     }
 
     /// Returns whether this variant is available when training in `gymId` (`nil` = no gym selected).

@@ -47,6 +47,7 @@
         "equipment": { "type": "string" },
         "weightKind": { "enum": ["absolute", "added", "assisted", "bodyweight"] },
         "weightStep": { "type": "number", "exclusiveMinimum": 0 },
+        "baseWeight": { "type": "number", "minimum": 0 },
         "availableWeights": { "type": "array", "items": { "type": "number", "minimum": 0 } },
         "settings": { "type": "string" },
         "externalVideoURL": { "type": "string", "format": "uri" }

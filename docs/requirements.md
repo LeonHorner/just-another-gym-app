@@ -50,6 +50,13 @@ cardio tracking UI, Apple Watch, sync between devices, Android, web.
   or skip the exercise for this session.
 - Weight kinds: absolute weight, added weight on top of body weight, assisted
   (body weight minus assistance), body weight only.
+- Optional **base weight** per variant (for example `35 kg` base counterweight
+  on an assisted dip machine, a `40 kg` leg press sled, or a `20 kg` barbell).
+  Sets continue to record net assistance, total load, or added load; the active
+  workout and input overlay live-display the concrete machine or plate setting
+  (assisted: `baseWeight + assistance`, e.g., `−25` logged → **On machine:
+  −60 kg**; absolute: `max(0, total − baseWeight)` plates; added:
+  `baseWeight + added`).
 - Metric kinds: weight × repetitions; distance × time (stored, no UI in 1.0).
 
 ## Guided training
