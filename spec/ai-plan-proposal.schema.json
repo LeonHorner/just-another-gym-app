@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LeonHorner/just-another-gym-app/spec/ai-plan-proposal.schema.json",
+  "title": "Just Another Gym App AI Plan Proposal",
+  "description": "Versioned JSON format for offline AI-assisted training plan proposals pasted into Just Another Gym App.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "summary", "days"],
+  "properties": {
+    "formatVersion": {
+      "const": 1,
+      "description": "Proposal schema version. Must be 1."
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Short rationale stored as the new PlanVersion reason when accepted."
+    },
+    "days": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/day" }
+    }
+  },
+  "$defs": {
+    "day": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "exercises"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exercises": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/exercise" }
+        }
+      }
+    },
+    "exercise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exerciseName", "sets", "repMin", "repMax", "reason"],
+      "properties": {
+        "exerciseName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sets": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "repMin": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "repMax": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "restSeconds": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "supersetGroup": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "note": {
+          "type": ["string", "null"]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

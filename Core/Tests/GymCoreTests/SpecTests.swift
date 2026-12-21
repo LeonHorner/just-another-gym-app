@@ -50,6 +50,16 @@ struct SpecTests {
         #expect(header.properties.formatVersion.const == ExportFormat.currentVersion)
     }
 
+    @Test("AI plan proposal version matches spec/ai-plan-proposal.schema.json")
+    func aiProposalFormatVersionMatchesSchema() throws {
+        let header = try JSONDecoder().decode(
+            SchemaHeader.self,
+            from: specFile("ai-plan-proposal.schema.json")
+        )
+
+        #expect(header.properties.formatVersion.const == AIPlanProposal.currentFormatVersion)
+    }
+
     @Test("progression cases have unique, non-empty ids and descriptions")
     func progressionCasesAreWellFormed() throws {
         let file = try JSONDecoder().decode(
