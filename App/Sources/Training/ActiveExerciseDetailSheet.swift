@@ -224,13 +224,13 @@ struct ActiveExerciseDetailSheet: View {
             if !exercise.primaryMuscles.isEmpty {
                 LabeledContent(
                     String(localized: "Primary muscles"),
-                    value: exercise.primaryMuscles.joined(separator: ", ")
+                    value: AppFormatting.localizedMusclesJoined(exercise.primaryMuscles)
                 )
             }
             if !exercise.secondaryMuscles.isEmpty {
                 LabeledContent(
                     String(localized: "Secondary muscles"),
-                    value: exercise.secondaryMuscles.joined(separator: ", ")
+                    value: AppFormatting.localizedMusclesJoined(exercise.secondaryMuscles)
                 )
             }
             if !exercise.description.isEmpty {

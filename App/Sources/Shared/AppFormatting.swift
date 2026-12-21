@@ -184,6 +184,33 @@ enum AppFormatting {
         }
     }
 
+    /// Maps starter-library English muscle group names to localized names while preserving custom labels.
+    static func localizedMuscle(_ raw: String) -> String {
+        switch raw {
+        case "Chest": return String(localized: "Chest")
+        case "Back": return String(localized: "Back")
+        case "Triceps": return String(localized: "Triceps")
+        case "Biceps": return String(localized: "Biceps")
+        case "Front Delts": return String(localized: "Front Delts")
+        case "Side Delts": return String(localized: "Side Delts")
+        case "Rear Delts": return String(localized: "Rear Delts")
+        case "Traps": return String(localized: "Traps")
+        case "Forearms": return String(localized: "Forearms")
+        case "Quads": return String(localized: "Quads")
+        case "Hamstrings": return String(localized: "Hamstrings")
+        case "Glutes": return String(localized: "Glutes")
+        case "Adductors": return String(localized: "Adductors")
+        case "Lower Back": return String(localized: "Lower Back")
+        case "Calves": return String(localized: "Calves")
+        case "Abs": return String(localized: "Abs")
+        default: return raw
+        }
+    }
+
+    static func localizedMusclesJoined(_ muscles: [String]) -> String {
+        muscles.map(localizedMuscle).joined(separator: ", ")
+    }
+
     static func decimalSeparator() -> String {
         Locale.current.decimalSeparator ?? "."
     }

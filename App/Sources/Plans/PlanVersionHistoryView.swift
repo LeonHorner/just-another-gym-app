@@ -23,7 +23,7 @@ struct PlanVersionHistoryView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(day.name)
                                 .font(.body.weight(.medium))
-                            Text(String(localized: "\(day.exercises.count) exercises"))
+                            Text(AppFormatting.formatExerciseCount(day.exercises.count))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

@@ -337,6 +337,22 @@
         }
       }
     },
+    "Abs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bauch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abs"
+          }
+        }
+      }
+    },
     "Actions": {
       "localizations": {
         "de": {
@@ -489,6 +505,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zusatzgewicht"
+          }
+        }
+      }
+    },
+    "Adductors": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adduktoren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adductors"
           }
         }
       }
@@ -673,6 +705,22 @@
         }
       }
     },
+    "Back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rücken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
     "Backup & Data": {
       "localizations": {
         "de": {
@@ -811,6 +859,22 @@
         }
       }
     },
+    "Biceps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bizeps"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biceps"
+          }
+        }
+      }
+    },
     "Bodyweight": {
       "localizations": {
         "de": {
@@ -873,6 +937,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cable"
+          }
+        }
+      }
+    },
+    "Calves": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calves"
           }
         }
       }
@@ -941,6 +1021,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check off set %@"
+          }
+        }
+      }
+    },
+    "Chest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brust"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chest"
           }
         }
       }
@@ -1129,6 +1225,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datum"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date"
           }
         }
       }
@@ -1432,6 +1534,12 @@
             "state": "translated",
             "value": "Bearbeiten"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
         }
       }
     },
@@ -1441,6 +1549,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aktiven Plan bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit exercise": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übung bearbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit exercise"
           }
         }
       }
@@ -1537,6 +1661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gesch. 1RM"
+          }
+        }
+      }
+    },
+    "Estimated 1RM (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesch. 1RM (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated 1RM (%@)"
           }
         }
       }
@@ -1719,6 +1859,22 @@
         }
       }
     },
+    "Forearms": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterarme"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forearms"
+          }
+        }
+      }
+    },
     "Free workout": {
       "localizations": {
         "de": {
@@ -1739,12 +1895,44 @@
         }
       }
     },
+    "Front Delts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vordere Schulter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front Delts"
+          }
+        }
+      }
+    },
     "Get a local alert when your rest ends while the app is in the background. Everything works without notifications too.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Erhalte einen lokalen Hinweis, wenn deine Pause im Hintergrund abläuft. Alles funktioniert auch ohne Mitteilungen."
+          }
+        }
+      }
+    },
+    "Glutes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesäß"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glutes"
           }
         }
       }
@@ -1807,6 +1995,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gyms"
+          }
+        }
+      }
+    },
+    "Hamstrings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beinbeuger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hamstrings"
           }
         }
       }
@@ -1940,6 +2144,22 @@
         }
       }
     },
+    "Keep current": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beibehalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep current"
+          }
+        }
+      }
+    },
     "Last 7 days": {
       "localizations": {
         "de": {
@@ -1950,12 +2170,44 @@
         }
       }
     },
+    "Line %1$lld: %2$@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile %1$lld: %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld: %2$@"
+          }
+        }
+      }
+    },
     "Link superset": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Supersatz verknüpfen"
+          }
+        }
+      }
+    },
+    "Load": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load"
           }
         }
       }
@@ -2020,6 +2272,22 @@
         }
       }
     },
+    "Log at least one set before saving, or discard this workout.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hake mindestens einen Satz ab, bevor du speicherst, oder verwirf das Training."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log at least one set before saving, or discard this workout."
+          }
+        }
+      }
+    },
     "Log set": {
       "localizations": {
         "de": {
@@ -2036,6 +2304,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erfasse Arbeitssätze, um Rekorde zu berechnen."
+          }
+        }
+      }
+    },
+    "Lower Back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterer Rücken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower Back"
           }
         }
       }
@@ -2184,6 +2468,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Meiste Wdh bei Gewicht"
+          }
+        }
+      }
+    },
+    "Move down": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach unten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move down"
+          }
+        }
+      }
+    },
+    "Move up": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach oben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move up"
           }
         }
       }
@@ -2628,6 +2944,22 @@
         }
       }
     },
+    "Opens the active workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet das laufende Training"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the active workout"
+          }
+        }
+      }
+    },
     "Opens the training calendar": {
       "localizations": {
         "de": {
@@ -2912,6 +3244,22 @@
         }
       }
     },
+    "Quads": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadrizeps"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quads"
+          }
+        }
+      }
+    },
     "REMOVE": {
       "localizations": {
         "de": {
@@ -2974,6 +3322,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bereit fürs Training"
+          }
+        }
+      }
+    },
+    "Rear Delts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hintere Schulter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rear Delts"
           }
         }
       }
@@ -3046,6 +3410,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tag entfernen"
+          }
+        }
+      }
+    },
+    "Remove exercise": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übung entfernen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove exercise"
           }
         }
       }
@@ -3124,6 +3504,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reset gespeichert"
+          }
+        }
+      }
+    },
+    "Reset to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset auf %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset to %@"
+          }
+        }
+      }
+    },
+    "Reset to %@ is optional and applies only after you confirm.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Reset auf %@ ist optional und gilt erst nach deiner Bestätigung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset to %@ is optional and applies only after you confirm."
           }
         }
       }
@@ -3216,6 +3628,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Resume %@"
+          }
+        }
+      }
+    },
+    "Resume current workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufendes Training fortsetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume current workout"
           }
         }
       }
@@ -3530,6 +3958,22 @@
         }
       }
     },
+    "Side Delts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitliche Schulter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side Delts"
+          }
+        }
+      }
+    },
     "Skip": {
       "localizations": {
         "de": {
@@ -3596,6 +4040,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Freies Training starten"
+          }
+        }
+      }
+    },
+    "Start new workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Training starten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start new workout"
           }
         }
       }
@@ -3774,6 +4234,22 @@
         }
       }
     },
+    "Top set (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bester Satz (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top set (%@)"
+          }
+        }
+      }
+    },
     "Total skipped": {
       "localizations": {
         "de": {
@@ -3842,6 +4318,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anfrage zur Trainingsplan-Prüfung"
+          }
+        }
+      }
+    },
+    "Traps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trapezmuskel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traps"
+          }
+        }
+      }
+    },
+    "Triceps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trizeps"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triceps"
           }
         }
       }
@@ -4150,6 +4658,22 @@
         }
       }
     },
+    "Workout in progress": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training läuft bereits"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout in progress"
+          }
+        }
+      }
+    },
     "Workout overview": {
       "localizations": {
         "de": {
@@ -4166,6 +4690,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trainings CSV"
+          }
+        }
+      }
+    },
+    "You already have an active workout. Resume it or replace it with a new one?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast bereits ein aktives Training. Möchtest du es fortsetzen oder durch ein neues ersetzen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You already have an active workout. Resume it or replace it with a new one?"
           }
         }
       }

@@ -31,6 +31,7 @@ struct FinishWorkoutSheet: View {
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
+                    .disabled(viewModel.completedSetCount == 0)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
 
@@ -53,6 +54,10 @@ struct FinishWorkoutSheet: View {
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .listRowBackground(Color.clear)
+                    }
+                } footer: {
+                    if viewModel.completedSetCount == 0 {
+                        Text(String(localized: "Log at least one set before saving, or discard this workout."))
                     }
                 }
             }

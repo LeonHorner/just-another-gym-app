@@ -6,6 +6,7 @@ import SwiftUI
 struct SetInputOverlayView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Bindable var viewModel: ActiveWorkoutViewModel
     let exerciseIndex: Int
@@ -166,7 +167,8 @@ struct SetInputOverlayView: View {
                             .controlSize(.small)
                         }
                     } else if activeField == .weight {
-                        ForEach([-5.0, -2.5, 2.5, 5.0], id: \.self) { delta in
+                        let deltas = [-2 * stepAmount, -stepAmount, stepAmount, 2 * stepAmount]
+                        ForEach(deltas, id: \.self) { delta in
                             Button(delta > 0 ? "+\(AppFormatting.formatNumber(delta))" : AppFormatting.formatNumber(delta)) {
                                 let base = AppFormatting.parseDecimalInput(weightText) ?? 0
                                 weightText = AppFormatting.formatNumber(max(0, base + delta))
@@ -223,7 +225,11 @@ struct SetInputOverlayView: View {
                 rirText = row.rir.map(String.init) ?? ""
             }
         }
-        .task {
+        .task(id: reduceMotion) {
+            guard !reduceMotion else {
+                showCaret = true
+                return
+            }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(550))
                 showCaret.toggle()

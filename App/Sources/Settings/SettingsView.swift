@@ -30,6 +30,7 @@ struct SettingsView: View {
     @State private var showBackupImporter = false
     @State private var showCSVImportSheet = false
     @State private var backupExportDoc: JSONBackupDocument?
+    @State private var shareBackupText: String?
     @State private var backupPreview: BackupMergePreview?
     @State private var backupError: String?
 
@@ -74,9 +75,7 @@ struct SettingsView: View {
                         Label(String(localized: "Export JSON backup"), systemImage: "square.and.arrow.up")
                     }
 
-                    if let data = try? store.exportBackupJSON(),
-                        let text = String(data: data, encoding: .utf8)
-                    {
+                    if let text = shareBackupText {
                         ShareLink(
                             item: text,
                             subject: Text(String(localized: "Just Another Gym App backup")),
@@ -106,6 +105,9 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle(String(localized: "Settings"))
+            .task(id: store.snapshot) {
+                refreshShareBackupText()
+            }
             .fileExporter(
                 isPresented: $showBackupExporter,
                 document: backupExportDoc,
@@ -157,6 +159,14 @@ struct SettingsView: View {
                     openBackupImportTrigger = false
                 }
             }
+        }
+    }
+
+    private func refreshShareBackupText() {
+        if let data = try? store.exportBackupJSON() {
+            shareBackupText = String(data: data, encoding: .utf8)
+        } else {
+            shareBackupText = nil
         }
     }
 

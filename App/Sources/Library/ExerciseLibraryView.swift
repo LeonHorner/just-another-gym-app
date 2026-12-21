@@ -54,7 +54,7 @@ struct ExerciseLibraryView: View {
                                         .font(.body.weight(.medium))
                                     HStack(spacing: 8) {
                                         if !exercise.primaryMuscles.isEmpty {
-                                            Text(exercise.primaryMuscles.joined(separator: ", "))
+                                            Text(AppFormatting.localizedMusclesJoined(exercise.primaryMuscles))
                                                 .font(.caption)
                                                 .foregroundStyle(.secondary)
                                         }

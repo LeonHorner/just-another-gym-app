@@ -117,7 +117,7 @@ struct CSVImportFlowView: View {
                     if !preview.warnings.isEmpty {
                         Section(String(localized: "Warnings (\(preview.warnings.count))")) {
                             ForEach(preview.warnings.prefix(10)) { warning in
-                                Text("Line \(warning.lineNumber): \(warning.message)")
+                                Text(String(localized: "Line \(warning.lineNumber): \(warning.message)"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -179,6 +179,7 @@ struct CSVImportFlowView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .frame(minHeight: 44)
         }
     }
 

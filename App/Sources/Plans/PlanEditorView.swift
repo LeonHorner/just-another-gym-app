@@ -179,6 +179,35 @@ struct PlanEditorView: View {
                     .foregroundStyle(group != nil ? Color.accentColor : Color.secondary)
                 }
                 .accessibilityLabel(String(localized: "Superset"))
+
+                Menu {
+                    if exerciseIndex > 0 {
+                        Button {
+                            days[dayIndex].exercises.swapAt(exerciseIndex, exerciseIndex - 1)
+                        } label: {
+                            Label(String(localized: "Move up"), systemImage: "arrow.up")
+                        }
+                    }
+                    if exerciseIndex < days[dayIndex].exercises.count - 1 {
+                        Button {
+                            days[dayIndex].exercises.swapAt(exerciseIndex, exerciseIndex + 1)
+                        } label: {
+                            Label(String(localized: "Move down"), systemImage: "arrow.down")
+                        }
+                    }
+                    Divider()
+                    Button(role: .destructive) {
+                        days[dayIndex].exercises.remove(at: exerciseIndex)
+                    } label: {
+                        Label(String(localized: "Remove exercise"), systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(String(localized: "Actions"))
             }
 
             Stepper(

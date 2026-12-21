@@ -21,6 +21,7 @@ struct SetInputContext: Identifiable, Equatable {
 struct ActiveWorkoutView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var viewModel: ActiveWorkoutViewModel
     @Bindable var restTimer: RestTimerController
     let onMinimize: () -> Void
@@ -237,8 +238,12 @@ struct ActiveWorkoutView: View {
                 .padding(.vertical, 8)
             }
             .onChange(of: viewModel.selectedExerciseIndex) { _, newIdx in
-                withAnimation(.easeInOut(duration: 0.2)) {
+                if reduceMotion {
                     proxy.scrollTo(newIdx, anchor: .center)
+                } else {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        proxy.scrollTo(newIdx, anchor: .center)
+                    }
                 }
             }
         }
@@ -450,6 +455,47 @@ struct ActiveWorkoutView: View {
             Text(AppFormatting.rationaleText(item.rationale))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+
+            if let resetWeight = item.stagnationResetWeight, !item.stagnationHandled {
+                let formattedReset = AppFormatting.formatWeight(
+                    resetWeight,
+                    kind: variant?.weightKind ?? .absolute,
+                    unit: store.weightUnit
+                )
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                        Text(String(localized: "Reset to \(formattedReset) is optional and applies only after you confirm."))
+                            .font(.footnote.weight(.medium))
+                    }
+                    HStack(spacing: 8) {
+                        Button {
+                            viewModel.applyStagnationReset(exerciseIndex: index)
+                        } label: {
+                            Text(String(localized: "Reset to \(formattedReset)"))
+                                .font(.caption.weight(.bold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.borderedProminent)
+
+                        Button {
+                            viewModel.dismissStagnation(exerciseIndex: index)
+                        } label: {
+                            Text(String(localized: "Keep current"))
+                                .font(.caption.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+                .foregroundStyle(AppTheme.warningText(for: colorScheme))
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(AppTheme.warningBackground(for: colorScheme))
+                )
+            }
 
             if let reduced = item.reductionWeight {
                 HStack(spacing: 8) {
@@ -725,12 +771,7 @@ struct ActiveWorkoutView: View {
                 .accessibilityLabel(String(localized: "Delete set"))
             } else {
                 Button {
-                    let wasCompleted = row.isCompleted
-                    viewModel.toggleCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
-                    if !wasCompleted && viewModel.exercises[exerciseIndex].sets[setIndex].isCompleted {
-                        hapticSuccessCount += 1
-                        announce(viewModel.lastAnnouncement)
-                    }
+                    handleCheckOffTap(exerciseIndex: exerciseIndex, setIndex: setIndex, kind: kind, row: row)
                 } label: {
                     checkOffBadge(isCompleted: row.isCompleted, isNext: isNext)
                         .frame(width: 44, height: 44)
@@ -775,15 +816,17 @@ struct ActiveWorkoutView: View {
                 viewModel.restoreDeletedSet(store: store)
             }
             .fontWeight(.semibold)
+            .frame(minHeight: 44)
             Button {
                 viewModel.dismissUndo()
             } label: {
                 Image(systemName: "xmark")
+                    .frame(minWidth: 44, minHeight: 44)
             }
             .accessibilityLabel(String(localized: "Dismiss"))
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 4)
         .liquidGlassChrome(in: Capsule())
         .padding(.horizontal)
         .padding(.bottom, 8)
@@ -795,73 +838,103 @@ struct ActiveWorkoutView: View {
         case .idle:
             EmptyView()
         case .running:
-            HStack(spacing: 10) {
+            HStack(spacing: 6) {
                 Image(systemName: "timer")
                     .foregroundStyle(.tint)
                 Text(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds))
                     .font(.headline.monospacedDigit())
                 Spacer()
-                Button("−15 s") {
+                Button {
                     restTimer.adjust(by: -15, sessionId: viewModel.sessionId)
+                } label: {
+                    Text("−15 s")
+                        .font(.caption.weight(.bold))
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
                 .accessibilityLabel(String(localized: "Subtract 15 seconds"))
 
-                Button("+15 s") {
+                Button {
                     restTimer.adjust(by: 15, sessionId: viewModel.sessionId)
+                } label: {
+                    Text("+15 s")
+                        .font(.caption.weight(.bold))
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
                 .accessibilityLabel(String(localized: "Add 15 seconds"))
 
                 Button {
                     restTimer.cancelAndDismiss()
                 } label: {
                     Image(systemName: "xmark")
-                        .frame(minWidth: 32, minHeight: 32)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .accessibilityLabel(String(localized: "Dismiss rest timer"))
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 4)
             .liquidGlassChrome(in: Capsule(), tint: Color.accentColor.opacity(0.18))
             .padding(.horizontal)
             .padding(.bottom, 8)
 
         case .finished:
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(AppTheme.completedAccentText(for: colorScheme))
                 Text(String(localized: "Rest finished"))
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(AppTheme.completedAccentText(for: colorScheme))
+                    .lineLimit(1)
                 Spacer()
-                Button("+15 s") {
+                Button {
                     restTimer.adjust(by: 15, sessionId: viewModel.sessionId)
+                } label: {
+                    Text("+15 s")
+                        .font(.caption.weight(.bold))
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
 
-                Button("+30 s") {
+                Button {
                     restTimer.adjust(by: 30, sessionId: viewModel.sessionId)
+                } label: {
+                    Text("+30 s")
+                        .font(.caption.weight(.bold))
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
 
                 Button {
                     restTimer.cancelAndDismiss()
                 } label: {
                     Image(systemName: "xmark")
-                        .frame(minWidth: 32, minHeight: 32)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .accessibilityLabel(String(localized: "Dismiss rest timer"))
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 4)
             .liquidGlassChrome(in: Capsule(), tint: Color.green.opacity(0.28))
             .padding(.horizontal)
             .padding(.bottom, 8)
+        }
+    }
+
+    private func handleCheckOffTap(exerciseIndex: Int, setIndex: Int, kind: WeightKind, row: ActiveSetRow) {
+        if !row.isCompleted && kind != .bodyweight && row.weight == nil {
+            inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .weight)
+            return
+        }
+        if !row.isCompleted && (row.reps ?? 0) <= 0 {
+            inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .reps)
+            return
+        }
+        let wasCompleted = row.isCompleted
+        viewModel.toggleCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
+        if !wasCompleted && viewModel.exercises[exerciseIndex].sets[setIndex].isCompleted {
+            hapticSuccessCount += 1
+            announce(viewModel.lastAnnouncement)
         }
     }
 
@@ -943,19 +1016,7 @@ struct ActiveWorkoutView: View {
                 }()
 
                 Button {
-                    if kind != .bodyweight && row.weight == nil {
-                        inputContext = SetInputContext(
-                            exerciseIndex: index,
-                            setIndex: setIdx,
-                            initialField: .weight
-                        )
-                    } else {
-                        viewModel.toggleCheckOff(exerciseIndex: index, setIndex: setIdx, store: store)
-                        if viewModel.exercises[index].sets[setIdx].isCompleted {
-                            hapticSuccessCount += 1
-                            announce(viewModel.lastAnnouncement)
-                        }
-                    }
+                    handleCheckOffTap(exerciseIndex: index, setIndex: setIdx, kind: kind, row: row)
                 } label: {
                     Label(buttonTitle, systemImage: "checkmark")
                         .font(.subheadline.weight(.bold))

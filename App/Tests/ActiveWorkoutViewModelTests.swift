@@ -241,4 +241,46 @@ struct ActiveWorkoutViewModelTests {
         vm.toggleSkip(exerciseIndex: 1)
         #expect(vm.nextOpenExerciseIndex(after: 0) == nil)
     }
+
+    @Test("stagnation manual reset updates only unlogged working sets when confirmed")
+    func stagnationManualResetAppliesToUnloggedWorkingSets() throws {
+        let container = try ModelContainerFactory.makeContainer(inMemory: true)
+        let store = GymStore(modelContainer: container, now: { fixedNow })
+        let gym = try #require(store.addGym(name: "Main"))
+        let press = store.saveExercise(Exercise(name: "Chest Press", primaryMuscles: ["Chest"]))
+        let pressVar = store.saveVariant(
+            Variant(exerciseId: press.id, gymAvailability: .selectedGyms, gymIds: [gym.id], equipment: "Machine", weightStep: 2.5)
+        )
+        // Three flat sessions at 60 kg x 10 trigger stagnation flag with 90% reset suggestion (55 kg rounded down to 2.5 step).
+        for daysAgo in [9, 6, 3] {
+            store.saveSession(
+                WorkoutSession(
+                    startedAt: fixedNow.addingTimeInterval(-Double(daysAgo) * 86_400),
+                    exercises: [
+                        SessionExercise(
+                            variantId: pressVar.id,
+                            sets: [
+                                WorkoutSet(type: .working, weight: 60, reps: 10),
+                                WorkoutSet(type: .working, weight: 60, reps: 10),
+                            ]
+                        )
+                    ]
+                )
+            )
+        }
+
+        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+
+        let resetWeight = try #require(vm.exercises[0].stagnationResetWeight)
+        #expect(resetWeight == 55.0)
+        #expect(vm.exercises[0].stagnationHandled == false)
+
+        // Log set 1 at 60 kg, then accept reset: only set 2 should change to 55 kg.
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+        vm.applyStagnationReset(exerciseIndex: 0)
+        #expect(vm.exercises[0].stagnationHandled == true)
+        #expect(vm.exercises[0].sets[0].weight == 60.0)
+        #expect(vm.exercises[0].sets[1].weight == 55.0)
+    }
 }

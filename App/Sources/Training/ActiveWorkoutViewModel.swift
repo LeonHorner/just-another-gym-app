@@ -48,6 +48,8 @@ struct ActiveExerciseItem: Identifiable, Equatable {
     var isPlanned: Bool
     var rationale: ProgressionRationale
     var reductionWeight: Double?
+    var stagnationResetWeight: Double?
+    var stagnationHandled: Bool
     var sets: [ActiveSetRow]
     var previousSets: [WorkoutSet]
 
@@ -64,6 +66,8 @@ struct ActiveExerciseItem: Identifiable, Equatable {
         isPlanned: Bool = true,
         rationale: ProgressionRationale = .noHistory,
         reductionWeight: Double? = nil,
+        stagnationResetWeight: Double? = nil,
+        stagnationHandled: Bool = false,
         sets: [ActiveSetRow] = [],
         previousSets: [WorkoutSet] = []
     ) {
@@ -79,6 +83,8 @@ struct ActiveExerciseItem: Identifiable, Equatable {
         self.isPlanned = isPlanned
         self.rationale = rationale
         self.reductionWeight = reductionWeight
+        self.stagnationResetWeight = stagnationResetWeight
+        self.stagnationHandled = stagnationHandled
         self.sets = sets
         self.previousSets = previousSets
     }
@@ -128,6 +134,14 @@ final class ActiveWorkoutViewModel {
     var currentExercise: ActiveExerciseItem? {
         guard exercises.indices.contains(selectedExerciseIndex) else { return nil }
         return exercises[selectedExerciseIndex]
+    }
+
+    var completedSetCount: Int {
+        exercises
+            .filter { !$0.isSkipped }
+            .flatMap(\.sets)
+            .filter(\.isCompleted)
+            .count
     }
 
     var completedWorkingSetCount: Int {
@@ -241,7 +255,8 @@ final class ActiveWorkoutViewModel {
             in: gymId,
             from: store.snapshot.variants
         )
-        let variant = matching.first
+        let variant = (gymId != nil ? matching.first(where: { $0.gymAvailability == .selectedGyms }) : nil)
+            ?? matching.first
         return populateItem(
             exerciseId: exerciseId,
             variant: variant,
@@ -324,6 +339,8 @@ final class ActiveWorkoutViewModel {
             isSkipped: false,
             isPlanned: isPlanned,
             rationale: suggestion.rationale,
+            stagnationResetWeight: suggestion.isStagnating ? suggestion.resetWeight : nil,
+            stagnationHandled: false,
             sets: rows,
             previousSets: previousWorking
         )
@@ -647,6 +664,25 @@ final class ActiveWorkoutViewModel {
         }
     }
 
+    func applyStagnationReset(exerciseIndex: Int) {
+        guard exercises.indices.contains(exerciseIndex),
+            let resetWeight = exercises[exerciseIndex].stagnationResetWeight
+        else { return }
+        for idx in exercises[exerciseIndex].sets.indices
+            where !exercises[exerciseIndex].sets[idx].isCompleted
+            && exercises[exerciseIndex].sets[idx].type == .working
+        {
+            exercises[exerciseIndex].sets[idx].weight = resetWeight
+            exercises[exerciseIndex].sets[idx].suggestedWeight = resetWeight
+        }
+        exercises[exerciseIndex].stagnationHandled = true
+    }
+
+    func dismissStagnation(exerciseIndex: Int) {
+        guard exercises.indices.contains(exerciseIndex) else { return }
+        exercises[exerciseIndex].stagnationHandled = true
+    }
+
     func adoptVariant(_ variant: Variant, forExerciseAt index: Int, store: GymStore) {
         if let gymId {
             store.adoptVariant(variant.id, forGym: gymId)
@@ -656,8 +692,11 @@ final class ActiveWorkoutViewModel {
     }
 
     func addExercise(exerciseId: UUID, variantId: UUID? = nil, store: GymStore) {
+        let matching = VariantResolver.matchingVariants(for: exerciseId, in: gymId, from: store.snapshot.variants)
+        let preferred = (gymId != nil ? matching.first(where: { $0.gymAvailability == .selectedGyms }) : nil)
+            ?? matching.first
         let variant = variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
-            ?? VariantResolver.matchingVariants(for: exerciseId, in: gymId, from: store.snapshot.variants).first
+            ?? preferred
         let item = Self.populateItem(
             exerciseId: exerciseId,
             variant: variant,
