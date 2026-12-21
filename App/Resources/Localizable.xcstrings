@@ -1,29 +1,1329 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "Create a plan or import your history to get started." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erstelle einen Plan oder importiere deinen Verlauf, um loszulegen."
+  "sourceLanguage": "en",
+  "strings": {
+    "Just Another Gym App": {
+      "shouldTranslate": false
+    },
+    "%@, rest day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, Pausentag"
           }
         }
       }
     },
-    "Just Another Gym App" : {
-      "shouldTranslate" : false
+    "%@, trained": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, trainiert"
+          }
+        }
+      }
     },
-    "No training plan yet" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noch kein Trainingsplan"
+    "%lld available variants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld verfügbare Varianten"
+          }
+        }
+      }
+    },
+    "%lld exercises": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Übungen"
+          }
+        }
+      }
+    },
+    "%lld variants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Varianten"
+          }
+        }
+      }
+    },
+    "Active workout logging will be available here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die aktive Trainingsaufzeichnung wird hier verfügbar sein."
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzufügen"
+          }
+        }
+      }
+    },
+    "Add a gym name anytime. You can assign machines right inside your workout.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib einfach einen Studionamen ein. Geräte kannst du direkt im Training zuweisen."
+          }
+        }
+      }
+    },
+    "Add photo or short video": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto oder kurzes Video hinzufügen"
+          }
+        }
+      }
+    },
+    "Add variant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variante hinzufügen"
+          }
+        }
+      }
+    },
+    "Add your own exercises or load the optional starter library.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lege eigene Übungen an oder lade die optionale Starter-Bibliothek."
+          }
+        }
+      }
+    },
+    "Added %lld exercises.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Übungen hinzugefügt."
+          }
+        }
+      }
+    },
+    "Added weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusatzgewicht"
+          }
+        }
+      }
+    },
+    "All gyms": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Gyms"
+          }
+        }
+      }
+    },
+    "All training data stays strictly on your device. No account, no analytics, and no automatic cloud sync.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Trainingsdaten bleiben ausschließlich auf deinem Gerät. Kein Konto, keine Analyse, keine automatische Cloud-Synchronisierung."
+          }
+        }
+      }
+    },
+    "All working sets hit the top of the range — move up next.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Arbeitssätze haben das obere Ende erreicht — nächstes Mal erhöhen."
+          }
+        }
+      }
+    },
+    "Already present (skipped)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereits vorhanden (übersprungen)"
+          }
+        }
+      }
+    },
+    "Analyze files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien analysieren"
+          }
+        }
+      }
+    },
+    "Assisted weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterstützung"
+          }
+        }
+      }
+    },
+    "Available automatically in every current and future gym with one shared history.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch in jedem aktuellen und zukünftigen Gym mit einem gemeinsamen Verlauf verfügbar."
+          }
+        }
+      }
+    },
+    "BW": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KG"
+          }
+        }
+      }
+    },
+    "Backup & Data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup & Daten"
+          }
+        }
+      }
+    },
+    "Backup error": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup-Fehler"
+          }
+        }
+      }
+    },
+    "Below %lld reps — lighter weight suggested for remaining sets.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter %lld Wdh — leichteres Gewicht für die restlichen Sätze empfohlen."
+          }
+        }
+      }
+    },
+    "Bodyweight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körpergewicht"
+          }
+        }
+      }
+    },
+    "Bring in past workouts from CSV files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergangene Trainings aus CSV-Dateien importieren"
+          }
+        }
+      }
+    },
+    "Build rotating training days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotierende Trainingstage zusammenstellen"
+          }
+        }
+      }
+    },
+    "CSV files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV-Dateien"
+          }
+        }
+      }
+    },
+    "CSV import error": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV-Importfehler"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Choose": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wählen"
+          }
+        }
+      }
+    },
+    "Choose how you would like to start. Everything stays on your device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle, wie du starten möchtest. Alle Daten bleiben auf deinem Gerät."
+          }
+        }
+      }
+    },
+    "Confirm import": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import bestätigen"
+          }
+        }
+      }
+    },
+    "Could not load selected file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewählte Datei konnte nicht geladen werden."
+          }
+        }
+      }
+    },
+    "Create a plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan erstellen"
+          }
+        }
+      }
+    },
+    "Custom exercises CSV": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Übungen CSV"
+          }
+        }
+      }
+    },
+    "Default": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        }
+      }
+    },
+    "Delete attachment": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anhang löschen"
+          }
+        }
+      }
+    },
+    "Description": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibung"
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        }
+      }
+    },
+    "Edit variant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variante bearbeiten"
+          }
+        }
+      }
+    },
+    "Enter a name. You can assign machines right inside your workout.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib einen Namen ein. Geräte kannst du direkt im Training zuweisen."
+          }
+        }
+      }
+    },
+    "Equipment": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerät"
+          }
+        }
+      }
+    },
+    "Equipment variants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerätevarianten"
+          }
+        }
+      }
+    },
+    "Exercise name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übungsname"
+          }
+        }
+      }
+    },
+    "Exercise not found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übung nicht gefunden"
+          }
+        }
+      }
+    },
+    "Exercises": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übungen"
+          }
+        }
+      }
+    },
+    "Export JSON backup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON-Backup exportieren"
+          }
+        }
+      }
+    },
+    "External video URL (optional, linked only)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Externe Video-URL (optional, nur verlinkt)"
+          }
+        }
+      }
+    },
+    "First working set was below target — step down one increment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erster Arbeitssatz unter Zielbereich — nächstes Mal einen Schritt runter."
+          }
+        }
+      }
+    },
+    "Fixed stack weights (optional, comma separated)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feste Gewichtsstufen (optional, durch Komma getrennt)"
+          }
+        }
+      }
+    },
+    "Free workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freies Training"
+          }
+        }
+      }
+    },
+    "Gym availability": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gym-Verfügbarkeit"
+          }
+        }
+      }
+    },
+    "Gym name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio-Name"
+          }
+        }
+      }
+    },
+    "Gyms": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gyms"
+          }
+        }
+      }
+    },
+    "Hold weight and aim for +1 rep per set.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht halten und +1 Wdh pro Satz anpeilen."
+          }
+        }
+      }
+    },
+    "Import": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importieren"
+          }
+        }
+      }
+    },
+    "Import CSV history": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV-Verlauf importieren"
+          }
+        }
+      }
+    },
+    "Import JSON backup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON-Backup importieren"
+          }
+        }
+      }
+    },
+    "Import preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import-Vorschau"
+          }
+        }
+      }
+    },
+    "Import semicolon-separated training history CSV files. Compatible with Alpha Progression's three export files (Plans, Workouts, Custom exercises).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importiere semikolon-getrennte Trainingsverlaufs-CSV-Dateien. Kompatibel mit den drei Exportdateien von Alpha Progression (Pläne, Trainings, Eigene Übungen)."
+          }
+        }
+      }
+    },
+    "Imported variants start unassigned so you can assign them to gyms later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importierte Varianten starten ohne Gym-Zuweisung und können später zugeordnet werden."
+          }
+        }
+      }
+    },
+    "Just Another Gym App backup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just Another Gym App Backup"
+          }
+        }
+      }
+    },
+    "Last 7 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte 7 Tage"
+          }
+        }
+      }
+    },
+    "Load JSON backup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON-Backup laden"
+          }
+        }
+      }
+    },
+    "Load starter exercises": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starter-Übungen laden"
+          }
+        }
+      }
+    },
+    "Loaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geladen"
+          }
+        }
+      }
+    },
+    "Machine settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geräteeinstellungen"
+          }
+        }
+      }
+    },
+    "Media & reference": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medien & Referenz"
+          }
+        }
+      }
+    },
+    "Merge similar variants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ähnliche Varianten zusammenführen"
+          }
+        }
+      }
+    },
+    "New exercise": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Übung"
+          }
+        }
+      }
+    },
+    "New gym": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Gym"
+          }
+        }
+      }
+    },
+    "New variant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Variante"
+          }
+        }
+      }
+    },
+    "No active training plan yet. Start a free workout or create a plan anytime.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein aktiver Trainingsplan. Starte ein freies Training oder erstelle jederzeit einen Plan."
+          }
+        }
+      }
+    },
+    "No equipment variants yet. Add one to log sets and track progress.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Gerätevarianten. Füge eine hinzu, um Sätze und Fortschritt zu erfassen."
+          }
+        }
+      }
+    },
+    "No exercises yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Übungen"
+          }
+        }
+      }
+    },
+    "No gym": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Gym"
+          }
+        }
+      }
+    },
+    "No gym assigned": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Gym zugewiesen"
+          }
+        }
+      }
+    },
+    "No gyms added yet. You can leave this unassigned and assign it later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Gyms angelegt. Du kannst dies offen lassen und später zuweisen."
+          }
+        }
+      }
+    },
+    "No gyms yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Gyms"
+          }
+        }
+      }
+    },
+    "No previous session yet — log your starting weight.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine frühere Einheit — trag dein Startgewicht ein."
+          }
+        }
+      }
+    },
+    "No progress for %lld sessions — consider a manual reset.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Fortschritt seit %lld Einheiten — manueller Reset möglich."
+          }
+        }
+      }
+    },
+    "Notes or cues": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweise oder Cues"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Other days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Tage"
+          }
+        }
+      }
+    },
+    "Overview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersicht"
+          }
+        }
+      }
+    },
+    "Plan editor, version history, and AI exchange will appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan-Editor, Versionsverlauf und KI-Austausch erscheinen hier."
+          }
+        }
+      }
+    },
+    "Plans": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pläne"
+          }
+        }
+      }
+    },
+    "Plans CSV": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pläne CSV"
+          }
+        }
+      }
+    },
+    "Possible warm-up sets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mögliche Aufwärmsätze"
+          }
+        }
+      }
+    },
+    "Preview summary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau-Übersicht"
+          }
+        }
+      }
+    },
+    "Primary muscles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauptmuskeln"
+          }
+        }
+      }
+    },
+    "Primary muscles (comma separated)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauptmuskeln (durch Komma getrennt)"
+          }
+        }
+      }
+    },
+    "Privacy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutz"
+          }
+        }
+      }
+    },
+    "Ready to start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereit zum Start"
+          }
+        }
+      }
+    },
+    "Ready to train": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereit fürs Training"
+          }
+        }
+      }
+    },
+    "Recent sessions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Einheiten"
+          }
+        }
+      }
+    },
+    "Record exercises now without a plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übungen direkt ohne Plan aufzeichnen"
+          }
+        }
+      }
+    },
+    "Restore a previous backup file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frühere Backup-Datei wiederherstellen"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichern"
+          }
+        }
+      }
+    },
+    "Search exercises or muscles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übungen oder Muskeln suchen"
+          }
+        }
+      }
+    },
+    "Seat height, handle, pin, cue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzhöhe, Griff, Pin, Hinweis"
+          }
+        }
+      }
+    },
+    "Secondary muscles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nebenmuskeln"
+          }
+        }
+      }
+    },
+    "Secondary muscles (optional)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nebenmuskeln (optional)"
+          }
+        }
+      }
+    },
+    "Selected gym": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewähltes Gym"
+          }
+        }
+      }
+    },
+    "Selected gyms": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewählte Gyms"
+          }
+        }
+      }
+    },
+    "Selected gyms share one history and weight progression for this machine.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewählte Gyms teilen sich einen Verlauf und eine Progression für dieses Gerät."
+          }
+        }
+      }
+    },
+    "Sessions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einheiten"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen"
+          }
+        }
+      }
+    },
+    "Share JSON backup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON-Backup teilen"
+          }
+        }
+      }
+    },
+    "Show RIR column in workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RIR-Spalte im Training anzeigen"
+          }
+        }
+      }
+    },
+    "Something went wrong": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwas ist schiefgelaufen"
+          }
+        }
+      }
+    },
+    "Start %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ starten"
+          }
+        }
+      }
+    },
+    "Start free workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freies Training starten"
+          }
+        }
+      }
+    },
+    "Starter library": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starter-Bibliothek"
+          }
+        }
+      }
+    },
+    "Statistics": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistik"
+          }
+        }
+      }
+    },
+    "Total skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamt übersprungen"
+          }
+        }
+      }
+    },
+    "Total weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamtgewicht"
+          }
+        }
+      }
+    },
+    "Training": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training"
+          }
+        }
+      }
+    },
+    "Variants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varianten"
+          }
+        }
+      }
+    },
+    "Versioned JSON backup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versioniertes JSON-Backup"
+          }
+        }
+      }
+    },
+    "Volume, progress charts, records, and stagnation flags will appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volumen, Verlaufsdiagramme, Rekorde und Stagnationshinweise erscheinen hier."
+          }
+        }
+      }
+    },
+    "Warnings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warnungen"
+          }
+        }
+      }
+    },
+    "Warnings (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warnungen (%lld)"
+          }
+        }
+      }
+    },
+    "Weight step (e.g., 2.5)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewichtsschritt (z. B. 2,5)"
+          }
+        }
+      }
+    },
+    "Weight type": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewichtsart"
+          }
+        }
+      }
+    },
+    "Weight unit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewichtseinheit"
+          }
+        }
+      }
+    },
+    "Will be added": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird hinzugefügt"
+          }
+        }
+      }
+    },
+    "Workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training"
+          }
+        }
+      }
+    },
+    "Workouts CSV": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainings CSV"
+          }
+        }
+      }
+    },
+    "Your completed workouts will appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine abgeschlossenen Trainings erscheinen hier."
+          }
+        }
+      }
+    },
+    "e.g., Barbell, Cable, Plate Machine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "z. B. Langhantel, Kabelzug, Maschine"
           }
         }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

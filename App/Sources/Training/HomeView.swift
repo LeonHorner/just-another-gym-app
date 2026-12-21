@@ -1,0 +1,482 @@
+import GymCore
+import SwiftUI
+
+/// Training tab home screen showing either the neutral 4-choice empty state
+/// or the active next-day hero card, gym selector, free-workout button, and recent sessions.
+struct HomeView: View {
+    @Environment(GymStore.self) private var store
+    var onOpenPlans: () -> Void = {}
+    var onOpenCSVImport: () -> Void = {}
+    var onOpenBackupImport: () -> Void = {}
+    var onStartPlanDay: ((PlanVersion, TrainingDay, UUID?) -> Void)?
+    var onStartFreeWorkout: ((UUID?) -> Void)?
+    var onSelectSession: ((WorkoutSession) -> Void)?
+
+    @State private var showNewGymAlert = false
+    @State private var newGymName = ""
+    @State private var pendingLaunchNotice: String?
+
+    private var selectedGym: Gym? {
+        guard let id = store.lastSelectedGymId else { return nil }
+        return store.snapshot.gyms.first { $0.id == id }
+    }
+
+    private var nextPlanContext: (plan: Plan, version: PlanVersion, day: TrainingDay)? {
+        guard
+            let plan = store.activePlan,
+            let version = plan.latestVersion,
+            let day = PlanCycle.nextTrainingDay(in: version, sessions: store.snapshot.sessions)
+        else { return nil }
+        return (plan, version, day)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if store.isEmptyFirstLaunch {
+                    firstLaunchEmptyState
+                } else {
+                    activeHomeScroll
+                }
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle(String(localized: "Training"))
+            .alert(String(localized: "New gym"), isPresented: $showNewGymAlert) {
+                TextField(String(localized: "Gym name"), text: $newGymName)
+                Button(String(localized: "Cancel"), role: .cancel) {
+                    newGymName = ""
+                }
+                Button(String(localized: "Add")) {
+                    store.addGym(name: newGymName, selectAsCurrent: true)
+                    newGymName = ""
+                }
+                .disabled(newGymName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            } message: {
+                Text(String(localized: "Enter a name. You can assign machines right inside your workout."))
+            }
+            .alert(
+                String(localized: "Ready to start"),
+                isPresented: Binding(
+                    get: { pendingLaunchNotice != nil },
+                    set: { if !$0 { pendingLaunchNotice = nil } }
+                )
+            ) {
+                Button(String(localized: "OK"), role: .cancel) {
+                    pendingLaunchNotice = nil
+                }
+            } message: {
+                Text(pendingLaunchNotice ?? "")
+            }
+        }
+    }
+
+    // MARK: - First-launch empty state (4 equal-weight neutral choices)
+
+    private var firstLaunchEmptyState: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                ContentUnavailableView(
+                    String(localized: "Ready to train"),
+                    systemImage: "dumbbell",
+                    description: Text(String(localized: "Choose how you would like to start. Everything stays on your device."))
+                )
+                .padding(.top, 12)
+
+                unitPickerCard
+
+                VStack(spacing: 12) {
+                    emptyChoiceRow(
+                        title: String(localized: "Start free workout"),
+                        subtitle: String(localized: "Record exercises now without a plan"),
+                        systemImage: "plus.circle",
+                        action: { triggerFreeWorkout() }
+                    )
+                    emptyChoiceRow(
+                        title: String(localized: "Create a plan"),
+                        subtitle: String(localized: "Build rotating training days"),
+                        systemImage: "list.clipboard",
+                        action: onOpenPlans
+                    )
+                    emptyChoiceRow(
+                        title: String(localized: "Import CSV history"),
+                        subtitle: String(localized: "Bring in past workouts from CSV files"),
+                        systemImage: "square.and.arrow.down",
+                        action: onOpenCSVImport
+                    )
+                    emptyChoiceRow(
+                        title: String(localized: "Load JSON backup"),
+                        subtitle: String(localized: "Restore a previous backup file"),
+                        systemImage: "doc.badge.arrow.up",
+                        action: onOpenBackupImport
+                    )
+                }
+                .padding(.horizontal)
+            }
+            .padding(.bottom, 24)
+        }
+    }
+
+    private var unitPickerCard: some View {
+        HStack {
+            Text(String(localized: "Weight unit"))
+                .font(.subheadline.weight(.medium))
+            Spacer()
+            Picker(
+                String(localized: "Weight unit"),
+                selection: Binding(
+                    get: { store.weightUnit },
+                    set: { store.setWeightUnit($0) }
+                )
+            ) {
+                Text("kg").tag(WeightUnit.kg)
+                Text("lb").tag(WeightUnit.lb)
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 140)
+        }
+        .solidCardStyle()
+        .padding(.horizontal)
+    }
+
+    private func emptyChoiceRow(
+        title: String,
+        subtitle: String,
+        systemImage: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: systemImage)
+                    .font(.title3)
+                    .foregroundStyle(.tint)
+                    .frame(width: 32, height: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .frame(minHeight: 44)
+            .solidCardStyle()
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Active home
+
+    private var activeHomeScroll: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                weeklyRhythmCard
+
+                if let context = nextPlanContext {
+                    nextDayHeroCard(plan: context.plan, version: context.version, day: context.day)
+                } else {
+                    noActivePlanCard
+                }
+
+                if let version = store.activePlan?.latestVersion, version.days.count > 1 {
+                    otherDaysSection(version: version)
+                }
+
+                recentSessionsSection
+            }
+            .padding(.horizontal)
+            .padding(.bottom, 28)
+        }
+    }
+
+    /// Neutral 7-day rhythm strip without streaks or guilt copy.
+    private var weeklyRhythmCard: some View {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: store.now())
+        let sessionDays = Set(store.snapshot.sessions.map { calendar.startOfDay(for: $0.startedAt) })
+        let days: [Date] = (0..<7).compactMap { offset in
+            calendar.date(byAdding: .day, value: offset - 6, to: today)
+        }
+
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(String(localized: "Last 7 days"))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 8) {
+                ForEach(days, id: \.self) { date in
+                    let trained = sessionDays.contains(date)
+                    let isToday = date == today
+                    VStack(spacing: 6) {
+                        Text(date.formatted(.dateTime.weekday(.narrow)))
+                            .font(.caption2)
+                            .foregroundStyle(isToday ? .primary : .secondary)
+                        Circle()
+                            .fill(trained ? Color.accentColor : Color(.tertiarySystemFill))
+                            .frame(width: 14, height: 14)
+                            .overlay {
+                                if isToday {
+                                    Circle()
+                                        .strokeBorder(Color.accentColor, lineWidth: 1.5)
+                                        .frame(width: 22, height: 22)
+                                }
+                            }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(
+                        trained
+                            ? String(localized: "\(date.formatted(date: .abbreviated, time: .omitted)), trained")
+                            : String(localized: "\(date.formatted(date: .abbreviated, time: .omitted)), rest day")
+                    )
+                }
+            }
+        }
+        .solidCardStyle()
+    }
+
+    private func nextDayHeroCard(plan: Plan, version: PlanVersion, day: TrainingDay) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(plan.name)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text(day.name)
+                        .font(.title2.bold())
+                }
+                Spacer()
+                gymSelectorMenu
+            }
+
+            Text(
+                String(localized: "\(day.exercises.count) exercises")
+            )
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+
+            Button {
+                triggerPlanDay(version: version, day: day)
+            } label: {
+                Label(String(localized: "Start \(day.name)"), systemImage: "play.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+            }
+            .buttonStyle(.borderedProminent)
+
+            Button {
+                triggerFreeWorkout()
+            } label: {
+                Label(String(localized: "Start free workout"), systemImage: "plus")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+        }
+        .solidCardStyle()
+    }
+
+    private var noActivePlanCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(String(localized: "Free workout"))
+                    .font(.title2.bold())
+                Spacer()
+                gymSelectorMenu
+            }
+            Text(String(localized: "No active training plan yet. Start a free workout or create a plan anytime."))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Button {
+                triggerFreeWorkout()
+            } label: {
+                Label(String(localized: "Start free workout"), systemImage: "play.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+            }
+            .buttonStyle(.borderedProminent)
+            Button(action: onOpenPlans) {
+                Text(String(localized: "Create a plan"))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+        }
+        .solidCardStyle()
+    }
+
+    private var gymSelectorMenu: some View {
+        Menu {
+            Button {
+                store.setLastSelectedGym(nil)
+            } label: {
+                Label(
+                    String(localized: "No gym"),
+                    systemImage: store.lastSelectedGymId == nil ? "checkmark" : ""
+                )
+            }
+
+            if !store.snapshot.gyms.isEmpty {
+                Divider()
+                ForEach(store.snapshot.gyms) { gym in
+                    Button {
+                        store.setLastSelectedGym(gym.id)
+                    } label: {
+                        Label(
+                            gym.name,
+                            systemImage: store.lastSelectedGymId == gym.id ? "checkmark" : ""
+                        )
+                    }
+                }
+            }
+
+            Divider()
+            Button {
+                newGymName = ""
+                showNewGymAlert = true
+            } label: {
+                Label(String(localized: "New gym"), systemImage: "plus")
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "building.2")
+                Text(selectedGym?.name ?? String(localized: "No gym"))
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2)
+            }
+            .font(.subheadline.weight(.medium))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(minHeight: 44)
+        }
+        .liquidGlassChrome(in: Capsule())
+        .accessibilityLabel(String(localized: "Selected gym"))
+        .accessibilityValue(selectedGym?.name ?? String(localized: "No gym"))
+    }
+
+    private func otherDaysSection(version: PlanVersion) -> some View {
+        let nextDayId = nextPlanContext?.day.id
+        let others = version.days.filter { $0.id != nextDayId }
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(String(localized: "Other days"))
+                .font(.headline)
+            VStack(spacing: 8) {
+                ForEach(others) { day in
+                    Button {
+                        triggerPlanDay(version: version, day: day)
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(day.name)
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                Text(String(localized: "\(day.exercises.count) exercises"))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "play.circle")
+                                .font(.title3)
+                                .foregroundStyle(.tint)
+                        }
+                        .frame(minHeight: 44)
+                        .solidCardStyle(cornerRadius: 12)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var recentSessionsSection: some View {
+        let recent = Array(store.snapshot.sessions.sorted { $0.startedAt > $1.startedAt }.prefix(5))
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(String(localized: "Recent sessions"))
+                .font(.headline)
+            if recent.isEmpty {
+                Text(String(localized: "Your completed workouts will appear here."))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .solidCardStyle(cornerRadius: 12)
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(recent) { session in
+                        Button {
+                            onSelectSession?(session)
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(sessionTitle(session))
+                                        .font(.body.weight(.medium))
+                                        .foregroundStyle(.primary)
+                                    Text(session.startedAt.formatted(date: .abbreviated, time: .shortened))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(AppFormatting.formatDuration(seconds: session.durationSeconds))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                if onSelectSession != nil {
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
+                            }
+                            .frame(minHeight: 44)
+                            .solidCardStyle(cornerRadius: 12)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    private func sessionTitle(_ session: WorkoutSession) -> String {
+        if session.isFreeWorkout {
+            return String(localized: "Free workout")
+        }
+        if let dayId = session.trainingDayId {
+            for plan in store.snapshot.plans {
+                for version in plan.versions {
+                    if let day = version.days.first(where: { $0.id == dayId }) {
+                        return day.name
+                    }
+                }
+            }
+        }
+        return String(localized: "Workout")
+    }
+
+    private func triggerPlanDay(version: PlanVersion, day: TrainingDay) {
+        if let onStartPlanDay {
+            onStartPlanDay(version, day, store.lastSelectedGymId)
+        } else {
+            pendingLaunchNotice = String(localized: "Active workout logging will be available here.")
+        }
+    }
+
+    private func triggerFreeWorkout() {
+        if let onStartFreeWorkout {
+            onStartFreeWorkout(store.lastSelectedGymId)
+        } else {
+            pendingLaunchNotice = String(localized: "Active workout logging will be available here.")
+        }
+    }
+}
+
+#Preview("Populated") {
+    HomeView()
+        .environment(GymStore.makePreviewStore(populated: true))
+}
+
+#Preview("Empty") {
+    HomeView()
+        .environment(GymStore.makePreviewStore(populated: false))
+}
