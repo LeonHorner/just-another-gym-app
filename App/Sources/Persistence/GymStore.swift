@@ -1,0 +1,508 @@
+import Foundation
+import GymCore
+import Observation
+import SwiftData
+
+/// Central `@MainActor` store mediating between SwiftUI views, SwiftData persistence, and `GymCore`.
+@MainActor
+@Observable
+final class GymStore {
+    let modelContainer: ModelContainer
+    let now: @Sendable () -> Date
+
+    private(set) var snapshot = GymDataSnapshot()
+    private(set) var localMediaByVariant: [UUID: VariantLocalMedia] = [:]
+    private(set) var showRIRColumn: Bool = false
+    private(set) var lastSelectedGymId: UUID?
+    private(set) var activePlanId: UUID?
+    private(set) var hasRequestedNotificationPermission: Bool = false
+    private(set) var lastError: String?
+
+    init(
+        modelContainer: ModelContainer,
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
+        self.modelContainer = modelContainer
+        self.now = now
+        reload()
+    }
+
+    var activePlan: Plan? {
+        if let activePlanId, let match = snapshot.plans.first(where: { $0.id == activePlanId }) {
+            return match
+        }
+        return snapshot.plans.first
+    }
+
+    var weightUnit: WeightUnit {
+        snapshot.weightUnit
+    }
+
+    var isEmptyFirstLaunch: Bool {
+        snapshot.plans.isEmpty && snapshot.sessions.isEmpty
+    }
+
+    func reload() {
+        let context = modelContainer.mainContext
+        do {
+            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+            snapshot = try GymCoreMapper.loadSnapshot(from: context)
+            localMediaByVariant = try GymCoreMapper.loadLocalMedia(from: context)
+            showRIRColumn = settings.showRIRColumn
+            lastSelectedGymId = settings.lastSelectedGymId
+            activePlanId = settings.activePlanId
+            hasRequestedNotificationPermission = settings.hasRequestedNotificationPermission
+            lastError = nil
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    func clearError() {
+        lastError = nil
+    }
+
+    // MARK: - Settings
+
+    func setWeightUnit(_ unit: WeightUnit) {
+        perform { context in
+            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+            settings.weightUnitRaw = unit.rawValue
+            try context.save()
+        }
+    }
+
+    func setShowRIRColumn(_ show: Bool) {
+        perform { context in
+            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+            settings.showRIRColumn = show
+            try context.save()
+        }
+    }
+
+    func setLastSelectedGym(_ gymId: UUID?) {
+        perform { context in
+            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+            settings.lastSelectedGymId = gymId
+            try context.save()
+        }
+    }
+
+    func setActivePlan(_ planId: UUID?) {
+        perform { context in
+            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+            settings.activePlanId = planId
+            try context.save()
+        }
+    }
+
+    func markNotificationPermissionRequested() {
+        perform { context in
+            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+            settings.hasRequestedNotificationPermission = true
+            try context.save()
+        }
+    }
+
+    // MARK: - Gyms
+
+    @discardableResult
+    func addGym(name: String, selectAsCurrent: Bool = true) -> Gym? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let gym = Gym(name: trimmed)
+        perform { context in
+            context.insert(SchemaV1.SDGym(id: gym.id, name: gym.name, createdAt: self.now()))
+            if selectAsCurrent {
+                let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+                settings.lastSelectedGymId = gym.id
+            }
+            try context.save()
+        }
+        return gym
+    }
+
+    func renameGym(id: UUID, to newName: String) {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        perform { context in
+            let models = try context.fetch(FetchDescriptor<SchemaV1.SDGym>())
+            if let model = models.first(where: { $0.id == id }) {
+                model.name = trimmed
+                try context.save()
+            }
+        }
+    }
+
+    func deleteGym(id: UUID) {
+        perform { context in
+            let gyms = try context.fetch(FetchDescriptor<SchemaV1.SDGym>())
+            if let gym = gyms.first(where: { $0.id == id }) {
+                context.delete(gym)
+            }
+            let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+            for variant in variants where variant.gymIds.contains(id) {
+                variant.gymIds.removeAll { $0 == id }
+            }
+            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+            if settings.lastSelectedGymId == id {
+                settings.lastSelectedGymId = nil
+            }
+            try context.save()
+        }
+    }
+
+    // MARK: - Exercises & Variants
+
+    @discardableResult
+    func saveExercise(_ exercise: Exercise) -> Exercise {
+        perform { context in
+            let existing = try context.fetch(FetchDescriptor<SchemaV1.SDExercise>())
+                .first { $0.id == exercise.id }
+            if let existing {
+                existing.name = exercise.name
+                existing.primaryMuscles = exercise.primaryMuscles
+                existing.secondaryMuscles = exercise.secondaryMuscles
+                existing.exerciseDescription = exercise.description
+            } else {
+                context.insert(
+                    SchemaV1.SDExercise(
+                        id: exercise.id,
+                        name: exercise.name,
+                        primaryMuscles: exercise.primaryMuscles,
+                        secondaryMuscles: exercise.secondaryMuscles,
+                        exerciseDescription: exercise.description
+                    )
+                )
+            }
+            try context.save()
+        }
+        return exercise
+    }
+
+    func deleteExercise(id: UUID) {
+        perform { context in
+            let exercises = try context.fetch(FetchDescriptor<SchemaV1.SDExercise>())
+            if let target = exercises.first(where: { $0.id == id }) {
+                context.delete(target)
+            }
+            let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+            for variant in variants where variant.exerciseId == id {
+                context.delete(variant)
+            }
+            try context.save()
+        }
+    }
+
+    @discardableResult
+    func saveVariant(_ variant: Variant, localMediaFilenames: [String]? = nil) -> Variant {
+        perform { context in
+            let existing = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+                .first { $0.id == variant.id }
+            if let existing {
+                existing.exerciseId = variant.exerciseId
+                existing.gymAvailabilityRaw = variant.gymAvailability.rawValue
+                existing.gymIds = variant.gymIds
+                existing.equipment = variant.equipment
+                existing.weightKindRaw = variant.weightKind.rawValue
+                existing.weightStep = variant.weightStep
+                existing.availableWeights = variant.availableWeights
+                existing.settings = variant.settings
+                existing.externalVideoURLString = variant.externalVideoURL?.absoluteString
+                if let localMediaFilenames {
+                    existing.localMediaFilenames = localMediaFilenames
+                }
+            } else {
+                context.insert(
+                    SchemaV1.SDVariant(
+                        id: variant.id,
+                        exerciseId: variant.exerciseId,
+                        gymAvailabilityRaw: variant.gymAvailability.rawValue,
+                        gymIds: variant.gymIds,
+                        equipment: variant.equipment,
+                        weightKindRaw: variant.weightKind.rawValue,
+                        weightStep: variant.weightStep,
+                        availableWeights: variant.availableWeights,
+                        settings: variant.settings,
+                        externalVideoURLString: variant.externalVideoURL?.absoluteString,
+                        localMediaFilenames: localMediaFilenames ?? []
+                    )
+                )
+            }
+            try context.save()
+        }
+        return variant
+    }
+
+    /// Assigns an existing variant to `gymId` so the same machine/variant shares one history across gyms.
+    func adoptVariant(_ variantId: UUID, forGym gymId: UUID) {
+        perform { context in
+            guard let model = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+                .first(where: { $0.id == variantId })
+            else { return }
+            if model.gymAvailabilityRaw != GymAvailability.allGyms.rawValue && !model.gymIds.contains(gymId) {
+                model.gymIds.append(gymId)
+                try context.save()
+            }
+        }
+    }
+
+    func deleteVariant(id: UUID) {
+        perform { context in
+            if let target = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+                .first(where: { $0.id == id })
+            {
+                context.delete(target)
+                try context.save()
+            }
+        }
+    }
+
+    func importStarterExercises(useGerman: Bool) -> Int {
+        let seed = StarterExerciseLibrary.makeSeedData(useGerman: useGerman)
+        let existingNames = Set(snapshot.exercises.map { $0.name.lowercased() })
+        var addedCount = 0
+        perform { context in
+            for ex in seed.exercises where !existingNames.contains(ex.name.lowercased()) {
+                context.insert(
+                    SchemaV1.SDExercise(
+                        id: ex.id,
+                        name: ex.name,
+                        primaryMuscles: ex.primaryMuscles,
+                        secondaryMuscles: ex.secondaryMuscles,
+                        exerciseDescription: ex.description
+                    )
+                )
+                if let variant = seed.variants.first(where: { $0.exerciseId == ex.id }) {
+                    context.insert(
+                        SchemaV1.SDVariant(
+                            id: variant.id,
+                            exerciseId: variant.exerciseId,
+                            gymAvailabilityRaw: variant.gymAvailability.rawValue,
+                            gymIds: variant.gymIds,
+                            equipment: variant.equipment,
+                            weightKindRaw: variant.weightKind.rawValue,
+                            weightStep: variant.weightStep
+                        )
+                    )
+                }
+                addedCount += 1
+            }
+            try context.save()
+        }
+        return addedCount
+    }
+
+    // MARK: - Plans & Versions
+
+    @discardableResult
+    func createPlan(name: String, initialVersion: PlanVersion) -> Plan {
+        let plan = Plan(name: name, versions: [initialVersion])
+        perform { context in
+            context.insert(GymCoreMapper.makePlanModel(plan))
+            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+            if settings.activePlanId == nil {
+                settings.activePlanId = plan.id
+            }
+            try context.save()
+        }
+        return plan
+    }
+
+    func appendPlanVersion(_ version: PlanVersion, toPlan planId: UUID, newName: String? = nil) {
+        perform { context in
+            guard let model = try context.fetch(FetchDescriptor<SchemaV1.SDPlan>())
+                .first(where: { $0.id == planId })
+            else { return }
+            if let newName, !newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                model.name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            let nextIndex = (model.versions.map(\.orderIndex).max() ?? -1) + 1
+            let versionModel = GymCoreMapper.makePlanVersionModel(version, orderIndex: nextIndex)
+            versionModel.plan = model
+            model.versions.append(versionModel)
+            try context.save()
+        }
+    }
+
+    func deletePlan(id: UUID) {
+        perform { context in
+            if let model = try context.fetch(FetchDescriptor<SchemaV1.SDPlan>())
+                .first(where: { $0.id == id })
+            {
+                context.delete(model)
+            }
+            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+            if settings.activePlanId == id {
+                settings.activePlanId = nil
+            }
+            try context.save()
+        }
+    }
+
+    // MARK: - Sessions
+
+    func saveSession(_ session: WorkoutSession) {
+        perform { context in
+            let existing = try context.fetch(FetchDescriptor<SchemaV1.SDSession>())
+                .first { $0.id == session.id }
+            if let existing {
+                context.delete(existing)
+            }
+            context.insert(GymCoreMapper.makeSessionModel(session))
+            try context.save()
+        }
+    }
+
+    func deleteSession(id: UUID) {
+        perform { context in
+            if let existing = try context.fetch(FetchDescriptor<SchemaV1.SDSession>())
+                .first(where: { $0.id == id })
+            {
+                context.delete(existing)
+                try context.save()
+            }
+        }
+    }
+
+    // MARK: - Imports & Exports
+
+    func mergeImportedSnapshot(_ imported: GymDataSnapshot) {
+        perform { context in
+            try GymCoreMapper.mergeSnapshot(imported, into: context, now: self.now())
+        }
+    }
+
+    func exportBackupJSON() throws -> Data {
+        try BackupCodec.export(snapshot: snapshot, exportedAt: now(), prettyPrinted: true)
+    }
+
+    // MARK: - Queries
+
+    /// Returns logged sessions containing `variantId`, ordered oldest first (for `ProgressionEngine`).
+    func history(forVariant variantId: UUID) -> [[WorkoutSet]] {
+        snapshot.sessions
+            .sorted { $0.startedAt < $1.startedAt }
+            .flatMap { session in
+                session.exercises
+                    .filter { $0.variantId == variantId }
+                    .map(\.sets)
+            }
+    }
+
+    /// Returns the most recent logged sets for `variantId` (used for the `PREV` column).
+    func previousSets(forVariant variantId: UUID) -> [WorkoutSet] {
+        history(forVariant: variantId).last ?? []
+    }
+
+    /// Returns a convenient synthetic in-memory store for SwiftUI previews.
+    static func makePreviewStore(populated: Bool = true) -> GymStore {
+        let fixedNow = Date(timeIntervalSince1970: 1_797_836_400) // 2026-12-21
+        let container = (try? ModelContainerFactory.makeContainer(inMemory: true))
+            ?? { fatalError("Unable to create in-memory preview container") }()
+        let store = GymStore(modelContainer: container, now: { fixedNow })
+        if populated {
+            let gymA = Gym(name: "FitInn")
+            let gymB = Gym(name: "McFit")
+            let press = Exercise(
+                name: "Chest Press",
+                primaryMuscles: ["Chest"],
+                secondaryMuscles: ["Triceps", "Front Delts"],
+                description: "Controlled press through full range."
+            )
+            let row = Exercise(
+                name: "Seated Cable Row",
+                primaryMuscles: ["Back"],
+                secondaryMuscles: ["Biceps"],
+                description: "Pull to lower ribs with a steady torso."
+            )
+            let lateral = Exercise(
+                name: "Cable Lateral Raise",
+                primaryMuscles: ["Side Delts"],
+                description: "Smooth raise to shoulder height."
+            )
+            let pressVariant = Variant(
+                exerciseId: press.id,
+                gymAvailability: .selectedGyms,
+                gymIds: [gymA.id],
+                equipment: "Plate Machine",
+                weightKind: .absolute,
+                weightStep: 2.5,
+                settings: "Seat 4 · Handles wide"
+            )
+            let rowVariant = Variant(
+                exerciseId: row.id,
+                gymAvailability: .allGyms,
+                equipment: "Cable",
+                weightKind: .absolute,
+                weightStep: 5.0,
+                settings: "V-handle"
+            )
+            let lateralVariant = Variant(
+                exerciseId: lateral.id,
+                gymAvailability: .allGyms,
+                equipment: "Cable",
+                weightKind: .absolute,
+                weightStep: 1.25
+            )
+            let pushDay = TrainingDay(
+                name: "Push",
+                exercises: [
+                    PlanExercise(exerciseId: press.id, sets: 3, repRange: .hypertrophy, restSeconds: 120),
+                    PlanExercise(exerciseId: lateral.id, sets: 3, repRange: .endurance, restSeconds: 60),
+                ]
+            )
+            let pullDay = TrainingDay(
+                name: "Pull",
+                exercises: [
+                    PlanExercise(exerciseId: row.id, sets: 3, repRange: .hypertrophy, restSeconds: 90),
+                ]
+            )
+            let version = PlanVersion(createdAt: fixedNow.addingTimeInterval(-14 * 86_400), reason: "Initial plan", days: [pushDay, pullDay])
+            let plan = Plan(name: "Push / Pull", versions: [version])
+            let session = WorkoutSession(
+                planVersionId: version.id,
+                trainingDayId: pullDay.id,
+                gymId: gymA.id,
+                startedAt: fixedNow.addingTimeInterval(-2 * 86_400),
+                durationSeconds: 3180,
+                exercises: [
+                    SessionExercise(
+                        variantId: rowVariant.id,
+                        sets: [
+                            WorkoutSet(type: .warmUp, weight: 30, reps: 8),
+                            WorkoutSet(type: .working, weight: 55, reps: 10),
+                            WorkoutSet(type: .working, weight: 55, reps: 10),
+                            WorkoutSet(type: .working, weight: 55, reps: 9),
+                        ]
+                    )
+                ]
+            )
+            store.mergeImportedSnapshot(
+                GymDataSnapshot(
+                    weightUnit: .kg,
+                    gyms: [gymA, gymB],
+                    exercises: [press, row, lateral],
+                    variants: [pressVariant, rowVariant, lateralVariant],
+                    plans: [plan],
+                    sessions: [session]
+                )
+            )
+            store.setLastSelectedGym(gymA.id)
+            store.setActivePlan(plan.id)
+        }
+        return store
+    }
+
+    // MARK: - Private helper
+
+    private func perform(_ work: (ModelContext) throws -> Void) {
+        let context = modelContainer.mainContext
+        do {
+            try work(context)
+            reload()
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+}
