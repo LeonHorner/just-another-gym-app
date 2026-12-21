@@ -7,6 +7,7 @@ struct SetInputOverlayView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @Bindable var viewModel: ActiveWorkoutViewModel
     let exerciseIndex: Int
@@ -46,174 +47,171 @@ struct SetInputOverlayView: View {
     }
 
     var body: some View {
-        VStack(spacing: 12) {
-            // Header: Set badge + field switcher + delete
-            HStack(spacing: 8) {
-                Text(setBadgeLabel)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(row?.type == .warmUp ? Color.orange : Color.accentColor)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill((row?.type == .warmUp ? Color.orange : Color.accentColor).opacity(0.14))
-                    )
-
-                Picker(String(localized: "Field"), selection: $activeField) {
-                    if variant?.weightKind != .bodyweight {
-                        Text(store.weightUnit.rawValue.uppercased()).tag(SetInputContext.Field.weight)
-                    }
-                    Text(String(localized: "REPS")).tag(SetInputContext.Field.reps)
-                    if store.showRIRColumn {
-                        Text(String(localized: "RIR")).tag(SetInputContext.Field.rir)
-                    }
-                }
-                .pickerStyle(.segmented)
-
-                Button(role: .destructive) {
-                    viewModel.deleteSet(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
-                    dismiss()
-                } label: {
-                    Image(systemName: "trash")
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel(String(localized: "Delete set"))
-            }
-
-            // Live display with blinking caret + unit context + steppers
-            HStack(spacing: 12) {
-                Button {
-                    adjustValue(by: -1)
-                } label: {
-                    Image(systemName: "minus")
-                        .font(.title3.bold())
-                        .frame(width: 52, height: 56)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityLabel(String(localized: "Decrease"))
-
-                VStack(spacing: 2) {
-                    HStack(spacing: 2) {
-                        if let prefix = weightSignPrefix {
-                            Text(prefix)
-                                .font(.system(size: 32, weight: .bold, design: .rounded))
-                                .foregroundStyle(.secondary)
-                        }
-                        Text(currentFieldText.isEmpty ? "0" : currentFieldText)
-                            .font(.system(size: 32, weight: .bold, design: .rounded))
-                            .monospacedDigit()
-                        Rectangle()
-                            .fill(Color.accentColor)
-                            .frame(width: 2.5, height: 28)
-                            .opacity(showCaret ? 1 : 0.15)
-                    }
-                    Text(liveDisplayCaption)
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, minHeight: 56)
-                .padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
-
-                Button {
-                    adjustValue(by: 1)
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.title3.bold())
-                        .frame(width: 52, height: 56)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityLabel(String(localized: "Increase"))
-            }
-
-            if activeField == .weight,
-                let breakdown = variant?.machineLoadBreakdown(forLoggedWeight: AppFormatting.parseDecimalInput(weightText))
-            {
-                Label(
-                    AppFormatting.formatMachineLoadCue(breakdown, unit: store.weightUnit),
-                    systemImage: "scalemass"
-                )
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.tint)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(Color.accentColor.opacity(0.12)))
-            }
-
-            // Quick-pick / reset-to-suggestion pills
-            ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView {
+            VStack(spacing: 12) {
+                // Header: Set badge + field switcher + delete
                 HStack(spacing: 8) {
-                    if let row, row.suggestedWeight != nil || row.suggestedReps != nil {
-                        Button(String(localized: "Reset to suggestion")) {
-                            if let sw = row.suggestedWeight {
-                                weightText = AppFormatting.formatNumber(sw)
-                            }
-                            if let sr = row.suggestedReps {
-                                repsText = String(sr)
-                            }
-                            zeroRepWarning = false
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                    }
+                    Text(setBadgeLabel)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(row?.type == .warmUp ? Color.orange : Color.accentColor)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill((row?.type == .warmUp ? Color.orange : Color.accentColor).opacity(0.14))
+                        )
 
-                    if activeField == .reps {
-                        ForEach([6, 8, 10, 12, 15], id: \.self) { preset in
-                            Button("\(preset)") {
-                                repsText = "\(preset)"
+                    Picker(String(localized: "Field"), selection: $activeField) {
+                        if variant?.weightKind != .bodyweight {
+                            Text(store.weightUnit.rawValue.uppercased()).tag(SetInputContext.Field.weight)
+                        }
+                        Text(String(localized: "REPS")).tag(SetInputContext.Field.reps)
+                        if store.showRIRColumn {
+                            Text(String(localized: "RIR")).tag(SetInputContext.Field.rir)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    Button(role: .destructive) {
+                        viewModel.deleteSet(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
+                        dismiss()
+                    } label: {
+                        Image(systemName: "trash")
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel(String(localized: "Delete set"))
+                }
+
+                // Live display with blinking caret + unit context + steppers
+                HStack(spacing: 12) {
+                    Button {
+                        adjustValue(by: -1)
+                    } label: {
+                        Image(systemName: "minus")
+                            .font(.title3.bold())
+                            .frame(width: 52, height: 56)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel(String(localized: "Decrease"))
+
+                    VStack(spacing: 2) {
+                        HStack(spacing: 2) {
+                            if let prefix = weightSignPrefix {
+                                Text(prefix)
+                                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.6)
+                            }
+                            Text(currentFieldText.isEmpty ? "0" : currentFieldText)
+                                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                            Rectangle()
+                                .fill(Color.accentColor)
+                                .frame(width: 2.5, height: 28)
+                                .opacity(showCaret ? 1 : 0.15)
+                        }
+                        Text(liveDisplayCaption)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .padding(.vertical, 4)
+                    .padding(.horizontal, 4)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+
+                    Button {
+                        adjustValue(by: 1)
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.title3.bold())
+                            .frame(width: 52, height: 56)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel(String(localized: "Increase"))
+                }
+
+                if activeField == .weight,
+                    let breakdown = variant?.machineLoadBreakdown(forLoggedWeight: AppFormatting.parseDecimalInput(weightText))
+                {
+                    Label(
+                        AppFormatting.formatMachineLoadCue(breakdown, unit: store.weightUnit),
+                        systemImage: "scalemass"
+                    )
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.tint)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(Color.accentColor.opacity(0.12)))
+                }
+
+                // Quick-pick / reset-to-suggestion pills
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        if let row, row.suggestedWeight != nil || row.suggestedReps != nil {
+                            Button(String(localized: "Reset to suggestion")) {
+                                if let sw = row.suggestedWeight {
+                                    weightText = AppFormatting.formatNumber(sw)
+                                }
+                                if let sr = row.suggestedReps {
+                                    repsText = String(sr)
+                                }
                                 zeroRepWarning = false
                             }
                             .buttonStyle(.bordered)
                             .controlSize(.small)
                         }
-                    } else if activeField == .weight {
-                        let deltas = [-2 * stepAmount, -stepAmount, stepAmount, 2 * stepAmount]
-                        ForEach(deltas, id: \.self) { delta in
-                            Button(delta > 0 ? "+\(AppFormatting.formatNumber(delta))" : AppFormatting.formatNumber(delta)) {
-                                let base = AppFormatting.parseDecimalInput(weightText) ?? 0
-                                weightText = AppFormatting.formatNumber(max(0, base + delta))
+
+                        if activeField == .reps {
+                            ForEach([6, 8, 10, 12, 15], id: \.self) { preset in
+                                Button("\(preset)") {
+                                    repsText = "\(preset)"
+                                    zeroRepWarning = false
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
                             }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
+                        } else if activeField == .weight {
+                            let deltas = [-2 * stepAmount, -stepAmount, stepAmount, 2 * stepAmount]
+                            ForEach(deltas, id: \.self) { delta in
+                                Button(delta > 0 ? "+\(AppFormatting.formatNumber(delta))" : AppFormatting.formatNumber(delta)) {
+                                    let base = AppFormatting.parseDecimalInput(weightText) ?? 0
+                                    weightText = AppFormatting.formatNumber(max(0, base + delta))
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                            }
                         }
                     }
                 }
-            }
 
-            if zeroRepWarning {
-                Text(String(localized: "Enter at least 1 rep to check off this set."))
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.red)
-            }
-
-            // Numeric keypad
-            numericKeypad
-
-            // Action buttons (Confirm & check off only for next unlogged set)
-            HStack(spacing: 12) {
-                Button {
-                    save(confirmCheckOff: false)
-                } label: {
-                    Text(String(localized: "Done"))
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 48)
+                if zeroRepWarning {
+                    Text(String(localized: "Enter at least 1 rep to check off this set."))
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.red)
                 }
-                .buttonStyle(.bordered)
 
-                if isNextUnloggedSet {
-                    Button {
-                        save(confirmCheckOff: true)
-                    } label: {
-                        Text(String(localized: "Confirm & check off"))
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 48)
+                // Numeric keypad
+                numericKeypad
+
+                // Action buttons (Confirm & check off only for next unlogged set)
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(spacing: 8) {
+                        overlayActionButtons
                     }
-                    .buttonStyle(.borderedProminent)
+                } else {
+                    HStack(spacing: 12) {
+                        overlayActionButtons
+                    }
                 }
             }
+            .padding(16)
         }
-        .padding(16)
-        .presentationDetents([.height(490), .medium])
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(490), .medium, .large])
         .presentationBackgroundInteraction(.enabled)
         .onAppear {
             guard !didLoad else { return }
@@ -234,6 +232,29 @@ struct SetInputOverlayView: View {
                 try? await Task.sleep(for: .milliseconds(550))
                 showCaret.toggle()
             }
+        }
+    }
+
+    @ViewBuilder
+    private var overlayActionButtons: some View {
+        Button {
+            save(confirmCheckOff: false)
+        } label: {
+            Text(String(localized: "Done"))
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 48)
+        }
+        .buttonStyle(.bordered)
+
+        if isNextUnloggedSet {
+            Button {
+                save(confirmCheckOff: true)
+            } label: {
+                Text(String(localized: "Confirm & check off"))
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .buttonStyle(.borderedProminent)
         }
     }
 

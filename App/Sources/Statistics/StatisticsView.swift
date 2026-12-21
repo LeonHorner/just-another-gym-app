@@ -14,6 +14,7 @@ private enum ProgressMetric: String, CaseIterable, Identifiable {
 struct StatisticsView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var period: StatisticsPeriod = .fourWeeks
     @State private var selectedVariantId: UUID?
@@ -143,36 +144,64 @@ struct StatisticsView: View {
         return VStack(alignment: .leading, spacing: 10) {
             Text(String(localized: "Frequency (12 weeks)"))
                 .font(.headline)
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(AppFormatting.formatNumber(summary.sessionsPerWeek))
-                        .font(.title.bold())
-                    Text(String(localized: "sessions / week"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(AppFormatting.formatNumber(summary.sessionsPerWeek))
+                            .font(.title.bold())
+                        Text(String(localized: "sessions / week"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(summary.totalSessionsInWindow)")
+                            .font(.title3.bold())
+                        Text(String(localized: "total sessions"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("\(summary.totalSessionsInWindow)")
-                        .font(.title3.bold())
-                    Text(String(localized: "total sessions"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+            } else {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(AppFormatting.formatNumber(summary.sessionsPerWeek))
+                            .font(.title.bold())
+                        Text(String(localized: "sessions / week"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("\(summary.totalSessionsInWindow)")
+                            .font(.title3.bold())
+                        Text(String(localized: "total sessions"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             if !summary.daysSinceTrainingDay.isEmpty {
                 Divider()
                 ForEach(summary.daysSinceTrainingDay) { recency in
-                    HStack {
-                        Text(recency.dayName)
-                            .font(.subheadline)
-                        Spacer()
-                        Text(
-                            recency.daysSinceLastSession.map { String(localized: "\($0) d ago") }
-                                ?? String(localized: "Not yet")
-                        )
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    let recencyText = recency.daysSinceLastSession.map { String(localized: "\($0) d ago") }
+                        ?? String(localized: "Not yet")
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(recency.dayName)
+                                .font(.subheadline)
+                            Text(recencyText)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    } else {
+                        HStack {
+                            Text(recency.dayName)
+                                .font(.subheadline)
+                            Spacer()
+                            Text(recencyText)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
@@ -190,17 +219,29 @@ struct StatisticsView: View {
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(muscleVolumes) { entry in
-                    HStack {
-                        Text(AppFormatting.localizedMuscle(entry.muscle))
-                            .font(.subheadline.weight(.medium))
-                        Spacer()
-                        Text(String(localized: "\(AppFormatting.formatNumber(entry.workingSets)) sets"))
-                            .font(.subheadline.monospacedDigit())
-                        Text("·")
-                            .foregroundStyle(.tertiary)
-                        Text("\(AppFormatting.formatNumber(entry.tonnage)) \(store.weightUnit.rawValue)")
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(AppFormatting.localizedMuscle(entry.muscle))
+                                .font(.subheadline.weight(.medium))
+                            Text(
+                                "\(String(localized: "\(AppFormatting.formatNumber(entry.workingSets)) sets")) · \(AppFormatting.formatNumber(entry.tonnage)) \(store.weightUnit.rawValue)"
+                            )
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
+                        }
+                    } else {
+                        HStack {
+                            Text(AppFormatting.localizedMuscle(entry.muscle))
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                            Text(String(localized: "\(AppFormatting.formatNumber(entry.workingSets)) sets"))
+                                .font(.subheadline.monospacedDigit())
+                            Text("·")
+                                .foregroundStyle(.tertiary)
+                            Text("\(AppFormatting.formatNumber(entry.tonnage)) \(store.weightUnit.rawValue)")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
@@ -210,13 +251,23 @@ struct StatisticsView: View {
 
     private var progressChartCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(String(localized: "Progress"))
-                    .font(.headline)
-                Spacer()
-                Toggle(String(localized: "Table"), isOn: $showDataTable)
-                    .toggleStyle(.button)
-                    .frame(minHeight: 44)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(String(localized: "Progress"))
+                        .font(.headline)
+                    Toggle(String(localized: "Table"), isOn: $showDataTable)
+                        .toggleStyle(.button)
+                        .frame(minHeight: 44)
+                }
+            } else {
+                HStack {
+                    Text(String(localized: "Progress"))
+                        .font(.headline)
+                    Spacer()
+                    Toggle(String(localized: "Table"), isOn: $showDataTable)
+                        .toggleStyle(.button)
+                        .frame(minHeight: 44)
+                }
             }
 
             if let variant = activeVariant {
@@ -241,15 +292,24 @@ struct StatisticsView: View {
 
                 if showDataTable {
                     ForEach(points.reversed()) { point in
-                        HStack {
-                            Text(point.date.formatted(date: .abbreviated, time: .omitted))
-                                .font(.caption)
-                            Spacer()
-                            Text(
-                                "\(AppFormatting.formatNumber(point.topSetWeight)) × \(point.topSetReps) · 1RM \(AppFormatting.formatNumber(point.estimated1RM))"
-                            )
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                        let summaryText = "\(AppFormatting.formatNumber(point.topSetWeight)) × \(point.topSetReps) · 1RM \(AppFormatting.formatNumber(point.estimated1RM))"
+                        if dynamicTypeSize.isAccessibilitySize {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(point.date.formatted(date: .abbreviated, time: .omitted))
+                                    .font(.caption.weight(.medium))
+                                Text(summaryText)
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+                        } else {
+                            HStack {
+                                Text(point.date.formatted(date: .abbreviated, time: .omitted))
+                                    .font(.caption)
+                                Spacer()
+                                Text(summaryText)
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                 } else if !points.isEmpty {
@@ -335,26 +395,49 @@ struct StatisticsView: View {
                     kind: variant?.weightKind ?? .absolute,
                     unit: store.weightUnit
                 )
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(label)
-                            .font(.subheadline.weight(.semibold))
-                        Text(
-                            String(
-                                localized: "\(item.sessionsWithoutProgress) flat sessions at \(formattedLoad)"
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(label)
+                                .font(.subheadline.weight(.semibold))
+                            Text(
+                                String(
+                                    localized: "\(item.sessionsWithoutProgress) flat sessions at \(formattedLoad)"
+                                )
                             )
-                        )
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        }
+                        Button {
+                            resetCandidate = item
+                        } label: {
+                            Text(String(localized: "Reset"))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.bordered)
                     }
-                    Spacer()
-                    Button {
-                        resetCandidate = item
-                    } label: {
-                        Text(String(localized: "Reset"))
-                            .frame(minWidth: 44, minHeight: 44)
+                } else {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(label)
+                                .font(.subheadline.weight(.semibold))
+                            Text(
+                                String(
+                                    localized: "\(item.sessionsWithoutProgress) flat sessions at \(formattedLoad)"
+                                )
+                            )
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button {
+                            resetCandidate = item
+                        } label: {
+                            Text(String(localized: "Reset"))
+                                .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .buttonStyle(.bordered)
                     }
-                    .buttonStyle(.bordered)
                 }
             }
         }
