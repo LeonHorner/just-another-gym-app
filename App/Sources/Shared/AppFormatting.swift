@@ -1,0 +1,141 @@
+import Foundation
+import GymCore
+import SwiftUI
+
+/// Locale-aware formatting helpers for weights, sets, durations, and progression copy.
+enum AppFormatting {
+    static func formatWeight(_ value: Double?, kind: WeightKind = .absolute, unit: WeightUnit) -> String {
+        if kind == .bodyweight {
+            return String(localized: "BW")
+        }
+        guard let value else {
+            return "—"
+        }
+        let formatted = formatNumber(value)
+        switch kind {
+        case .absolute:
+            return "\(formatted) \(unit.rawValue)"
+        case .added:
+            return "+\(formatted) \(unit.rawValue)"
+        case .assisted:
+            return "−\(formatted) \(unit.rawValue)"
+        case .bodyweight:
+            return String(localized: "BW")
+        }
+    }
+
+    static func formatNumber(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.locale = .current
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = 2
+        return formatter.string(from: NSNumber(value: value)) ?? String(format: "%g", value)
+    }
+
+    static func formatDuration(seconds: Int?) -> String {
+        guard let seconds, seconds > 0 else { return "—" }
+        let hours = seconds / 3600
+        let minutes = (seconds % 3600) / 60
+        if hours > 0 {
+            return "\(hours)h \(minutes)m"
+        }
+        return "\(max(1, minutes)) min"
+    }
+
+    static func formatCountdown(seconds: Int) -> String {
+        let clamped = max(0, seconds)
+        let mins = clamped / 60
+        let secs = clamped % 60
+        return String(format: "%d:%02d", mins, secs)
+    }
+
+    static func formatSetCompact(_ set: WorkoutSet, unit: WeightUnit, kind: WeightKind = .absolute) -> String {
+        let repsPart = set.reps.map { "\($0)" } ?? "—"
+        if kind == .bodyweight {
+            return "BW × \(repsPart)"
+        }
+        guard let weight = set.weight else {
+            return "— × \(repsPart)"
+        }
+        let w = formatNumber(weight)
+        switch kind {
+        case .added: return "+\(w) × \(repsPart)"
+        case .assisted: return "−\(w) × \(repsPart)"
+        default: return "\(w) × \(repsPart)"
+        }
+    }
+
+    static func formatRepRange(_ range: RepRange) -> String {
+        if range.min == range.max {
+            return "\(range.min)"
+        }
+        return "\(range.min)–\(range.max)"
+    }
+
+    static func weightKindLabel(_ kind: WeightKind) -> String {
+        switch kind {
+        case .absolute: return String(localized: "Total weight")
+        case .added: return String(localized: "Added weight")
+        case .assisted: return String(localized: "Assisted weight")
+        case .bodyweight: return String(localized: "Bodyweight")
+        }
+    }
+
+    static func rationaleText(_ rationale: ProgressionRationale) -> String {
+        switch rationale {
+        case .noHistory:
+            return String(localized: "No previous session yet — log your starting weight.")
+        case .allWorkingSetsReachedMax:
+            return String(localized: "All working sets hit the top of the range — move up next.")
+        case .holdAndAddRep:
+            return String(localized: "Hold weight and aim for +1 rep per set.")
+        case .firstSetBelowMin:
+            return String(localized: "First working set was below target — step down one increment.")
+        case .stagnationDetected(let count):
+            return String(localized: "No progress for \(count) sessions — consider a manual reset.")
+        case .inSessionReduction(let repMin):
+            return String(localized: "Below \(repMin) reps — lighter weight suggested for remaining sets.")
+        }
+    }
+
+    static func parseDecimalInput(_ raw: String) -> Double? {
+        let normalized = raw
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+        return Double(normalized)
+    }
+
+    static func currentLanguageIsGerman() -> Bool {
+        Locale.preferredLanguages.first?.lowercased().hasPrefix("de") ?? false
+    }
+}
+
+/// Color tokens maintaining WCAG 2.2 AA (≥ 4.5:1) contrast in Light, Dark, and High Contrast modes.
+enum AppTheme {
+    static let completedRowLight = Color(red: 0.87, green: 0.96, blue: 0.89)
+    static let completedRowDark = Color(red: 0.08, green: 0.25, blue: 0.13)
+    static let completedTextLight = Color(red: 0.08, green: 0.36, blue: 0.16)
+    static let completedTextDark = Color(red: 0.54, green: 0.91, blue: 0.63)
+
+    static let warningBackgroundLight = Color(red: 1.0, green: 0.95, blue: 0.84)
+    static let warningBackgroundDark = Color(red: 0.28, green: 0.20, blue: 0.05)
+    static let warningTextLight = Color(red: 0.45, green: 0.28, blue: 0.02)
+    static let warningTextDark = Color(red: 0.98, green: 0.78, blue: 0.38)
+
+    static func completedRowBackground(for scheme: ColorScheme) -> Color {
+        scheme == .dark ? completedRowDark : completedRowLight
+    }
+
+    static func completedAccentText(for scheme: ColorScheme) -> Color {
+        scheme == .dark ? completedTextDark : completedTextLight
+    }
+
+    static func warningBackground(for scheme: ColorScheme) -> Color {
+        scheme == .dark ? warningBackgroundDark : warningBackgroundLight
+    }
+
+    static func warningText(for scheme: ColorScheme) -> Color {
+        scheme == .dark ? warningTextDark : warningTextLight
+    }
+}
