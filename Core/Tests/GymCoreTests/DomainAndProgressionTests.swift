@@ -1,0 +1,130 @@
+import Foundation
+import Testing
+
+@testable import GymCore
+
+@Suite("Domain models and progression edge cases")
+struct DomainAndProgressionTests {
+    @Test("roundToNearest rounds exact ties down for weightStep")
+    func roundToNearestTiesDownStep() {
+        // 53.75 lies exactly halfway between 52.5 and 55.0 on a 2.5 kg step.
+        let rounded = WeightMath.roundToNearest(target: 53.75, step: 2.5, availableWeights: nil)
+        #expect(rounded == 52.5)
+    }
+
+    @Test("roundToNearest rounds exact ties down for availableWeights")
+    func roundToNearestTiesDownStack() {
+        // 50 lies exactly halfway between 40 and 60.
+        let rounded = WeightMath.roundToNearest(target: 50, step: nil, availableWeights: [60, 40, 80])
+        #expect(rounded == 40)
+    }
+
+    @Test("assisted weight cannot go below zero when increasing load")
+    func assistedClampsAtZero() {
+        let next = WeightMath.nextLoadWeight(from: 2.5, kind: .assisted, step: 5, availableWeights: nil)
+        #expect(next == 0)
+    }
+
+    @Test("bodyweight variant returns nil load suggestions")
+    func bodyweightProgression() {
+        let variant = Variant(exerciseId: UUID(), equipment: "Pull-up bar", weightKind: .bodyweight)
+        let suggestion = ProgressionEngine.suggestNextSession(
+            variant: variant,
+            repRange: .hypertrophy,
+            plannedSets: 3,
+            history: [[
+                WorkoutSet(type: .working, reps: 10),
+                WorkoutSet(type: .working, reps: 9),
+                WorkoutSet(type: .working, reps: 8),
+            ]]
+        )
+        #expect(suggestion.action == .hold)
+        #expect(suggestion.workingWeight == nil)
+        #expect(suggestion.targetReps == [11, 10, 9])
+    }
+
+    @Test("warm-up suggestion derives 60% x 8 then 75% x 5 rounded to step")
+    func warmUpSuggestionDerivation() {
+        let variant = Variant(exerciseId: UUID(), equipment: "Machine", weightKind: .absolute, weightStep: 2.5)
+        let first = ProgressionEngine.suggestWarmUpSet(workingWeight: 60, variant: variant, existingWarmUpCount: 0)
+        let second = ProgressionEngine.suggestWarmUpSet(workingWeight: 60, variant: variant, existingWarmUpCount: 1)
+        #expect(first == WarmUpSuggestion(weight: 35, reps: 8))
+        #expect(second == WarmUpSuggestion(weight: 45, reps: 5))
+    }
+
+    @Test("VariantResolver handles allGyms, selectedGyms, empty unassigned, and nil gym")
+    func variantResolverAvailability() {
+        let exerciseID = UUID()
+        let gymA = UUID()
+        let gymB = UUID()
+
+        let universal = Variant(exerciseId: exerciseID, gymAvailability: .allGyms, equipment: "Dumbbell")
+        let machineA = Variant(exerciseId: exerciseID, gymAvailability: .selectedGyms, gymIds: [gymA], equipment: "Machine A")
+        let sharedAB = Variant(exerciseId: exerciseID, gymAvailability: .selectedGyms, gymIds: [gymA, gymB], equipment: "Shared")
+        let unassigned = Variant(exerciseId: exerciseID, gymAvailability: .selectedGyms, gymIds: [], equipment: "Imported")
+
+        let all = [universal, machineA, sharedAB, unassigned]
+
+        #expect(VariantResolver.matchingVariants(for: exerciseID, in: nil, from: all).count == 4)
+        #expect(Set(VariantResolver.matchingVariants(for: exerciseID, in: gymA, from: all).map(\.id)) == Set([universal.id, machineA.id, sharedAB.id]))
+        #expect(Set(VariantResolver.matchingVariants(for: exerciseID, in: gymB, from: all).map(\.id)) == Set([universal.id, sharedAB.id]))
+        #expect(Set(VariantResolver.adoptableVariants(for: exerciseID, forGym: gymB, from: all).map(\.id)) == Set([machineA.id, unassigned.id]))
+    }
+
+    @Test("PlanCycle advances only on plan days and ignores free workouts")
+    func planCycleIgnoresFreeWorkouts() {
+        let push = TrainingDay(name: "Push")
+        let legs = TrainingDay(name: "Legs")
+        let pull = TrainingDay(name: "Pull")
+        let version = PlanVersion(createdAt: Date(timeIntervalSince1970: 1_700_000_000), days: [push, legs, pull])
+
+        let pushSession = WorkoutSession(
+            planVersionId: version.id,
+            trainingDayId: push.id,
+            startedAt: Date(timeIntervalSince1970: 1_700_100_000)
+        )
+        let freeSession = WorkoutSession(
+            planVersionId: nil,
+            trainingDayId: nil,
+            startedAt: Date(timeIntervalSince1970: 1_700_200_000)
+        )
+
+        #expect(freeSession.isFreeWorkout)
+        #expect(PlanCycle.nextTrainingDay(in: version, sessions: [])?.id == push.id)
+        #expect(PlanCycle.nextTrainingDay(in: version, sessions: [pushSession, freeSession])?.id == legs.id)
+
+        let pullSession = WorkoutSession(
+            planVersionId: version.id,
+            trainingDayId: pull.id,
+            startedAt: Date(timeIntervalSince1970: 1_700_300_000)
+        )
+        #expect(PlanCycle.nextTrainingDay(in: version, sessions: [pushSession, pullSession])?.id == push.id)
+    }
+
+    @Test("RepRange presets map Alpha Progression target reps cleanly")
+    func repRangePresetMapping() {
+        #expect(RepRange.preset(forTargetReps: 8) == .strength)
+        #expect(RepRange.preset(forTargetReps: 10) == .hypertrophy)
+        #expect(RepRange.preset(forTargetReps: 12) == .endurance)
+        #expect(RepRange.preset(forTargetReps: 15) == RepRange(min: 13, max: 17))
+    }
+
+    @Test("Variant decoding defaults omitted gymAvailability to selectedGyms")
+    func variantDecodesLegacyWithoutGymAvailability() throws {
+        let id = UUID()
+        let exID = UUID()
+        let json = """
+        {
+          "id": "\(id.uuidString)",
+          "exerciseId": "\(exID.uuidString)",
+          "equipment": "Cable",
+          "weightKind": "absolute"
+        }
+        """.data(using: .utf8)!
+
+        let decoded = try JSONDecoder().decode(Variant.self, from: json)
+        #expect(decoded.gymAvailability == .selectedGyms)
+        #expect(decoded.gymIds.isEmpty)
+        #expect(decoded.settings == "")
+    }
+}
