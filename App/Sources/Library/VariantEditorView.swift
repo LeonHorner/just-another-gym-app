@@ -17,6 +17,7 @@ struct VariantEditorView: View {
     @State private var equipment = ""
     @State private var weightKind: WeightKind = .absolute
     @State private var weightStepText = "2.5"
+    @State private var baseWeightText = ""
     @State private var availableWeightsText = ""
     @State private var settings = ""
     @State private var externalURLText = ""
@@ -29,7 +30,7 @@ struct VariantEditorView: View {
 
     var body: some View {
         Form {
-            Section(String(localized: "Equipment")) {
+            Section {
                 TextField(String(localized: "e.g., Barbell, Cable, Plate Machine"), text: $equipment)
                 Picker(String(localized: "Weight type"), selection: $weightKind) {
                     ForEach(WeightKind.allCases, id: \.self) { kind in
@@ -39,11 +40,19 @@ struct VariantEditorView: View {
                 if weightKind != .bodyweight {
                     TextField(String(localized: "Weight step (e.g., 2.5)"), text: $weightStepText)
                         .keyboardType(.decimalPad)
+                    TextField(String(localized: "Base weight (optional, e.g., 35)"), text: $baseWeightText)
+                        .keyboardType(.decimalPad)
                     TextField(
                         String(localized: "Fixed stack weights (optional, comma separated)"),
                         text: $availableWeightsText
                     )
                     .keyboardType(.numbersAndPunctuation)
+                }
+            } header: {
+                Text(String(localized: "Equipment"))
+            } footer: {
+                if weightKind != .bodyweight {
+                    Text(baseWeightHelperText)
                 }
             }
 
@@ -167,6 +176,7 @@ struct VariantEditorView: View {
                 equipment = existing.equipment
                 weightKind = existing.weightKind
                 weightStepText = existing.weightStep.map { AppFormatting.formatNumber($0) } ?? ""
+                baseWeightText = existing.baseWeight.map { AppFormatting.formatNumber($0) } ?? ""
                 availableWeightsText = existing.availableWeights?
                     .map { AppFormatting.formatNumber($0) }
                     .joined(separator: ", ") ?? ""
@@ -190,6 +200,19 @@ struct VariantEditorView: View {
         }
     }
 
+    private var baseWeightHelperText: String {
+        switch weightKind {
+        case .assisted:
+            return String(localized: "Base weight is added to your logged assistance to show what to set on the machine (e.g., 35 + 25 = −60).")
+        case .absolute:
+            return String(localized: "Optional starting weight (e.g., barbell or sled). The workout shows how many plates to load beyond this weight.")
+        case .added:
+            return String(localized: "Optional base weight (e.g., dip belt or chain) added to your logged extra weight during workouts.")
+        case .bodyweight:
+            return ""
+        }
+    }
+
     private func importSelectedMedia(_ item: PhotosPickerItem) async {
         do {
             guard let data = try await item.loadTransferable(type: Data.self) else {
@@ -208,6 +231,7 @@ struct VariantEditorView: View {
 
     private func saveAndClose() {
         let parsedStep = weightKind == .bodyweight ? nil : AppFormatting.parseDecimalInput(weightStepText)
+        let parsedBase = weightKind == .bodyweight ? nil : AppFormatting.parseDecimalInput(baseWeightText)
         let parsedWeights: [Double]? = availableWeightsText
             .split(separator: ",")
             .compactMap { AppFormatting.parseDecimalInput(String($0)) }
@@ -224,6 +248,7 @@ struct VariantEditorView: View {
             equipment: equipment.trimmingCharacters(in: .whitespacesAndNewlines),
             weightKind: weightKind,
             weightStep: parsedStep,
+            baseWeight: parsedBase,
             availableWeights: parsedWeights,
             settings: settings.trimmingCharacters(in: .whitespacesAndNewlines),
             externalVideoURL: externalURL

@@ -125,6 +125,51 @@ struct DomainAndProgressionTests {
         let decoded = try JSONDecoder().decode(Variant.self, from: json)
         #expect(decoded.gymAvailability == .selectedGyms)
         #expect(decoded.gymIds.isEmpty)
+        #expect(decoded.baseWeight == nil)
         #expect(decoded.settings == "")
+    }
+
+    @Test("machineLoadBreakdown derives assisted machine setting, plates, and added total cleanly")
+    func machineLoadBreakdownAllKinds() {
+        let exID = UUID()
+
+        let assisted = Variant(exerciseId: exID, equipment: "Dip Machine", weightKind: .assisted, weightStep: 2.5, baseWeight: 35)
+        #expect(
+            assisted.machineLoadBreakdown(forLoggedWeight: 25)
+                == Variant.MachineLoadBreakdown(kind: .assistedMachineSetting, value: 60, baseWeight: 35)
+        )
+        // Progressing load on assisted reduces assistance 25 -> 22.5, so machine pin becomes 35 + 22.5 = 57.5
+        let nextAssistance = WeightMath.nextLoadWeight(from: 25, kind: .assisted, step: 2.5, availableWeights: nil)
+        #expect(nextAssistance == 22.5)
+        #expect(
+            assisted.machineLoadBreakdown(forLoggedWeight: nextAssistance)
+                == Variant.MachineLoadBreakdown(kind: .assistedMachineSetting, value: 57.5, baseWeight: 35)
+        )
+
+        let absolute = Variant(exerciseId: exID, equipment: "Barbell", weightKind: .absolute, weightStep: 2.5, baseWeight: 20)
+        #expect(
+            absolute.machineLoadBreakdown(forLoggedWeight: 60)
+                == Variant.MachineLoadBreakdown(kind: .additionalPlates, value: 40, baseWeight: 20)
+        )
+        #expect(
+            absolute.machineLoadBreakdown(forLoggedWeight: 15)
+                == Variant.MachineLoadBreakdown(kind: .additionalPlates, value: 0, baseWeight: 20)
+        )
+
+        let added = Variant(exerciseId: exID, equipment: "Weighted Dip", weightKind: .added, weightStep: 2.5, baseWeight: 2)
+        #expect(
+            added.machineLoadBreakdown(forLoggedWeight: 20)
+                == Variant.MachineLoadBreakdown(kind: .totalAddedWithBase, value: 22, baseWeight: 2)
+        )
+
+        let bodyweight = Variant(exerciseId: exID, equipment: "Bar", weightKind: .bodyweight, baseWeight: 10)
+        #expect(bodyweight.machineLoadBreakdown(forLoggedWeight: 0) == nil)
+
+        let noBase = Variant(exerciseId: exID, equipment: "Machine", weightKind: .assisted)
+        #expect(noBase.machineLoadBreakdown(forLoggedWeight: 25) == nil)
+
+        let zeroBase = Variant(exerciseId: exID, equipment: "Machine", weightKind: .assisted, baseWeight: 0)
+        #expect(zeroBase.baseWeight == nil)
+        #expect(zeroBase.machineLoadBreakdown(forLoggedWeight: 25) == nil)
     }
 }

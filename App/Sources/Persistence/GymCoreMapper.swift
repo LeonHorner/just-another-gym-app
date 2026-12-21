@@ -40,6 +40,7 @@ enum GymCoreMapper {
                     equipment: model.equipment,
                     weightKind: WeightKind(rawValue: model.weightKindRaw) ?? .absolute,
                     weightStep: model.weightStep,
+                    baseWeight: model.baseWeight,
                     availableWeights: model.availableWeights,
                     settings: model.settings,
                     externalVideoURL: model.externalVideoURLString.flatMap(URL.init(string:))
@@ -243,6 +244,7 @@ enum GymCoreMapper {
                     equipment: variant.equipment,
                     weightKindRaw: variant.weightKind.rawValue,
                     weightStep: variant.weightStep,
+                    baseWeight: variant.baseWeight,
                     availableWeights: variant.availableWeights,
                     settings: variant.settings,
                     externalVideoURLString: variant.externalVideoURL?.absoluteString

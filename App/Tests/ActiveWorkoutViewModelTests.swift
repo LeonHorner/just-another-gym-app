@@ -143,4 +143,45 @@ struct ActiveWorkoutViewModelTests {
         let refreshed = try #require(store.snapshot.variants.first { $0.id == pressVar.id })
         #expect(refreshed.gymIds.contains(gymB.id))
     }
+
+    @Test("assisted dip with baseWeight progresses net assistance and updates machine setting cue")
+    func assistedDipBaseWeightProgression() throws {
+        let container = try ModelContainerFactory.makeContainer(inMemory: true)
+        let store = GymStore(modelContainer: container, now: { fixedNow })
+        let gym = try #require(store.addGym(name: "Main"))
+        let dips = store.saveExercise(Exercise(name: "Dips", primaryMuscles: ["Chest", "Triceps"]))
+        let dipVar = store.saveVariant(
+            Variant(
+                exerciseId: dips.id,
+                gymAvailability: .selectedGyms,
+                gymIds: [gym.id],
+                equipment: "Assisted Dip Machine",
+                weightKind: .assisted,
+                weightStep: 2.5,
+                baseWeight: 35
+            )
+        )
+        // Last session hit top of 8-12 range with 25 kg net assistance (60 kg on machine).
+        store.saveSession(
+            WorkoutSession(
+                startedAt: fixedNow.addingTimeInterval(-3 * 86_400),
+                exercises: [
+                    SessionExercise(
+                        variantId: dipVar.id,
+                        sets: [
+                            WorkoutSet(type: .working, weight: 25, reps: 12),
+                            WorkoutSet(type: .working, weight: 25, reps: 12),
+                        ]
+                    )
+                ]
+            )
+        )
+
+        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: dips.id, sets: 2, repRange: .hypertrophy)])
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+
+        #expect(vm.exercises[0].sets[0].weight == 22.5)
+        let breakdown = try #require(dipVar.machineLoadBreakdown(forLoggedWeight: vm.exercises[0].sets[0].weight))
+        #expect(breakdown == Variant.MachineLoadBreakdown(kind: .assistedMachineSetting, value: 57.5, baseWeight: 35))
+    }
 }

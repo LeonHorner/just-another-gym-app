@@ -113,3 +113,13 @@ Dated entries; newest last. Each states the decision and its rationale.
   workout without a plan (`planVersionId` and `trainingDayId` optional); logged
   sets count toward variant history and statistics without advancing the plan
   cycle.
+- **2026-12-21 — Optional machine base weight on variants.** Variants can store
+  an optional `baseWeight` (e.g., an assisted dip machine's `35 kg` base
+  counterweight, a leg press sled, or a barbell). Users still log the net
+  assistance, total load, or added load so progression rules, statistics, and
+  Alpha Progression CSV compatibility stay unchanged, while the workout UI
+  derives and displays the concrete machine or plate setting (for assisted:
+  `baseWeight + assistance`, e.g., `35 + 25 = −60 kg` on the machine; for
+  absolute: `max(0, total − baseWeight)` plates to load; for added:
+  `baseWeight + added`).
+

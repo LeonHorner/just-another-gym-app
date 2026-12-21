@@ -281,6 +281,28 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(.secondary)
             }
 
+            if let variant,
+                let cueWeight = nextDisplayWeight(for: item, exerciseIndex: index),
+                let breakdown = variant.machineLoadBreakdown(forLoggedWeight: cueWeight)
+            {
+                let baseFormatted = AppFormatting.formatNumber(breakdown.baseWeight)
+                HStack(spacing: 6) {
+                    Image(systemName: "scalemass")
+                    Text(AppFormatting.formatMachineLoadCue(breakdown, unit: store.weightUnit))
+                        .fontWeight(.semibold)
+                    Text(String(localized: "(base \(baseFormatted) \(store.weightUnit.rawValue))"))
+                        .foregroundStyle(.secondary)
+                }
+                .font(.footnote)
+                .foregroundStyle(.tint)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color.accentColor.opacity(0.12))
+                )
+            }
+
             Text(AppFormatting.rationaleText(item.rationale))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -472,7 +494,7 @@ struct ActiveWorkoutView: View {
         let workingOrdinal = workingSetOrdinal(in: item.sets, at: setIndex)
         let setLabel: String = row.type == .warmUp ? "W" : String(workingOrdinal ?? (setIndex + 1))
         let setColor: Color = row.type == .warmUp ? .orange : .primary
-        let weightText: String = kind == .bodyweight ? "BW" : (row.weight.map(AppFormatting.formatNumber) ?? "—")
+        let weightText: String = AppFormatting.formatSignedWeightCell(row.weight, kind: kind)
         let repsText: String = row.reps.map(String.init) ?? "—"
         let rirText: String = row.rir.map(String.init) ?? "—"
         let prevText: String = {
@@ -716,6 +738,16 @@ struct ActiveWorkoutView: View {
             return String(localized: "\(name), completed")
         }
         return name
+    }
+
+    private func nextDisplayWeight(for item: ActiveExerciseItem, exerciseIndex: Int) -> Double? {
+        if let nextIdx = viewModel.nextUnloggedSetIndex(for: exerciseIndex),
+            let w = item.sets[nextIdx].weight
+        {
+            return w
+        }
+        return item.sets.last(where: { $0.type == .working && $0.weight != nil })?.weight
+            ?? item.sets.first(where: { $0.weight != nil })?.weight
     }
 
     private func announce(_ message: String) {

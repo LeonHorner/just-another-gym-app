@@ -26,7 +26,8 @@ struct BackupCodecTests {
             gymAvailability: .selectedGyms,
             gymIds: [gym.id],
             equipment: "Machine",
-            weightKind: .absolute,
+            weightKind: .assisted,
+            baseWeight: 35,
             availableWeights: [41, 49, 53, 61],
             settings: "Seat 3"
         )
@@ -82,6 +83,7 @@ struct BackupCodecTests {
         #expect(decoded.gyms.count == 1)
         #expect(decoded.variants.count == 2)
         #expect(decoded.variants[0].gymAvailability == .selectedGyms)
+        #expect(decoded.variants[0].baseWeight == nil)
         #expect(decoded.variants[1].gymAvailability == .allGyms)
         #expect(decoded.sessions.count == 1)
         #expect(decoded.sessions[0].isFreeWorkout)

@@ -101,6 +101,16 @@
         }
       }
     },
+    "(base %1$@ %2$@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(Grundgewicht %1$@ %2$@)"
+          }
+        }
+      }
+    },
     "1. Export": {
       "localizations": {
         "de": {
@@ -427,6 +437,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Backup-Fehler"
+          }
+        }
+      }
+    },
+    "Base weight (optional, e.g., 35)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grundgewicht (optional, z. B. 35)"
+          }
+        }
+      }
+    },
+    "Base weight is added to your logged assistance to show what to set on the machine (e.g., 35 + 25 = −60).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Grundgewicht wird zu deiner Unterstützung addiert, um die Geräteeinstellung anzuzeigen (z. B. 35 + 25 = −60)."
+          }
+        }
+      }
+    },
+    "Base weight: %1$@ %2$@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grundgewicht: %1$@ %2$@"
           }
         }
       }
@@ -1304,6 +1344,16 @@
         }
       }
     },
+    "Load plates: %1$@ %2$@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheiben laden: %1$@ %2$@"
+          }
+        }
+      }
+    },
     "Load starter exercises": {
       "localizations": {
         "de": {
@@ -1734,12 +1784,42 @@
         }
       }
     },
+    "On machine: −%1$@ %2$@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Gerät: −%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Optional base weight (e.g., dip belt or chain) added to your logged extra weight during workouts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionales Grundgewicht (z. B. Dip-Gürtel oder Kette), das im Training zum Zusatzgewicht addiert wird."
+          }
+        }
+      }
+    },
     "Optional request (e.g., focus on upper back)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Optionaler Wunsch (z. B. Fokus auf oberen Rücken)"
+          }
+        }
+      }
+    },
+    "Optional starting weight (e.g., barbell or sled). The workout shows how many plates to load beyond this weight.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionales Ausgangsgewicht (z. B. Langhantel oder Schlitten). Im Training siehst du, wie viel Gewicht zusätzlich geladen wird."
           }
         }
       }
@@ -2770,6 +2850,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wird hinzugefügt"
+          }
+        }
+      }
+    },
+    "With base: +%1$@ %2$@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Grundgewicht: +%1$@ %2$@"
           }
         }
       }

@@ -582,11 +582,15 @@ final class ActiveWorkoutViewModel {
         else { return "" }
         let row = exercises[index].sets[nextIdx]
         let variant = exercises[index].variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
-        return AppFormatting.formatSetCompact(
+        let compact = AppFormatting.formatSetCompact(
             WorkoutSet(type: row.type, weight: row.weight, reps: row.reps),
             unit: store.weightUnit,
             kind: variant?.weightKind ?? .absolute
         )
+        if let breakdown = variant?.machineLoadBreakdown(forLoggedWeight: row.weight) {
+            return "\(compact) (\(AppFormatting.formatMachineLoadCue(breakdown, unit: store.weightUnit)))"
+        }
+        return compact
     }
 
     // MARK: - On-the-fly gym variant assignment, add, reorder, skip

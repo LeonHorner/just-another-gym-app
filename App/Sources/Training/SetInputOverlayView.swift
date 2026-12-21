@@ -82,6 +82,11 @@ struct SetInputOverlayView: View {
                 .accessibilityLabel(String(localized: "Decrease"))
 
                 HStack(spacing: 2) {
+                    if let prefix = weightSignPrefix {
+                        Text(prefix)
+                            .font(.system(size: 32, weight: .bold, design: .rounded))
+                            .foregroundStyle(.secondary)
+                    }
                     Text(currentFieldText.isEmpty ? "0" : currentFieldText)
                         .font(.system(size: 32, weight: .bold, design: .rounded))
                         .monospacedDigit()
@@ -102,6 +107,20 @@ struct SetInputOverlayView: View {
                 }
                 .buttonStyle(.bordered)
                 .accessibilityLabel(String(localized: "Increase"))
+            }
+
+            if activeField == .weight,
+                let breakdown = variant?.machineLoadBreakdown(forLoggedWeight: AppFormatting.parseDecimalInput(weightText))
+            {
+                Label(
+                    AppFormatting.formatMachineLoadCue(breakdown, unit: store.weightUnit),
+                    systemImage: "scalemass"
+                )
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.tint)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(Color.accentColor.opacity(0.12)))
             }
 
             // Quick-pick / reset-to-suggestion pills
@@ -201,6 +220,15 @@ struct SetInputOverlayView: View {
         case .weight: return weightText
         case .reps: return repsText
         case .rir: return rirText
+        }
+    }
+
+    private var weightSignPrefix: String? {
+        guard activeField == .weight, let kind = variant?.weightKind else { return nil }
+        switch kind {
+        case .assisted: return "−"
+        case .added: return "+"
+        case .absolute, .bodyweight: return nil
         }
     }
 

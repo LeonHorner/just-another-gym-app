@@ -122,4 +122,28 @@ struct PersistenceTests {
         #expect(first == StarterExerciseLibrary.entries.count)
         #expect(second == 0)
     }
+
+    @Test("assisted variant baseWeight persists cleanly in SwiftData")
+    func assistedVariantBaseWeightRoundTrips() throws {
+        let container = try ModelContainerFactory.makeContainer(inMemory: true)
+        let store = GymStore(modelContainer: container, now: { fixedNow })
+        let ex = store.saveExercise(Exercise(name: "Dips", primaryMuscles: ["Chest", "Triceps"]))
+        let variant = store.saveVariant(
+            Variant(
+                exerciseId: ex.id,
+                gymAvailability: .allGyms,
+                equipment: "Assisted Dip Machine",
+                weightKind: .assisted,
+                weightStep: 2.5,
+                baseWeight: 35
+            )
+        )
+
+        let reloaded = try #require(store.snapshot.variants.first { $0.id == variant.id })
+        #expect(reloaded.baseWeight == 35)
+        #expect(
+            reloaded.machineLoadBreakdown(forLoggedWeight: 25)
+                == Variant.MachineLoadBreakdown(kind: .assistedMachineSetting, value: 60, baseWeight: 35)
+        )
+    }
 }

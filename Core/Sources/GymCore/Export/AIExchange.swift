@@ -304,8 +304,9 @@ public enum AIExporter {
         for variant in snapshot.variants.sorted(by: { $0.equipment < $1.equipment }) {
             let exName = exerciseById[variant.exerciseId]?.name ?? "Unknown"
             let availability = variant.gymAvailability == .allGyms ? "all gyms" : "\(variant.gymIds.count) selected gym(s)"
+            let baseSuffix = variant.baseWeight.map { ", base \($0)" } ?? ""
             let settingsSuffix = variant.settings.isEmpty ? "" : " | settings: \(variant.settings)"
-            lines.append("- \(exName) — \(variant.equipment) (\(variant.weightKind.rawValue), \(availability))\(settingsSuffix)")
+            lines.append("- \(exName) — \(variant.equipment) (\(variant.weightKind.rawValue)\(baseSuffix), \(availability))\(settingsSuffix)")
         }
         lines.append("")
 

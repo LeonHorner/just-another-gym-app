@@ -70,6 +70,7 @@ enum SchemaV1: VersionedSchema {
         var equipment: String
         var weightKindRaw: String
         var weightStep: Double?
+        var baseWeight: Double?
         var availableWeights: [Double]?
         var settings: String
         var externalVideoURLString: String?
@@ -83,6 +84,7 @@ enum SchemaV1: VersionedSchema {
             equipment: String,
             weightKindRaw: String,
             weightStep: Double? = nil,
+            baseWeight: Double? = nil,
             availableWeights: [Double]? = nil,
             settings: String = "",
             externalVideoURLString: String? = nil,
@@ -95,6 +97,7 @@ enum SchemaV1: VersionedSchema {
             self.equipment = equipment
             self.weightKindRaw = weightKindRaw
             self.weightStep = weightStep
+            self.baseWeight = baseWeight
             self.availableWeights = availableWeights
             self.settings = settings
             self.externalVideoURLString = externalVideoURLString
