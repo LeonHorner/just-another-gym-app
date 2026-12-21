@@ -472,7 +472,8 @@ struct ActiveWorkoutView: View {
                 Text(weightText)
                     .font(.body.weight(.semibold))
                     .monospacedDigit()
-                    .frame(width: 64, minHeight: 44)
+                    .frame(width: 64)
+                    .frame(minHeight: 44)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
             }
             .buttonStyle(.plain)
@@ -485,7 +486,8 @@ struct ActiveWorkoutView: View {
                 Text(repsText)
                     .font(.body.weight(.semibold))
                     .monospacedDigit()
-                    .frame(width: 56, minHeight: 44)
+                    .frame(width: 56)
+                    .frame(minHeight: 44)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
             }
             .buttonStyle(.plain)
@@ -498,7 +500,8 @@ struct ActiveWorkoutView: View {
                     Text(rirText)
                         .font(.body.weight(.medium))
                         .monospacedDigit()
-                        .frame(width: 40, minHeight: 44)
+                        .frame(width: 40)
+                        .frame(minHeight: 44)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
                 }
                 .buttonStyle(.plain)
