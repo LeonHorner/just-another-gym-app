@@ -46,8 +46,18 @@ struct SetInputOverlayView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            // Header + field switcher
-            HStack {
+            // Header: Set badge + field switcher + delete
+            HStack(spacing: 8) {
+                Text(setBadgeLabel)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(row?.type == .warmUp ? Color.orange : Color.accentColor)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill((row?.type == .warmUp ? Color.orange : Color.accentColor).opacity(0.14))
+                    )
+
                 Picker(String(localized: "Field"), selection: $activeField) {
                     if variant?.weightKind != .bodyweight {
                         Text(store.weightUnit.rawValue.uppercased()).tag(SetInputContext.Field.weight)
@@ -69,33 +79,39 @@ struct SetInputOverlayView: View {
                 .accessibilityLabel(String(localized: "Delete set"))
             }
 
-            // Live display with blinking caret + steppers
+            // Live display with blinking caret + unit context + steppers
             HStack(spacing: 12) {
                 Button {
                     adjustValue(by: -1)
                 } label: {
                     Image(systemName: "minus")
                         .font(.title3.bold())
-                        .frame(width: 52, height: 48)
+                        .frame(width: 52, height: 56)
                 }
                 .buttonStyle(.bordered)
                 .accessibilityLabel(String(localized: "Decrease"))
 
-                HStack(spacing: 2) {
-                    if let prefix = weightSignPrefix {
-                        Text(prefix)
+                VStack(spacing: 2) {
+                    HStack(spacing: 2) {
+                        if let prefix = weightSignPrefix {
+                            Text(prefix)
+                                .font(.system(size: 32, weight: .bold, design: .rounded))
+                                .foregroundStyle(.secondary)
+                        }
+                        Text(currentFieldText.isEmpty ? "0" : currentFieldText)
                             .font(.system(size: 32, weight: .bold, design: .rounded))
-                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                        Rectangle()
+                            .fill(Color.accentColor)
+                            .frame(width: 2.5, height: 28)
+                            .opacity(showCaret ? 1 : 0.15)
                     }
-                    Text(currentFieldText.isEmpty ? "0" : currentFieldText)
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                    Rectangle()
-                        .fill(Color.accentColor)
-                        .frame(width: 2.5, height: 28)
-                        .opacity(showCaret ? 1 : 0.15)
+                    Text(liveDisplayCaption)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
                 }
-                .frame(maxWidth: .infinity, minHeight: 48)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .padding(.vertical, 4)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
 
                 Button {
@@ -103,7 +119,7 @@ struct SetInputOverlayView: View {
                 } label: {
                     Image(systemName: "plus")
                         .font(.title3.bold())
-                        .frame(width: 52, height: 48)
+                        .frame(width: 52, height: 56)
                 }
                 .buttonStyle(.bordered)
                 .accessibilityLabel(String(localized: "Increase"))
@@ -195,7 +211,7 @@ struct SetInputOverlayView: View {
             }
         }
         .padding(16)
-        .presentationDetents([.height(460), .medium])
+        .presentationDetents([.height(490), .medium])
         .presentationBackgroundInteraction(.enabled)
         .onAppear {
             guard !didLoad else { return }
@@ -223,6 +239,33 @@ struct SetInputOverlayView: View {
         }
     }
 
+    private var setBadgeLabel: String {
+        guard let row, viewModel.exercises.indices.contains(exerciseIndex) else {
+            return String(localized: "Set")
+        }
+        if row.type == .warmUp {
+            return String(localized: "Warm-up")
+        }
+        let workingOrdinal = viewModel.exercises[exerciseIndex].sets[...setIndex]
+            .filter { $0.type == .working }.count
+        return String(localized: "Set \(workingOrdinal)")
+    }
+
+    private var liveDisplayCaption: String {
+        switch activeField {
+        case .weight:
+            let stepText = AppFormatting.formatNumber(stepAmount)
+            return String(localized: "\(store.weightUnit.rawValue) · Step \(stepText)")
+        case .reps:
+            if let target = row?.suggestedReps {
+                return String(localized: "Reps · Target \(target)")
+            }
+            return String(localized: "Reps")
+        case .rir:
+            return String(localized: "RIR (Reps in Reserve)")
+        }
+    }
+
     private var weightSignPrefix: String? {
         guard activeField == .weight, let kind = variant?.weightKind else { return nil }
         switch kind {
@@ -243,11 +286,12 @@ struct SetInputOverlayView: View {
     }
 
     private var numericKeypad: some View {
+        let dec = AppFormatting.decimalSeparator()
         let rows: [[String]] = [
             ["1", "2", "3"],
             ["4", "5", "6"],
             ["7", "8", "9"],
-            [activeField == .weight ? "." : "", "0", "⌫"],
+            [activeField == .weight ? dec : "", "0", "⌫"],
         ]
         return VStack(spacing: 6) {
             ForEach(rows, id: \.self) { rowItems in
@@ -274,11 +318,12 @@ struct SetInputOverlayView: View {
 
     private func handleKey(_ key: String) {
         var text = currentFieldText
+        let dec = AppFormatting.decimalSeparator()
         if key == "⌫" {
             if !text.isEmpty { text.removeLast() }
-        } else if key == "." {
+        } else if key == "." || key == "," {
             if !text.contains(".") && !text.contains(",") {
-                text = text.isEmpty ? "0." : text + "."
+                text = text.isEmpty ? "0\(dec)" : text + dec
             }
         } else {
             text = text == "0" ? key : text + key

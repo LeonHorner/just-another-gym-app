@@ -184,4 +184,61 @@ struct ActiveWorkoutViewModelTests {
         let breakdown = try #require(dipVar.machineLoadBreakdown(forLoggedWeight: vm.exercises[0].sets[0].weight))
         #expect(breakdown == Variant.MachineLoadBreakdown(kind: .assistedMachineSetting, value: 57.5, baseWeight: 35))
     }
+
+    @Test("refreshVariant preserves logged sets when completed and reloads suggestions when switching before logging")
+    func refreshVariantBehavior() throws {
+        let (store, gym, press, _, pressVar, _) = try makeFixture()
+        let altVar = store.saveVariant(
+            Variant(exerciseId: press.id, gymAvailability: .allGyms, equipment: "Barbell", weightStep: 5.0)
+        )
+        store.saveSession(
+            WorkoutSession(
+                startedAt: fixedNow.addingTimeInterval(-2 * 86_400),
+                exercises: [
+                    SessionExercise(
+                        variantId: altVar.id,
+                        sets: [
+                            WorkoutSet(type: .working, weight: 80, reps: 10),
+                            WorkoutSet(type: .working, weight: 80, reps: 10),
+                        ]
+                    )
+                ]
+            )
+        )
+        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+
+        // Before any set is completed, switching variant reloads suggestions from altVar history.
+        #expect(vm.exercises[0].variantId == pressVar.id)
+        vm.refreshVariant(altVar, forExerciseAt: 0, store: store)
+        #expect(vm.exercises[0].variantId == altVar.id)
+        #expect(vm.exercises[0].sets[0].weight == 80)
+
+        // After completing a set, switching/editing variant keeps logged sets intact.
+        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 82.5, reps: 9, rir: nil, confirmCheckOff: true, store: store)
+        vm.refreshVariant(pressVar, forExerciseAt: 0, store: store)
+        #expect(vm.exercises[0].variantId == pressVar.id)
+        #expect(vm.exercises[0].sets[0].isCompleted == true)
+        #expect(vm.exercises[0].sets[0].weight == 82.5)
+        #expect(vm.exercises[0].sets[0].reps == 9)
+    }
+
+    @Test("nextOpenExerciseIndex skips completed and skipped exercises and wraps around")
+    func nextOpenExerciseIndexNavigation() throws {
+        let (store, gym, press, row, _, _) = try makeFixture()
+        let day = TrainingDay(
+            name: "Upper",
+            exercises: [
+                PlanExercise(exerciseId: press.id, sets: 1, repRange: .hypertrophy),
+                PlanExercise(exerciseId: row.id, sets: 1, repRange: .hypertrophy),
+            ]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+
+        #expect(vm.nextOpenExerciseIndex(after: 0) == 1)
+        #expect(vm.nextOpenExerciseIndex(after: 1) == 0)
+
+        vm.toggleSkip(exerciseIndex: 1)
+        #expect(vm.nextOpenExerciseIndex(after: 0) == nil)
+    }
 }

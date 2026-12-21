@@ -21,19 +21,30 @@ struct PlanEditorView: View {
         NavigationStack {
             Form {
                 Section(String(localized: "Plan details")) {
-                    TextField(String(localized: "Plan name"), text: $planName)
-                    TextField(
-                        existingPlan == nil
+                    LabeledTextField(
+                        title: String(localized: "Plan name"),
+                        placeholder: String(localized: "e.g., Push / Pull / Legs"),
+                        text: $planName
+                    )
+                    LabeledTextField(
+                        title: existingPlan == nil
+                            ? String(localized: "Note (optional)")
+                            : String(localized: "Reason for change"),
+                        placeholder: existingPlan == nil
                             ? String(localized: "Initial note (optional)")
-                            : String(localized: "Reason for change (saved with version)"),
+                            : String(localized: "Saved with this plan version"),
                         text: $changeReason
                     )
                 }
 
                 ForEach(days.indices, id: \.self) { dayIdx in
                     Section {
-                        TextField(String(localized: "Day name"), text: $days[dayIdx].name)
-                            .font(.headline)
+                        LabeledTextField(
+                            title: String(localized: "Day name"),
+                            placeholder: String(localized: "e.g., Push, Legs"),
+                            text: $days[dayIdx].name
+                        )
+                        .font(.headline)
 
                         ForEach(days[dayIdx].exercises.indices, id: \.self) { exIdx in
                             exerciseEditorRow(dayIndex: dayIdx, exerciseIndex: exIdx)
@@ -52,7 +63,11 @@ struct PlanEditorView: View {
                         }
                     } header: {
                         HStack {
-                            Text(days[dayIdx].name)
+                            Text(
+                                days[dayIdx].name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                    ? String(localized: "Day \(dayIdx + 1)")
+                                    : days[dayIdx].name
+                            )
                             Spacer()
                             if days.count > 1 {
                                 Button(String(localized: "Remove day"), role: .destructive) {
@@ -117,10 +132,10 @@ struct PlanEditorView: View {
                 didLoad = true
                 if let existingPlan {
                     planName = existingPlan.name
-                    days = existingPlan.latestVersion?.days ?? [TrainingDay(name: "Day 1")]
+                    days = existingPlan.latestVersion?.days ?? [TrainingDay(name: String(localized: "Day 1"))]
                 } else {
                     planName = ""
-                    days = [TrainingDay(name: "Day 1")]
+                    days = [TrainingDay(name: String(localized: "Day 1"))]
                 }
             }
         }
@@ -129,23 +144,57 @@ struct PlanEditorView: View {
     private func exerciseEditorRow(dayIndex: Int, exerciseIndex: Int) -> some View {
         let exId = days[dayIndex].exercises[exerciseIndex].exerciseId
         let name = store.snapshot.exercises.first { $0.id == exId }?.name ?? String(localized: "Exercise")
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(name)
-                .font(.subheadline.weight(.semibold))
+        let setCount = days[dayIndex].exercises[exerciseIndex].sets
+        let range = days[dayIndex].exercises[exerciseIndex].repRange
+        let rest = days[dayIndex].exercises[exerciseIndex].restSeconds ?? 90
+        let group = days[dayIndex].exercises[exerciseIndex].supersetGroup
 
-            HStack(spacing: 12) {
-                let setCount = days[dayIndex].exercises[exerciseIndex].sets
-                Stepper(
-                    String(localized: "\(setCount) sets"),
-                    value: $days[dayIndex].exercises[exerciseIndex].sets,
-                    in: 1...12
-                )
-                .font(.caption)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 8) {
+                Text(name)
+                    .font(.headline)
+                    .lineLimit(2)
+                Spacer()
+                Menu {
+                    Button(String(localized: "No superset")) {
+                        days[dayIndex].exercises[exerciseIndex].supersetGroup = nil
+                    }
+                    ForEach(1...4, id: \.self) { g in
+                        Button(String(localized: "Superset \(g)")) {
+                            days[dayIndex].exercises[exerciseIndex].supersetGroup = g
+                        }
+                    }
+                } label: {
+                    Label(
+                        group.map { "S\($0)" } ?? String(localized: "Solo"),
+                        systemImage: "link"
+                    )
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        Capsule()
+                            .fill(group != nil ? Color.accentColor.opacity(0.16) : Color(.tertiarySystemFill))
+                    )
+                    .foregroundStyle(group != nil ? Color.accentColor : Color.secondary)
+                }
+                .accessibilityLabel(String(localized: "Superset"))
             }
 
-            HStack(spacing: 6) {
+            Stepper(
+                String(localized: "Sets: \(setCount)"),
+                value: $days[dayIndex].exercises[exerciseIndex].sets,
+                in: 1...12
+            )
+            .font(.subheadline)
+
+            HStack(spacing: 8) {
+                Text(String(localized: "Reps"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Spacer()
                 ForEach(RepRange.presets, id: \.self) { preset in
-                    let active = days[dayIndex].exercises[exerciseIndex].repRange == preset
+                    let active = range == preset
                     Button(AppFormatting.formatRepRange(preset)) {
                         days[dayIndex].exercises[exerciseIndex].repRange = preset
                     }
@@ -153,85 +202,63 @@ struct PlanEditorView: View {
                     .tint(active ? .accentColor : .gray)
                     .controlSize(.small)
                 }
+            }
 
-                Spacer()
-
-                Menu {
-                    Button(String(localized: "No superset")) {
-                        days[dayIndex].exercises[exerciseIndex].supersetGroup = nil
+            Stepper(
+                String(localized: "Min reps: \(range.min)"),
+                value: Binding(
+                    get: { days[dayIndex].exercises[exerciseIndex].repRange.min },
+                    set: { newMin in
+                        let currentMax = days[dayIndex].exercises[exerciseIndex].repRange.max
+                        days[dayIndex].exercises[exerciseIndex].repRange = RepRange(
+                            min: newMin,
+                            max: max(newMin, currentMax)
+                        )
                     }
-                    ForEach(1...4, id: \.self) { group in
-                        Button(String(localized: "Superset \(group)")) {
-                            days[dayIndex].exercises[exerciseIndex].supersetGroup = group
-                        }
+                ),
+                in: 1...50
+            )
+            .font(.subheadline)
+
+            Stepper(
+                String(localized: "Max reps: \(range.max)"),
+                value: Binding(
+                    get: { days[dayIndex].exercises[exerciseIndex].repRange.max },
+                    set: { newMax in
+                        let currentMin = days[dayIndex].exercises[exerciseIndex].repRange.min
+                        days[dayIndex].exercises[exerciseIndex].repRange = RepRange(
+                            min: min(currentMin, newMax),
+                            max: newMax
+                        )
                     }
-                } label: {
-                    let group = days[dayIndex].exercises[exerciseIndex].supersetGroup
-                    Label(
-                        group.map { "S\($0)" } ?? String(localized: "Solo"),
-                        systemImage: group != nil ? "link" : "circle"
-                    )
-                    .font(.caption)
-                }
-            }
+                ),
+                in: 1...50
+            )
+            .font(.subheadline)
 
-            HStack(spacing: 12) {
-                let range = days[dayIndex].exercises[exerciseIndex].repRange
-                Stepper(
-                    String(localized: "Min \(range.min)"),
-                    value: Binding(
-                        get: { days[dayIndex].exercises[exerciseIndex].repRange.min },
-                        set: { newMin in
-                            let currentMax = days[dayIndex].exercises[exerciseIndex].repRange.max
-                            days[dayIndex].exercises[exerciseIndex].repRange = RepRange(
-                                min: newMin,
-                                max: max(newMin, currentMax)
-                            )
-                        }
-                    ),
-                    in: 1...50
-                )
-                .font(.caption)
-
-                Stepper(
-                    String(localized: "Max \(range.max)"),
-                    value: Binding(
-                        get: { days[dayIndex].exercises[exerciseIndex].repRange.max },
-                        set: { newMax in
-                            let currentMin = days[dayIndex].exercises[exerciseIndex].repRange.min
-                            days[dayIndex].exercises[exerciseIndex].repRange = RepRange(
-                                min: min(currentMin, newMax),
-                                max: newMax
-                            )
-                        }
-                    ),
-                    in: 1...50
-                )
-                .font(.caption)
-            }
-
-            HStack(spacing: 12) {
-                Stepper(
-                    String(localized: "Rest \(days[dayIndex].exercises[exerciseIndex].restSeconds ?? 90) s"),
-                    value: Binding(
-                        get: { days[dayIndex].exercises[exerciseIndex].restSeconds ?? 90 },
-                        set: { days[dayIndex].exercises[exerciseIndex].restSeconds = $0 }
-                    ),
-                    in: 0...300,
-                    step: 15
-                )
-                .font(.caption)
-            }
+            Stepper(
+                String(localized: "Rest: \(rest) s"),
+                value: Binding(
+                    get: { days[dayIndex].exercises[exerciseIndex].restSeconds ?? 90 },
+                    set: { days[dayIndex].exercises[exerciseIndex].restSeconds = $0 }
+                ),
+                in: 0...300,
+                step: 15
+            )
+            .font(.subheadline)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
     }
 
     private func savePlanVersion() {
         let trimmedName = planName.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedReason = changeReason.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fallbackReason = existingPlan == nil
+            ? String(localized: "Initial plan")
+            : String(localized: "Updated plan")
         let version = PlanVersion(
             createdAt: store.now(),
-            reason: trimmedReason.isEmpty ? (existingPlan == nil ? "Initial plan" : "Updated plan") : trimmedReason,
+            reason: trimmedReason.isEmpty ? fallbackReason : trimmedReason,
             days: days
         )
         if let existingPlan {

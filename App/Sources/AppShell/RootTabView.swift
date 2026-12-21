@@ -83,26 +83,13 @@ struct RootTabView: View {
                 )
             }
         }
-        .tabViewBottomAccessory {
-            if let vm = activeWorkout, !showWorkoutCover {
-                Button {
-                    showWorkoutCover = true
-                } label: {
-                    HStack {
-                        Image(systemName: "figure.strengthtraining.traditional")
-                            .foregroundStyle(.tint)
-                        Text(vm.title)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                        Spacer()
-                        miniBarTrailingBadge(vm: vm)
-                    }
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 44)
+        .modifier(
+            ConditionalTabBottomAccessory(isEnabled: activeWorkout != nil && !showWorkoutCover) {
+                if let vm = activeWorkout {
+                    minimizedWorkoutAccessory(vm: vm)
                 }
-                .buttonStyle(.plain)
             }
-        }
+        )
         .fullScreenCover(isPresented: $showWorkoutCover) {
             if let vm = activeWorkout {
                 ActiveWorkoutView(
@@ -153,23 +140,103 @@ struct RootTabView: View {
         }
     }
 
+    private func minimizedWorkoutAccessory(vm: ActiveWorkoutViewModel) -> some View {
+        let subtitle = minimizedWorkoutSubtitle(vm: vm)
+        return Button {
+            showWorkoutCover = true
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .background(Circle().fill(Color.accentColor))
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(vm.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    if !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 8)
+                miniBarTrailingBadge(vm: vm)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Resume \(vm.title)"))
+    }
+
+    private func minimizedWorkoutSubtitle(vm: ActiveWorkoutViewModel) -> String {
+        var parts: [String] = []
+        if let gymId = vm.gymId, let gym = store.snapshot.gyms.first(where: { $0.id == gymId }) {
+            parts.append(gym.name)
+        }
+        if let current = vm.currentExercise,
+            let ex = store.snapshot.exercises.first(where: { $0.id == current.exerciseId })
+        {
+            parts.append(ex.name)
+        }
+        return parts.joined(separator: " · ")
+    }
+
     @ViewBuilder
     private func miniBarTrailingBadge(vm: ActiveWorkoutViewModel) -> some View {
         switch restTimer.state {
         case .running:
-            Text(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds))
-                .font(.caption.weight(.bold))
-                .monospacedDigit()
-                .foregroundStyle(.tint)
+            HStack(spacing: 4) {
+                Image(systemName: "timer")
+                Text(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds))
+                    .monospacedDigit()
+            }
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.tint)
         case .finished:
             Text(String(localized: "Rest finished"))
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.green)
         case .idle:
-            Text("\(vm.completedWorkingSetCount)/\(vm.totalWorkingSetCount)")
-                .font(.caption.weight(.bold))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Image(systemName: "play.fill")
+                    .font(.caption2)
+                Text("\(vm.completedWorkingSetCount)/\(vm.totalWorkingSetCount)")
+                    .monospacedDigit()
+            }
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(Color.accentColor))
+        }
+    }
+}
+
+/// Conditionally enables the iOS 26.1+ `tabViewBottomAccessory(isEnabled:content:)` API
+/// so no empty glass pill floats above the tab bar when no workout is minimized.
+private struct ConditionalTabBottomAccessory<Accessory: View>: ViewModifier {
+    let isEnabled: Bool
+    @ViewBuilder let accessory: () -> Accessory
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.1, *) {
+            content.tabViewBottomAccessory(isEnabled: isEnabled) {
+                accessory()
+            }
+        } else {
+            content.tabViewBottomAccessory {
+                if isEnabled {
+                    accessory()
+                }
+            }
         }
     }
 }

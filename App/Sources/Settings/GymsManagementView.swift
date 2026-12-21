@@ -22,7 +22,7 @@ struct GymsManagementView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(gym.name)
                                 .font(.body.weight(.medium))
-                            Text(String(localized: "\(count) available variants"))
+                            Text(AppFormatting.formatAvailableVariantCount(count))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

@@ -1,0 +1,308 @@
+import GymCore
+import SwiftUI
+import UIKit
+
+/// In-workout exercise details sheet opened by tapping an exercise header card.
+/// Shows the active variant configuration, machine settings, local media/links,
+/// variant switching/editing, exercise description, session note, and recent history.
+struct ActiveExerciseDetailSheet: View {
+    @Environment(GymStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    @Bindable var viewModel: ActiveWorkoutViewModel
+    let exerciseIndex: Int
+
+    @State private var showCreateVariant = false
+
+    private var item: ActiveExerciseItem? {
+        guard viewModel.exercises.indices.contains(exerciseIndex) else { return nil }
+        return viewModel.exercises[exerciseIndex]
+    }
+
+    private var exercise: Exercise? {
+        guard let item else { return nil }
+        return store.snapshot.exercises.first { $0.id == item.exerciseId }
+    }
+
+    private var activeVariant: Variant? {
+        guard let vid = item?.variantId else { return nil }
+        return store.snapshot.variants.first { $0.id == vid }
+    }
+
+    private var otherVariants: [Variant] {
+        guard let item else { return [] }
+        return store.snapshot.variants.filter {
+            $0.exerciseId == item.exerciseId && $0.id != item.variantId
+        }
+    }
+
+    private var recentSessions: [(date: Date, sets: [WorkoutSet])] {
+        guard let variant = activeVariant else { return [] }
+        return store.snapshot.sessions
+            .sorted { $0.startedAt > $1.startedAt }
+            .compactMap { session in
+                let working = session.exercises
+                    .filter { $0.variantId == variant.id }
+                    .flatMap(\.sets)
+                    .filter { $0.type == .working }
+                return working.isEmpty ? nil : (session.startedAt, working)
+            }
+            .prefix(3)
+            .map { $0 }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let item, let exercise {
+                    Form {
+                        if let variant = activeVariant {
+                            activeVariantSection(variant: variant)
+                        }
+
+                        switchVariantSection(item: item, exercise: exercise)
+                        exerciseInfoSection(exercise: exercise)
+                        sessionNoteSection(exerciseIndex: exerciseIndex)
+
+                        if activeVariant != nil {
+                            recentHistorySection(kind: activeVariant?.weightKind ?? .absolute)
+                        }
+                    }
+                    .navigationTitle(exercise.name)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .sheet(isPresented: $showCreateVariant) {
+                        NavigationStack {
+                            VariantEditorView(
+                                exerciseId: exercise.id,
+                                existingVariant: nil,
+                                isPresentedModally: true
+                            ) { saved in
+                                viewModel.refreshVariant(saved, forExerciseAt: exerciseIndex, store: store)
+                            }
+                        }
+                    }
+                } else {
+                    ContentUnavailableView(
+                        String(localized: "Exercise not found"),
+                        systemImage: "questionmark.circle"
+                    )
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "Done")) {
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    private func activeVariantSection(variant: Variant) -> some View {
+        let localFiles = store.localMediaByVariant[variant.id]?.localFilenames ?? []
+        return Section(String(localized: "Active variant")) {
+            LabeledContent(
+                String(localized: "Equipment"),
+                value: AppFormatting.localizedEquipment(variant.equipment)
+            )
+            LabeledContent(
+                String(localized: "Weight type"),
+                value: AppFormatting.weightKindLabel(variant.weightKind)
+            )
+            if let step = variant.weightStep {
+                LabeledContent(
+                    String(localized: "Weight step"),
+                    value: "\(AppFormatting.formatNumber(step)) \(store.weightUnit.rawValue)"
+                )
+            }
+            if let base = variant.baseWeight {
+                LabeledContent(
+                    String(localized: "Base weight"),
+                    value: "\(AppFormatting.formatNumber(base)) \(store.weightUnit.rawValue)"
+                )
+            }
+            LabeledContent(
+                String(localized: "Gyms"),
+                value: availabilitySummary(variant)
+            )
+            if !variant.settings.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(String(localized: "Machine settings"), systemImage: "slider.horizontal.3")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    Text(variant.settings)
+                        .font(.body)
+                }
+                .padding(.vertical, 2)
+            }
+
+            if !localFiles.isEmpty {
+                mediaStrip(filenames: localFiles)
+            }
+
+            if let externalURL = variant.externalVideoURL {
+                Link(destination: externalURL) {
+                    Label(String(localized: "Open reference video"), systemImage: "arrow.up.right.square")
+                }
+            }
+
+            NavigationLink {
+                VariantEditorView(
+                    exerciseId: variant.exerciseId,
+                    existingVariant: variant
+                ) { saved in
+                    viewModel.refreshVariant(saved, forExerciseAt: exerciseIndex, store: store)
+                }
+            } label: {
+                Label(String(localized: "Edit variant"), systemImage: "pencil")
+            }
+        }
+    }
+
+    private func mediaStrip(filenames: [String]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(filenames, id: \.self) { filename in
+                    if let url = LocalMediaStorage.url(for: filename),
+                        let image = UIImage(contentsOfFile: url.path)
+                    {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 96, height: 96)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    } else {
+                        Label(filename, systemImage: "film")
+                            .font(.caption)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(Color(.tertiarySystemFill))
+                            )
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    private func switchVariantSection(item: ActiveExerciseItem, exercise: Exercise) -> some View {
+        Section(String(localized: "Switch variant")) {
+            ForEach(otherVariants) { variant in
+                Button {
+                    viewModel.refreshVariant(variant, forExerciseAt: exerciseIndex, store: store)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(AppFormatting.localizedEquipment(variant.equipment))
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(.primary)
+                            Text("\(AppFormatting.weightKindLabel(variant.weightKind)) · \(availabilitySummary(variant))")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "arrow.left.arrow.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tint)
+                    }
+                    .frame(minHeight: 44)
+                }
+            }
+
+            Button {
+                showCreateVariant = true
+            } label: {
+                Label(String(localized: "Create new variant"), systemImage: "plus.circle")
+            }
+        }
+    }
+
+    private func exerciseInfoSection(exercise: Exercise) -> some View {
+        Section(String(localized: "Exercise details")) {
+            if !exercise.primaryMuscles.isEmpty {
+                LabeledContent(
+                    String(localized: "Primary muscles"),
+                    value: exercise.primaryMuscles.joined(separator: ", ")
+                )
+            }
+            if !exercise.secondaryMuscles.isEmpty {
+                LabeledContent(
+                    String(localized: "Secondary muscles"),
+                    value: exercise.secondaryMuscles.joined(separator: ", ")
+                )
+            }
+            if !exercise.description.isEmpty {
+                Text(exercise.description)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            if exercise.primaryMuscles.isEmpty && exercise.secondaryMuscles.isEmpty && exercise.description.isEmpty {
+                Text(String(localized: "No extra notes recorded for this exercise."))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func sessionNoteSection(exerciseIndex: Int) -> some View {
+        Section(String(localized: "Today's session")) {
+            LabeledTextField(
+                title: String(localized: "Session note"),
+                placeholder: String(localized: "Optional note for today's workout"),
+                text: Binding(
+                    get: {
+                        guard viewModel.exercises.indices.contains(exerciseIndex) else { return "" }
+                        return viewModel.exercises[exerciseIndex].note ?? ""
+                    },
+                    set: { newValue in
+                        guard viewModel.exercises.indices.contains(exerciseIndex) else { return }
+                        let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                        viewModel.exercises[exerciseIndex].note = trimmed.isEmpty ? nil : newValue
+                    }
+                ),
+                axis: .vertical,
+                lineLimit: 2...5
+            )
+        }
+    }
+
+    private func recentHistorySection(kind: WeightKind) -> some View {
+        Section(String(localized: "Recent history")) {
+            if recentSessions.isEmpty {
+                Text(String(localized: "No previous sessions logged for this variant yet."))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(Array(recentSessions.enumerated()), id: \.offset) { _, entry in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(entry.date.formatted(date: .abbreviated, time: .omitted))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Text(
+                            entry.sets
+                                .map { AppFormatting.formatSetCompact($0, unit: store.weightUnit, kind: kind) }
+                                .joined(separator: "  ·  ")
+                        )
+                        .font(.subheadline.monospacedDigit())
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+        }
+    }
+
+    private func availabilitySummary(_ variant: Variant) -> String {
+        if variant.gymAvailability == .allGyms {
+            return String(localized: "All gyms")
+        }
+        let names = store.snapshot.gyms
+            .filter { variant.gymIds.contains($0.id) }
+            .map(\.name)
+        if names.isEmpty {
+            return String(localized: "No gym assigned")
+        }
+        return names.joined(separator: ", ")
+    }
+}

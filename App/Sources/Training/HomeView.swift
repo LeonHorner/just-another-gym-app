@@ -15,6 +15,7 @@ struct HomeView: View {
     @State private var showNewGymAlert = false
     @State private var newGymName = ""
     @State private var pendingLaunchNotice: String?
+    @State private var showCalendarSheet = false
 
     private var selectedGym: Gym? {
         guard let id = store.lastSelectedGymId else { return nil }
@@ -41,6 +42,9 @@ struct HomeView: View {
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle(String(localized: "Training"))
+            .sheet(isPresented: $showCalendarSheet) {
+                TrainingCalendarSheet(onSelectSession: onSelectSession)
+            }
             .alert(String(localized: "New gym"), isPresented: $showNewGymAlert) {
                 TextField(String(localized: "Gym name"), text: $newGymName)
                 Button(String(localized: "Cancel"), role: .cancel) {
@@ -112,7 +116,7 @@ struct HomeView: View {
                 }
                 .padding(.horizontal)
             }
-            .padding(.bottom, 24)
+            .padding(.bottom, 40)
         }
     }
 
@@ -189,11 +193,11 @@ struct HomeView: View {
                 recentSessionsSection
             }
             .padding(.horizontal)
-            .padding(.bottom, 28)
+            .padding(.bottom, 40)
         }
     }
 
-    /// Neutral 7-day rhythm strip without streaks or guilt copy.
+    /// Neutral 7-day rhythm strip without streaks or guilt copy. Opens the monthly calendar on tap.
     private var weeklyRhythmCard: some View {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: store.now())
@@ -201,42 +205,71 @@ struct HomeView: View {
         let days: [Date] = (0..<7).compactMap { offset in
             calendar.date(byAdding: .day, value: offset - 6, to: today)
         }
+        let windowStart = days.first ?? today
+        let recentCount = store.snapshot.sessions.filter {
+            calendar.startOfDay(for: $0.startedAt) >= windowStart
+        }.count
 
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(String(localized: "Last 7 days"))
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-
-            HStack(spacing: 8) {
-                ForEach(days, id: \.self) { date in
-                    let trained = sessionDays.contains(date)
-                    let isToday = date == today
-                    VStack(spacing: 6) {
-                        Text(date.formatted(.dateTime.weekday(.narrow)))
-                            .font(.caption2)
-                            .foregroundStyle(isToday ? .primary : .secondary)
-                        Circle()
-                            .fill(trained ? Color.accentColor : Color(.tertiarySystemFill))
-                            .frame(width: 14, height: 14)
-                            .overlay {
-                                if isToday {
-                                    Circle()
-                                        .strokeBorder(Color.accentColor, lineWidth: 1.5)
-                                        .frame(width: 22, height: 22)
-                                }
-                            }
+        return Button {
+            showCalendarSheet = true
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text(String(localized: "Last 7 days"))
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    HStack(spacing: 5) {
+                        if recentCount > 0 {
+                            Text(AppFormatting.formatSessionCount(recentCount))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Image(systemName: "calendar")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tint)
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.tertiary)
                     }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(
-                        trained
-                            ? String(localized: "\(date.formatted(date: .abbreviated, time: .omitted)), trained")
-                            : String(localized: "\(date.formatted(date: .abbreviated, time: .omitted)), rest day")
-                    )
+                }
+
+                HStack(spacing: 6) {
+                    ForEach(days, id: \.self) { date in
+                        let trained = sessionDays.contains(date)
+                        let isToday = date == today
+                        VStack(spacing: 6) {
+                            Text(date.formatted(.dateTime.weekday(.abbreviated)))
+                                .font(.caption2.weight(isToday ? .bold : .regular))
+                                .foregroundStyle(isToday ? .primary : .secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                            Circle()
+                                .fill(trained ? Color.green : Color(.tertiarySystemFill))
+                                .frame(width: 14, height: 14)
+                                .overlay {
+                                    if isToday {
+                                        Circle()
+                                            .strokeBorder(Color.accentColor, lineWidth: 1.5)
+                                            .frame(width: 22, height: 22)
+                                    }
+                                }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(
+                            trained
+                                ? String(localized: "\(date.formatted(date: .abbreviated, time: .omitted)), trained")
+                                : String(localized: "\(date.formatted(date: .abbreviated, time: .omitted)), rest day")
+                        )
+                    }
                 }
             }
+            .solidCardStyle()
+            .contentShape(Rectangle())
         }
-        .solidCardStyle()
+        .buttonStyle(.plain)
+        .accessibilityHint(String(localized: "Opens the training calendar"))
     }
 
     private func nextDayHeroCard(plan: Plan, version: PlanVersion, day: TrainingDay) -> some View {
@@ -253,11 +286,9 @@ struct HomeView: View {
                 gymSelectorMenu
             }
 
-            Text(
-                String(localized: "\(day.exercises.count) exercises")
-            )
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+            Text(AppFormatting.formatExerciseCount(day.exercises.count))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
 
             Button {
                 triggerPlanDay(version: version, day: day)
@@ -374,7 +405,7 @@ struct HomeView: View {
                                 Text(day.name)
                                     .font(.body.weight(.semibold))
                                     .foregroundStyle(.primary)
-                                Text(String(localized: "\(day.exercises.count) exercises"))
+                                Text(AppFormatting.formatExerciseCount(day.exercises.count))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }

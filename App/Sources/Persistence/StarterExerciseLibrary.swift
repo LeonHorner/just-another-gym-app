@@ -318,11 +318,12 @@ enum StarterExerciseLibrary {
                 secondaryMuscles: entry.secondaryMuscles,
                 description: useGerman ? entry.descriptionDE : entry.descriptionEN
             )
+            let equipmentName = useGerman ? germanEquipment(entry.defaultEquipment) : entry.defaultEquipment
             let variant = Variant(
                 exerciseId: ex.id,
                 gymAvailability: entry.defaultAvailability,
                 gymIds: [],
-                equipment: entry.defaultEquipment,
+                equipment: equipmentName,
                 weightKind: entry.weightKind,
                 weightStep: entry.defaultStep
             )
@@ -330,5 +331,17 @@ enum StarterExerciseLibrary {
             variants.append(variant)
         }
         return (exercises, variants)
+    }
+
+    private static func germanEquipment(_ english: String) -> String {
+        switch english {
+        case "Barbell": return "Langhantel"
+        case "Dumbbell": return "Kurzhantel"
+        case "Cable": return "Kabelzug"
+        case "Machine": return "Maschine"
+        case "Pull-Up Bar": return "Klimmzugstange"
+        case "Dip Station": return "Dip-Station"
+        default: return english
+        }
     }
 }

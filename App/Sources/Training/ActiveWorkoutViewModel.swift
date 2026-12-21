@@ -573,7 +573,24 @@ final class ActiveWorkoutViewModel {
     private func setProgressLabel(for index: Int) -> String {
         guard exercises.indices.contains(index) else { return "" }
         let nextIdx = nextUnloggedSetIndex(for: index) ?? max(0, exercises[index].sets.count - 1)
-        return "Set \(nextIdx + 1)"
+        return String(localized: "Set \(nextIdx + 1)")
+    }
+
+    /// Returns the index of another non-skipped exercise that still has an unlogged working set,
+    /// searching forward from `index` first and wrapping around.
+    func nextOpenExerciseIndex(after index: Int) -> Int? {
+        guard !exercises.isEmpty else { return nil }
+        let count = exercises.count
+        for offset in 1..<count {
+            let candidate = (index + offset) % count
+            let item = exercises[candidate]
+            if item.isSkipped { continue }
+            let hasOpenWorking = item.sets.contains { $0.type == .working && !$0.isCompleted }
+            if hasOpenWorking {
+                return candidate
+            }
+        }
+        return nil
     }
 
     private func nextTargetSummary(for index: Int, store: GymStore) -> String {
@@ -609,6 +626,25 @@ final class ActiveWorkoutViewModel {
             isPlanned: current.isPlanned,
             store: store
         )
+    }
+
+    /// Updates the exercise's variant after mid-workout editing or switching.
+    /// Preserves already-logged sets if any set is completed; otherwise reloads suggestions when switching variants.
+    func refreshVariant(_ variant: Variant, forExerciseAt index: Int, store: GymStore) {
+        guard exercises.indices.contains(index) else { return }
+        let current = exercises[index]
+        let hasCompletedSet = current.sets.contains(\.isCompleted)
+        let variantChanged = current.variantId != variant.id
+
+        if hasCompletedSet {
+            exercises[index].variantId = variant.id
+            recomputeRule4Reduction(exerciseIndex: index, store: store)
+        } else if variantChanged {
+            assignVariant(variant, toExerciseAt: index, store: store)
+        } else {
+            exercises[index].variantId = variant.id
+            recomputeRule4Reduction(exerciseIndex: index, store: store)
+        }
     }
 
     func adoptVariant(_ variant: Variant, forExerciseAt index: Int, store: GymStore) {

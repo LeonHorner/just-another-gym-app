@@ -30,7 +30,7 @@ struct DayOverviewSheet: View {
                                 .foregroundStyle(item.isSkipped ? .secondary : .primary)
                             let done = item.sets.filter { $0.type == .working && $0.isCompleted }.count
                             let total = item.sets.filter { $0.type == .working }.count
-                            Text("\(done)/\(total) sets")
+                            Text(String(localized: "\(done)/\(total) sets"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

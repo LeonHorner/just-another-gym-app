@@ -43,4 +43,17 @@ struct StoreAndLibraryTests {
         let updated = try #require(store.snapshot.variants.first { $0.id == variant.id })
         #expect(updated.gymIds.isEmpty)
     }
+
+    @Test("starter library localizes equipment names for German while keeping English intact")
+    func starterEquipmentLocalization() {
+        let de = StarterExerciseLibrary.makeSeedData(useGerman: true)
+        let en = StarterExerciseLibrary.makeSeedData(useGerman: false)
+
+        #expect(de.variants.contains { $0.equipment == "Langhantel" })
+        #expect(de.variants.contains { $0.equipment == "Maschine" })
+        #expect(!de.variants.contains { $0.equipment == "Machine" })
+
+        #expect(en.variants.contains { $0.equipment == "Barbell" })
+        #expect(en.variants.contains { $0.equipment == "Machine" })
+    }
 }
