@@ -36,7 +36,7 @@ node tools/sync-claude-skills.mjs --check  # what CI runs
 | Job | Runner | What it checks |
 |---|---|---|
 | Core tests | `ubuntu-24.04`, Swift container | `swift build` and `swift test` in `Core/`, including the progression cases |
-| App build | `macos-26` | generates the project with XcodeGen and builds the app for the iOS Simulator |
+| App build | `macos-26` | generates the project with XcodeGen, builds the app for the iOS Simulator and runs `JustAnotherGymAppTests` |
 | Spec files | `ubuntu-24.04` | every JSON file in `spec/` parses |
 | Agent skill pointers | `ubuntu-24.04` | `.claude/skills` is in sync |
 | Dependency review | `ubuntu-24.04` | pull requests only: no vulnerable or AGPL-incompatible runtime dependencies (release tooling excluded, see the config) |

@@ -27,21 +27,42 @@ actor FakeNotificationScheduler: RestNotificationScheduling {
     }
 }
 
+private final class TestClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current: Date
+
+    init(_ initial: Date) {
+        self.current = initial
+    }
+
+    func now() -> Date {
+        lock.lock()
+        defer { lock.unlock() }
+        return current
+    }
+
+    func advance(by seconds: TimeInterval) {
+        lock.lock()
+        defer { lock.unlock() }
+        current = current.addingTimeInterval(seconds)
+    }
+}
+
 @MainActor
 @Suite("RestTimerController")
 struct RestTimerControllerTests {
     @Test("transitions from running to persistent finished state and extends cleanly")
     func runningToFinishedAndExtend() {
-        var currentTime = Date(timeIntervalSince1970: 1_800_000_000)
+        let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
         let scheduler = FakeNotificationScheduler()
-        let controller = RestTimerController(now: { currentTime }, scheduler: scheduler)
+        let controller = RestTimerController(now: { clock.now() }, scheduler: scheduler)
         let sessionId = UUID()
         let context = RestTimerContext(exerciseName: "Chest Press", setLabel: "Set 2", targetSummary: "60 × 10")
 
         controller.startTimer(sessionId: sessionId, context: context, seconds: 60)
         #expect(controller.remainingSeconds == 60)
 
-        currentTime = currentTime.addingTimeInterval(61)
+        clock.advance(by: 61)
         controller.evaluateTick()
         #expect(controller.state == .finished(context: context))
         #expect(controller.finishedAnnouncementCount == 1)
