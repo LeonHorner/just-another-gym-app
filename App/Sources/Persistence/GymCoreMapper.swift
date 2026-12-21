@@ -1,0 +1,268 @@
+import Foundation
+import GymCore
+import SwiftData
+
+/// Metadata attached to a variant that lives only in the local iOS app store (not in `GymCore`).
+struct VariantLocalMedia: Equatable, Sendable {
+    var localFilenames: [String]
+}
+
+/// Bidirectional `@MainActor` mapper between SwiftData `SchemaV1` models and `GymCore` value types.
+@MainActor
+enum GymCoreMapper {
+    // MARK: - Reading SwiftData -> GymCore
+
+    static func loadSnapshot(from context: ModelContext) throws -> GymDataSnapshot {
+        let settings = try fetchOrCreateSettings(in: context)
+        let unit = WeightUnit(rawValue: settings.weightUnitRaw) ?? .kg
+
+        let gyms = try context.fetch(FetchDescriptor<SchemaV1.SDGym>(sortBy: [SortDescriptor(\.createdAt)]))
+            .map { Gym(id: $0.id, name: $0.name) }
+
+        let exercises = try context.fetch(FetchDescriptor<SchemaV1.SDExercise>(sortBy: [SortDescriptor(\.name)]))
+            .map {
+                Exercise(
+                    id: $0.id,
+                    name: $0.name,
+                    primaryMuscles: $0.primaryMuscles,
+                    secondaryMuscles: $0.secondaryMuscles,
+                    description: $0.exerciseDescription
+                )
+            }
+
+        let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>(sortBy: [SortDescriptor(\.equipment)]))
+            .map { model in
+                Variant(
+                    id: model.id,
+                    exerciseId: model.exerciseId,
+                    gymAvailability: GymAvailability(rawValue: model.gymAvailabilityRaw) ?? .selectedGyms,
+                    gymIds: model.gymIds,
+                    equipment: model.equipment,
+                    weightKind: WeightKind(rawValue: model.weightKindRaw) ?? .absolute,
+                    weightStep: model.weightStep,
+                    availableWeights: model.availableWeights,
+                    settings: model.settings,
+                    externalVideoURL: model.externalVideoURLString.flatMap(URL.init(string:))
+                )
+            }
+
+        let planModels = try context.fetch(FetchDescriptor<SchemaV1.SDPlan>(sortBy: [SortDescriptor(\.name)]))
+        let plans = planModels.map { mapPlan($0) }
+
+        let sessionModels = try context.fetch(FetchDescriptor<SchemaV1.SDSession>(sortBy: [SortDescriptor(\.startedAt)]))
+        let sessions = sessionModels.map { mapSession($0) }
+
+        return GymDataSnapshot(
+            weightUnit: unit,
+            gyms: gyms,
+            exercises: exercises,
+            variants: variants,
+            plans: plans,
+            sessions: sessions
+        )
+    }
+
+    static func loadLocalMedia(from context: ModelContext) throws -> [UUID: VariantLocalMedia] {
+        let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+        var result: [UUID: VariantLocalMedia] = [:]
+        for variant in variants where !variant.localMediaFilenames.isEmpty {
+            result[variant.id] = VariantLocalMedia(localFilenames: variant.localMediaFilenames)
+        }
+        return result
+    }
+
+    static func fetchOrCreateSettings(in context: ModelContext) throws -> SchemaV1.SDAppSettings {
+        let existing = try context.fetch(FetchDescriptor<SchemaV1.SDAppSettings>())
+        if let first = existing.first {
+            return first
+        }
+        let created = SchemaV1.SDAppSettings()
+        context.insert(created)
+        try context.save()
+        return created
+    }
+
+    private static func mapPlan(_ model: SchemaV1.SDPlan) -> Plan {
+        let sortedVersions = model.versions.sorted { $0.orderIndex < $1.orderIndex }
+        let versions = sortedVersions.map { version -> PlanVersion in
+            let sortedDays = version.days.sorted { $0.orderIndex < $1.orderIndex }
+            let days = sortedDays.map { day -> TrainingDay in
+                let sortedExercises = day.exercises.sorted { $0.orderIndex < $1.orderIndex }
+                let exercises = sortedExercises.map { ex in
+                    PlanExercise(
+                        exerciseId: ex.exerciseId,
+                        sets: ex.sets,
+                        repRange: RepRange(min: max(1, ex.repMin), max: max(max(1, ex.repMin), ex.repMax)),
+                        restSeconds: ex.restSeconds,
+                        supersetGroup: ex.supersetGroup,
+                        note: ex.note
+                    )
+                }
+                return TrainingDay(id: day.id, name: day.name, exercises: exercises)
+            }
+            return PlanVersion(
+                id: version.id,
+                createdAt: version.createdAt,
+                reason: version.reason,
+                days: days
+            )
+        }
+        return Plan(id: model.id, name: model.name, versions: versions)
+    }
+
+    private static func mapSession(_ model: SchemaV1.SDSession) -> WorkoutSession {
+        let sortedExercises = model.exercises.sorted { $0.orderIndex < $1.orderIndex }
+        let exercises = sortedExercises.map { ex -> SessionExercise in
+            let sortedSets = ex.sets.sorted { $0.orderIndex < $1.orderIndex }
+            let sets = sortedSets.map { set in
+                WorkoutSet(
+                    type: SetType(rawValue: set.typeRaw) ?? .working,
+                    weight: set.weight,
+                    reps: set.reps,
+                    distanceMeters: set.distanceMeters,
+                    durationSeconds: set.durationSeconds,
+                    rir: set.rir
+                )
+            }
+            return SessionExercise(
+                variantId: ex.variantId,
+                supersetGroup: ex.supersetGroup,
+                note: ex.note,
+                sets: sets
+            )
+        }
+        return WorkoutSession(
+            id: model.id,
+            planVersionId: model.planVersionId,
+            trainingDayId: model.trainingDayId,
+            gymId: model.gymId,
+            startedAt: model.startedAt,
+            durationSeconds: model.durationSeconds,
+            exercises: exercises
+        )
+    }
+
+    // MARK: - Writing GymCore -> SwiftData (UUID-based upsert / full sync)
+
+    static func makePlanModel(_ plan: Plan) -> SchemaV1.SDPlan {
+        let versions = plan.versions.enumerated().map { vIndex, version in
+            makePlanVersionModel(version, orderIndex: vIndex)
+        }
+        return SchemaV1.SDPlan(id: plan.id, name: plan.name, versions: versions)
+    }
+
+    static func makePlanVersionModel(_ version: PlanVersion, orderIndex: Int) -> SchemaV1.SDPlanVersion {
+        let days = version.days.enumerated().map { dIndex, day -> SchemaV1.SDTrainingDay in
+            let exercises = day.exercises.enumerated().map { eIndex, ex in
+                SchemaV1.SDPlanExercise(
+                    orderIndex: eIndex,
+                    exerciseId: ex.exerciseId,
+                    sets: ex.sets,
+                    repMin: ex.repRange.min,
+                    repMax: ex.repRange.max,
+                    restSeconds: ex.restSeconds,
+                    supersetGroup: ex.supersetGroup,
+                    note: ex.note
+                )
+            }
+            return SchemaV1.SDTrainingDay(id: day.id, orderIndex: dIndex, name: day.name, exercises: exercises)
+        }
+        return SchemaV1.SDPlanVersion(
+            id: version.id,
+            orderIndex: orderIndex,
+            createdAt: version.createdAt,
+            reason: version.reason,
+            days: days
+        )
+    }
+
+    static func makeSessionModel(_ session: WorkoutSession) -> SchemaV1.SDSession {
+        let exercises = session.exercises.enumerated().map { eIndex, ex -> SchemaV1.SDSessionExercise in
+            let sets = ex.sets.enumerated().map { sIndex, set in
+                SchemaV1.SDWorkoutSet(
+                    orderIndex: sIndex,
+                    typeRaw: set.type.rawValue,
+                    weight: set.weight,
+                    reps: set.reps,
+                    distanceMeters: set.distanceMeters,
+                    durationSeconds: set.durationSeconds,
+                    rir: set.rir
+                )
+            }
+            return SchemaV1.SDSessionExercise(
+                orderIndex: eIndex,
+                variantId: ex.variantId,
+                supersetGroup: ex.supersetGroup,
+                note: ex.note,
+                sets: sets
+            )
+        }
+        return SchemaV1.SDSession(
+            id: session.id,
+            planVersionId: session.planVersionId,
+            trainingDayId: session.trainingDayId,
+            gymId: session.gymId,
+            startedAt: session.startedAt,
+            durationSeconds: session.durationSeconds,
+            exercises: exercises
+        )
+    }
+
+    /// Merges a `GymDataSnapshot` into the context strictly by UUID (never overwriting existing records by name).
+    static func mergeSnapshot(
+        _ snapshot: GymDataSnapshot,
+        into context: ModelContext,
+        now: Date
+    ) throws {
+        let existingGymIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDGym>()).map(\.id))
+        for (idx, gym) in snapshot.gyms.enumerated() where !existingGymIds.contains(gym.id) {
+            context.insert(SchemaV1.SDGym(id: gym.id, name: gym.name, createdAt: now.addingTimeInterval(Double(idx))))
+        }
+
+        let existingExerciseIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()).map(\.id))
+        for ex in snapshot.exercises where !existingExerciseIds.contains(ex.id) {
+            context.insert(
+                SchemaV1.SDExercise(
+                    id: ex.id,
+                    name: ex.name,
+                    primaryMuscles: ex.primaryMuscles,
+                    secondaryMuscles: ex.secondaryMuscles,
+                    exerciseDescription: ex.description
+                )
+            )
+        }
+
+        let existingVariantIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()).map(\.id))
+        for variant in snapshot.variants where !existingVariantIds.contains(variant.id) {
+            context.insert(
+                SchemaV1.SDVariant(
+                    id: variant.id,
+                    exerciseId: variant.exerciseId,
+                    gymAvailabilityRaw: variant.gymAvailability.rawValue,
+                    gymIds: variant.gymIds,
+                    equipment: variant.equipment,
+                    weightKindRaw: variant.weightKind.rawValue,
+                    weightStep: variant.weightStep,
+                    availableWeights: variant.availableWeights,
+                    settings: variant.settings,
+                    externalVideoURLString: variant.externalVideoURL?.absoluteString
+                )
+            )
+        }
+
+        let existingPlanIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDPlan>()).map(\.id))
+        for plan in snapshot.plans where !existingPlanIds.contains(plan.id) {
+            context.insert(makePlanModel(plan))
+        }
+
+        let existingSessionIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDSession>()).map(\.id))
+        for session in snapshot.sessions where !existingSessionIds.contains(session.id) {
+            context.insert(makeSessionModel(session))
+        }
+
+        let settings = try fetchOrCreateSettings(in: context)
+        settings.weightUnitRaw = snapshot.weightUnit.rawValue
+
+        try context.save()
+    }
+}
