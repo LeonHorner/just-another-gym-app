@@ -1,0 +1,131 @@
+import Foundation
+import Testing
+
+@testable import GymCore
+
+private let specRepositoryRoot = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent()  // Core/Tests/GymCoreTests
+    .deletingLastPathComponent()  // Core/Tests
+    .deletingLastPathComponent()  // Core
+    .deletingLastPathComponent()  // repository root
+
+private struct ProgressionCasesDocument: Decodable {
+    struct VariantSpec: Decodable {
+        let weightKind: WeightKind
+        let weightStep: Double?
+        let availableWeights: [Double]?
+    }
+
+    struct RepRangeSpec: Decodable {
+        let min: Int
+        let max: Int
+    }
+
+    struct SessionSpec: Decodable {
+        let sets: [WorkoutSet]
+    }
+
+    struct ExpectedSpec: Decodable {
+        let action: ProgressionAction?
+        let workingWeight: Double?
+        let targetReps: [Int]?
+        let nextSetWeight: Double?
+        let stagnation: Bool?
+        let resetWeight: Double?
+    }
+
+    struct CaseSpec: Decodable {
+        let id: String
+        let rule: Int
+        let description: String
+        let variant: VariantSpec
+        let repRange: RepRangeSpec
+        let plannedSets: Int
+        let history: [SessionSpec]
+        let currentSession: SessionSpec?
+        let expected: ExpectedSpec
+    }
+
+    let formatVersion: Int
+    let cases: [CaseSpec]
+}
+
+@Suite("Normative progression cases (spec/progression/cases.json)")
+struct ProgressionSpecTests {
+    @Test("every case in spec/progression/cases.json matches ProgressionEngine output")
+    func allNormativeCasesMatch() throws {
+        let url = specRepositoryRoot
+            .appendingPathComponent("spec")
+            .appendingPathComponent("progression")
+            .appendingPathComponent("cases.json")
+        let data = try Data(contentsOf: url)
+        let document = try JSONDecoder().decode(ProgressionCasesDocument.self, from: data)
+        #expect(!document.cases.isEmpty)
+
+        for testCase in document.cases {
+            let variant = Variant(
+                exerciseId: UUID(),
+                equipment: "Test",
+                weightKind: testCase.variant.weightKind,
+                weightStep: testCase.variant.weightStep,
+                availableWeights: testCase.variant.availableWeights
+            )
+            let repRange = RepRange(min: testCase.repRange.min, max: testCase.repRange.max)
+
+            if let currentSession = testCase.currentSession,
+                let expectedNextWeight = testCase.expected.nextSetWeight
+            {
+                let actualNextWeight = ProgressionEngine.suggestNextSetWeight(
+                    variant: variant,
+                    repRange: repRange,
+                    currentSessionSets: currentSession.sets
+                )
+                #expect(
+                    actualNextWeight != nil && WeightMath.areEqual(actualNextWeight!, expectedNextWeight),
+                    "Case '\(testCase.id)' failed: expected nextSetWeight \(expectedNextWeight), got \(String(describing: actualNextWeight))"
+                )
+                continue
+            }
+
+            let suggestion = ProgressionEngine.suggestNextSession(
+                variant: variant,
+                repRange: repRange,
+                plannedSets: testCase.plannedSets,
+                history: testCase.history.map(\.sets)
+            )
+
+            if let expectedAction = testCase.expected.action {
+                #expect(
+                    suggestion.action == expectedAction,
+                    "Case '\(testCase.id)' failed: expected action \(expectedAction), got \(suggestion.action)"
+                )
+            }
+            if let expectedWeight = testCase.expected.workingWeight {
+                #expect(
+                    suggestion.workingWeight != nil
+                        && WeightMath.areEqual(suggestion.workingWeight!, expectedWeight),
+                    "Case '\(testCase.id)' failed: expected workingWeight \(expectedWeight), got \(String(describing: suggestion.workingWeight))"
+                )
+            }
+            if let expectedReps = testCase.expected.targetReps {
+                #expect(
+                    suggestion.targetReps == expectedReps,
+                    "Case '\(testCase.id)' failed: expected targetReps \(expectedReps), got \(String(describing: suggestion.targetReps))"
+                )
+            }
+            if let expectedStagnation = testCase.expected.stagnation {
+                #expect(
+                    suggestion.isStagnating == expectedStagnation,
+                    "Case '\(testCase.id)' failed: expected stagnation \(expectedStagnation), got \(suggestion.isStagnating)"
+                )
+            }
+            if let expectedReset = testCase.expected.resetWeight {
+                #expect(
+                    suggestion.resetWeight != nil
+                        && WeightMath.areEqual(suggestion.resetWeight!, expectedReset),
+                    "Case '\(testCase.id)' failed: expected resetWeight \(expectedReset), got \(String(describing: suggestion.resetWeight))"
+                )
+            }
+        }
+    }
+}
