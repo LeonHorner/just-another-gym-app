@@ -44,6 +44,21 @@ node tools/sync-claude-skills.mjs --check  # what CI runs
 
 `pr-title` checks the Conventional Commit title of pull requests.
 
+## Building an unsigned IPA for sideloading
+
+`.github/workflows/build-ipa.yml` builds an unsigned `Release` device archive on
+`macos-26` without any signing secrets and uploads the artifact
+`JustAnotherGymApp-unsigned-ipa` (retained for 30 days):
+
+- **Automatic:** runs on pushes to `main` touching `App/`, `Core/` or the
+  workflow file itself.
+- **Manual:** run anytime via **Actions → Build IPA → Run workflow**.
+
+To sideload from Windows, Linux or macOS, download and unzip the artifact to get
+`JustAnotherGymApp.ipa`, then sign and install it locally with a sideloading tool
+such as Sideloadly or SideStore (keep app extensions so the Rest Timer Live
+Activity is included). The device must run iOS 26 or later.
+
 ## Repository settings
 
 The rulesets in `.github/rulesets/` are the reference for the GitHub settings.
