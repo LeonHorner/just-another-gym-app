@@ -1,0 +1,64 @@
+import Foundation
+import GymCore
+import Testing
+
+@testable import JustAnotherGymApp
+
+@MainActor
+@Suite("Plans versioning and Statistics wiring")
+struct PlansAndStatisticsTests {
+    private let fixedNow = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test("appending a new PlanVersion preserves prior versions immutably")
+    func planVersioningPreservesHistory() throws {
+        let container = try ModelContainerFactory.makeContainer(inMemory: true)
+        let store = GymStore(modelContainer: container, now: { fixedNow })
+        let ex = store.saveExercise(Exercise(name: "Bench Press", primaryMuscles: ["Chest"]))
+
+        let v1 = PlanVersion(
+            createdAt: fixedNow.addingTimeInterval(-14 * 86_400),
+            reason: "Initial",
+            days: [TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: ex.id, sets: 3, repRange: .hypertrophy)])]
+        )
+        let plan = store.createPlan(name: "Push / Pull", initialVersion: v1)
+
+        let v2 = PlanVersion(
+            createdAt: fixedNow,
+            reason: "Added volume",
+            days: [TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: ex.id, sets: 4, repRange: .strength)])]
+        )
+        store.appendPlanVersion(v2, toPlan: plan.id)
+
+        let reloaded = try #require(store.snapshot.plans.first { $0.id == plan.id })
+        #expect(reloaded.versions.count == 2)
+        #expect(reloaded.versions[0].days[0].exercises[0].sets == 3)
+        #expect(reloaded.latestVersion?.days[0].exercises[0].sets == 4)
+        #expect(reloaded.latestVersion?.reason == "Added volume")
+    }
+
+    @Test("AI proposal apply integrates with GymStore without mutating prior version")
+    func aiProposalCreatesNewVersion() throws {
+        let container = try ModelContainerFactory.makeContainer(inMemory: true)
+        let store = GymStore(modelContainer: container, now: { fixedNow })
+        let ex = store.saveExercise(Exercise(name: "Row", primaryMuscles: ["Back"]))
+        let v1 = PlanVersion(
+            createdAt: fixedNow.addingTimeInterval(-7 * 86_400),
+            reason: "v1",
+            days: [TrainingDay(name: "Pull", exercises: [PlanExercise(exerciseId: ex.id, sets: 3, repRange: .hypertrophy)])]
+        )
+        let plan = store.createPlan(name: "Upper", initialVersion: v1)
+
+        let json = """
+        {"formatVersion":1,"summary":"Add curls","days":[{"name":"Pull","exercises":[{"exerciseName":"Row","sets":3,"repMin":8,"repMax":12,"reason":"Keep"},{"exerciseName":"Curl","sets":3,"repMin":10,"repMax":15,"reason":"More arm work"}]}]}
+        """
+        let proposal = try AIPlanProposalValidator.parseAndValidate(json)
+        let applied = AIPlanProposalValidator.apply(proposal: proposal, existingExercises: store.snapshot.exercises, createdAt: fixedNow)
+        for added in applied.newExercises { store.saveExercise(added) }
+        store.appendPlanVersion(applied.planVersion, toPlan: plan.id)
+
+        let reloaded = try #require(store.snapshot.plans.first { $0.id == plan.id })
+        #expect(reloaded.versions.count == 2)
+        #expect(reloaded.latestVersion?.days[0].exercises.count == 2)
+        #expect(store.snapshot.exercises.contains { $0.name == "Curl" })
+    }
+}

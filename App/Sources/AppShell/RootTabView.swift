@@ -65,25 +65,11 @@ struct RootTabView: View {
             }
 
             Tab(String(localized: "Plans"), systemImage: "list.clipboard", value: .plans) {
-                NavigationStack {
-                    ContentUnavailableView(
-                        String(localized: "Plans"),
-                        systemImage: "list.clipboard",
-                        description: Text(String(localized: "Plan editor, version history, and AI exchange will appear here."))
-                    )
-                    .navigationTitle(String(localized: "Plans"))
-                }
+                PlansView()
             }
 
             Tab(String(localized: "Statistics"), systemImage: "chart.xyaxis.line", value: .statistics) {
-                NavigationStack {
-                    ContentUnavailableView(
-                        String(localized: "Statistics"),
-                        systemImage: "chart.xyaxis.line",
-                        description: Text(String(localized: "Volume, progress charts, records, and stagnation flags will appear here."))
-                    )
-                    .navigationTitle(String(localized: "Statistics"))
-                }
+                StatisticsView()
             }
 
             Tab(String(localized: "Exercises"), systemImage: "dumbbell", value: .exercises) {

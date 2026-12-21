@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ sets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Sätze"
+          }
+        }
+      }
+    },
     "%@, completed": {
       "localizations": {
         "de": {
@@ -41,6 +51,16 @@
         }
       }
     },
+    "%lld d ago": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vor %lld T."
+          }
+        }
+      }
+    },
     "%lld exercises": {
       "localizations": {
         "de": {
@@ -51,12 +71,112 @@
         }
       }
     },
+    "%lld flat sessions at %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Einheiten ohne Fortschritt bei %@"
+          }
+        }
+      }
+    },
     "%lld variants": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld Varianten"
+          }
+        }
+      }
+    },
+    "1. Export": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Exportieren"
+          }
+        }
+      }
+    },
+    "12 Weeks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12 Wochen"
+          }
+        }
+      }
+    },
+    "2. Import proposal JSON": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Vorschlag-JSON importieren"
+          }
+        }
+      }
+    },
+    "4 Weeks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 Wochen"
+          }
+        }
+      }
+    },
+    "ADD": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NEU"
+          }
+        }
+      }
+    },
+    "AI plan exchange": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Planaustausch"
+          }
+        }
+      }
+    },
+    "AI-assisted plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-unterstützter Plan"
+          }
+        }
+      }
+    },
+    "Actions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktionen"
+          }
+        }
+      }
+    },
+    "Active plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiver Plan"
           }
         }
       }
@@ -127,6 +247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Foto oder kurzes Video hinzufügen"
+          }
+        }
+      }
+    },
+    "Add training day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainingstag hinzufügen"
           }
         }
       }
@@ -231,6 +361,16 @@
         }
       }
     },
+    "Apply as new plan version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als neue Planversion übernehmen"
+          }
+        }
+      }
+    },
     "Assisted weight": {
       "localizations": {
         "de": {
@@ -297,6 +437,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unter %lld Wdh — nächste Sätze angepasst auf %@."
+          }
+        }
+      }
+    },
+    "Best est. 1RM": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestes gesch. 1RM"
+          }
+        }
+      }
+    },
+    "Best weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestes Gewicht"
           }
         }
       }
@@ -391,6 +551,26 @@
         }
       }
     },
+    "Close": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließen"
+          }
+        }
+      }
+    },
+    "Complete a workout or import your history to see volume, progress, and records.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließe ein Training ab oder importiere deinen Verlauf, um Volumen, Fortschritt und Rekorde zu sehen."
+          }
+        }
+      }
+    },
     "Complete previous set first": {
       "localizations": {
         "de": {
@@ -421,6 +601,16 @@
         }
       }
     },
+    "Confirm reset note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset-Hinweis speichern"
+          }
+        }
+      }
+    },
     "Could not load selected file.": {
       "localizations": {
         "de": {
@@ -437,6 +627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plan erstellen"
+          }
+        }
+      }
+    },
+    "Create a rotating plan or paste a validated proposal from an AI assistant.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstelle einen rotierenden Plan oder füge einen geprüften Vorschlag einer KI ein."
           }
         }
       }
@@ -467,6 +667,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datum"
+          }
+        }
+      }
+    },
+    "Day name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tagname"
+          }
+        }
+      }
+    },
+    "Day name (e.g., Push, Legs)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tagname (z. B. Push, Beine)"
           }
         }
       }
@@ -561,6 +781,26 @@
         }
       }
     },
+    "Diff preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungsvorschau"
+          }
+        }
+      }
+    },
+    "Discard proposal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschlag verwerfen"
+          }
+        }
+      }
+    },
     "Dismiss": {
       "localizations": {
         "de": {
@@ -597,6 +837,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dauer"
+          }
+        }
+      }
+    },
+    "EDIT": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ÄNDERN"
+          }
+        }
+      }
+    },
+    "Edit active plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiven Plan bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit plan (creates new version)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan bearbeiten (neue Version)"
           }
         }
       }
@@ -661,6 +941,16 @@
         }
       }
     },
+    "Est. 1RM": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesch. 1RM"
+          }
+        }
+      }
+    },
     "Exercise": {
       "localizations": {
         "de": {
@@ -707,6 +997,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "JSON-Backup exportieren"
+          }
+        }
+      }
+    },
+    "Export for AI": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für KI exportieren"
+          }
+        }
+      }
+    },
+    "Export for AI / Import proposal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für KI exportieren / Vorschlag importieren"
           }
         }
       }
@@ -777,6 +1087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Freies Training"
+          }
+        }
+      }
+    },
+    "Frequency (12 weeks)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Häufigkeit (12 Wochen)"
           }
         }
       }
@@ -901,6 +1221,16 @@
         }
       }
     },
+    "Initial note (optional)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startnotiz (optional)"
+          }
+        }
+      }
+    },
     "Just Another Gym App": {
       "shouldTranslate": false
     },
@@ -910,6 +1240,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Just Another Gym App Backup"
+          }
+        }
+      }
+    },
+    "KEEP": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BLEIBT"
           }
         }
       }
@@ -974,6 +1314,16 @@
         }
       }
     },
+    "Log a reset note on this variant suggesting %@ for your next session. Your history stays untouched.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichert einen Reset-Hinweis auf dieser Variante (%@ für die nächste Einheit). Dein Verlauf bleibt unverändert."
+          }
+        }
+      }
+    },
     "Log set": {
       "localizations": {
         "de": {
@@ -984,12 +1334,42 @@
         }
       }
     },
+    "Log working sets to compute records.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfasse Arbeitssätze, um Rekorde zu berechnen."
+          }
+        }
+      }
+    },
+    "MOVE": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REIHENF."
+          }
+        }
+      }
+    },
     "Machine settings": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Geräteeinstellungen"
+          }
+        }
+      }
+    },
+    "Manual weight reset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manueller Gewichts-Reset"
           }
         }
       }
@@ -1014,12 +1394,32 @@
         }
       }
     },
+    "Metric": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kennzahl"
+          }
+        }
+      }
+    },
     "Minimize workout": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Training minimieren"
+          }
+        }
+      }
+    },
+    "Most reps at weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meiste Wdh bei Gewicht"
           }
         }
       }
@@ -1040,6 +1440,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neues Gym"
+          }
+        }
+      }
+    },
+    "New plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Plan"
+          }
+        }
+      }
+    },
+    "New training day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Trainingstag"
           }
         }
       }
@@ -1090,6 +1510,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch keine Gerätevarianten. Füge eine hinzu, um Sätze und Fortschritt zu erfassen."
+          }
+        }
+      }
+    },
+    "No exercises in this day.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Übungen an diesem Tag."
           }
         }
       }
@@ -1174,6 +1604,36 @@
         }
       }
     },
+    "No statistics yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Statistik"
+          }
+        }
+      }
+    },
+    "No superset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Supersatz"
+          }
+        }
+      }
+    },
+    "No training plans yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Trainingspläne"
+          }
+        }
+      }
+    },
     "No variant assigned for this gym": {
       "localizations": {
         "de": {
@@ -1184,12 +1644,32 @@
         }
       }
     },
+    "No working sets recorded in this window.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Arbeitssätze in diesem Zeitraum."
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Jetzt nicht"
+          }
+        }
+      }
+    },
+    "Not yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht"
           }
         }
       }
@@ -1210,6 +1690,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "Optional request (e.g., focus on upper back)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionaler Wunsch (z. B. Fokus auf oberen Rücken)"
           }
         }
       }
@@ -1254,6 +1744,26 @@
         }
       }
     },
+    "Period": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitraum"
+          }
+        }
+      }
+    },
+    "Personal records": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persönliche Rekorde"
+          }
+        }
+      }
+    },
     "Pick an existing variant to share its history with this gym, or create a new one.": {
       "localizations": {
         "de": {
@@ -1264,12 +1774,42 @@
         }
       }
     },
+    "Plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan"
+          }
+        }
+      }
+    },
+    "Plan details": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plandetails"
+          }
+        }
+      }
+    },
     "Plan editor, version history, and AI exchange will appear here.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Plan-Editor, Versionsverlauf und KI-Austausch erscheinen hier."
+          }
+        }
+      }
+    },
+    "Plan name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planname"
           }
         }
       }
@@ -1344,6 +1884,26 @@
         }
       }
     },
+    "Progress": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortschritt"
+          }
+        }
+      }
+    },
+    "REMOVE": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ENTF."
+          }
+        }
+      }
+    },
     "REPS": {
       "localizations": {
         "de": {
@@ -1384,6 +1944,16 @@
         }
       }
     },
+    "Reason for change (saved with version)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungsgrund (wird mit Version gespeichert)"
+          }
+        }
+      }
+    },
     "Recent sessions": {
       "localizations": {
         "de": {
@@ -1404,6 +1974,16 @@
         }
       }
     },
+    "Remove day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag entfernen"
+          }
+        }
+      }
+    },
     "Reps": {
       "localizations": {
         "de": {
@@ -1414,12 +1994,42 @@
         }
       }
     },
+    "Reset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        }
+      }
+    },
+    "Reset saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset gespeichert"
+          }
+        }
+      }
+    },
     "Reset to suggestion": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Auf Vorschlag zurücksetzen"
+          }
+        }
+      }
+    },
+    "Rest %lld s": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause %lld s"
           }
         }
       }
@@ -1494,12 +2104,32 @@
         }
       }
     },
+    "Save version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version speichern"
+          }
+        }
+      }
+    },
     "Save workout": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Training speichern"
+          }
+        }
+      }
+    },
+    "Saved reset note (%@) on %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset-Hinweis (%@) für %@ gespeichert."
           }
         }
       }
@@ -1634,6 +2264,16 @@
         }
       }
     },
+    "Share your plan and recent history with any AI assistant you choose. The app never sends data automatically.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teile deinen Plan und deinen aktuellen Verlauf mit einer KI deiner Wahl. Die App sendet niemals automatisch Daten."
+          }
+        }
+      }
+    },
     "Shares history with this gym": {
       "localizations": {
         "de": {
@@ -1664,6 +2304,16 @@
         }
       }
     },
+    "Solo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einzeln"
+          }
+        }
+      }
+    },
     "Something went wrong": {
       "localizations": {
         "de": {
@@ -1680,6 +2330,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trennen"
+          }
+        }
+      }
+    },
+    "Stagnation detected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stagnation erkannt"
           }
         }
       }
@@ -1764,6 +2424,16 @@
         }
       }
     },
+    "Superset %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supersatz %lld"
+          }
+        }
+      }
+    },
     "Swap": {
       "localizations": {
         "de": {
@@ -1774,12 +2444,32 @@
         }
       }
     },
+    "Table": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabelle"
+          }
+        }
+      }
+    },
     "Time for your next set.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zeit für deinen nächsten Satz."
+          }
+        }
+      }
+    },
+    "Top set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bester Satz"
           }
         }
       }
@@ -1814,6 +2504,16 @@
         }
       }
     },
+    "Training plan review request": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage zur Trainingsplan-Prüfung"
+          }
+        }
+      }
+    },
     "Uncheck set": {
       "localizations": {
         "de": {
@@ -1844,12 +2544,62 @@
         }
       }
     },
+    "Validate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfen"
+          }
+        }
+      }
+    },
+    "Variant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variante"
+          }
+        }
+      }
+    },
     "Variants": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Varianten"
+          }
+        }
+      }
+    },
+    "Version %lld · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %lld · %@"
+          }
+        }
+      }
+    },
+    "Version history": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versionsverlauf"
+          }
+        }
+      }
+    },
+    "Version history (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versionsverlauf (%lld)"
           }
         }
       }
@@ -1900,6 +2650,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Warnungen (%lld)"
+          }
+        }
+      }
+    },
+    "Week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woche"
+          }
+        }
+      }
+    },
+    "Weekly muscle volume": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wöchentliches Muskelvolumen"
           }
         }
       }
@@ -2010,6 +2780,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "z. B. Langhantel, Kabelzug, Maschine"
+          }
+        }
+      }
+    },
+    "sessions / week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einheiten / Woche"
+          }
+        }
+      }
+    },
+    "total sessions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einheiten gesamt"
           }
         }
       }
