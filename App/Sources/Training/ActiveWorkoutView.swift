@@ -387,117 +387,15 @@ struct ActiveWorkoutView: View {
             .padding(.horizontal, 6)
 
             ForEach(Array(item.sets.enumerated()), id: \.element.id) { setIdx, row in
-                let isNext = nextIndex == setIdx
-                let canCheck = viewModel.canCheckOff(exerciseIndex: exerciseIndex, setIndex: setIdx)
-                let workingOrdinal = workingSetOrdinal(in: item.sets, at: setIdx)
-                let prevText: String = {
-                    guard row.type == .working,
-                        let ord = workingOrdinal,
-                        ord - 1 < item.previousSets.count
-                    else { return "—" }
-                    return AppFormatting.formatSetCompact(item.previousSets[ord - 1], unit: store.weightUnit, kind: kind)
-                }()
-
-                HStack(spacing: 6) {
-                    Text(row.type == .warmUp ? "W" : "\(workingOrdinal ?? setIdx + 1)")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(row.type == .warmUp ? .orange : .primary)
-                        .frame(width: 34, alignment: .leading)
-
-                    Text(prevText)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                    Button {
-                        inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIdx, initialField: .weight)
-                    } label: {
-                        Text(kind == .bodyweight ? "BW" : (row.weight.map(AppFormatting.formatNumber) ?? "—"))
-                            .font(.body.weight(.semibold))
-                            .monospacedDigit()
-                            .frame(width: 64, minHeight: 44)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(kind == .bodyweight)
-                    .accessibilityLabel(String(localized: "Weight"))
-
-                    Button {
-                        inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIdx, initialField: .reps)
-                    } label: {
-                        Text(row.reps.map(String.init) ?? "—")
-                            .font(.body.weight(.semibold))
-                            .monospacedDigit()
-                            .frame(width: 56, minHeight: 44)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "Reps"))
-
-                    if showRIR {
-                        Button {
-                            inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIdx, initialField: .rir)
-                        } label: {
-                            Text(row.rir.map(String.init) ?? "—")
-                                .font(.body.weight(.medium))
-                                .monospacedDigit()
-                                .frame(width: 40, minHeight: 44)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(String(localized: "RIR"))
-                    }
-
-                    Button {
-                        let wasCompleted = row.isCompleted
-                        viewModel.toggleCheckOff(exerciseIndex: exerciseIndex, setIndex: setIdx, store: store)
-                        if !wasCompleted && viewModel.exercises[exerciseIndex].sets[setIdx].isCompleted {
-                            hapticSuccessCount += 1
-                            announce(viewModel.lastAnnouncement)
-                        }
-                    } label: {
-                        Image(systemName: row.isCompleted ? "checkmark.circle.fill" : "checkmark.circle")
-                            .font(.title2)
-                            .foregroundStyle(
-                                row.isCompleted
-                                    ? AppTheme.completedAccentText(for: colorScheme)
-                                    : (isNext ? Color.accentColor : Color.secondary.opacity(0.35))
-                            )
-                            .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!canCheck)
-                    .accessibilityLabel(
-                        row.isCompleted
-                            ? String(localized: "Uncheck set")
-                            : (isNext ? String(localized: "Log set") : String(localized: "Complete previous set first"))
-                    )
-                }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(
-                            row.isCompleted
-                                ? AppTheme.completedRowBackground(for: colorScheme)
-                                : Color.clear
-                        )
+                setRowView(
+                    item: item,
+                    exerciseIndex: exerciseIndex,
+                    setIndex: setIdx,
+                    row: row,
+                    kind: kind,
+                    showRIR: showRIR,
+                    isNext: nextIndex == setIdx
                 )
-                .contextMenu {
-                    Button(role: .destructive) {
-                        viewModel.deleteSet(exerciseIndex: exerciseIndex, setIndex: setIdx, store: store)
-                    } label: {
-                        Label(String(localized: "Delete set"), systemImage: "trash")
-                    }
-                }
-                .swipeActions(edge: .trailing) {
-                    Button(role: .destructive) {
-                        viewModel.deleteSet(exerciseIndex: exerciseIndex, setIndex: setIdx, store: store)
-                    } label: {
-                        Label(String(localized: "Delete"), systemImage: "trash")
-                    }
-                }
             }
 
             HStack(spacing: 10) {
@@ -522,6 +420,118 @@ struct ActiveWorkoutView: View {
             .padding(.top, 6)
         }
         .solidCardStyle()
+    }
+
+    private func setRowView(
+        item: ActiveExerciseItem,
+        exerciseIndex: Int,
+        setIndex: Int,
+        row: ActiveSetRow,
+        kind: WeightKind,
+        showRIR: Bool,
+        isNext: Bool
+    ) -> some View {
+        let canCheck = viewModel.canCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex)
+        let workingOrdinal = workingSetOrdinal(in: item.sets, at: setIndex)
+        let setLabel: String = row.type == .warmUp ? "W" : String(workingOrdinal ?? (setIndex + 1))
+        let setColor: Color = row.type == .warmUp ? .orange : .primary
+        let weightText: String = kind == .bodyweight ? "BW" : (row.weight.map(AppFormatting.formatNumber) ?? "—")
+        let repsText: String = row.reps.map(String.init) ?? "—"
+        let rirText: String = row.rir.map(String.init) ?? "—"
+        let prevText: String = {
+            guard row.type == .working,
+                let ord = workingOrdinal,
+                ord - 1 < item.previousSets.count
+            else { return "—" }
+            return AppFormatting.formatSetCompact(item.previousSets[ord - 1], unit: store.weightUnit, kind: kind)
+        }()
+        let checkSymbol = row.isCompleted ? "checkmark.circle.fill" : "checkmark.circle"
+        let checkColor: Color = row.isCompleted
+            ? AppTheme.completedAccentText(for: colorScheme)
+            : (isNext ? Color.accentColor : Color.secondary.opacity(0.35))
+        let checkAccessibility: String = row.isCompleted
+            ? String(localized: "Uncheck set")
+            : (isNext ? String(localized: "Log set") : String(localized: "Complete previous set first"))
+        let rowBg: Color = row.isCompleted ? AppTheme.completedRowBackground(for: colorScheme) : .clear
+
+        return HStack(spacing: 6) {
+            Text(setLabel)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(setColor)
+                .frame(width: 34, alignment: .leading)
+
+            Text(prevText)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button {
+                inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .weight)
+            } label: {
+                Text(weightText)
+                    .font(.body.weight(.semibold))
+                    .monospacedDigit()
+                    .frame(width: 64, minHeight: 44)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
+            }
+            .buttonStyle(.plain)
+            .disabled(kind == .bodyweight)
+            .accessibilityLabel(String(localized: "Weight"))
+
+            Button {
+                inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .reps)
+            } label: {
+                Text(repsText)
+                    .font(.body.weight(.semibold))
+                    .monospacedDigit()
+                    .frame(width: 56, minHeight: 44)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Reps"))
+
+            if showRIR {
+                Button {
+                    inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .rir)
+                } label: {
+                    Text(rirText)
+                        .font(.body.weight(.medium))
+                        .monospacedDigit()
+                        .frame(width: 40, minHeight: 44)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "RIR"))
+            }
+
+            Button {
+                let wasCompleted = row.isCompleted
+                viewModel.toggleCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
+                if !wasCompleted && viewModel.exercises[exerciseIndex].sets[setIndex].isCompleted {
+                    hapticSuccessCount += 1
+                    announce(viewModel.lastAnnouncement)
+                }
+            } label: {
+                Image(systemName: checkSymbol)
+                    .font(.title2)
+                    .foregroundStyle(checkColor)
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .disabled(!canCheck)
+            .accessibilityLabel(checkAccessibility)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(rowBg))
+        .contextMenu {
+            Button(role: .destructive) {
+                viewModel.deleteSet(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
+            } label: {
+                Label(String(localized: "Delete set"), systemImage: "trash")
+            }
+        }
     }
 
     private var emptyWorkoutPrompt: some View {
