@@ -1,0 +1,707 @@
+import Foundation
+import GymCore
+import Observation
+
+/// One editable set row inside an active workout exercise.
+struct ActiveSetRow: Identifiable, Equatable {
+    let id: UUID
+    var type: SetType
+    var weight: Double?
+    var reps: Int?
+    var rir: Int?
+    var suggestedWeight: Double?
+    var suggestedReps: Int?
+    var isCompleted: Bool
+
+    init(
+        id: UUID = UUID(),
+        type: SetType,
+        weight: Double? = nil,
+        reps: Int? = nil,
+        rir: Int? = nil,
+        suggestedWeight: Double? = nil,
+        suggestedReps: Int? = nil,
+        isCompleted: Bool = false
+    ) {
+        self.id = id
+        self.type = type
+        self.weight = weight
+        self.reps = reps
+        self.rir = rir
+        self.suggestedWeight = suggestedWeight
+        self.suggestedReps = suggestedReps
+        self.isCompleted = isCompleted
+    }
+}
+
+/// One exercise block inside an active workout session (plan-based or free).
+struct ActiveExerciseItem: Identifiable, Equatable {
+    let id: UUID
+    var exerciseId: UUID
+    var variantId: UUID?
+    var repRange: RepRange
+    var plannedSets: Int
+    var restSeconds: Int
+    var supersetGroup: Int?
+    var note: String?
+    var isSkipped: Bool
+    var isPlanned: Bool
+    var rationale: ProgressionRationale
+    var reductionWeight: Double?
+    var sets: [ActiveSetRow]
+    var previousSets: [WorkoutSet]
+
+    init(
+        id: UUID = UUID(),
+        exerciseId: UUID,
+        variantId: UUID?,
+        repRange: RepRange,
+        plannedSets: Int,
+        restSeconds: Int,
+        supersetGroup: Int? = nil,
+        note: String? = nil,
+        isSkipped: Bool = false,
+        isPlanned: Bool = true,
+        rationale: ProgressionRationale = .noHistory,
+        reductionWeight: Double? = nil,
+        sets: [ActiveSetRow] = [],
+        previousSets: [WorkoutSet] = []
+    ) {
+        self.id = id
+        self.exerciseId = exerciseId
+        self.variantId = variantId
+        self.repRange = repRange
+        self.plannedSets = plannedSets
+        self.restSeconds = restSeconds
+        self.supersetGroup = supersetGroup
+        self.note = note
+        self.isSkipped = isSkipped
+        self.isPlanned = isPlanned
+        self.rationale = rationale
+        self.reductionWeight = reductionWeight
+        self.sets = sets
+        self.previousSets = previousSets
+    }
+}
+
+/// Snapshot kept for one-tap undo after deleting any set row.
+struct DeletedSetUndo: Equatable {
+    let exerciseIndex: Int
+    let setIndex: Int
+    let row: ActiveSetRow
+}
+
+/// Describes what the rest timer should start after a working set is checked off.
+struct CompletedSetRestEvent: Equatable {
+    let exerciseName: String
+    let nextSetLabel: String
+    let targetSummary: String
+    let restSeconds: Int
+    let suppressRest: Bool
+}
+
+/// `@MainActor @Observable` view model driving a guided plan workout or free workout.
+/// All progression math is delegated to `GymCore.ProgressionEngine`.
+@MainActor
+@Observable
+final class ActiveWorkoutViewModel {
+    let sessionId: UUID
+    let planVersionId: UUID?
+    let trainingDayId: UUID?
+    let title: String
+    let gymId: UUID?
+    let startedAt: Date
+    let now: @Sendable () -> Date
+
+    var exercises: [ActiveExerciseItem]
+    var selectedExerciseIndex: Int = 0
+    var undoDeletedSet: DeletedSetUndo?
+    var lastAnnouncement: String = ""
+
+    /// Callback fired when a working set is checked off (used by Issue #11 rest timer).
+    var onWorkingSetRestEvent: ((CompletedSetRestEvent) -> Void)?
+
+    var isFreeWorkout: Bool {
+        planVersionId == nil && trainingDayId == nil
+    }
+
+    var currentExercise: ActiveExerciseItem? {
+        guard exercises.indices.contains(selectedExerciseIndex) else { return nil }
+        return exercises[selectedExerciseIndex]
+    }
+
+    var completedWorkingSetCount: Int {
+        exercises
+            .filter { !$0.isSkipped }
+            .flatMap(\.sets)
+            .filter { $0.type == .working && $0.isCompleted }
+            .count
+    }
+
+    var totalWorkingSetCount: Int {
+        exercises
+            .filter { !$0.isSkipped }
+            .flatMap(\.sets)
+            .filter { $0.type == .working }
+            .count
+    }
+
+    /// True once every planned, non-skipped exercise has all of its working sets completed.
+    /// Per UX decision, "Cancel & discard" is omitted from the finish dialog when this is true.
+    var allPlannedWorkingSetsCompleted: Bool {
+        let plannedActive = exercises.filter { $0.isPlanned && !$0.isSkipped }
+        guard !plannedActive.isEmpty else { return false }
+        return plannedActive.allSatisfy { item in
+            let working = item.sets.filter { $0.type == .working }
+            return !working.isEmpty && working.allSatisfy(\.isCompleted)
+        }
+    }
+
+    init(
+        sessionId: UUID = UUID(),
+        title: String,
+        planVersionId: UUID?,
+        trainingDayId: UUID?,
+        gymId: UUID?,
+        startedAt: Date,
+        exercises: [ActiveExerciseItem],
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
+        self.sessionId = sessionId
+        self.title = title
+        self.planVersionId = planVersionId
+        self.trainingDayId = trainingDayId
+        self.gymId = gymId
+        self.startedAt = startedAt
+        self.exercises = exercises
+        self.now = now
+    }
+
+    /// Builds a view model for a rotating plan training day using `GymStore` history & `ProgressionEngine`.
+    static func startPlanDay(
+        day: TrainingDay,
+        planVersionId: UUID,
+        gymId: UUID?,
+        store: GymStore
+    ) -> ActiveWorkoutViewModel {
+        let items = day.exercises.map { planEx in
+            buildExerciseItem(
+                exerciseId: planEx.exerciseId,
+                repRange: planEx.repRange,
+                plannedSets: planEx.sets,
+                restSeconds: planEx.restSeconds ?? 90,
+                supersetGroup: planEx.supersetGroup,
+                note: planEx.note,
+                isPlanned: true,
+                gymId: gymId,
+                store: store
+            )
+        }
+        return ActiveWorkoutViewModel(
+            title: day.name,
+            planVersionId: planVersionId,
+            trainingDayId: day.id,
+            gymId: gymId,
+            startedAt: store.now(),
+            exercises: items,
+            now: store.now
+        )
+    }
+
+    /// Builds an empty free workout session (`planVersionId == nil`, `trainingDayId == nil`).
+    static func startFreeWorkout(
+        title: String,
+        gymId: UUID?,
+        store: GymStore
+    ) -> ActiveWorkoutViewModel {
+        ActiveWorkoutViewModel(
+            title: title,
+            planVersionId: nil,
+            trainingDayId: nil,
+            gymId: gymId,
+            startedAt: store.now(),
+            exercises: [],
+            now: store.now
+        )
+    }
+
+    static func buildExerciseItem(
+        exerciseId: UUID,
+        repRange: RepRange = .hypertrophy,
+        plannedSets: Int = 3,
+        restSeconds: Int = 90,
+        supersetGroup: Int? = nil,
+        note: String? = nil,
+        isPlanned: Bool,
+        gymId: UUID?,
+        store: GymStore
+    ) -> ActiveExerciseItem {
+        let matching = VariantResolver.matchingVariants(
+            for: exerciseId,
+            in: gymId,
+            from: store.snapshot.variants
+        )
+        let variant = matching.first
+        return populateItem(
+            exerciseId: exerciseId,
+            variant: variant,
+            repRange: repRange,
+            plannedSets: plannedSets,
+            restSeconds: restSeconds,
+            supersetGroup: supersetGroup,
+            note: note,
+            isPlanned: isPlanned,
+            store: store
+        )
+    }
+
+    private static func populateItem(
+        exerciseId: UUID,
+        variant: Variant?,
+        repRange: RepRange,
+        plannedSets: Int,
+        restSeconds: Int,
+        supersetGroup: Int?,
+        note: String?,
+        isPlanned: Bool,
+        store: GymStore
+    ) -> ActiveExerciseItem {
+        guard let variant else {
+            let emptyRows = (0..<max(1, plannedSets)).map { _ in
+                ActiveSetRow(type: .working, weight: nil, reps: repRange.min)
+            }
+            return ActiveExerciseItem(
+                exerciseId: exerciseId,
+                variantId: nil,
+                repRange: repRange,
+                plannedSets: plannedSets,
+                restSeconds: restSeconds,
+                supersetGroup: supersetGroup,
+                note: note,
+                isSkipped: false,
+                isPlanned: isPlanned,
+                rationale: .noHistory,
+                sets: emptyRows,
+                previousSets: []
+            )
+        }
+
+        let history = store.history(forVariant: variant.id)
+        let previousWorking = history.last?.filter { $0.type == .working } ?? []
+        let suggestion = ProgressionEngine.suggestNextSession(
+            variant: variant,
+            repRange: repRange,
+            plannedSets: plannedSets,
+            history: history
+        )
+
+        let rows: [ActiveSetRow] = (0..<max(1, plannedSets)).map { index in
+            let suggestedW = suggestion.workingWeight
+            let suggestedR: Int = {
+                if let list = suggestion.targetReps, index < list.count {
+                    return list[index]
+                }
+                return repRange.min
+            }()
+            return ActiveSetRow(
+                type: .working,
+                weight: suggestedW,
+                reps: suggestedR,
+                suggestedWeight: suggestedW,
+                suggestedReps: suggestedR,
+                isCompleted: false
+            )
+        }
+
+        return ActiveExerciseItem(
+            exerciseId: exerciseId,
+            variantId: variant.id,
+            repRange: repRange,
+            plannedSets: plannedSets,
+            restSeconds: restSeconds,
+            supersetGroup: supersetGroup,
+            note: note,
+            isSkipped: false,
+            isPlanned: isPlanned,
+            rationale: suggestion.rationale,
+            sets: rows,
+            previousSets: previousWorking
+        )
+    }
+
+    // MARK: - Sequential check-off
+
+    /// Returns the index of the first unlogged set in `exerciseIndex`, or `nil` if all sets are logged.
+    func nextUnloggedSetIndex(for exerciseIndex: Int) -> Int? {
+        guard exercises.indices.contains(exerciseIndex) else { return nil }
+        return exercises[exerciseIndex].sets.firstIndex(where: { !$0.isCompleted })
+    }
+
+    func canCheckOff(exerciseIndex: Int, setIndex: Int) -> Bool {
+        guard exercises.indices.contains(exerciseIndex),
+            exercises[exerciseIndex].sets.indices.contains(setIndex)
+        else { return false }
+        let row = exercises[exerciseIndex].sets[setIndex]
+        if row.isCompleted { return true } // tapping logged green checkmark resets it
+        return nextUnloggedSetIndex(for: exerciseIndex) == setIndex
+    }
+
+    func toggleCheckOff(exerciseIndex: Int, setIndex: Int, store: GymStore) {
+        guard exercises.indices.contains(exerciseIndex),
+            exercises[exerciseIndex].sets.indices.contains(setIndex)
+        else { return }
+
+        let currentlyCompleted = exercises[exerciseIndex].sets[setIndex].isCompleted
+        if currentlyCompleted {
+            exercises[exerciseIndex].sets[setIndex].isCompleted = false
+            recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
+            return
+        }
+
+        guard nextUnloggedSetIndex(for: exerciseIndex) == setIndex else { return }
+        exercises[exerciseIndex].sets[setIndex].isCompleted = true
+        recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
+
+        let row = exercises[exerciseIndex].sets[setIndex]
+        let exName = store.snapshot.exercises.first(where: { $0.id == exercises[exerciseIndex].exerciseId })?.name ?? ""
+        lastAnnouncement = String(localized: "Set logged for \(exName)")
+
+        if row.type == .working {
+            handleSupersetAlternationAndRest(exerciseIndex: exerciseIndex, exerciseName: exName, store: store)
+        }
+    }
+
+    /// Updates values for a set row and optionally checks it off (if it is the next unlogged set).
+    func updateSet(
+        exerciseIndex: Int,
+        setIndex: Int,
+        weight: Double?,
+        reps: Int?,
+        rir: Int?,
+        confirmCheckOff: Bool,
+        store: GymStore
+    ) {
+        guard exercises.indices.contains(exerciseIndex),
+            exercises[exerciseIndex].sets.indices.contains(setIndex)
+        else { return }
+        exercises[exerciseIndex].sets[setIndex].weight = weight
+        exercises[exerciseIndex].sets[setIndex].reps = reps
+        exercises[exerciseIndex].sets[setIndex].rir = rir
+        recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
+
+        if confirmCheckOff && !exercises[exerciseIndex].sets[setIndex].isCompleted
+            && nextUnloggedSetIndex(for: exerciseIndex) == setIndex
+        {
+            toggleCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
+        }
+    }
+
+    /// Rule 4: updates remaining unlogged working sets when a completed working set falls below `repMin`.
+    private func recomputeRule4Reduction(exerciseIndex: Int, store: GymStore) {
+        guard exercises.indices.contains(exerciseIndex),
+            let variantId = exercises[exerciseIndex].variantId,
+            let variant = store.snapshot.variants.first(where: { $0.id == variantId })
+        else { return }
+
+        let completedSets = exercises[exerciseIndex].sets
+            .filter { $0.isCompleted }
+            .map { WorkoutSet(type: $0.type, weight: $0.weight, reps: $0.reps, rir: $0.rir) }
+
+        let reduced = ProgressionEngine.suggestNextSetWeight(
+            variant: variant,
+            repRange: exercises[exerciseIndex].repRange,
+            currentSessionSets: completedSets
+        )
+        exercises[exerciseIndex].reductionWeight = reduced
+        if let reduced {
+            for idx in exercises[exerciseIndex].sets.indices
+                where !exercises[exerciseIndex].sets[idx].isCompleted
+                && exercises[exerciseIndex].sets[idx].type == .working
+            {
+                exercises[exerciseIndex].sets[idx].weight = reduced
+                exercises[exerciseIndex].sets[idx].suggestedWeight = reduced
+            }
+        }
+    }
+
+    // MARK: - Warm-ups, working sets, delete & undo
+
+    func addWarmUpSet(exerciseIndex: Int, store: GymStore) {
+        guard exercises.indices.contains(exerciseIndex) else { return }
+        let item = exercises[exerciseIndex]
+        let existingWarmUps = item.sets.filter { $0.type == .warmUp }.count
+        let firstWorkingWeight = item.sets.first(where: { $0.type == .working })?.weight
+        let variant = item.variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
+
+        let newRow: ActiveSetRow
+        if let variant, let workingWeight = firstWorkingWeight, variant.weightKind != .bodyweight {
+            let suggestion = ProgressionEngine.suggestWarmUpSet(
+                workingWeight: workingWeight,
+                variant: variant,
+                existingWarmUpCount: existingWarmUps
+            )
+            newRow = ActiveSetRow(
+                type: .warmUp,
+                weight: suggestion.weight,
+                reps: suggestion.reps,
+                suggestedWeight: suggestion.weight,
+                suggestedReps: suggestion.reps
+            )
+        } else {
+            newRow = ActiveSetRow(type: .warmUp, weight: nil, reps: 8, suggestedReps: 8)
+        }
+
+        // Insert after existing warm-up sets so warm-ups stay grouped at the top.
+        let insertAt = min(existingWarmUps, exercises[exerciseIndex].sets.count)
+        exercises[exerciseIndex].sets.insert(newRow, at: insertAt)
+    }
+
+    func addWorkingSet(exerciseIndex: Int) {
+        guard exercises.indices.contains(exerciseIndex) else { return }
+        let lastWorking = exercises[exerciseIndex].sets.last(where: { $0.type == .working })
+        let row = ActiveSetRow(
+            type: .working,
+            weight: lastWorking?.weight ?? lastWorking?.suggestedWeight,
+            reps: lastWorking?.reps ?? exercises[exerciseIndex].repRange.min,
+            suggestedWeight: lastWorking?.suggestedWeight,
+            suggestedReps: lastWorking?.suggestedReps
+        )
+        exercises[exerciseIndex].sets.append(row)
+        exercises[exerciseIndex].plannedSets += 1
+    }
+
+    func deleteSet(exerciseIndex: Int, setIndex: Int, store: GymStore) {
+        guard exercises.indices.contains(exerciseIndex),
+            exercises[exerciseIndex].sets.indices.contains(setIndex)
+        else { return }
+        let removed = exercises[exerciseIndex].sets.remove(at: setIndex)
+        undoDeletedSet = DeletedSetUndo(exerciseIndex: exerciseIndex, setIndex: setIndex, row: removed)
+        recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
+    }
+
+    func restoreDeletedSet(store: GymStore) {
+        guard let undo = undoDeletedSet,
+            exercises.indices.contains(undo.exerciseIndex)
+        else { return }
+        let targetIndex = min(undo.setIndex, exercises[undo.exerciseIndex].sets.count)
+        exercises[undo.exerciseIndex].sets.insert(undo.row, at: targetIndex)
+        undoDeletedSet = nil
+        recomputeRule4Reduction(exerciseIndex: undo.exerciseIndex, store: store)
+    }
+
+    func dismissUndo() {
+        undoDeletedSet = nil
+    }
+
+    // MARK: - Session-level supersets (never mutates saved plan)
+
+    func supersetPartnerIndices(for exerciseIndex: Int) -> [Int] {
+        guard exercises.indices.contains(exerciseIndex),
+            let group = exercises[exerciseIndex].supersetGroup
+        else { return [] }
+        return exercises.indices.filter { exercises[$0].supersetGroup == group && !exercises[$0].isSkipped }
+    }
+
+    func pillLabel(for index: Int) -> String {
+        guard exercises.indices.contains(index) else { return "" }
+        let item = exercises[index]
+        guard let group = item.supersetGroup else {
+            return "\(index + 1)"
+        }
+        let members = exercises.indices.filter { exercises[$0].supersetGroup == group }
+        guard members.count >= 2, let pos = members.firstIndex(of: index) else {
+            return "\(index + 1)"
+        }
+        let letters = ["A", "B", "C", "D"]
+        let letter = pos < letters.count ? letters[pos] : "\(pos + 1)"
+        return "\(group)\(letter)"
+    }
+
+    func splitSuperset(exerciseIndex: Int) {
+        guard exercises.indices.contains(exerciseIndex),
+            let group = exercises[exerciseIndex].supersetGroup
+        else { return }
+        exercises[exerciseIndex].supersetGroup = nil
+        // If only one exercise remains in that group, clear its group label too.
+        let remaining = exercises.indices.filter { exercises[$0].supersetGroup == group }
+        if remaining.count == 1 {
+            exercises[remaining[0]].supersetGroup = nil
+        }
+    }
+
+    func linkSuperset(indexA: Int, indexB: Int) {
+        guard exercises.indices.contains(indexA),
+            exercises.indices.contains(indexB),
+            indexA != indexB
+        else { return }
+        let targetGroup = exercises[indexA].supersetGroup
+            ?? exercises[indexB].supersetGroup
+            ?? ((exercises.compactMap(\.supersetGroup).max() ?? 0) + 1)
+        exercises[indexA].supersetGroup = targetGroup
+        exercises[indexB].supersetGroup = targetGroup
+    }
+
+    private func handleSupersetAlternationAndRest(exerciseIndex: Int, exerciseName: String, store: GymStore) {
+        let partners = supersetPartnerIndices(for: exerciseIndex)
+        if partners.count >= 2, let position = partners.firstIndex(of: exerciseIndex) {
+            let isLastInRound = position == partners.count - 1
+            let nextPartner = partners[(position + 1) % partners.count]
+            let nextPartnerName = store.snapshot.exercises.first(where: { $0.id == exercises[nextPartner].exerciseId })?.name ?? ""
+            if nextUnloggedSetIndex(for: nextPartner) != nil {
+                selectedExerciseIndex = nextPartner
+            }
+            let event = CompletedSetRestEvent(
+                exerciseName: nextPartnerName,
+                nextSetLabel: setProgressLabel(for: nextPartner),
+                targetSummary: nextTargetSummary(for: nextPartner, store: store),
+                restSeconds: exercises[exerciseIndex].restSeconds,
+                suppressRest: !isLastInRound
+            )
+            onWorkingSetRestEvent?(event)
+        } else {
+            let event = CompletedSetRestEvent(
+                exerciseName: exerciseName,
+                nextSetLabel: setProgressLabel(for: exerciseIndex),
+                targetSummary: nextTargetSummary(for: exerciseIndex, store: store),
+                restSeconds: exercises[exerciseIndex].restSeconds,
+                suppressRest: false
+            )
+            onWorkingSetRestEvent?(event)
+        }
+    }
+
+    private func setProgressLabel(for index: Int) -> String {
+        guard exercises.indices.contains(index) else { return "" }
+        let nextIdx = nextUnloggedSetIndex(for: index) ?? max(0, exercises[index].sets.count - 1)
+        return "Set \(nextIdx + 1)"
+    }
+
+    private func nextTargetSummary(for index: Int, store: GymStore) -> String {
+        guard exercises.indices.contains(index),
+            let nextIdx = nextUnloggedSetIndex(for: index)
+        else { return "" }
+        let row = exercises[index].sets[nextIdx]
+        let variant = exercises[index].variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
+        return AppFormatting.formatSetCompact(
+            WorkoutSet(type: row.type, weight: row.weight, reps: row.reps),
+            unit: store.weightUnit,
+            kind: variant?.weightKind ?? .absolute
+        )
+    }
+
+    // MARK: - On-the-fly gym variant assignment, add, reorder, skip
+
+    func assignVariant(_ variant: Variant, toExerciseAt index: Int, store: GymStore) {
+        guard exercises.indices.contains(index) else { return }
+        let current = exercises[index]
+        exercises[index] = Self.populateItem(
+            exerciseId: current.exerciseId,
+            variant: variant,
+            repRange: current.repRange,
+            plannedSets: current.plannedSets,
+            restSeconds: current.restSeconds,
+            supersetGroup: current.supersetGroup,
+            note: current.note,
+            isPlanned: current.isPlanned,
+            store: store
+        )
+    }
+
+    func adoptVariant(_ variant: Variant, forExerciseAt index: Int, store: GymStore) {
+        if let gymId {
+            store.adoptVariant(variant.id, forGym: gymId)
+        }
+        let refreshed = store.snapshot.variants.first(where: { $0.id == variant.id }) ?? variant
+        assignVariant(refreshed, toExerciseAt: index, store: store)
+    }
+
+    func addExercise(exerciseId: UUID, variantId: UUID? = nil, store: GymStore) {
+        let variant = variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
+            ?? VariantResolver.matchingVariants(for: exerciseId, in: gymId, from: store.snapshot.variants).first
+        let item = Self.populateItem(
+            exerciseId: exerciseId,
+            variant: variant,
+            repRange: .hypertrophy,
+            plannedSets: 3,
+            restSeconds: 90,
+            supersetGroup: nil,
+            note: nil,
+            isPlanned: false,
+            store: store
+        )
+        exercises.append(item)
+        selectedExerciseIndex = exercises.count - 1
+    }
+
+    func substituteExercise(at index: Int, with newExerciseId: UUID, store: GymStore) {
+        guard exercises.indices.contains(index) else { return }
+        let current = exercises[index]
+        let newItem = Self.buildExerciseItem(
+            exerciseId: newExerciseId,
+            repRange: current.repRange,
+            plannedSets: current.plannedSets,
+            restSeconds: current.restSeconds,
+            supersetGroup: current.supersetGroup,
+            note: current.note,
+            isPlanned: current.isPlanned,
+            gymId: gymId,
+            store: store
+        )
+        exercises[index] = newItem
+    }
+
+    func toggleSkip(exerciseIndex: Int) {
+        guard exercises.indices.contains(exerciseIndex) else { return }
+        exercises[exerciseIndex].isSkipped.toggle()
+    }
+
+    func moveExercises(from source: IndexSet, to destination: Int) {
+        let currentId = currentExercise?.id
+        exercises.move(fromOffsets: source, toOffset: destination)
+        if let currentId, let newIndex = exercises.firstIndex(where: { $0.id == currentId }) {
+            selectedExerciseIndex = newIndex
+        }
+    }
+
+    // MARK: - Persistence
+
+    func buildSession() -> WorkoutSession {
+        let elapsed = max(0, Int(now().timeIntervalSince(startedAt)))
+        let sessionExercises: [SessionExercise] = exercises
+            .filter { !$0.isSkipped }
+            .compactMap { item in
+                guard let variantId = item.variantId else { return nil }
+                let completedSets = item.sets
+                    .filter(\.isCompleted)
+                    .map { row in
+                        WorkoutSet(
+                            type: row.type,
+                            weight: row.weight,
+                            reps: row.reps,
+                            rir: row.rir
+                        )
+                    }
+                guard !completedSets.isEmpty else { return nil }
+                return SessionExercise(
+                    variantId: variantId,
+                    supersetGroup: item.supersetGroup,
+                    note: item.note,
+                    sets: completedSets
+                )
+            }
+
+        return WorkoutSession(
+            id: sessionId,
+            planVersionId: planVersionId,
+            trainingDayId: trainingDayId,
+            gymId: gymId,
+            startedAt: startedAt,
+            durationSeconds: elapsed,
+            exercises: sessionExercises
+        )
+    }
+
+    func saveSession(to store: GymStore) {
+        store.saveSession(buildSession())
+    }
+}

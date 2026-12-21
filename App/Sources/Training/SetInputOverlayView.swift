@@ -1,0 +1,304 @@
+import GymCore
+import SwiftUI
+
+/// Slide-up numeric & stepper input overlay for editing a set's weight, reps, or optional RIR.
+/// Shows **Confirm & check off** ONLY when editing the next unlogged set; otherwise shows only **Done**.
+struct SetInputOverlayView: View {
+    @Environment(GymStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    @Bindable var viewModel: ActiveWorkoutViewModel
+    let exerciseIndex: Int
+    let setIndex: Int
+    let initialField: SetInputContext.Field
+    let onCheckedOff: () -> Void
+
+    @State private var activeField: SetInputContext.Field = .weight
+    @State private var weightText = ""
+    @State private var repsText = ""
+    @State private var rirText = ""
+    @State private var showCaret = true
+    @State private var zeroRepWarning = false
+    @State private var didLoad = false
+
+    private var row: ActiveSetRow? {
+        guard viewModel.exercises.indices.contains(exerciseIndex),
+            viewModel.exercises[exerciseIndex].sets.indices.contains(setIndex)
+        else { return nil }
+        return viewModel.exercises[exerciseIndex].sets[setIndex]
+    }
+
+    private var variant: Variant? {
+        guard viewModel.exercises.indices.contains(exerciseIndex),
+            let vid = viewModel.exercises[exerciseIndex].variantId
+        else { return nil }
+        return store.snapshot.variants.first { $0.id == vid }
+    }
+
+    private var isNextUnloggedSet: Bool {
+        guard let row, !row.isCompleted else { return false }
+        return viewModel.nextUnloggedSetIndex(for: exerciseIndex) == setIndex
+    }
+
+    private var stepAmount: Double {
+        variant?.weightStep ?? 2.5
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            // Header + field switcher
+            HStack {
+                Picker(String(localized: "Field"), selection: $activeField) {
+                    if variant?.weightKind != .bodyweight {
+                        Text(store.weightUnit.rawValue.uppercased()).tag(SetInputContext.Field.weight)
+                    }
+                    Text(String(localized: "REPS")).tag(SetInputContext.Field.reps)
+                    if store.showRIRColumn {
+                        Text(String(localized: "RIR")).tag(SetInputContext.Field.rir)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                Button(role: .destructive) {
+                    viewModel.deleteSet(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
+                    dismiss()
+                } label: {
+                    Image(systemName: "trash")
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(String(localized: "Delete set"))
+            }
+
+            // Live display with blinking caret + steppers
+            HStack(spacing: 12) {
+                Button {
+                    adjustValue(by: -1)
+                } label: {
+                    Image(systemName: "minus")
+                        .font(.title3.bold())
+                        .frame(width: 52, height: 48)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel(String(localized: "Decrease"))
+
+                HStack(spacing: 2) {
+                    Text(currentFieldText.isEmpty ? "0" : currentFieldText)
+                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                    Rectangle()
+                        .fill(Color.accentColor)
+                        .frame(width: 2.5, height: 28)
+                        .opacity(showCaret ? 1 : 0.15)
+                }
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+
+                Button {
+                    adjustValue(by: 1)
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.title3.bold())
+                        .frame(width: 52, height: 48)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel(String(localized: "Increase"))
+            }
+
+            // Quick-pick / reset-to-suggestion pills
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    if let row, row.suggestedWeight != nil || row.suggestedReps != nil {
+                        Button(String(localized: "Reset to suggestion")) {
+                            if let sw = row.suggestedWeight {
+                                weightText = AppFormatting.formatNumber(sw)
+                            }
+                            if let sr = row.suggestedReps {
+                                repsText = String(sr)
+                            }
+                            zeroRepWarning = false
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+
+                    if activeField == .reps {
+                        ForEach([6, 8, 10, 12, 15], id: \.self) { preset in
+                            Button("\(preset)") {
+                                repsText = "\(preset)"
+                                zeroRepWarning = false
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
+                    } else if activeField == .weight {
+                        ForEach([-5.0, -2.5, 2.5, 5.0], id: \.self) { delta in
+                            Button(delta > 0 ? "+\(AppFormatting.formatNumber(delta))" : AppFormatting.formatNumber(delta)) {
+                                let base = AppFormatting.parseDecimalInput(weightText) ?? 0
+                                weightText = AppFormatting.formatNumber(max(0, base + delta))
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
+                    }
+                }
+            }
+
+            if zeroRepWarning {
+                Text(String(localized: "Enter at least 1 rep to check off this set."))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.red)
+            }
+
+            // Numeric keypad
+            numericKeypad
+
+            // Action buttons (Confirm & check off only for next unlogged set)
+            HStack(spacing: 12) {
+                Button {
+                    save(confirmCheckOff: false)
+                } label: {
+                    Text(String(localized: "Done"))
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                }
+                .buttonStyle(.bordered)
+
+                if isNextUnloggedSet {
+                    Button {
+                        save(confirmCheckOff: true)
+                    } label: {
+                        Text(String(localized: "Confirm & check off"))
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+            }
+        }
+        .padding(16)
+        .presentationDetents([.height(460), .medium])
+        .presentationBackgroundInteraction(.enabled)
+        .onAppear {
+            guard !didLoad else { return }
+            didLoad = true
+            activeField = (variant?.weightKind == .bodyweight && initialField == .weight) ? .reps : initialField
+            if let row {
+                weightText = row.weight.map(AppFormatting.formatNumber) ?? ""
+                repsText = row.reps.map(String.init) ?? ""
+                rirText = row.rir.map(String.init) ?? ""
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(550))
+                showCaret.toggle()
+            }
+        }
+    }
+
+    private var currentFieldText: String {
+        switch activeField {
+        case .weight: return weightText
+        case .reps: return repsText
+        case .rir: return rirText
+        }
+    }
+
+    private func setCurrentFieldText(_ value: String) {
+        switch activeField {
+        case .weight: weightText = value
+        case .reps:
+            repsText = value
+            zeroRepWarning = false
+        case .rir: rirText = value
+        }
+    }
+
+    private var numericKeypad: some View {
+        let rows: [[String]] = [
+            ["1", "2", "3"],
+            ["4", "5", "6"],
+            ["7", "8", "9"],
+            [activeField == .weight ? "." : "", "0", "⌫"],
+        ]
+        return VStack(spacing: 6) {
+            ForEach(rows, id: \.self) { rowItems in
+                HStack(spacing: 8) {
+                    ForEach(rowItems, id: \.self) { key in
+                        if key.isEmpty {
+                            Color.clear.frame(maxWidth: .infinity, minHeight: 44)
+                        } else {
+                            Button {
+                                handleKey(key)
+                            } label: {
+                                Text(key)
+                                    .font(.title3.weight(.semibold))
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                                    .background(RoundedRectangle(cornerRadius: 10).fill(Color(.secondarySystemBackground)))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func handleKey(_ key: String) {
+        var text = currentFieldText
+        if key == "⌫" {
+            if !text.isEmpty { text.removeLast() }
+        } else if key == "." {
+            if !text.contains(".") && !text.contains(",") {
+                text = text.isEmpty ? "0." : text + "."
+            }
+        } else {
+            text = text == "0" ? key : text + key
+        }
+        setCurrentFieldText(text)
+    }
+
+    private func adjustValue(by direction: Int) {
+        switch activeField {
+        case .weight:
+            let current = AppFormatting.parseDecimalInput(weightText) ?? 0
+            let next = max(0, current + Double(direction) * stepAmount)
+            weightText = AppFormatting.formatNumber(next)
+        case .reps:
+            let current = Int(repsText) ?? 0
+            let next = max(0, current + direction)
+            repsText = "\(next)"
+            zeroRepWarning = false
+        case .rir:
+            let current = Int(rirText) ?? 0
+            let next = min(10, max(0, current + direction))
+            rirText = "\(next)"
+        }
+    }
+
+    private func save(confirmCheckOff: Bool) {
+        let parsedWeight = variant?.weightKind == .bodyweight ? nil : AppFormatting.parseDecimalInput(weightText)
+        let parsedReps = Int(repsText)
+        let parsedRIR = store.showRIRColumn ? Int(rirText) : nil
+
+        if confirmCheckOff && (parsedReps ?? 0) <= 0 {
+            zeroRepWarning = true
+            activeField = .reps
+            return
+        }
+
+        viewModel.updateSet(
+            exerciseIndex: exerciseIndex,
+            setIndex: setIndex,
+            weight: parsedWeight,
+            reps: parsedReps,
+            rir: parsedRIR,
+            confirmCheckOff: confirmCheckOff,
+            store: store
+        )
+        if confirmCheckOff {
+            onCheckedOff()
+        }
+        dismiss()
+    }
+}
