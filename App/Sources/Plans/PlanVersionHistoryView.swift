@@ -1,0 +1,42 @@
+import GymCore
+import SwiftUI
+
+/// Browseable chronological list of all immutable `PlanVersion` snapshots for a plan.
+struct PlanVersionHistoryView: View {
+    @Environment(GymStore.self) private var store
+    let plan: Plan
+
+    private var versionsNewestFirst: [PlanVersion] {
+        plan.versions.sorted { $0.createdAt > $1.createdAt }
+    }
+
+    var body: some View {
+        List {
+            ForEach(Array(versionsNewestFirst.enumerated()), id: \.element.id) { idx, version in
+                Section {
+                    if let reason = version.reason, !reason.isEmpty {
+                        Text(reason)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(version.days) { day in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(day.name)
+                                .font(.body.weight(.medium))
+                            Text(String(localized: "\(day.exercises.count) exercises"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } header: {
+                    HStack {
+                        Text("v\(versionsNewestFirst.count - idx)")
+                        Spacer()
+                        Text(version.createdAt.formatted(date: .abbreviated, time: .shortened))
+                    }
+                }
+            }
+        }
+        .navigationTitle(String(localized: "Version history"))
+    }
+}

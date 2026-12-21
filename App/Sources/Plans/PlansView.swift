@@ -1,0 +1,184 @@
+import GymCore
+import SwiftUI
+
+/// Plans tab displaying the active plan, days/exercises, plan switcher, editor, version history, and AI exchange.
+struct PlansView: View {
+    @Environment(GymStore.self) private var store
+    @State private var showCreatePlan = false
+    @State private var showEditPlan = false
+    @State private var showAIExchange = false
+
+    private var activePlan: Plan? {
+        store.activePlan
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if store.snapshot.plans.isEmpty {
+                    ContentUnavailableView {
+                        Label(String(localized: "No training plans yet"), systemImage: "list.clipboard")
+                    } description: {
+                        Text(String(localized: "Create a rotating plan or paste a validated proposal from an AI assistant."))
+                    } actions: {
+                        Button(String(localized: "Create a plan")) {
+                            showCreatePlan = true
+                        }
+                        .buttonStyle(.borderedProminent)
+                        Button(String(localized: "AI plan exchange")) {
+                            showAIExchange = true
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                } else if let plan = activePlan {
+                    planContent(plan: plan)
+                }
+            }
+            .navigationTitle(String(localized: "Plans"))
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button {
+                            showCreatePlan = true
+                        } label: {
+                            Label(String(localized: "New plan"), systemImage: "plus")
+                        }
+                        if activePlan != nil {
+                            Button {
+                                showEditPlan = true
+                            } label: {
+                                Label(String(localized: "Edit active plan"), systemImage: "pencil")
+                            }
+                        }
+                        Divider()
+                        Button {
+                            showAIExchange = true
+                        } label: {
+                            Label(String(localized: "AI plan exchange"), systemImage: "sparkles")
+                        }
+                    } label: {
+                        Label(String(localized: "Actions"), systemImage: "ellipsis.circle")
+                    }
+                }
+            }
+            .sheet(isPresented: $showCreatePlan) {
+                PlanEditorView(existingPlan: nil)
+            }
+            .sheet(isPresented: $showEditPlan) {
+                if let plan = activePlan {
+                    PlanEditorView(existingPlan: plan)
+                }
+            }
+            .sheet(isPresented: $showAIExchange) {
+                AIExchangeSheet(activePlan: activePlan)
+            }
+        }
+    }
+
+    private func planContent(plan: Plan) -> some View {
+        List {
+            if store.snapshot.plans.count > 1 {
+                Section(String(localized: "Active plan")) {
+                    Picker(
+                        String(localized: "Plan"),
+                        selection: Binding(
+                            get: { plan.id },
+                            set: { store.setActivePlan($0) }
+                        )
+                    ) {
+                        ForEach(store.snapshot.plans) { item in
+                            Text(item.name).tag(item.id)
+                        }
+                    }
+                }
+            }
+
+            if let version = plan.latestVersion {
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(plan.name)
+                            .font(.headline)
+                        Text(
+                            String(
+                                localized: "Version \(plan.versions.count) · \(version.createdAt.formatted(date: .abbreviated, time: .omitted))"
+                            )
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        if let reason = version.reason, !reason.isEmpty {
+                            Text(reason)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+
+                    Button {
+                        showEditPlan = true
+                    } label: {
+                        Label(String(localized: "Edit plan (creates new version)"), systemImage: "pencil")
+                    }
+
+                    NavigationLink {
+                        PlanVersionHistoryView(plan: plan)
+                    } label: {
+                        Label(
+                            String(localized: "Version history (\(plan.versions.count))"),
+                            systemImage: "clock.arrow.circlepath"
+                        )
+                    }
+
+                    Button {
+                        showAIExchange = true
+                    } label: {
+                        Label(String(localized: "Export for AI / Import proposal"), systemImage: "sparkles")
+                    }
+                }
+
+                ForEach(version.days) { day in
+                    Section(day.name) {
+                        if day.exercises.isEmpty {
+                            Text(String(localized: "No exercises in this day."))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            ForEach(Array(day.exercises.enumerated()), id: \.offset) { idx, ex in
+                                let name = store.snapshot.exercises.first { $0.id == ex.exerciseId }?.name
+                                    ?? String(localized: "Exercise")
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(name)
+                                            .font(.body.weight(.medium))
+                                        Text(exerciseSubtitle(ex))
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    if let group = ex.supersetGroup {
+                                        Label("S\(group)", systemImage: "link")
+                                            .font(.caption2.weight(.semibold))
+                                            .foregroundStyle(.tint)
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func exerciseSubtitle(_ ex: PlanExercise) -> String {
+        var parts = ["\(ex.sets)×\(AppFormatting.formatRepRange(ex.repRange))"]
+        if let rest = ex.restSeconds {
+            parts.append("\(rest) s")
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+#Preview {
+    PlansView()
+        .environment(GymStore.makePreviewStore(populated: true))
+}
