@@ -59,10 +59,14 @@ enum AppFormatting {
         }
     }
 
+    static func effectiveLocale(userDefaults: UserDefaults = .standard) -> Locale {
+        AppLanguage.resolvedLocale(in: userDefaults)
+    }
+
     static func formatNumber(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
-        formatter.locale = .current
+        formatter.locale = effectiveLocale()
         formatter.minimumFractionDigits = 0
         formatter.maximumFractionDigits = 2
         return formatter.string(from: NSNumber(value: value)) ?? String(format: "%g", value)
@@ -212,11 +216,18 @@ enum AppFormatting {
     }
 
     static func decimalSeparator() -> String {
-        Locale.current.decimalSeparator ?? "."
+        effectiveLocale().decimalSeparator ?? "."
     }
 
-    static func currentLanguageIsGerman() -> Bool {
-        Locale.preferredLanguages.first?.lowercased().hasPrefix("de") ?? false
+    static func currentLanguageIsGerman(userDefaults: UserDefaults = .standard) -> Bool {
+        switch AppLanguage.storedLanguage(in: userDefaults) {
+        case .german:
+            return true
+        case .english:
+            return false
+        case .system:
+            return Locale.preferredLanguages.first?.lowercased().hasPrefix("de") ?? false
+        }
     }
 }
 

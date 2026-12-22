@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct JustAnotherGymApp: App {
     @State private var store: GymStore
+    @State private var preferences = AppPreferences()
 
     init() {
         let container: ModelContainer
@@ -19,6 +20,9 @@ struct JustAnotherGymApp: App {
         WindowGroup {
             RootTabView()
                 .environment(store)
+                .environment(preferences)
+                .preferredColorScheme(preferences.appearance.colorScheme)
+                .environment(\.locale, preferences.effectiveLocale)
                 .modelContainer(store.modelContainer)
         }
     }
