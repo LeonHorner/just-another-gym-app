@@ -5,6 +5,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// CI passes the version and the release key; local builds use the defaults and
+// the debug key.
+val appVersionName = providers.gradleProperty("appVersionName").orElse("1.0.0")
+val appVersionCode = providers.gradleProperty("appVersionCode").orElse("1")
+val releaseKeystore = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orNull
+
 android {
     namespace = "at.leonhorner.justanothergymapp"
     compileSdk = 35
@@ -13,8 +19,8 @@ android {
         applicationId = "at.leonhorner.justanothergymapp"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode.get().toInt()
+        versionName = appVersionName.get()
 
         resourceConfigurations += listOf("en", "de")
 
@@ -23,8 +29,21 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                val password = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+                storeFile = file(releaseKeystore)
+                storePassword = password
+                keyAlias = "justanothergymapp"
+                keyPassword = password
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             isMinifyEnabled = false
         }
     }

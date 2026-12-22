@@ -58,6 +58,10 @@ on the runners that slows the build down by more than the boot takes.
 
 ## Building an unsigned IPA for sideloading
 
+Released builds are attached to the
+[GitHub Releases](https://github.com/LeonHorner/just-another-gym-app/releases/latest);
+the workflow artifacts below are for testing `main` before a release.
+
 `.github/workflows/build-ipa.yml` builds an unsigned `Release` device archive on
 `macos-26` without any signing secrets and uploads the artifact
 `JustAnotherGymApp-unsigned-ipa` (retained for 30 days):
@@ -73,9 +77,10 @@ Activity is included). The device must run iOS 26 or later.
 
 ## Building an APK for Android sideloading
 
-`.github/workflows/build-apk.yml` builds and tests the Android app on
-`ubuntu-24.04` and uploads the artifact `JustAnotherGymApp-apk` (retained for
-30 days):
+`.github/workflows/build-apk.yml` builds the Android app on `ubuntu-24.04` and
+uploads the artifact `JustAnotherGymApp-apk` (retained for 30 days). Builds of
+`main` are signed with the [release key](releasing.md#android-release-key) once
+it is set up:
 
 - **Automatic:** runs on pushes to `main` touching `Android/`, `spec/` or the
   workflow file itself.

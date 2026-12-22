@@ -6,13 +6,14 @@ recorded in [architecture](architecture.md#decisions).
 
 ## Scope
 
-- Native iOS app (SwiftUI, SwiftData, Swift Charts), German and English, kg and
-  lb.
+- Native iOS app (SwiftUI, SwiftData, Swift Charts) and native Android app
+  (Kotlin, Jetpack Compose), German and English, kg and lb.
 - All data stays on the device: no account, no server, no analytics.
-- Free, without in-app purchases. Distribution through the App Store.
+- Free, without in-app purchases. Distribution as IPA and APK through
+  GitHub Releases, not through app stores for now.
 
 Not in 1.0: a bundled exercise database with animations, social features,
-cardio tracking UI, Apple Watch, sync between devices, Android, web.
+cardio tracking UI, Apple Watch, sync between devices, web.
 
 ## Plans and cycle
 

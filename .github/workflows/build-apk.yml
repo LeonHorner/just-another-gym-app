@@ -1,6 +1,17 @@
 name: Build APK
 
 on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version name of the app, without a leading v
+        required: true
+        type: string
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: true
+      ANDROID_KEYSTORE_PASSWORD:
+        required: true
   workflow_dispatch:
   push:
     branches: [main]
@@ -10,39 +21,73 @@ on:
       - '.github/workflows/build-apk.yml'
   pull_request:
     paths:
+      - 'Android/**/*.gradle.kts'
+      - 'Android/gradle*/**'
       - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-apk-${{ github.event.pull_request.number || github.ref }}
+  # A release calls this workflow and must not cancel or be cancelled by a push.
+  group: build-apk-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   build-apk:
-    # Builds a sideloadable Android APK so users can download and install it
-    # directly from GitHub Actions artifacts without local tooling.
+    # Builds a sideloadable release APK. The tests run in ci.yml.
     name: Build Android APK
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # the commit count is the version code
           persist-credentials: false
-      - name: Run tests and assemble APK
+      - name: Provide the release key
+        # Pull requests get no secrets, so their APK is signed with a debug key.
+        env:
+          KEYSTORE_BASE64: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No release key available. The APK is signed with a temporary debug key and cannot update an installed app."
+            exit 0
+          fi
+          base64 --decode <<< "$KEYSTORE_BASE64" > "$RUNNER_TEMP/release.p12"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+      - name: Assemble APK
         working-directory: Android
+        env:
+          VERSION: ${{ inputs.version }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
         run: |
           if [ -n "${JAVA_HOME_21_X64:-}" ]; then
             export JAVA_HOME="$JAVA_HOME_21_X64"
             export PATH="$JAVA_HOME/bin:$PATH"
           fi
           java -version
-          ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleDebug
-      - name: Stage APK artifact
+          args=("-PappVersionCode=$(git rev-list --count HEAD)")
+          if [ -n "$VERSION" ]; then
+            args+=("-PappVersionName=$VERSION")
+          fi
+          ./gradlew --no-daemon "${args[@]}" :app:assembleRelease
+      - name: Remove the release key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.p12"
+      - name: Verify and stage APK
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          APK_PATH="Android/app/build/outputs/apk/debug/app-debug.apk"
+          APK_PATH="Android/app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$APK_PATH" ]; then
             echo "::error::Expected APK not found at $APK_PATH"
+            exit 1
+          fi
+          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK_PATH"
+          BADGING=$("$BUILD_TOOLS/aapt2" dump badging "$APK_PATH")
+          head -1 <<< "$BADGING"
+          if [ -n "$VERSION" ] && ! grep -qF "versionName='$VERSION'" <<< "$BADGING"; then
+            echo "::error::The APK does not have version $VERSION"
             exit 1
           fi
           mkdir -p build

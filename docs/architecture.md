@@ -148,4 +148,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   Data is persisted locally as atomic versioned JSON via `BackupCodec` to avoid
   ORM/KSP drift and keep dependencies minimal. `.github/workflows/build-apk.yml`
   builds a sideloadable `.apk` automatically on `main` and on manual dispatch.
-
+- **2026-12-22 — Releases through GitHub with IPA and APK, no app stores for
+  now.** The Release workflow attaches both builds under stable file names. The
+  IPA stays unsigned because users sign it when sideloading. The APK is signed
+  with a permanent release key from the first release on, because Android only
+  installs updates signed with the same key. This replaces the App Store release
+  planned on 2026-12-20 until further notice.
