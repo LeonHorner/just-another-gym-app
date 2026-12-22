@@ -2,6 +2,15 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      channel:
+        description: Release channel (stable publishes a normal release; beta publishes a pre-release)
+        required: true
+        type: choice
+        default: stable
+        options:
+          - stable
+          - beta
 
 permissions:
   contents: read
@@ -22,6 +31,8 @@ jobs:
       checks: read # read the CI result of the commit
     outputs:
       version: ${{ steps.version.outputs.version }}
+      ios_version: ${{ steps.version.outputs.ios_version }}
+      channel: ${{ inputs.channel }}
     steps:
       - name: Require successful CI for this commit
         env:
@@ -53,27 +64,55 @@ jobs:
           cache: npm
           cache-dependency-path: tools/release/package-lock.json
       - run: npm ci --ignore-scripts --prefix tools/release
-      - name: Determine the next version
-        id: version
+      - name: Determine the next base version
+        id: analyze
         run: npm run release --prefix tools/release -- --dry-run
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Require a new version
+      - name: Resolve release version
+        id: version
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          BASE_VERSION: ${{ steps.analyze.outputs.version }}
+          CHANNEL: ${{ inputs.channel }}
         run: |
-          if [ -z "$VERSION" ]; then
+          if [ -z "$BASE_VERSION" ]; then
             echo "::error::Nothing to release: no feat or fix since the last release, or main has moved on."
             exit 1
           fi
-          echo "Next version: $VERSION"
+          case "$CHANNEL" in
+            stable)
+              VERSION="$BASE_VERSION"
+              ;;
+            beta)
+              existing_on_head=$(git tag --points-at "$GITHUB_SHA" --list "v${BASE_VERSION}-beta.*" | head -n 1)
+              if [ -n "$existing_on_head" ]; then
+                echo "::error::Nothing to release: this commit is already published as $existing_on_head."
+                exit 1
+              fi
+              escaped_base=${BASE_VERSION//./\\.}
+              last_num=$(git tag --list "v${BASE_VERSION}-beta.*" \
+                | sed -n "s/^v${escaped_base}-beta\.\([0-9][0-9]*\)$/\1/p" \
+                | sort -n | tail -n 1)
+              next_num=$(( ${last_num:-0} + 1 ))
+              VERSION="${BASE_VERSION}-beta.${next_num}"
+              ;;
+            *)
+              echo "::error::Unsupported release channel: $CHANNEL"
+              exit 1
+              ;;
+          esac
+          # Apple CFBundleShortVersionString only accepts numeric X.Y.Z; the build number stays unique via commit count.
+          IOS_VERSION="$BASE_VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "ios_version=$IOS_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Channel: $CHANNEL | Release version: $VERSION | iOS marketing version: $IOS_VERSION"
 
   ipa:
     name: iOS
     needs: prepare
     uses: ./.github/workflows/build-ipa.yml
     with:
-      version: ${{ needs.prepare.outputs.version }}
+      version: ${{ needs.prepare.outputs.ios_version }}
 
   apk:
     name: Android
@@ -113,23 +152,72 @@ jobs:
           cache: npm
           cache-dependency-path: tools/release/package-lock.json
       - run: npm ci --ignore-scripts --prefix tools/release
-      - name: Publish release
-        id: publish
+      - name: Publish stable release
+        id: publish_stable
+        if: needs.prepare.outputs.channel == 'stable'
         run: npm run release --prefix tools/release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Generate release notes for beta
+        if: needs.prepare.outputs.channel == 'beta'
+        run: npm run release --prefix tools/release -- --dry-run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_NOTES_FILE: ${{ runner.temp }}/release-notes.md
+      - name: Publish beta pre-release
+        id: publish_beta
+        if: needs.prepare.outputs.channel == 'beta'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILT: ${{ needs.prepare.outputs.version }}
+          NOTES_FILE: ${{ runner.temp }}/release-notes.md
+        run: |
+          git fetch origin main
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+            echo "::error::main has moved on since this run started. Start the release again."
+            exit 1
+          fi
+          notes_args=(--generate-notes)
+          if [ -s "$NOTES_FILE" ]; then
+            sed -i "1s/^#\{1,2\} .*/## v${BUILT}/" "$NOTES_FILE"
+            notes_args=(--notes-file "$NOTES_FILE")
+          fi
+          gh release create "v$BUILT" \
+            "build/JustAnotherGymApp.ipa#iOS app (IPA, unsigned)" \
+            "build/JustAnotherGymApp.apk#Android app (APK)" \
+            --target "$GITHUB_SHA" \
+            --title "v$BUILT" \
+            --prerelease \
+            --latest=false \
+            "${notes_args[@]}"
+          echo "version=$BUILT" >> "$GITHUB_OUTPUT"
       - name: Verify the published release
         # semantic-release ends without an error when main has moved on.
         env:
           GH_TOKEN: ${{ github.token }}
           BUILT: ${{ needs.prepare.outputs.version }}
-          PUBLISHED: ${{ steps.publish.outputs.version }}
+          CHANNEL: ${{ needs.prepare.outputs.channel }}
+          PUBLISHED_STABLE: ${{ steps.publish_stable.outputs.version }}
+          PUBLISHED_BETA: ${{ steps.publish_beta.outputs.version }}
         run: |
+          if [ "$CHANNEL" = "beta" ]; then
+            PUBLISHED="$PUBLISHED_BETA"
+            EXPECTED_PRERELEASE="true"
+          else
+            PUBLISHED="$PUBLISHED_STABLE"
+            EXPECTED_PRERELEASE="false"
+          fi
           if [ "$PUBLISHED" != "$BUILT" ]; then
             echo "::error::Built version $BUILT, but published '${PUBLISHED:-nothing}'. If main has moved on, start the release again."
             exit 1
           fi
-          assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$BUILT" --jq '.assets[].name')
+          meta=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$BUILT")
+          actual_prerelease=$(jq -r '.prerelease' <<< "$meta")
+          if [ "$actual_prerelease" != "$EXPECTED_PRERELEASE" ]; then
+            echo "::error::Expected prerelease=$EXPECTED_PRERELEASE for v$BUILT, got $actual_prerelease."
+            exit 1
+          fi
+          assets=$(jq -r '.assets[].name' <<< "$meta")
           echo "$assets"
           grep -qx JustAnotherGymApp.ipa <<< "$assets"
           grep -qx JustAnotherGymApp.apk <<< "$assets"
