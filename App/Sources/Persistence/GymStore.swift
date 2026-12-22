@@ -384,6 +384,15 @@ final class GymStore {
         }
     }
 
+    /// Name of the trained plan day, looked up in all plan versions, or a neutral title.
+    func workoutTitle(for session: WorkoutSession) -> String {
+        if session.isFreeWorkout {
+            return String(localized: "Free workout")
+        }
+        let days = snapshot.plans.flatMap(\.versions).flatMap(\.days)
+        return days.first { $0.id == session.trainingDayId }?.name ?? String(localized: "Workout")
+    }
+
     func deleteSession(id: UUID) {
         perform { context in
             if let existing = try context.fetch(FetchDescriptor<SchemaV1.SDSession>())

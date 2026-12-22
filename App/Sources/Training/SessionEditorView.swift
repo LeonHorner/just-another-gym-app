@@ -1,153 +1,275 @@
 import GymCore
 import SwiftUI
 
-/// Allows editing or deleting a previously saved workout session.
+/// Shows a saved workout read-only. Editing and deleting require the explicit edit mode.
 struct SessionEditorView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @State private var session: WorkoutSession
+    @State private var editing: SessionEditing
     @State private var confirmDelete = false
 
     init(session: WorkoutSession) {
-        _session = State(initialValue: session)
+        _editing = State(initialValue: SessionEditing(session: session))
     }
 
     var body: some View {
         NavigationStack {
             List {
-                Section(String(localized: "Details")) {
-                    DatePicker(String(localized: "Date"), selection: $session.startedAt)
-                    LabeledContent(
-                        String(localized: "Duration"),
-                        value: AppFormatting.formatDuration(seconds: session.durationSeconds)
-                    )
+                detailsSection
+
+                ForEach(editing.session.exercises.indices, id: \.self) { exIdx in
+                    exerciseSection(exIdx)
                 }
 
-                ForEach(session.exercises.indices, id: \.self) { exIdx in
-                    let entry = session.exercises[exIdx]
-                    let variant = store.snapshot.variants.first { $0.id == entry.variantId }
-                    let exercise = variant.flatMap { v in store.snapshot.exercises.first { $0.id == v.exerciseId } }
-                    Section(exercise?.name ?? String(localized: "Exercise")) {
-                        if !dynamicTypeSize.isAccessibilitySize {
-                            HStack {
-                                Text(String(localized: "SET"))
-                                    .frame(width: 28, alignment: .leading)
-                                Text(store.weightUnit.rawValue.uppercased())
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                Text(" ")
-                                    .frame(width: 14)
-                                Text(String(localized: "REPS"))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                if editing.isEditing {
+                    Section {
+                        Button(role: .destructive) {
+                            confirmDelete = true
+                        } label: {
+                            Label(String(localized: "Delete workout"), systemImage: "trash")
                         }
-
-                        ForEach(entry.sets.indices, id: \.self) { setIdx in
-                            if dynamicTypeSize.isAccessibilitySize {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text(
-                                        entry.sets[setIdx].type == .warmUp
-                                            ? String(localized: "Warm-up")
-                                            : String(localized: "Set \(setIdx + 1)")
-                                    )
-                                    .font(.subheadline.weight(.bold))
-                                    .foregroundStyle(entry.sets[setIdx].type == .warmUp ? .orange : .secondary)
-
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(store.weightUnit.rawValue.uppercased())
-                                            .font(.caption.weight(.semibold))
-                                            .foregroundStyle(.secondary)
-                                        TextField(
-                                            store.weightUnit.rawValue,
-                                            value: $session.exercises[exIdx].sets[setIdx].weight,
-                                            format: .number
-                                        )
-                                        .keyboardType(.decimalPad)
-                                        .textFieldStyle(.roundedBorder)
-                                    }
-
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(String(localized: "Reps"))
-                                            .font(.caption.weight(.semibold))
-                                            .foregroundStyle(.secondary)
-                                        TextField(
-                                            String(localized: "Reps"),
-                                            value: $session.exercises[exIdx].sets[setIdx].reps,
-                                            format: .number
-                                        )
-                                        .keyboardType(.numberPad)
-                                        .textFieldStyle(.roundedBorder)
-                                    }
-                                }
-                                .padding(.vertical, 4)
-                            } else {
-                                HStack {
-                                    Text(entry.sets[setIdx].type == .warmUp ? "W" : "\(setIdx + 1)")
-                                        .font(.caption.weight(.bold))
-                                        .foregroundStyle(entry.sets[setIdx].type == .warmUp ? .orange : .secondary)
-                                        .frame(width: 28, alignment: .leading)
-
-                                    TextField(
-                                        store.weightUnit.rawValue,
-                                        value: $session.exercises[exIdx].sets[setIdx].weight,
-                                        format: .number
-                                    )
-                                    .keyboardType(.decimalPad)
-                                    .textFieldStyle(.roundedBorder)
-
-                                    Text("×")
-                                        .foregroundStyle(.secondary)
-
-                                    TextField(
-                                        String(localized: "Reps"),
-                                        value: $session.exercises[exIdx].sets[setIdx].reps,
-                                        format: .number
-                                    )
-                                    .keyboardType(.numberPad)
-                                    .textFieldStyle(.roundedBorder)
-                                }
-                            }
-                        }
-                        .onDelete { offsets in
-                            session.exercises[exIdx].sets.remove(atOffsets: offsets)
-                        }
-                    }
-                }
-
-                Section {
-                    Button(role: .destructive) {
-                        confirmDelete = true
-                    } label: {
-                        Label(String(localized: "Delete workout"), systemImage: "trash")
                     }
                 }
             }
-            .navigationTitle(session.isFreeWorkout ? String(localized: "Free workout") : String(localized: "Edit workout"))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Cancel")) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Save")) {
-                        store.saveSession(session)
-                        dismiss()
-                    }
-                }
-            }
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle(
+                editing.isEditing ? String(localized: "Edit workout") : store.workoutTitle(for: editing.session)
+            )
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { toolbarContent }
+            .interactiveDismissDisabled(editing.isEditing)
             .confirmationDialog(
                 String(localized: "Delete this workout?"),
                 isPresented: $confirmDelete,
                 titleVisibility: .visible
             ) {
                 Button(String(localized: "Delete"), role: .destructive) {
-                    store.deleteSession(id: session.id)
+                    store.deleteSession(id: editing.session.id)
                     dismiss()
                 }
                 Button(String(localized: "Cancel"), role: .cancel) {}
             }
         }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        if editing.isEditing {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(String(localized: "Cancel")) {
+                    Keyboard.dismiss()
+                    editing.cancel()
+                }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button(String(localized: "Save")) {
+                    // Commits the focused number field before the draft is read.
+                    Keyboard.dismiss()
+                    if let changed = editing.commit() {
+                        store.saveSession(changed)
+                    }
+                }
+            }
+        } else {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(String(localized: "Done")) { dismiss() }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button(String(localized: "Edit")) { editing.begin() }
+            }
+        }
+    }
+
+    // MARK: - Sections
+
+    private var detailsSection: some View {
+        Section(String(localized: "Details")) {
+            if editing.isEditing {
+                DatePicker(String(localized: "Date"), selection: $editing.session.startedAt)
+            } else {
+                LabeledContent(
+                    String(localized: "Date"),
+                    value: editing.session.startedAt.formatted(date: .abbreviated, time: .shortened)
+                )
+                if let gymName = store.snapshot.gyms.first(where: { $0.id == editing.session.gymId })?.name {
+                    LabeledContent(String(localized: "Gym"), value: gymName)
+                }
+            }
+            LabeledContent(
+                String(localized: "Duration"),
+                value: AppFormatting.formatDuration(seconds: editing.session.durationSeconds)
+            )
+        }
+    }
+
+    private func exerciseSection(_ exIdx: Int) -> some View {
+        let entry = editing.session.exercises[exIdx]
+        let variant = store.snapshot.variants.first { $0.id == entry.variantId }
+        let exercise = variant.flatMap { v in store.snapshot.exercises.first { $0.id == v.exerciseId } }
+        return Section(exercise?.name ?? String(localized: "Exercise")) {
+            if editing.isEditing {
+                if !dynamicTypeSize.isAccessibilitySize {
+                    editHeader
+                }
+                ForEach(entry.sets.indices, id: \.self) { setIdx in
+                    if dynamicTypeSize.isAccessibilitySize {
+                        stackedEditRow(exIdx: exIdx, setIdx: setIdx)
+                    } else {
+                        inlineEditRow(exIdx: exIdx, setIdx: setIdx)
+                    }
+                }
+                .onDelete { offsets in
+                    editing.session.exercises[exIdx].sets.remove(atOffsets: offsets)
+                }
+                TextField(String(localized: "Note"), text: noteBinding(exIdx), axis: .vertical)
+            } else {
+                ForEach(entry.sets.indices, id: \.self) { setIdx in
+                    readOnlyRow(entry.sets[setIdx], setIdx: setIdx, kind: variant?.weightKind ?? .absolute)
+                }
+                if let note = entry.note, !note.isEmpty {
+                    Label(note, systemImage: "note.text")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    // MARK: - Rows
+
+    private func readOnlyRow(_ set: WorkoutSet, setIdx: Int, kind: WeightKind) -> some View {
+        let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            Text(setTitle(set, setIdx: setIdx))
+                .font(.subheadline)
+                .foregroundStyle(set.type == .warmUp ? .orange : .secondary)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer(minLength: 8)
+            }
+            Text(AppFormatting.formatLoggedSet(set, kind: kind, unit: store.weightUnit))
+                .font(.body.weight(.medium))
+                .monospacedDigit()
+            if let rir = set.rir {
+                Text(String(localized: "RIR \(rir)"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var editHeader: some View {
+        HStack {
+            Text(String(localized: "SET"))
+                .frame(width: 28, alignment: .leading)
+            Text(store.weightUnit.rawValue.uppercased())
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(" ")
+                .frame(width: 14)
+            Text(String(localized: "REPS"))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .font(.caption2.weight(.semibold))
+        .foregroundStyle(.secondary)
+    }
+
+    private func inlineEditRow(exIdx: Int, setIdx: Int) -> some View {
+        let isWarmUp = editing.session.exercises[exIdx].sets[setIdx].type == .warmUp
+        return HStack {
+            Text(isWarmUp ? "W" : "\(setIdx + 1)")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(isWarmUp ? .orange : .secondary)
+                .frame(width: 28, alignment: .leading)
+            weightField(exIdx: exIdx, setIdx: setIdx)
+            Text("×")
+                .foregroundStyle(.secondary)
+            repsField(exIdx: exIdx, setIdx: setIdx)
+        }
+    }
+
+    private func stackedEditRow(exIdx: Int, setIdx: Int) -> some View {
+        let set = editing.session.exercises[exIdx].sets[setIdx]
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(setTitle(set, setIdx: setIdx))
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(set.type == .warmUp ? .orange : .secondary)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(store.weightUnit.rawValue.uppercased())
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                weightField(exIdx: exIdx, setIdx: setIdx)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(localized: "Reps"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                repsField(exIdx: exIdx, setIdx: setIdx)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func weightField(exIdx: Int, setIdx: Int) -> some View {
+        TextField(
+            store.weightUnit.rawValue,
+            value: setBinding(exIdx: exIdx, setIdx: setIdx, \.weight),
+            format: .number
+        )
+        .keyboardType(.decimalPad)
+        .textFieldStyle(.roundedBorder)
+    }
+
+    private func repsField(exIdx: Int, setIdx: Int) -> some View {
+        TextField(
+            String(localized: "Reps"),
+            value: setBinding(exIdx: exIdx, setIdx: setIdx, \.reps),
+            format: .number
+        )
+        .keyboardType(.numberPad)
+        .textFieldStyle(.roundedBorder)
+    }
+
+    private func setTitle(_ set: WorkoutSet, setIdx: Int) -> String {
+        set.type == .warmUp ? String(localized: "Warm-up") : String(localized: "Set \(setIdx + 1)")
+    }
+
+    // MARK: - Bindings
+
+    /// Tolerates a field that commits its value after its set was deleted.
+    private func setBinding<Value: Sendable>(
+        exIdx: Int,
+        setIdx: Int,
+        _ keyPath: WritableKeyPath<WorkoutSet, Value?> & Sendable
+    ) -> Binding<Value?> {
+        Binding(
+            get: {
+                guard containsSet(exIdx: exIdx, setIdx: setIdx) else { return nil }
+                return editing.session.exercises[exIdx].sets[setIdx][keyPath: keyPath]
+            },
+            set: { value in
+                guard containsSet(exIdx: exIdx, setIdx: setIdx) else { return }
+                editing.session.exercises[exIdx].sets[setIdx][keyPath: keyPath] = value
+            }
+        )
+    }
+
+    private func containsSet(exIdx: Int, setIdx: Int) -> Bool {
+        editing.session.exercises.indices.contains(exIdx)
+            && editing.session.exercises[exIdx].sets.indices.contains(setIdx)
+    }
+
+    private func noteBinding(_ exIdx: Int) -> Binding<String> {
+        Binding(
+            get: { editing.session.exercises[exIdx].note ?? "" },
+            set: { editing.session.exercises[exIdx].note = $0.isEmpty ? nil : $0 }
+        )
     }
 }

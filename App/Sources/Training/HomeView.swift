@@ -6,6 +6,9 @@ import SwiftUI
 struct HomeView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Title of the workout in progress. While set, the primary button resumes it.
+    var activeWorkoutTitle: String?
+    var onResumeWorkout: () -> Void = {}
     var onOpenPlans: () -> Void = {}
     var onOpenCSVImport: () -> Void = {}
     var onOpenBackupImport: () -> Void = {}
@@ -91,12 +94,16 @@ struct HomeView: View {
                 unitPickerCard
 
                 VStack(spacing: 12) {
-                    emptyChoiceRow(
-                        title: String(localized: "Start free workout"),
-                        subtitle: String(localized: "Record exercises now without a plan"),
-                        systemImage: "plus.circle",
-                        action: { triggerFreeWorkout() }
-                    )
+                    if let activeWorkoutTitle {
+                        resumeWorkoutButton(title: activeWorkoutTitle)
+                    } else {
+                        emptyChoiceRow(
+                            title: String(localized: "Start free workout"),
+                            subtitle: String(localized: "Record exercises now without a plan"),
+                            systemImage: "plus.circle",
+                            action: { triggerFreeWorkout() }
+                        )
+                    }
                     emptyChoiceRow(
                         title: String(localized: "Create a plan"),
                         subtitle: String(localized: "Build rotating training days"),
@@ -332,23 +339,27 @@ struct HomeView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
-            Button {
-                triggerPlanDay(version: version, day: day)
-            } label: {
-                Label(String(localized: "Start \(day.name)"), systemImage: "play.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-            }
-            .buttonStyle(.borderedProminent)
+            if let activeWorkoutTitle {
+                resumeWorkoutButton(title: activeWorkoutTitle)
+            } else {
+                Button {
+                    triggerPlanDay(version: version, day: day)
+                } label: {
+                    Label(String(localized: "Start \(day.name)"), systemImage: "play.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .buttonStyle(.borderedProminent)
 
-            Button {
-                triggerFreeWorkout()
-            } label: {
-                Label(String(localized: "Start free workout"), systemImage: "plus")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                Button {
+                    triggerFreeWorkout()
+                } label: {
+                    Label(String(localized: "Start free workout"), systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
             }
-            .buttonStyle(.bordered)
         }
         .solidCardStyle()
     }
@@ -372,14 +383,18 @@ struct HomeView: View {
             Text(String(localized: "No active training plan yet. Start a free workout or create a plan anytime."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Button {
-                triggerFreeWorkout()
-            } label: {
-                Label(String(localized: "Start free workout"), systemImage: "play.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 50)
+            if let activeWorkoutTitle {
+                resumeWorkoutButton(title: activeWorkoutTitle)
+            } else {
+                Button {
+                    triggerFreeWorkout()
+                } label: {
+                    Label(String(localized: "Start free workout"), systemImage: "play.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .buttonStyle(.borderedProminent)
             }
-            .buttonStyle(.borderedProminent)
             Button(action: onOpenPlans) {
                 Text(String(localized: "Create a plan"))
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -387,6 +402,37 @@ struct HomeView: View {
             .buttonStyle(.bordered)
         }
         .solidCardStyle()
+    }
+
+    /// Replaces the start buttons while a workout is in progress.
+    private func resumeWorkoutButton(title: String) -> some View {
+        Button(action: onResumeWorkout) {
+            HStack(spacing: 12) {
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .font(.title3.weight(.semibold))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "Resume workout"))
+                        .font(.headline)
+                    Text(String(localized: "In progress: \(title)"))
+                        .font(.caption)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "arrow.up.forward")
+                    .font(.subheadline.weight(.bold))
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(AppTheme.restFinishedBackground)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(String(localized: "Opens the active workout"))
     }
 
     private var gymSelectorMenu: some View {
@@ -503,7 +549,7 @@ struct HomeView: View {
                         } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? 4 : 2) {
-                                    Text(sessionTitle(session))
+                                    Text(store.workoutTitle(for: session))
                                         .font(.body.weight(.medium))
                                         .foregroundStyle(.primary)
                                     Text(session.startedAt.formatted(date: .abbreviated, time: .shortened))
@@ -562,22 +608,6 @@ struct HomeView: View {
         } message: {
             Text(String(localized: "This workout will be permanently removed."))
         }
-    }
-
-    private func sessionTitle(_ session: WorkoutSession) -> String {
-        if session.isFreeWorkout {
-            return String(localized: "Free workout")
-        }
-        if let dayId = session.trainingDayId {
-            for plan in store.snapshot.plans {
-                for version in plan.versions {
-                    if let day = version.days.first(where: { $0.id == dayId }) {
-                        return day.name
-                    }
-                }
-            }
-        }
-        return String(localized: "Workout")
     }
 
     private func triggerPlanDay(version: PlanVersion, day: TrainingDay) {

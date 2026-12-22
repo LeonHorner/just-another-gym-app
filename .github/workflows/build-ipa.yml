@@ -1,6 +1,12 @@
 name: Build IPA
 
 on:
+  workflow_call:
+    inputs:
+      version:
+        description: Marketing version of the app, without a leading v
+        required: true
+        type: string
   workflow_dispatch:
   push:
     branches: [main]
@@ -16,7 +22,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-ipa-${{ github.event.pull_request.number || github.ref }}
+  # A release calls this workflow and must not cancel or be cancelled by a push.
+  group: build-ipa-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,6 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # the commit count is the build number
           persist-credentials: false
       - name: Show toolchain
         run: xcodebuild -version
@@ -36,7 +44,13 @@ jobs:
       - name: Generate the Xcode project
         run: xcodegen generate --spec App/project.yml
       - name: Archive unsigned iOS app
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
+          args=("CURRENT_PROJECT_VERSION=$(git rev-list --count HEAD)")
+          if [ -n "$VERSION" ]; then
+            args+=("MARKETING_VERSION=$VERSION")
+          fi
           xcodebuild \
             -project App/JustAnotherGymApp.xcodeproj \
             -scheme JustAnotherGymApp \
@@ -46,8 +60,11 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
+            "${args[@]}" \
             archive
       - name: Package unsigned IPA
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           APP_PATH="build/JustAnotherGymApp.xcarchive/Products/Applications/JustAnotherGymApp.app"
           if [ ! -d "$APP_PATH" ]; then
@@ -58,6 +75,14 @@ jobs:
             echo "::error::Expected Live Activity extension not found inside app bundle"
             exit 1
           fi
+          for plist in "$APP_PATH/Info.plist" "$APP_PATH/PlugIns/RestTimerLiveActivityExtension.appex/Info.plist"; do
+            ACTUAL=$(plutil -extract CFBundleShortVersionString raw "$plist")
+            echo "$plist: $ACTUAL ($(plutil -extract CFBundleVersion raw "$plist"))"
+            if [ -n "$VERSION" ] && [ "$ACTUAL" != "$VERSION" ]; then
+              echo "::error::Expected version $VERSION in $plist"
+              exit 1
+            fi
+          done
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/
           (cd build/ipa && zip -qry ../JustAnotherGymApp.ipa Payload)
