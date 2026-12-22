@@ -68,7 +68,7 @@ struct AppPreferencesTests {
         #expect(reloaded.effectiveLocale.identifier == "en")
 
         reloaded.language = .system
-        #expect(defaults.object(forKey: AppPreferences.appleLanguagesKey) == nil)
+        #expect(defaults.persistentDomain(forName: suiteName)?[AppPreferences.appleLanguagesKey] == nil)
         #expect(AppLanguage.storedLanguage(in: defaults) == .system)
     }
 
