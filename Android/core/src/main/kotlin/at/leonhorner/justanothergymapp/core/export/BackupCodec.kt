@@ -7,6 +7,7 @@ import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.InstantIso8601Serializer
 import at.leonhorner.justanothergymapp.core.model.Plan
+import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
@@ -17,6 +18,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
+import java.util.UUID
 
 /** Errors raised when decoding or validating a versioned JSON backup file. */
 sealed class BackupException(message: String) : Exception(message) {
@@ -147,13 +149,17 @@ object BackupCodec {
 
     /**
      * Parses [rawJson] and builds a pure preview comparing incoming UUIDs against [existing].
-     * Objects are matched strictly by `id` (UUID), never by name.
+     * Objects are matched strictly by `id` (UUID), never by name. Untouched standard exercises that
+     * [standardExercises] replaces with the version in the backup count as added.
      */
     fun previewImport(
         rawJson: String,
-        existing: GymDataSnapshot,
+        current: GymDataSnapshot,
+        standardExercises: StandardExerciseCatalog? = null,
+        keepingVariantIds: Set<UUID> = emptySet(),
     ): BackupMergePreview {
         val document = decode(rawJson)
+        val existing = standardExercises?.importBase(current, document.snapshot, keepingVariantIds) ?: current
 
         val existingGymIds = existing.gyms.map { it.id }.toSet()
         val existingExerciseIds = existing.exercises.map { it.id }.toSet()

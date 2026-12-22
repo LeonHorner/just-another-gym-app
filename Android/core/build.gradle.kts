@@ -16,6 +16,12 @@ kotlin {
     }
 }
 
+// The catalog in spec/ is shared with iOS and packaged as a resource.
+sourceSets.main {
+    resources.srcDir("../../spec")
+    resources.include("standard-exercises.json")
+}
+
 dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 

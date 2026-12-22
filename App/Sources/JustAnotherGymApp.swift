@@ -13,7 +13,9 @@ struct JustAnotherGymApp: App {
         } catch {
             fatalError("Failed to initialize SwiftData ModelContainer: \(error)")
         }
-        _store = State(initialValue: GymStore(modelContainer: container))
+        let store = GymStore(modelContainer: container)
+        store.addStandardExercises(useGerman: AppFormatting.currentLanguageIsGerman())
+        _store = State(initialValue: store)
     }
 
     var body: some Scene {

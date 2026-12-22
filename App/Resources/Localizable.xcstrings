@@ -629,22 +629,22 @@
         }
       }
     },
-    "Add your own exercises or load the optional starter library.": {
+    "Add your own exercises in the Exercises tab.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lege eigene Übungen an oder lade die optionale Starter-Bibliothek."
+            "value": "Lege eigene Übungen im Tab „Übungen“ an."
           }
         }
       }
     },
-    "Added %lld exercises.": {
+    "Add your own exercises.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld Übungen hinzugefügt."
+            "value": "Lege eigene Übungen an."
           }
         }
       }
@@ -2145,6 +2145,16 @@
         }
       }
     },
+    "Dip Belt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dip-Gürtel"
+          }
+        }
+      }
+    },
     "Dip Station": {
       "localizations": {
         "de": {
@@ -2393,6 +2403,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estimated 1RM (%@)"
+          }
+        }
+      }
+    },
+    "Execution": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausführung"
           }
         }
       }
@@ -2981,6 +3001,16 @@
         }
       }
     },
+    "Instructions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anleitung"
+          }
+        }
+      }
+    },
     "Just Another Gym App": {
       "shouldTranslate": false
     },
@@ -3130,26 +3160,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scheiben laden: %1$@ %2$@"
-          }
-        }
-      }
-    },
-    "Load starter exercises": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Starter-Übungen laden"
-          }
-        }
-      }
-    },
-    "Load the optional starter library to pick exercises right away.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lade die optionale Starter-Bibliothek, um sofort Übungen auszuwählen."
           }
         }
       }
@@ -5290,6 +5300,16 @@
         }
       }
     },
+    "Setup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setup"
+          }
+        }
+      }
+    },
     "Share JSON backup": {
       "localizations": {
         "de": {
@@ -5498,16 +5518,6 @@
         }
       }
     },
-    "Starter library": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Starter-Bibliothek"
-          }
-        }
-      }
-    },
     "Statistics": {
       "localizations": {
         "de": {
@@ -5702,18 +5712,12 @@
         }
       }
     },
-    "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. Export a JSON backup first if you want to keep a copy.": {
+    "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Dadurch werden alle Trainings, Pläne, Übungen, Varianten, Gyms und lokalen Medien dauerhaft von diesem Gerät gelöscht. Exportiere vorher ein JSON-Backup, falls du eine Kopie behalten möchtest."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. Export a JSON backup first if you want to keep a copy."
           }
         }
       }

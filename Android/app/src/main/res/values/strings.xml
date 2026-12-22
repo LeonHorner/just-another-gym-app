@@ -14,6 +14,8 @@
     <string name="common_close">Close</string>
     <string name="common_copied">Copied</string>
     <string name="common_copy">Copy</string>
+    <string name="common_collapse">Collapse</string>
+    <string name="common_expand">Expand</string>
     <string name="common_delete">Delete</string>
     <string name="common_edit">Edit</string>
     <string name="common_error_title">Something went wrong</string>
@@ -75,14 +77,15 @@
     <string name="exercises_delete_title">Delete \"%1$s\"?</string>
     <string name="exercises_description_label">Description</string>
     <string name="exercises_details_header">Details</string>
-    <string name="exercises_empty_subtitle">Add your own exercises or import the built-in starter library.</string>
+    <string name="exercises_empty_subtitle">Add your own exercises.</string>
     <string name="exercises_empty_title">No exercises yet</string>
-    <string name="exercises_import_starter">Import starter library</string>
+    <string name="exercises_execution">Execution</string>
+    <string name="exercises_instructions">Instructions</string>
     <string name="exercises_name_label">Exercise name</string>
     <string name="exercises_new">New exercise</string>
     <string name="exercises_primary_muscles">Primary muscles</string>
     <string name="exercises_secondary_muscles">Secondary muscles</string>
-    <string name="exercises_starter_added">Added %1$d starter exercises.</string>
+    <string name="exercises_setup">Setup</string>
     <string name="exercises_variant_count">%1$d var.</string>
     <string name="exercises_variants_header">Exercise variants</string>
 
@@ -125,7 +128,7 @@
     <string name="settings_backup_imported">JSON backup imported.</string>
     <string name="settings_dark">Dark</string>
     <string name="settings_delete_all">Delete all data</string>
-    <string name="settings_delete_all_confirm_msg">This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device.</string>
+    <string name="settings_delete_all_confirm_msg">This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. The standard exercises are added again.</string>
     <string name="settings_delete_all_confirm_title">Delete all data?</string>
     <string name="settings_delete_plans">Delete all plans</string>
     <string name="settings_delete_plans_confirm_msg">Logged workouts, exercises, and gyms stay intact.</string>

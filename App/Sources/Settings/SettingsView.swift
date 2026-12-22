@@ -284,11 +284,12 @@ struct SettingsView: View {
             ) {
                 Button(String(localized: "Delete all data"), role: .destructive) {
                     store.deleteAllData()
+                    store.addStandardExercises(useGerman: AppFormatting.currentLanguageIsGerman())
                     deletionMessage = String(localized: "All local app data has been deleted.")
                 }
                 Button(String(localized: "Cancel"), role: .cancel) {}
             } message: {
-                Text(String(localized: "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. Export a JSON backup first if you want to keep a copy."))
+                Text(String(localized: "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy."))
             }
             .alert(
                 String(localized: "Done"),
@@ -351,7 +352,7 @@ struct SettingsView: View {
             let needsStop = url.startAccessingSecurityScopedResource()
             defer { if needsStop { url.stopAccessingSecurityScopedResource() } }
             let data = try Data(contentsOf: url)
-            backupPreview = try BackupCodec.previewImport(data: data, existing: store.snapshot)
+            backupPreview = try store.previewBackup(data)
         } catch {
             backupError = error.localizedDescription
         }

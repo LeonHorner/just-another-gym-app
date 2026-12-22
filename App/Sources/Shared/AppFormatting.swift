@@ -224,7 +224,7 @@ enum AppFormatting {
             : String(localized: "\(count) sets")
     }
 
-    /// Maps starter-library English equipment labels to localized names while preserving custom labels.
+    /// Maps the stored English equipment labels to localized names while preserving custom labels.
     static func localizedEquipment(_ raw: String) -> String {
         switch raw {
         case "Barbell": return String(localized: "Barbell")
@@ -233,6 +233,7 @@ enum AppFormatting {
         case "Machine": return String(localized: "Machine")
         case "Pull-Up Bar": return String(localized: "Pull-Up Bar")
         case "Dip Station": return String(localized: "Dip Station")
+        case "Dip Belt": return String(localized: "Dip Belt")
         case "Kettlebell": return String(localized: "Kettlebell")
         case "Smith Machine": return String(localized: "Smith Machine")
         case "Plate Machine": return String(localized: "Plate Machine")
@@ -242,7 +243,7 @@ enum AppFormatting {
         }
     }
 
-    /// Maps starter-library English muscle group names to localized names while preserving custom labels.
+    /// Maps the stored English muscle group names to localized names while preserving custom labels.
     static func localizedMuscle(_ raw: String) -> String {
         switch raw {
         case "Chest": return String(localized: "Chest")
