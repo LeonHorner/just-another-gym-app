@@ -86,6 +86,14 @@ class VariantConfigurationTests {
     }
 
     @Test
+    fun additionsInParenthesesKeepThePresetRecognizable() {
+        assertEquals("Machine", EquipmentCatalog.baseType("Machine (Hall 2)"))
+        assertEquals("Cable", EquipmentCatalog.baseType("Kabelzug (Pulley) (Hall 2)"))
+        assertEquals("Sled", EquipmentCatalog.baseType("Sled (Hall 2)"))
+        assertEquals("(Hall 2)", EquipmentCatalog.baseType("(Hall 2)"))
+    }
+
+    @Test
     fun everyPresetHasItsOwnGermanName() {
         val names = EquipmentCatalog.presets.map { AppFormatting.localizedEquipment(it, isGerman = true) }
 

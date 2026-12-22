@@ -187,7 +187,8 @@ logs it. The normative examples are in
   under the same or another common name is not added again.
 - Every standard variant has instructions with **Setup** (machine settings,
   stance, grip) and **Execution**. The exercise details and the active workout
-  show them. Own exercises with the same name and equipment show them too.
+  show them. Own exercises with the same name and equipment show them too, also
+  when the equipment has an addition in parentheses such as "Machine (Hall 2)".
 - Importing a backup replaces standard exercises and variants the user has not
   changed with the version in the backup. An unused standard exercise gives way
   to an imported own exercise with the same name.

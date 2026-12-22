@@ -278,7 +278,7 @@ class GymStore(
     fun instructions(variant: Variant): ExerciseInstructions? = standardExercises.instructions(
         variant = variant,
         exerciseName = _state.value.snapshot.exercises.firstOrNull { it.id == variant.exerciseId }?.name.orEmpty(),
-        equipment = EquipmentCatalog.resolve(variant.equipment),
+        equipment = EquipmentCatalog.baseType(variant.equipment),
     )
 
     // MARK: - Plans & Versions

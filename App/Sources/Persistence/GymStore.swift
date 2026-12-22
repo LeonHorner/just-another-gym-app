@@ -315,7 +315,7 @@ final class GymStore {
         StandardExerciseCatalog.bundled.instructions(
             for: variant,
             exerciseName: snapshot.exercises.first { $0.id == variant.exerciseId }?.name ?? "",
-            equipment: EquipmentCatalog.resolve(variant.equipment)
+            equipment: EquipmentCatalog.baseType(variant.equipment)
         )
     }
 
