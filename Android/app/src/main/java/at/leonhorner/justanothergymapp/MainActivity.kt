@@ -1,10 +1,13 @@
 package at.leonhorner.justanothergymapp
 
+import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import at.leonhorner.justanothergymapp.data.AppAppearance
@@ -22,6 +25,11 @@ class MainActivity : AppCompatActivity() {
                 AppAppearance.SYSTEM -> isSystemInDarkTheme()
                 AppAppearance.LIGHT -> false
                 AppAppearance.DARK -> true
+            }
+            // The system bar icons follow the appearance chosen in the app, not only the system setting.
+            SideEffect {
+                val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
             JustAnotherGymAppTheme(darkTheme = darkTheme) {
                 AppShell(

@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -71,6 +73,7 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
@@ -356,6 +359,7 @@ fun LinkSupersetSheet(
     controller: ActiveWorkoutController,
     currentIndex: Int,
     store: GymStore,
+    onAddExercise: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val workout by controller.state.collectAsState()
@@ -368,7 +372,23 @@ fun LinkSupersetSheet(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.workout_superset_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                val hasOtherExercise = workout.exercises.size >= 2
+                Text(
+                    stringResource(
+                        if (hasOtherExercise) R.string.workout_superset_hint else R.string.workout_superset_needs_two,
+                    ),
+                )
+                if (!hasOtherExercise) {
+                    FilledTonalButton(onClick = onAddExercise, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.plans_add_exercise))
+                    }
+                }
                 if (inSuperset) {
                     OutlinedButton(
                         onClick = {

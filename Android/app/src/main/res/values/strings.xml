@@ -11,6 +11,7 @@
     <string name="common_all">All</string>
     <string name="common_apply">Apply</string>
     <string name="common_cancel">Cancel</string>
+    <string name="common_clear_search">Clear search</string>
     <string name="common_close">Close</string>
     <string name="common_copied">Copied</string>
     <string name="common_copy">Copy</string>
@@ -20,6 +21,7 @@
     <string name="common_move_down">Move down</string>
     <string name="common_move_up">Move up</string>
     <string name="common_ok">OK</string>
+    <string name="common_no_matches">Nothing found. Check the spelling or clear the search.</string>
     <string name="common_paste_clipboard">Paste from clipboard</string>
     <string name="common_save">Save</string>
     <string name="common_search">Search</string>
@@ -32,6 +34,8 @@
     <string name="plans_create_exercise_named">Create \"%1$s\"</string>
     <string name="plans_cycle_progress">Cycle %1$d · %2$d of %3$d days done</string>
     <string name="plans_day_done">Done</string>
+    <string name="plans_day_empty">No exercises in this day.</string>
+    <string name="picker_empty_subtitle">Type a name above to create your first exercise.</string>
     <string name="plans_day_header">Day %1$d</string>
     <string name="plans_day_name_label">Day name</string>
     <string name="plans_day_next">Next</string>
@@ -203,9 +207,12 @@
     <string name="home_import_csv_sub">Bring in plans, workouts, and custom exercises from Alpha Progression.</string>
     <string name="home_in_progress">In progress: %1$s</string>
     <string name="home_no_gym">No gym selected</string>
+    <string name="home_other_days">Other days</string>
     <string name="home_recent_workouts">Recent workouts</string>
     <string name="home_resume_workout">Resume workout</string>
+    <string name="home_see_all">See all</string>
     <string name="home_skip_day">Skip %1$s in this cycle</string>
+    <string name="home_start_day">Start %1$s</string>
     <string name="home_start_free">Start free workout</string>
     <string name="home_start_free_sub">Record exercises as you go without a plan.</string>
     <string name="home_start_workout">Start workout</string>
@@ -232,6 +239,8 @@
     <string name="session_discard_title">Discard changes?</string>
     <string name="session_free_title">Free workout</string>
     <string name="session_generic_title">Workout</string>
+    <string name="history_empty_title">No workouts yet</string>
+    <string name="history_empty_subtitle">Finished workouts appear here so that you can review and edit them.</string>
 
     <string name="input_confirm_check_off">Save &amp; check off</string>
     <string name="input_sheet_title">Log set</string>
@@ -240,6 +249,8 @@
     <string name="workout_adopt_variant">Use here: %1$s</string>
     <string name="workout_apply_reset">Apply</string>
     <string name="workout_choose_variant">Choose variant</string>
+    <string name="workout_check_off_set">Check off set %1$s (%2$s)</string>
+    <string name="workout_check_off_warmup">Check off warm-up (%1$s)</string>
     <string name="workout_continue_button">Continue workout</string>
     <string name="workout_create_variant_gym">Add variant for %1$s</string>
     <string name="workout_delete_set">Delete set</string>
@@ -277,6 +288,8 @@
     <string name="workout_start_new">Start new workout</string>
     <string name="workout_start_rest">Start rest · %1$s</string>
     <string name="workout_superset_split">Split from superset</string>
+    <string name="workout_superset_hint">Link this exercise with another one to do their sets in turns.</string>
+    <string name="workout_superset_needs_two">A superset needs a second exercise. Add one to this workout to link both.</string>
     <string name="workout_superset_title">Superset</string>
     <string name="workout_target_range">Target: %1$s reps</string>
     <string name="workout_uncheck_set">Uncheck set</string>
@@ -341,5 +354,14 @@
     <plurals name="summary_improved_exercises">
         <item quantity="one">Improved in %1$d exercise</item>
         <item quantity="other">Improved in %1$d exercises</item>
+    </plurals>
+
+    <plurals name="exercise_count">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <plurals name="exercise_variant_count">
+        <item quantity="one">%1$d variant</item>
+        <item quantity="other">%1$d variants</item>
     </plurals>
 </resources>

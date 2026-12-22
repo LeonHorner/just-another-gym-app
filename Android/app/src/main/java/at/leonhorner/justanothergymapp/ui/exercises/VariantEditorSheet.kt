@@ -23,23 +23,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -58,8 +53,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.Variant
@@ -69,12 +62,13 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.EquipmentCatalog
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.WeightIncrementForm
+import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
-import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import java.util.UUID
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VariantEditorSheet(
     store: GymStore,
@@ -165,232 +159,213 @@ fun VariantEditorSheet(
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize().dismissesKeyboard(),
-            color = MaterialTheme.colorScheme.background,
-        ) {
-            Scaffold(
-                topBar = {
-                    TopAppBar(
-                        title = {
-                            Text(stringResource(if (existingVariant == null) R.string.variants_add else R.string.variants_edit))
-                        },
-                        navigationIcon = {
-                            IconButton(onClick = onDismiss) {
-                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_cancel))
-                            }
-                        },
-                        actions = {
-                            TextButton(
-                                enabled = equipment.isNotEmpty() && (!usesWeight || increment.isValid),
-                                onClick = {
-                                    val variant = Variant(
-                                        id = existingVariant?.id ?: UUID.randomUUID(),
-                                        exerciseId = exerciseId,
-                                        gymAvailability = availability,
-                                        gymIds = if (availability == GymAvailability.allGyms) emptyList() else selectedGymIds.toList(),
-                                        equipment = equipment,
-                                        weightKind = weightKind,
-                                        weightStep = increment.weightStep.takeIf { usesWeight },
-                                        baseWeight = parsedBase.takeIf { usesWeight },
-                                        availableWeights = increment.availableWeights.takeIf { usesWeight },
-                                        settings = settings.trim(),
-                                        externalVideoURL = videoUrl.trim().ifEmpty { null },
-                                    )
-                                    val saved = store.saveVariant(variant, localMediaFilenames = mediaFiles.toList())
-                                    onSaved(saved)
-                                    onDismiss()
-                                },
-                            ) {
-                                Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold)
-                            }
-                        },
+    GymFullScreenSheet(
+        title = stringResource(if (existingVariant == null) R.string.variants_add else R.string.variants_edit),
+        onDismiss = onDismiss,
+        closeLabel = stringResource(R.string.common_cancel),
+        actions = {
+            TextButton(
+                enabled = equipment.isNotEmpty() && (!usesWeight || increment.isValid),
+                onClick = {
+                    val variant = Variant(
+                        id = existingVariant?.id ?: UUID.randomUUID(),
+                        exerciseId = exerciseId,
+                        gymAvailability = availability,
+                        gymIds = if (availability == GymAvailability.allGyms) emptyList() else selectedGymIds.toList(),
+                        equipment = equipment,
+                        weightKind = weightKind,
+                        weightStep = increment.weightStep.takeIf { usesWeight },
+                        baseWeight = parsedBase.takeIf { usesWeight },
+                        availableWeights = increment.availableWeights.takeIf { usesWeight },
+                        settings = settings.trim(),
+                        externalVideoURL = videoUrl.trim().ifEmpty { null },
                     )
+                    val saved = store.saveVariant(variant, localMediaFilenames = mediaFiles.toList())
+                    onSaved(saved)
+                    onDismiss()
                 },
-            ) { innerPadding ->
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item {
-                        GymSectionCard(header = stringResource(R.string.variants_equipment_header)) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                (EquipmentCatalog.presets + customEquipmentTypes).forEach { type ->
-                                    FilterChip(
-                                        selected = equipment == type,
-                                        onClick = { selectEquipment(type) },
-                                        leadingIcon = if (equipment == type) {
-                                            { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                                        } else {
-                                            null
-                                        },
-                                        label = {
-                                            Text(
-                                                if (type == EquipmentCatalog.BODYWEIGHT) {
-                                                    stringResource(R.string.variants_equipment_none)
-                                                } else {
-                                                    AppFormatting.localizedEquipment(type, isGerman)
-                                                },
-                                            )
-                                        },
-                                    )
-                                }
-                            }
-                            TextButton(onClick = { showNewEquipmentDialog = true }) {
-                                Icon(Icons.Filled.Add, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.variants_equipment_add))
-                            }
-                        }
-                    }
-
-                    item {
-                        GymSectionCard(header = stringResource(R.string.variants_availability_header)) {
-                            GymSegmentedSelector(
-                                options = listOf(GymAvailability.allGyms, GymAvailability.selectedGyms),
-                                selected = availability,
-                                labelFor = {
-                                    context.getString(
-                                        if (it == GymAvailability.allGyms) R.string.variants_all_gyms else R.string.variants_selected_gyms,
-                                    )
-                                },
-                                onSelect = { availability = it },
-                            )
-                            if (availability == GymAvailability.selectedGyms) {
-                                Spacer(Modifier.height(8.dp))
-                                if (state.snapshot.gyms.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.variants_no_gyms_hint),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+            ) {
+                Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold)
+            }
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                GymSectionCard(header = stringResource(R.string.variants_equipment_header)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        (EquipmentCatalog.presets + customEquipmentTypes).forEach { type ->
+                            FilterChip(
+                                selected = equipment == type,
+                                onClick = { selectEquipment(type) },
+                                leadingIcon = if (equipment == type) {
+                                    { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                                 } else {
-                                    state.snapshot.gyms.forEach { gym ->
-                                        val checked = gym.id in selectedGymIds
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable {
-                                                    selectedGymIds = if (checked) selectedGymIds - gym.id else selectedGymIds + gym.id
-                                                },
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Checkbox(
-                                                checked = checked,
-                                                onCheckedChange = { isChecked ->
-                                                    selectedGymIds = if (isChecked) selectedGymIds + gym.id else selectedGymIds - gym.id
-                                                },
-                                            )
-                                            Text(gym.name)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    item {
-                        GymSectionCard(header = stringResource(R.string.variants_weight_header)) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                WeightKind.entries.forEach { kind ->
-                                    FilterChip(
-                                        selected = weightKind == kind,
-                                        onClick = { weightKind = kind },
-                                        label = { Text(AppFormatting.weightKindLabel(kind, isGerman)) },
-                                    )
-                                }
-                            }
-
-                            if (weightKind != WeightKind.bodyweight) {
-                                Spacer(Modifier.height(10.dp))
-                                OutlinedTextField(
-                                    value = baseWeightText,
-                                    onValueChange = { baseWeightText = it },
-                                    label = { Text(stringResource(R.string.variants_base_weight_label, state.weightUnit.rawValue)) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                                previewBreakdown?.let { (sample, breakdown) ->
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        text = "${AppFormatting.formatWeight(sample, weightKind, state.weightUnit)} → ${
-                                            AppFormatting.formatMachineLoadCue(breakdown, state.weightUnit, isGerman)
-                                        }",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-
-                                Spacer(Modifier.height(10.dp))
-                                WeightIncrementFields(increment, state.weightUnit, onChange = { increment = it })
-                            }
-                        }
-                    }
-
-                    item {
-                        GymSectionCard(header = stringResource(R.string.variants_settings_media_header)) {
-                            OutlinedTextField(
-                                value = settings,
-                                onValueChange = { settings = it },
-                                label = { Text(stringResource(R.string.variants_settings_label)) },
-                                minLines = 2,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            OutlinedTextField(
-                                value = videoUrl,
-                                onValueChange = { videoUrl = it },
-                                label = { Text(stringResource(R.string.variants_video_url_label)) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            OutlinedButton(
-                                onClick = {
-                                    mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                    null
                                 },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.variants_attach_photo))
-                            }
-                            mediaFiles.forEachIndexed { idx, filename ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
+                                label = {
                                     Text(
-                                        text = filename,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        modifier = Modifier.weight(1f),
+                                        if (type == EquipmentCatalog.BODYWEIGHT) {
+                                            stringResource(R.string.variants_equipment_none)
+                                        } else {
+                                            AppFormatting.localizedEquipment(type, isGerman)
+                                        },
                                     )
-                                    IconButton(onClick = {
-                                        store.mediaStorage.delete(filename)
-                                        mediaFiles.removeAt(idx)
-                                    }) {
-                                        Icon(
-                                            Icons.Filled.Delete,
-                                            contentDescription = stringResource(R.string.common_delete),
-                                            tint = MaterialTheme.colorScheme.error,
-                                        )
-                                    }
+                                },
+                            )
+                        }
+                    }
+                    TextButton(onClick = { showNewEquipmentDialog = true }) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.variants_equipment_add))
+                    }
+                }
+            }
+
+            item {
+                GymSectionCard(header = stringResource(R.string.variants_availability_header)) {
+                    GymSegmentedSelector(
+                        options = listOf(GymAvailability.allGyms, GymAvailability.selectedGyms),
+                        selected = availability,
+                        labelFor = {
+                            context.getString(
+                                if (it == GymAvailability.allGyms) R.string.variants_all_gyms else R.string.variants_selected_gyms,
+                            )
+                        },
+                        onSelect = { availability = it },
+                    )
+                    if (availability == GymAvailability.selectedGyms) {
+                        Spacer(Modifier.height(8.dp))
+                        if (state.snapshot.gyms.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.variants_no_gyms_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            state.snapshot.gyms.forEach { gym ->
+                                val checked = gym.id in selectedGymIds
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedGymIds = if (checked) selectedGymIds - gym.id else selectedGymIds + gym.id
+                                        },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Checkbox(
+                                        checked = checked,
+                                        onCheckedChange = { isChecked ->
+                                            selectedGymIds = if (isChecked) selectedGymIds + gym.id else selectedGymIds - gym.id
+                                        },
+                                    )
+                                    Text(gym.name)
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                GymSectionCard(header = stringResource(R.string.variants_weight_header)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        WeightKind.entries.forEach { kind ->
+                            FilterChip(
+                                selected = weightKind == kind,
+                                onClick = { weightKind = kind },
+                                label = { Text(AppFormatting.weightKindLabel(kind, isGerman)) },
+                            )
+                        }
+                    }
+
+                    if (weightKind != WeightKind.bodyweight) {
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = baseWeightText,
+                            onValueChange = { baseWeightText = it },
+                            label = { Text(stringResource(R.string.variants_base_weight_label, state.weightUnit.rawValue)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        previewBreakdown?.let { (sample, breakdown) ->
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "${AppFormatting.formatWeight(sample, weightKind, state.weightUnit)} → ${
+                                    AppFormatting.formatMachineLoadCue(breakdown, state.weightUnit, isGerman)
+                                }",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+                        WeightIncrementFields(increment, state.weightUnit, onChange = { increment = it })
+                    }
+                }
+            }
+
+            item {
+                GymSectionCard(header = stringResource(R.string.variants_settings_media_header)) {
+                    OutlinedTextField(
+                        value = settings,
+                        onValueChange = { settings = it },
+                        label = { Text(stringResource(R.string.variants_settings_label)) },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = videoUrl,
+                        onValueChange = { videoUrl = it },
+                        label = { Text(stringResource(R.string.variants_video_url_label)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = {
+                            mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.variants_attach_photo))
+                    }
+                    mediaFiles.forEachIndexed { idx, filename ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = filename,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(onClick = {
+                                store.mediaStorage.delete(filename)
+                                mediaFiles.removeAt(idx)
+                            }) {
+                                Icon(
+                                    Icons.Filled.Delete,
+                                    contentDescription = stringResource(R.string.common_delete),
+                                    tint = MaterialTheme.colorScheme.error,
+                                )
                             }
                         }
                     }
