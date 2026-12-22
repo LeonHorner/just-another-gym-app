@@ -71,9 +71,9 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 @MainActor
 @Observable
 final class AppPreferences {
-    static let appearanceKey = "app.appearance"
-    static let languageKey = "app.language"
-    static let appleLanguagesKey = "AppleLanguages"
+    nonisolated static let appearanceKey = "app.appearance"
+    nonisolated static let languageKey = "app.language"
+    nonisolated static let appleLanguagesKey = "AppleLanguages"
 
     private let userDefaults: UserDefaults
     let launchLanguageCode: String
@@ -126,7 +126,7 @@ final class AppPreferences {
         return true
     }
 
-    static func defaultLaunchLanguageCode() -> String {
+    nonisolated static func defaultLaunchLanguageCode() -> String {
         guard let first = Bundle.main.preferredLocalizations.first else { return "en" }
         let prefix = String(first.lowercased().prefix(2))
         return prefix.isEmpty ? "en" : prefix
