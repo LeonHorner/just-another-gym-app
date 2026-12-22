@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -58,6 +57,7 @@ import at.leonhorner.justanothergymapp.core.importing.CSVSetKey
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
+import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.ZoneId
 import java.util.UUID
@@ -152,7 +152,10 @@ fun CSVImportSheet(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            modifier = Modifier.fillMaxSize().dismissesKeyboard(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
             Scaffold(
                 topBar = {
                     TopAppBar(

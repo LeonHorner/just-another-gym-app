@@ -59,6 +59,7 @@ import at.leonhorner.justanothergymapp.data.StarterExerciseLibrary
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
+import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -88,7 +89,10 @@ fun ExerciseDetailSheet(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            modifier = Modifier.fillMaxSize().dismissesKeyboard(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
             Scaffold(
                 topBar = {
                     TopAppBar(

@@ -59,6 +59,7 @@ import at.leonhorner.justanothergymapp.training.SessionEditing
 import at.leonhorner.justanothergymapp.training.trainingDayName
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
+import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -95,7 +96,10 @@ fun SessionDetailSheet(
         onDismissRequest = ::goBack,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            modifier = Modifier.fillMaxSize().dismissesKeyboard(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
             Scaffold(
                 topBar = {
                     TopAppBar(
