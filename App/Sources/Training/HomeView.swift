@@ -27,13 +27,13 @@ struct HomeView: View {
         return store.snapshot.gyms.first { $0.id == id }
     }
 
-    private var nextPlanContext: (plan: Plan, version: PlanVersion, day: TrainingDay)? {
+    private var nextPlanContext: (plan: Plan, version: PlanVersion, cycle: PlanCycleStatus)? {
         guard
             let plan = store.activePlan,
             let version = plan.latestVersion,
-            let day = PlanCycle.nextTrainingDay(in: version, sessions: store.snapshot.sessions)
+            let cycle = store.cycleStatus(of: plan)
         else { return nil }
-        return (plan, version, day)
+        return (plan, version, cycle)
     }
 
     var body: some View {
@@ -204,7 +204,7 @@ struct HomeView: View {
                 weeklyRhythmCard
 
                 if let context = nextPlanContext {
-                    nextDayHeroCard(plan: context.plan, version: context.version, day: context.day)
+                    nextDayHeroCard(plan: context.plan, version: context.version, cycle: context.cycle)
                 } else {
                     noActivePlanCard
                 }
@@ -308,8 +308,9 @@ struct HomeView: View {
         }
     }
 
-    private func nextDayHeroCard(plan: Plan, version: PlanVersion, day: TrainingDay) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+    private func nextDayHeroCard(plan: Plan, version: PlanVersion, cycle: PlanCycleStatus) -> some View {
+        let day = cycle.nextDay
+        return VStack(alignment: .leading, spacing: 14) {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 10) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -335,9 +336,12 @@ struct HomeView: View {
                 }
             }
 
-            Text(AppFormatting.formatExerciseCount(day.exercises.count))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(AppFormatting.formatExerciseCount(day.exercises.count))
+                Label(AppFormatting.formatCycle(cycle), systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
 
             if let activeWorkoutTitle {
                 resumeWorkoutButton(title: activeWorkoutTitle)
@@ -359,9 +363,39 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
+
+                Button {
+                    withAnimation { store.skipTrainingDay(day.id, inPlan: plan.id) }
+                } label: {
+                    Label(String(localized: "Skip \(day.name) in this cycle"), systemImage: "forward.end")
+                        .font(.subheadline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderless)
+            }
+
+            if let skip = cycle.undoableSkip {
+                skippedDayRow(skip, version: version)
             }
         }
         .solidCardStyle()
+    }
+
+    private func skippedDayRow(_ skip: SkippedTrainingDay, version: PlanVersion) -> some View {
+        let name = version.days.first { $0.id == skip.trainingDayId }?.name ?? ""
+        return HStack {
+            Label(String(localized: "\(name) skipped"), systemImage: "forward.end.fill")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            Button(String(localized: "Undo")) {
+                withAnimation { store.undoSkippedDay(id: skip.id) }
+            }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.borderless)
+            .frame(minWidth: 44, minHeight: 44)
+            .accessibilityLabel(String(localized: "Undo skipping \(name)"))
+        }
     }
 
     private var noActivePlanCard: some View {
@@ -486,7 +520,7 @@ struct HomeView: View {
     }
 
     private func otherDaysSection(version: PlanVersion) -> some View {
-        let nextDayId = nextPlanContext?.day.id
+        let nextDayId = nextPlanContext?.cycle.nextDay.id
         let others = version.days.filter { $0.id != nextDayId }
         return VStack(alignment: .leading, spacing: 10) {
             Text(String(localized: "Other days"))

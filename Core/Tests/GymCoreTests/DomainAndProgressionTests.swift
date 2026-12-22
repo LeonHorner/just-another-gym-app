@@ -71,36 +71,6 @@ struct DomainAndProgressionTests {
         #expect(Set(VariantResolver.adoptableVariants(for: exerciseID, forGym: gymB, from: all).map(\.id)) == Set([machineA.id, unassigned.id]))
     }
 
-    @Test("PlanCycle advances only on plan days and ignores free workouts")
-    func planCycleIgnoresFreeWorkouts() {
-        let push = TrainingDay(name: "Push")
-        let legs = TrainingDay(name: "Legs")
-        let pull = TrainingDay(name: "Pull")
-        let version = PlanVersion(createdAt: Date(timeIntervalSince1970: 1_700_000_000), days: [push, legs, pull])
-
-        let pushSession = WorkoutSession(
-            planVersionId: version.id,
-            trainingDayId: push.id,
-            startedAt: Date(timeIntervalSince1970: 1_700_100_000)
-        )
-        let freeSession = WorkoutSession(
-            planVersionId: nil,
-            trainingDayId: nil,
-            startedAt: Date(timeIntervalSince1970: 1_700_200_000)
-        )
-
-        #expect(freeSession.isFreeWorkout)
-        #expect(PlanCycle.nextTrainingDay(in: version, sessions: [])?.id == push.id)
-        #expect(PlanCycle.nextTrainingDay(in: version, sessions: [pushSession, freeSession])?.id == legs.id)
-
-        let pullSession = WorkoutSession(
-            planVersionId: version.id,
-            trainingDayId: pull.id,
-            startedAt: Date(timeIntervalSince1970: 1_700_300_000)
-        )
-        #expect(PlanCycle.nextTrainingDay(in: version, sessions: [pushSession, pullSession])?.id == push.id)
-    }
-
     @Test("RepRange presets map Alpha Progression target reps cleanly")
     func repRangePresetMapping() {
         #expect(RepRange.preset(forTargetReps: 8) == .strength)

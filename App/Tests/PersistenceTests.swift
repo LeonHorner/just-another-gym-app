@@ -146,4 +146,64 @@ struct PersistenceTests {
                 == Variant.MachineLoadBreakdown(kind: .assistedMachineSetting, value: 60, baseWeight: 35)
         )
     }
+
+    // MARK: - Skipped training days
+
+    @Test("A store created with SchemaV1 opens with its data after the lightweight migration")
+    func migratesFromSchemaV1() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let plan = makePlan()
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV1.self)
+            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            container.mainContext.insert(GymCoreMapper.makePlanModel(plan))
+            try container.mainContext.save()
+        }
+
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(storeURL: url), now: { fixedNow })
+        #expect(store.snapshot.plans == [plan])
+
+        store.skipTrainingDay(plan.versions[0].days[0].id, inPlan: plan.id)
+        #expect(store.lastError == nil)
+        #expect(store.snapshot.plans.first?.skippedDays.count == 1)
+    }
+
+    @Test("Skipping advances the cycle without a session and can be undone")
+    func skipAndUndo() throws {
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let plan = makePlan()
+        store.mergeImportedSnapshot(GymDataSnapshot(plans: [plan]))
+        let days = plan.versions[0].days
+
+        store.skipTrainingDay(days[0].id, inPlan: plan.id)
+        let skipped = try #require(store.snapshot.plans.first.flatMap { store.cycleStatus(of: $0) })
+        #expect(skipped.nextDay.id == days[1].id)
+        #expect(store.snapshot.sessions.isEmpty)
+
+        store.undoSkippedDay(id: try #require(skipped.undoableSkip).id)
+        #expect(store.snapshot.plans == [plan])
+    }
+
+    @Test("Skipped days are restored from a backup and removed with their plan")
+    func skippedDaysFollowTheirPlan() throws {
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        var plan = makePlan()
+        plan.skippedDays = [SkippedTrainingDay(trainingDayId: plan.versions[0].days[0].id, skippedAt: fixedNow)]
+
+        store.mergeImportedSnapshot(GymDataSnapshot(plans: [plan]))
+        #expect(store.snapshot.plans == [plan])
+
+        store.deletePlan(id: plan.id)
+        let skips = try store.modelContainer.mainContext.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>())
+        #expect(skips.isEmpty)
+    }
+
+    private func makePlan() -> Plan {
+        let version = PlanVersion(createdAt: fixedNow, days: [TrainingDay(name: "Push"), TrainingDay(name: "Pull")])
+        return Plan(name: "Push / Pull", versions: [version])
+    }
 }
