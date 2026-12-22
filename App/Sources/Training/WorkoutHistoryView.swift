@@ -86,7 +86,7 @@ struct WorkoutHistoryView: View {
         let durationText = AppFormatting.formatDuration(seconds: session.durationSeconds)
         return HStack {
             VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? 4 : 2) {
-                Text(sessionTitle(session))
+                Text(store.workoutTitle(for: session))
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
                 Text(sessionMetadata(session))
@@ -128,21 +128,5 @@ struct WorkoutHistoryView: View {
             parts.append(gym.name)
         }
         return parts.joined(separator: " · ")
-    }
-
-    private func sessionTitle(_ session: WorkoutSession) -> String {
-        if session.isFreeWorkout {
-            return String(localized: "Free workout")
-        }
-        if let dayId = session.trainingDayId {
-            for plan in store.snapshot.plans {
-                for version in plan.versions {
-                    if let day = version.days.first(where: { $0.id == dayId }) {
-                        return day.name
-                    }
-                }
-            }
-        }
-        return String(localized: "Workout")
     }
 }

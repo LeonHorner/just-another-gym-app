@@ -26,7 +26,7 @@ struct ActiveWorkoutView: View {
     @Bindable var viewModel: ActiveWorkoutViewModel
     @Bindable var restTimer: RestTimerController
     let onMinimize: () -> Void
-    let onFinished: () -> Void
+    let onFinished: (WorkoutSession) -> Void
     let onDiscarded: () -> Void
 
     @State private var inputContext: SetInputContext?
@@ -197,8 +197,12 @@ struct ActiveWorkoutView: View {
                 FinishWorkoutSheet(
                     viewModel: viewModel,
                     onSave: {
-                        viewModel.saveSession(to: store)
-                        onFinished()
+                        if let session = viewModel.saveSession(to: store) {
+                            onFinished(session)
+                        } else {
+                            // The root view reports the storage error; the workout stays active.
+                            onMinimize()
+                        }
                     },
                     onDiscard: {
                         onDiscarded()

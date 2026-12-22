@@ -1,0 +1,225 @@
+import GymCore
+import SwiftUI
+
+/// A saved workout whose result is shown before returning to the Training tab.
+struct CompletedWorkout {
+    let title: String
+    let summary: WorkoutSummary
+
+    @MainActor
+    init(session: WorkoutSession, title: String, store: GymStore) {
+        self.title = title
+        summary = WorkoutSummaryEngine.summarize(
+            session,
+            sessions: store.snapshot.sessions,
+            variants: store.snapshot.variants
+        )
+    }
+}
+
+/// Celebrates a finished workout and shows its key figures and improvements.
+struct WorkoutCompleteView: View {
+    @Environment(GymStore.self) private var store
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let workout: CompletedWorkout
+    let onDone: () -> Void
+
+    @State private var didAppear = false
+
+    private var summary: WorkoutSummary { workout.summary }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                header
+                keyFigures
+                exerciseOverview
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 24)
+        }
+        .background(Color(.systemGroupedBackground))
+        .safeAreaInset(edge: .bottom) {
+            Button(action: onDone) {
+                Text(String(localized: "Done"))
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+            }
+            .buttonStyle(.borderedProminent)
+            .padding(.horizontal)
+            .padding(.vertical, 12)
+            .background(.bar)
+        }
+        .sensoryFeedback(.success, trigger: didAppear)
+        .onAppear { didAppear = true }
+    }
+
+    private var header: some View {
+        VStack(spacing: 12) {
+            CompletionCheckmark()
+            Text(String(localized: "Workout complete"))
+                .font(.largeTitle.bold())
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            Text(workout.title)
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            if summary.improvedExerciseCount > 0 {
+                Label(
+                    AppFormatting.formatImprovedExerciseCount(summary.improvedExerciseCount),
+                    systemImage: "arrow.up.right"
+                )
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.completedAccentText(for: colorScheme))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(AppTheme.completedRowBackground(for: colorScheme)))
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - Key figures
+
+    private var keyFigures: some View {
+        let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+        return layout {
+            keyFigure(
+                String(localized: "Duration"),
+                value: AppFormatting.formatDuration(seconds: summary.durationSeconds)
+            )
+            keyFigure(String(localized: "Working sets"), value: "\(summary.workingSetCount)")
+            keyFigure(
+                String(localized: "Volume"),
+                value: AppFormatting.formatWeight(summary.tonnage, unit: store.weightUnit)
+            )
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .solidCardStyle()
+    }
+
+    private func keyFigure(_ label: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value)
+                .font(.title3.bold())
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
+    }
+
+    // MARK: - Exercises
+
+    private var exerciseOverview: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(String(localized: "Exercises"))
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(summary.exercises) { entry in
+                exerciseCard(entry)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func exerciseCard(_ entry: ExerciseSummary) -> some View {
+        let variant = store.snapshot.variants.first { $0.id == entry.variantId }
+        let exercise = variant.flatMap { v in store.snapshot.exercises.first { $0.id == v.exerciseId } }
+        let kind = variant?.weightKind ?? .absolute
+        let sets = entry.workingSets.map { AppFormatting.formatSetCompact($0, unit: store.weightUnit, kind: kind) }
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(exercise?.name ?? String(localized: "Exercise"))
+                .font(.body.weight(.semibold))
+            if let equipment = variant?.equipment, !equipment.isEmpty {
+                Text(AppFormatting.localizedEquipment(equipment))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Text(sets.joined(separator: " · "))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+            ForEach(entry.improvements, id: \.self) { improvement in
+                Label(
+                    AppFormatting.improvementText(improvement, kind: kind, unit: store.weightUnit),
+                    systemImage: improvement.isRecord ? "trophy.fill" : "arrow.up.right"
+                )
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.completedAccentText(for: colorScheme))
+            }
+            if !entry.hasPreviousSession {
+                Text(String(localized: "Logged for the first time"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .solidCardStyle(cornerRadius: 12)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Checkmark that springs in with a short burst. With Reduce Motion it is simply shown.
+private struct CompletionCheckmark: View {
+    private static let rayCount = 12
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isShown = false
+    @State private var isBurst = false
+    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 88
+
+    var body: some View {
+        ZStack {
+            if !reduceMotion {
+                ForEach(0..<Self.rayCount, id: \.self) { index in
+                    Capsule()
+                        .fill(index.isMultiple(of: 2) ? Color.green : Color.accentColor)
+                        .frame(width: 5, height: 14)
+                        .offset(y: isBurst ? -size * 0.85 : -size * 0.4)
+                        .rotationEffect(.degrees(Double(index) / Double(Self.rayCount) * 360))
+                        .opacity(isShown && !isBurst ? 1 : 0)
+                }
+            }
+            Image(systemName: "checkmark.circle.fill")
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(.white, AppTheme.restFinishedBackground)
+                .frame(width: size, height: size)
+                .scaleEffect(isShown || reduceMotion ? 1 : 0.3)
+                .opacity(isShown || reduceMotion ? 1 : 0)
+        }
+        .frame(width: size * 1.8, height: size * 1.5)
+        .accessibilityHidden(true)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.spring(duration: 0.5, bounce: 0.45)) { isShown = true }
+            withAnimation(.easeOut(duration: 0.8).delay(0.25)) { isBurst = true }
+        }
+    }
+}
+
+#Preview {
+    let store = GymStore.makePreviewStore(populated: true)
+    let session = store.snapshot.sessions.max { $0.startedAt < $1.startedAt }
+    WorkoutCompleteView(
+        workout: CompletedWorkout(
+            session: session ?? WorkoutSession(startedAt: store.now()),
+            title: "Push",
+            store: store
+        ),
+        onDone: {}
+    )
+    .environment(store)
+}

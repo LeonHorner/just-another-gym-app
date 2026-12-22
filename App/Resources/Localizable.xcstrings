@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ less assistance than last time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ weniger Unterstützung als beim letzten Mal"
+          }
+        }
+      }
+    },
+    "%@ more than last time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mehr als beim letzten Mal"
+          }
+        }
+      }
+    },
     "%@ sets": {
       "localizations": {
         "de": {
@@ -141,6 +161,16 @@
         }
       }
     },
+    "%lld more reps than last time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Wiederholungen mehr als beim letzten Mal"
+          }
+        }
+      }
+    },
     "%lld reps · enter weight in app": {
       "localizations": {
         "de": {
@@ -247,6 +277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 exercise"
+          }
+        }
+      }
+    },
+    "1 more rep than last time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Wiederholung mehr als beim letzten Mal"
           }
         }
       }
@@ -2607,6 +2647,16 @@
         }
       }
     },
+    "Gym": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gym"
+          }
+        }
+      }
+    },
     "Gym availability": {
       "localizations": {
         "de": {
@@ -2799,6 +2849,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importierte Varianten starten ohne Gym-Zuweisung und können später zugeordnet werden."
+          }
+        }
+      }
+    },
+    "Improved in %lld exercises": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %lld Übungen verbessert"
+          }
+        }
+      }
+    },
+    "Improved in 1 exercise": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In 1 Übung verbessert"
+          }
+        }
+      }
+    },
+    "In progress: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft gerade: %@"
           }
         }
       }
@@ -3086,6 +3166,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erfasse Arbeitssätze, um Rekorde zu berechnen."
+          }
+        }
+      }
+    },
+    "Logged for the first time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum ersten Mal protokolliert"
           }
         }
       }
@@ -3394,6 +3484,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move up"
+          }
+        }
+      }
+    },
+    "New best estimated 1RM: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues bestes geschätztes 1RM: %@"
+          }
+        }
+      }
+    },
+    "New best reps: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Bestleistung: %lld Wiederholungen"
+          }
+        }
+      }
+    },
+    "New best weight: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Bestgewicht: %@"
           }
         }
       }
@@ -3804,6 +3924,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch nicht"
+          }
+        }
+      }
+    },
+    "Note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz"
           }
         }
       }
@@ -4344,6 +4474,16 @@
         }
       }
     },
+    "RIR %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RIR %lld"
+          }
+        }
+      }
+    },
     "RIR (Reps in Reserve)": {
       "localizations": {
         "de": {
@@ -4734,6 +4874,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Resume current workout"
+          }
+        }
+      }
+    },
+    "Resume workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training fortsetzen"
           }
         }
       }
@@ -5724,6 +5874,16 @@
         }
       }
     },
+    "Volume": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volumen"
+          }
+        }
+      }
+    },
     "Volume, progress charts, records, and stagnation flags will appear here.": {
       "localizations": {
         "de": {
@@ -5902,12 +6062,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Training abgeschlossen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Workout complete"
           }
         }
       }

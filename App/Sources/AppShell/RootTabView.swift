@@ -30,6 +30,7 @@ struct RootTabView: View {
     @State private var activeWorkout: ActiveWorkoutViewModel?
     @State private var restTimer = RestTimerController()
     @State private var showWorkoutCover = false
+    @State private var completedWorkout: CompletedWorkout?
     @State private var pendingWorkoutStart: PendingWorkoutStart?
     @State private var editingSession: WorkoutSession?
     @State private var didRestoreDraft = false
@@ -39,6 +40,10 @@ struct RootTabView: View {
         TabView(selection: $selectedTab) {
             Tab(String(localized: "Training"), systemImage: "figure.strengthtraining.traditional", value: .training) {
                 HomeView(
+                    activeWorkoutTitle: activeWorkout?.title,
+                    onResumeWorkout: {
+                        showWorkoutCover = true
+                    },
                     onOpenPlans: {
                         selectedTab = .plans
                         openCreatePlanFromEmpty = true
@@ -96,19 +101,27 @@ struct RootTabView: View {
                 }
             }
         )
-        .fullScreenCover(isPresented: $showWorkoutCover) {
-            if let vm = activeWorkout {
+        .fullScreenCover(
+            isPresented: $showWorkoutCover,
+            onDismiss: { completedWorkout = nil }
+        ) {
+            if let completedWorkout {
+                WorkoutCompleteView(workout: completedWorkout) {
+                    selectedTab = .training
+                    showWorkoutCover = false
+                }
+            } else if let vm = activeWorkout {
                 ActiveWorkoutView(
                     viewModel: vm,
                     restTimer: restTimer,
                     onMinimize: {
                         showWorkoutCover = false
                     },
-                    onFinished: {
+                    onFinished: { session in
                         clearLiveActivityBridge()
                         clearActiveWorkoutPersistence()
                         restTimer.endWorkoutLiveActivity()
-                        showWorkoutCover = false
+                        completedWorkout = CompletedWorkout(session: session, title: vm.title, store: store)
                         activeWorkout = nil
                     },
                     onDiscarded: {
