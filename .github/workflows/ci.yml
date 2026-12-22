@@ -86,21 +86,19 @@ jobs:
           persist-credentials: false
       - name: Show toolchain
         run: xcodebuild -version
-      - name: Start booting an iPhone Simulator
-        # A cold boot takes minutes, so it runs in the background during the build.
+      - name: Pick an iPhone Simulator
+        # Newest runtime; an "e" model has the smallest screen and boots fastest.
         run: |
           SIM_UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
-          data = json.load(sys.stdin)["devices"]
-          candidates = []
-          for runtime, devs in data.items():
-              if "iOS" not in runtime:
-                  continue
-              for d in devs:
-                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
-                      candidates.append((runtime, d["name"], d["udid"]))
-          candidates.sort(reverse=True)
-          print(candidates[0][2] if candidates else "")
+          candidates = [
+              (runtime, device["name"].endswith("e"), device["name"], device["udid"])
+              for runtime, devices in json.load(sys.stdin)["devices"].items()
+              if "iOS" in runtime
+              for device in devices
+              if "iPhone" in device["name"]
+          ]
+          print(max(candidates)[3] if candidates else "")
           ')
           if [ -z "$SIM_UDID" ]; then
             echo "::error::No available iPhone Simulator found"
@@ -108,7 +106,6 @@ jobs:
           fi
           echo "Using Simulator UDID: $SIM_UDID"
           echo "SIM_UDID=$SIM_UDID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$SIM_UDID"
       - name: Install XcodeGen
         run: brew install xcodegen
         env:
@@ -126,8 +123,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
             build-for-testing
-      - name: Wait for the Simulator
-        run: xcrun simctl bootstatus "$SIM_UDID"
       - name: Run App unit tests on the iOS Simulator
         run: |
           xcodebuild \

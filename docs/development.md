@@ -50,8 +50,9 @@ all of them:
 | Dependency review | `ubuntu-24.04` | pull requests only: no vulnerable or AGPL-incompatible runtime dependencies (release tooling excluded, see the config) | all |
 | `ci` | `ubuntu-24.04` | aggregates all jobs; required status check | all |
 
-A change to `ci.yml` itself runs every job. The iOS Simulator boots in the
-background while the app builds, because a cold boot takes minutes.
+A change to `ci.yml` itself runs every job. The App job builds
+only for the Simulator it tests on. Do not boot the Simulator during the build:
+on the runners that slows the build down by more than the boot takes.
 
 `pr-title` checks the Conventional Commit title of pull requests.
 

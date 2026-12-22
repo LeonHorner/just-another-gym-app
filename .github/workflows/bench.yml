@@ -6,18 +6,17 @@ permissions:
   contents: read
 jobs:
   bench:
-    name: bench ${{ matrix.boot }} ${{ matrix.device }} ${{ matrix.n }}
+    name: bench ${{ matrix.boot }} ${{ matrix.n }}
     runs-on: macos-26
     strategy:
       fail-fast: false
       max-parallel: 4
       matrix:
-        boot: [parallel, after]
-        device: [default, small]
-        n: [1]
+        boot: [old, direct]
+        n: [1, 2]
     env:
       BOOT: ${{ matrix.boot }}
-      DEVICE: ${{ matrix.device }}
+      DEVICE: ${{ matrix.boot == 'old' && 'default' || 'small' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,9 +37,14 @@ jobs:
       - name: Boot early
         if: matrix.boot == 'parallel'
         run: xcrun simctl boot "$SIM_UDID"
+      - name: Old
+        if: matrix.boot == 'old'
+        run: |
+          xcodebuild -project App/JustAnotherGymApp.xcodeproj -scheme JustAnotherGymApp -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project App/JustAnotherGymApp.xcodeproj -scheme JustAnotherGymApp -destination "id=$SIM_UDID" -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO test
       - name: Build
+        if: matrix.boot == 'direct'
         run: xcodebuild -quiet -project App/JustAnotherGymApp.xcodeproj -scheme JustAnotherGymApp -destination "id=$SIM_UDID" -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build-for-testing
-      - name: Bootstatus
-        run: xcrun simctl bootstatus "$SIM_UDID" -b
       - name: Test
+        if: matrix.boot == 'direct'
         run: xcodebuild -project App/JustAnotherGymApp.xcodeproj -scheme JustAnotherGymApp -destination "id=$SIM_UDID" -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO test-without-building
