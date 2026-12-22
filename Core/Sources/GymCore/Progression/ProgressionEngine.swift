@@ -9,7 +9,7 @@ public enum ProgressionAction: String, Codable, Sendable, Equatable {
 }
 
 /// Typed, localizable explanation of why a progression suggestion was produced.
-public enum ProgressionRationale: Sendable, Equatable {
+public enum ProgressionRationale: Codable, Sendable, Equatable {
     case noHistory
     case allWorkingSetsReachedMax
     case holdAndAddRep

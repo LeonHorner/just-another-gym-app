@@ -98,6 +98,11 @@ cardio tracking UI, Apple Watch, sync between devices, Android, web.
   finished, cancelled while incomplete, and edited later; duration is recorded.
   Once all planned non-skipped working sets are completed, the finish dialog
   offers saving or returning to the session without a discard option.
+- In-progress workouts (exercises, sets, weights, repetitions, RIR, supersets,
+  notes and selected exercise) are continuously persisted locally, and both
+  workout duration and rest timers rely on timestamps so reopening the app
+  automatically restores the active session until it is explicitly finished,
+  discarded or replaced.
 
 ## Weight suggestions
 

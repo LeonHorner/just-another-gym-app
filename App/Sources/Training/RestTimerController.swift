@@ -4,14 +4,14 @@ import Observation
 import UserNotifications
 
 /// Context displayed in the in-app rest pill and Live Activity.
-struct RestTimerContext: Equatable, Sendable {
+struct RestTimerContext: Codable, Equatable, Sendable {
     var exerciseName: String
     var setLabel: String
     var targetSummary: String
 }
 
 /// Lifecycle state of the workout rest timer.
-enum RestTimerState: Equatable, Sendable {
+enum RestTimerState: Codable, Equatable, Sendable {
     case idle
     case running(context: RestTimerContext, endDate: Date, totalSeconds: Int)
     case finished(context: RestTimerContext)
@@ -79,6 +79,7 @@ final class RestTimerController {
     private(set) var lastWorkoutSnapshot: LiveActivityWorkoutSnapshot?
     private(set) var finishedAnnouncementCount: Int = 0
     var showNotificationExplanation = false
+    var onStateChanged: ((RestTimerState) -> Void)?
 
     private var pendingStartEvent: (sessionId: UUID, context: RestTimerContext, seconds: Int)?
 
@@ -88,6 +89,40 @@ final class RestTimerController {
     ) {
         self.now = now
         self.scheduler = scheduler
+    }
+
+    /// Restores a previously persisted rest timer using its absolute `endDate` timestamp.
+    /// Expired running timers transition directly to `.finished` without scheduling a past alert.
+    func restorePersistedState(_ persisted: RestTimerState, sessionId: UUID) {
+        tickTask?.cancel()
+        tickTask = nil
+        activeSessionId = sessionId
+
+        switch persisted {
+        case .idle:
+            state = .idle
+            remainingSeconds = 0
+        case .finished(let context):
+            state = .finished(context: context)
+            remainingSeconds = 0
+        case .running(let context, let endDate, let totalSeconds):
+            let remaining = endDate.timeIntervalSince(now())
+            if remaining <= 0 {
+                state = .finished(context: context)
+                remainingSeconds = 0
+            } else {
+                state = .running(context: context, endDate: endDate, totalSeconds: max(1, totalSeconds))
+                remainingSeconds = max(0, Int(ceil(remaining)))
+                startTickLoop()
+                Task {
+                    await scheduler.scheduleRestFinished(
+                        id: Self.notificationID,
+                        exerciseName: context.exerciseName,
+                        fireIn: remaining
+                    )
+                }
+            }
+        }
     }
 
     /// Creates or updates the single persistent workout Live Activity for the active session.
@@ -171,6 +206,7 @@ final class RestTimerController {
         let endDate = now().addingTimeInterval(TimeInterval(clamped))
         state = .running(context: context, endDate: endDate, totalSeconds: clamped)
         remainingSeconds = clamped
+        onStateChanged?(state)
 
         let contentState = makeContentState(for: lastWorkoutSnapshot, fallbackContext: context)
         let existingId = currentActivityId
@@ -213,6 +249,7 @@ final class RestTimerController {
                 let newTotal = max(totalSeconds + delta, updatedRemaining)
                 state = .running(context: context, endDate: newEnd, totalSeconds: newTotal)
                 remainingSeconds = updatedRemaining
+                onStateChanged?(state)
                 let contentState = makeContentState(for: lastWorkoutSnapshot, fallbackContext: context)
                 let existingId = currentActivityId
                 Task {
@@ -252,6 +289,7 @@ final class RestTimerController {
         tickTask = nil
         state = .idle
         remainingSeconds = 0
+        onStateChanged?(state)
 
         if let sessionId = activeSessionId, let snapshot = lastWorkoutSnapshot {
             let contentState = makeContentState(for: snapshot)
@@ -298,6 +336,7 @@ final class RestTimerController {
         state = .finished(context: context)
         remainingSeconds = 0
         finishedAnnouncementCount += 1
+        onStateChanged?(state)
         let nowDate = now()
         let targetId = currentActivityId
         let contentState = makeContentState(for: lastWorkoutSnapshot, fallbackContext: context, overrideEndDate: nowDate)
