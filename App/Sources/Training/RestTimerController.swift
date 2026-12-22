@@ -340,6 +340,7 @@ final class RestTimerController {
         case .idle:
             return RestTimerAttributes.ContentState(
                 exerciseName: exerciseName,
+                variantName: snapshot?.variantName,
                 setLabel: setLabel,
                 targetSummary: targetSummary,
                 completedSets: completedSets,
@@ -352,6 +353,7 @@ final class RestTimerController {
         case .running(_, let endDate, let totalSeconds):
             return RestTimerAttributes.ContentState(
                 exerciseName: exerciseName,
+                variantName: snapshot?.variantName,
                 setLabel: setLabel,
                 targetSummary: targetSummary,
                 completedSets: completedSets,
@@ -364,6 +366,7 @@ final class RestTimerController {
         case .finished:
             return RestTimerAttributes.ContentState(
                 exerciseName: exerciseName,
+                variantName: snapshot?.variantName,
                 setLabel: setLabel,
                 targetSummary: targetSummary,
                 completedSets: completedSets,

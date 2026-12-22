@@ -226,6 +226,11 @@ enum AppFormatting {
         case "Machine": return String(localized: "Machine")
         case "Pull-Up Bar": return String(localized: "Pull-Up Bar")
         case "Dip Station": return String(localized: "Dip Station")
+        case "Kettlebell": return String(localized: "Kettlebell")
+        case "Smith Machine": return String(localized: "Smith Machine")
+        case "Plate Machine": return String(localized: "Plate Machine")
+        case "Resistance Band": return String(localized: "Resistance Band")
+        case "Bodyweight": return String(localized: "Bodyweight")
         default: return raw
         }
     }

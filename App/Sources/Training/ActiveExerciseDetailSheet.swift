@@ -109,7 +109,12 @@ struct ActiveExerciseDetailSheet: View {
                 String(localized: "Weight type"),
                 value: AppFormatting.weightKindLabel(variant.weightKind)
             )
-            if let step = variant.weightStep {
+            if let weights = variant.availableWeights {
+                LabeledContent(
+                    String(localized: "Fixed weights"),
+                    value: "\(weights.map(AppFormatting.formatNumber).joined(separator: " · ")) \(store.weightUnit.rawValue)"
+                )
+            } else if let step = variant.weightStep {
                 LabeledContent(
                     String(localized: "Weight step"),
                     value: "\(AppFormatting.formatNumber(step)) \(store.weightUnit.rawValue)"

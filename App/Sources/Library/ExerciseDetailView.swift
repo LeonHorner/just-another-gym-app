@@ -6,6 +6,7 @@ struct ExerciseDetailView: View {
     @Environment(GymStore.self) private var store
     let exerciseId: UUID
     @State private var showNewVariant = false
+    @State private var variantToDelete: Variant?
     @State private var showEditExercise = false
     @State private var editName = ""
     @State private var editPrimary = ""
@@ -44,9 +45,9 @@ struct ExerciseDetailView: View {
                         }
                     }
 
-                    Section(String(localized: "Equipment variants")) {
+                    Section(String(localized: "Exercise variants")) {
                         if variants.isEmpty {
-                            Text(String(localized: "No equipment variants yet. Add one to log sets and track progress."))
+                            Text(String(localized: "No exercise variants yet. Add one to log sets and track progress."))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         } else {
@@ -56,10 +57,14 @@ struct ExerciseDetailView: View {
                                 } label: {
                                     variantRow(variant)
                                 }
-                            }
-                            .onDelete { offsets in
-                                for index in offsets {
-                                    store.deleteVariant(id: variants[index].id)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    // Without the destructive role the row stays in place until the deletion is confirmed.
+                                    Button {
+                                        variantToDelete = variant
+                                    } label: {
+                                        Label(String(localized: "Delete"), systemImage: "trash")
+                                    }
+                                    .tint(.red)
                                 }
                             }
                         }
@@ -81,6 +86,22 @@ struct ExerciseDetailView: View {
                             showEditExercise = true
                         }
                     }
+                }
+                .confirmationDialog(
+                    String(localized: "Delete this variant?"),
+                    isPresented: Binding(
+                        get: { variantToDelete != nil },
+                        set: { if !$0 { variantToDelete = nil } }
+                    ),
+                    titleVisibility: .visible,
+                    presenting: variantToDelete
+                ) { target in
+                    Button(String(localized: "Delete variant"), role: .destructive) {
+                        store.deleteVariant(id: target.id)
+                    }
+                    Button(String(localized: "Cancel"), role: .cancel) {}
+                } message: { _ in
+                    Text(String(localized: "The variant will be permanently removed. Its logged sets stay in your history without the exercise name."))
                 }
                 .sheet(isPresented: $showNewVariant) {
                     NavigationStack {

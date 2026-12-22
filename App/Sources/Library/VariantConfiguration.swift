@@ -1,0 +1,95 @@
+import Foundation
+
+/// Equipment types offered for a variant: common presets plus every custom type already used by a variant.
+enum EquipmentCatalog {
+    static let bodyweight = "Bodyweight"
+
+    /// Stored values. They stay English in every app language and are localized for display only.
+    static let presets = [
+        "Barbell", "Dumbbell", "Kettlebell", "Smith Machine", "Machine", "Plate Machine", "Cable",
+        "Pull-Up Bar", "Dip Station", "Resistance Band", bodyweight,
+    ]
+
+    /// Custom types from `used` that no preset covers, without duplicates, sorted by name.
+    static func customTypes(used: [String]) -> [String] {
+        var result: [String] = []
+        for candidate in used.map(resolve) where !candidate.isEmpty && !presets.contains(candidate) {
+            if !result.contains(where: { isSame($0, candidate) }) {
+                result.append(candidate)
+            }
+        }
+        return result.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    /// Maps typed or imported text to the preset with the same name, otherwise returns it trimmed.
+    static func resolve(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return presets.first { isSame($0, trimmed) || isSame(AppFormatting.localizedEquipment($0), trimmed) } ?? trimmed
+    }
+
+    /// Like `resolve`, but also reuses the spelling of an existing custom type.
+    static func resolve(_ raw: String, existing: [String]) -> String {
+        let resolved = resolve(raw)
+        return existing.first { isSame($0, resolved) } ?? resolved
+    }
+
+    private static func isSame(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.localizedCaseInsensitiveCompare(rhs) == .orderedSame
+    }
+}
+
+/// Form state for how the weight of a variant can change: by a step or between fixed weights, never both.
+struct WeightIncrementForm: Equatable {
+    enum Mode: Hashable {
+        case step
+        case fixedWeights
+    }
+
+    struct Entry: Equatable, Identifiable {
+        let id: UUID
+        var text: String
+    }
+
+    var mode: Mode
+    var stepText: String
+    var entries: [Entry]
+
+    init(weightStep: Double? = 2.5, availableWeights: [Double]? = nil) {
+        let weights = availableWeights ?? []
+        mode = weights.isEmpty ? .step : .fixedWeights
+        stepText = weightStep.map(AppFormatting.formatNumber) ?? ""
+        entries = weights.map { Entry(id: UUID(), text: AppFormatting.formatNumber($0)) }
+    }
+
+    /// The step to store, or nil while fixed weights are used.
+    var weightStep: Double? {
+        guard mode == .step, let step = AppFormatting.parseDecimalInput(stepText), step > 0 else { return nil }
+        return step
+    }
+
+    /// The weights to store, or nil while a step is used.
+    var availableWeights: [Double]? {
+        guard mode == .fixedWeights else { return nil }
+        let weights = entries.compactMap { AppFormatting.parseDecimalInput($0.text) }.filter { $0 >= 0 }
+        return weights.isEmpty ? nil : weights
+    }
+
+    /// Fixed weights need at least one entry; without a step the weight is entered freely.
+    var isValid: Bool {
+        mode == .step || availableWeights != nil
+    }
+
+    /// Adds an empty entry and returns its id, or reuses an entry that is still empty.
+    mutating func addEntry() -> UUID {
+        if let empty = entries.first(where: { $0.text.trimmingCharacters(in: .whitespaces).isEmpty }) {
+            return empty.id
+        }
+        let entry = Entry(id: UUID(), text: "")
+        entries.append(entry)
+        return entry.id
+    }
+
+    mutating func removeEntry(id: UUID) {
+        entries.removeAll { $0.id == id }
+    }
+}
