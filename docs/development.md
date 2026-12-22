@@ -36,17 +36,23 @@ node tools/sync-claude-skills.mjs --check  # what CI runs
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and on `main`:
+`.github/workflows/ci.yml` runs on every pull request and on `main`. Pull
+requests run the platform jobs only when their files changed; `main` always runs
+all of them:
 
-| Job | Runner | What it checks |
-|---|---|---|
-| Core tests | `ubuntu-24.04`, Swift container | `swift build` and `swift test` in `Core/`, including the progression cases |
-| App build | `macos-26` | generates the project with XcodeGen, builds the app for the iOS Simulator and runs `JustAnotherGymAppTests` |
-| Android build & tests | `ubuntu-24.04` | runs `:core:test`, `:app:testDebugUnitTest` and `:app:assembleDebug` in `Android/` |
-| Spec files | `ubuntu-24.04` | every JSON file in `spec/` parses |
-| Agent skill pointers | `ubuntu-24.04` | `.claude/skills` is in sync |
-| Dependency review | `ubuntu-24.04` | pull requests only: no vulnerable or AGPL-incompatible runtime dependencies (release tooling excluded, see the config) |
-| `ci` | `ubuntu-24.04` | aggregates all jobs; required status check |
+| Job | Runner | What it checks | Pull requests touching |
+|---|---|---|---|
+| Core tests | `ubuntu-24.04`, Swift container | `swift build` and `swift test` in `Core/`, including the progression cases | `Core/`, `spec/` |
+| App build | `macos-26` | generates the project with XcodeGen, builds the app and runs `JustAnotherGymAppTests` | `App/`, `Core/` |
+| Android build & tests | `ubuntu-24.04` | runs `:core:test`, `:app:testDebugUnitTest` and `:app:assembleDebug` in `Android/` | `Android/`, `spec/`, `Core/Tests/` |
+| Spec files | `ubuntu-24.04` | every JSON file in `spec/` parses | all |
+| Agent skill pointers | `ubuntu-24.04` | `.claude/skills` is in sync | all |
+| Dependency review | `ubuntu-24.04` | pull requests only: no vulnerable or AGPL-incompatible runtime dependencies (release tooling excluded, see the config) | all |
+| `ci` | `ubuntu-24.04` | aggregates all jobs; required status check | all |
+
+A change to `ci.yml` itself runs every job. The App job builds
+only for the Simulator it tests on. Do not boot the Simulator during the build:
+on the runners that slows the build down by more than the boot takes.
 
 `pr-title` checks the Conventional Commit title of pull requests.
 
