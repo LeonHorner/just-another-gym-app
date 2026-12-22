@@ -1,0 +1,94 @@
+package at.leonhorner.justanothergymapp
+
+import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+
+class TrainingCalendarModelTests {
+    private val zone = ZoneId.of("UTC")
+    private val now = noon(2026, 12, 22)
+
+    private fun noon(year: Int, month: Int, day: Int): Instant =
+        LocalDate.of(year, month, day).atTime(12, 0).atZone(zone).toInstant()
+
+    @Test
+    fun monthsCoverThePreviousElevenMonthsWithoutSessions() {
+        val months = TrainingCalendarModel.months(now, emptyList(), zone)
+
+        assertEquals(12, months.size)
+        assertEquals(YearMonth.of(2026, 1), months.first())
+        assertEquals(YearMonth.of(2026, 12), months.last())
+    }
+
+    @Test
+    fun monthsKeepTheMinimumRangeWhenTheFirstSessionIsRecent() {
+        val sessions = listOf(WorkoutSession(startedAt = noon(2026, 11, 3)))
+
+        val months = TrainingCalendarModel.months(now, sessions, zone)
+
+        assertEquals(YearMonth.of(2026, 1), months.first())
+    }
+
+    @Test
+    fun monthsReachBackToTheFirstSessionWithoutGaps() {
+        val sessions = listOf(
+            WorkoutSession(startedAt = noon(2026, 12, 1)),
+            WorkoutSession(startedAt = noon(2024, 10, 31)),
+        )
+
+        val months = TrainingCalendarModel.months(now, sessions, zone)
+
+        assertEquals(YearMonth.of(2024, 10), months.first())
+        assertEquals(YearMonth.of(2026, 12), months.last())
+        assertEquals(27, months.size)
+        assertEquals(months.distinct().sorted(), months)
+    }
+
+    @Test
+    fun monthsIncludeSessionsDatedAfterToday() {
+        val sessions = listOf(WorkoutSession(startedAt = noon(2027, 2, 1)))
+
+        val months = TrainingCalendarModel.months(now, sessions, zone)
+
+        assertEquals(YearMonth.of(2027, 2), months.last())
+    }
+
+    @Test
+    fun monthGridLeavesDaysOfOtherMonthsEmptyAndFillsWholeWeeks() {
+        // December 2026 starts on a Tuesday and ends on a Thursday.
+        val grid = TrainingCalendarModel.monthGrid(YearMonth.of(2026, 12), now, emptyList(), zone)
+
+        assertEquals(35, grid.size)
+        assertNull(grid[0])
+        assertEquals(LocalDate.of(2026, 12, 1), grid[1]?.date)
+        assertEquals(LocalDate.of(2026, 12, 31), grid[31]?.date)
+        assertEquals(listOf(null, null, null), grid.takeLast(3))
+    }
+
+    @Test
+    fun monthGridUsesOnlyTheWeeksTheMonthNeeds() {
+        // February 2027 fills exactly four weeks, August 2026 needs six.
+        assertEquals(28, TrainingCalendarModel.monthGrid(YearMonth.of(2027, 2), now, emptyList(), zone).size)
+        assertEquals(42, TrainingCalendarModel.monthGrid(YearMonth.of(2026, 8), now, emptyList(), zone).size)
+    }
+
+    @Test
+    fun monthGridCountsAllSessionsOfADay() {
+        val sessions = listOf(
+            WorkoutSession(startedAt = noon(2026, 12, 10)),
+            WorkoutSession(startedAt = noon(2026, 12, 10).plusSeconds(3600)),
+            WorkoutSession(startedAt = noon(2026, 11, 10)),
+        )
+
+        val days = TrainingCalendarModel.monthGrid(YearMonth.of(2026, 12), now, sessions, zone).filterNotNull()
+
+        assertEquals(2, days.single { it.date == LocalDate.of(2026, 12, 10) }.sessionCount)
+        assertEquals(2, days.sumOf { it.sessionCount })
+    }
+}

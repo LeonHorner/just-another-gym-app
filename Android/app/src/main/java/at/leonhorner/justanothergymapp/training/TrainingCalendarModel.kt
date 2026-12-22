@@ -11,17 +11,19 @@ import java.util.Locale
 
 data class CalendarDayCell(
     val date: LocalDate,
-    val isInCurrentMonth: Boolean,
     val isToday: Boolean,
-    val hasSession: Boolean,
-)
+    val sessionCount: Int,
+) {
+    val hasSession: Boolean get() = sessionCount > 0
+}
 
 /** Pure JVM helper for the weekly summary strip and monthly training calendar. */
 object TrainingCalendarModel {
-    fun trainedDates(
-        sessions: List<WorkoutSession>,
-        zoneId: ZoneId = ZoneId.systemDefault(),
-    ): Set<LocalDate> = sessions.map { it.startedAt.atZone(zoneId).toLocalDate() }.toSet()
+    /** Months before the current one that the calendar always offers, even without workouts. */
+    private const val MINIMUM_PAST_MONTHS = 11L
+
+    private fun sessionCounts(sessions: List<WorkoutSession>, zoneId: ZoneId): Map<LocalDate, Int> =
+        sessions.groupingBy { it.startedAt.atZone(zoneId).toLocalDate() }.eachCount()
 
     fun sessionsOn(
         date: LocalDate,
@@ -38,43 +40,56 @@ object TrainingCalendarModel {
         firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
     ): List<CalendarDayCell> {
         val today = now.atZone(zoneId).toLocalDate()
-        val trained = trainedDates(sessions, zoneId)
+        val counts = sessionCounts(sessions, zoneId)
         val delta = (today.dayOfWeek.value - firstDayOfWeek.value + 7) % 7
         val weekStart = today.minusDays(delta.toLong())
         return (0 until 7).map { offset ->
             val date = weekStart.plusDays(offset.toLong())
             CalendarDayCell(
                 date = date,
-                isInCurrentMonth = date.month == today.month,
                 isToday = date == today,
-                hasSession = date in trained,
+                sessionCount = counts[date] ?: 0,
             )
         }
     }
 
+    /**
+     * Consecutive months the calendar scrolls through, oldest first. Covers every workout, the
+     * current month and at least the eleven months before it.
+     */
+    fun months(
+        now: Instant,
+        sessions: List<WorkoutSession>,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+    ): List<YearMonth> {
+        val current = YearMonth.from(now.atZone(zoneId))
+        val trained = sessions.map { YearMonth.from(it.startedAt.atZone(zoneId)) }
+        val first = (trained + current.minusMonths(MINIMUM_PAST_MONTHS)).min()
+        val last = (trained + current).max()
+        return generateSequence(first) { it.plusMonths(1) }.takeWhile { it <= last }.toList()
+    }
+
+    /** Whole weeks of [month]; slots that belong to a neighboring month are `null`. */
     fun monthGrid(
         month: YearMonth,
         now: Instant,
         sessions: List<WorkoutSession>,
         zoneId: ZoneId = ZoneId.systemDefault(),
         firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
-    ): List<CalendarDayCell> {
+    ): List<CalendarDayCell?> {
         val today = now.atZone(zoneId).toLocalDate()
-        val trained = trainedDates(sessions, zoneId)
-        val firstOfMonth = month.atDay(1)
-        val leadingOffset = (firstOfMonth.dayOfWeek.value - firstDayOfWeek.value + 7) % 7
-        val gridStart = firstOfMonth.minusDays(leadingOffset.toLong())
-        val totalCells = if (leadingOffset + month.lengthOfMonth() > 35) 42 else 35
-
-        return (0 until totalCells).map { offset ->
-            val date = gridStart.plusDays(offset.toLong())
+        val counts = sessionCounts(sessions, zoneId)
+        val leadingSlots = (month.atDay(1).dayOfWeek.value - firstDayOfWeek.value + 7) % 7
+        val days = (1..month.lengthOfMonth()).map { day ->
+            val date = month.atDay(day)
             CalendarDayCell(
                 date = date,
-                isInCurrentMonth = YearMonth.from(date) == month,
                 isToday = date == today,
-                hasSession = date in trained,
+                sessionCount = counts[date] ?: 0,
             )
         }
+        val trailingSlots = (7 - (leadingSlots + days.size) % 7) % 7
+        return List(leadingSlots) { null } + days + List(trailingSlots) { null }
     }
 
     fun weekdayLabels(
