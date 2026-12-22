@@ -33,6 +33,16 @@ enum EquipmentCatalog {
         return existing.first { isSame($0, resolved) } ?? resolved
     }
 
+    /// The preset behind a custom type with additions in parentheses: "Machine (Hall 2)" is a "Machine".
+    static func baseType(_ raw: String) -> String {
+        let resolved = resolve(raw)
+        guard !presets.contains(resolved), resolved.hasSuffix(")"), let open = resolved.lastIndex(of: "(") else {
+            return resolved
+        }
+        let base = String(resolved[..<open]).trimmingCharacters(in: .whitespacesAndNewlines)
+        return base.isEmpty ? resolved : baseType(base)
+    }
+
     private static func isSame(_ lhs: String, _ rhs: String) -> Bool {
         lhs.localizedCaseInsensitiveCompare(rhs) == .orderedSame
     }

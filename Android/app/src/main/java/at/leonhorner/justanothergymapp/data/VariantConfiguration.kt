@@ -27,6 +27,14 @@ object EquipmentCatalog {
                 AppFormatting.localizedEquipment(preset, isGerman = true).equals(trimmed, ignoreCase = true)
         } ?: existing.firstOrNull { it.equals(trimmed, ignoreCase = true) } ?: trimmed
     }
+
+    /** The preset behind a custom type with additions in parentheses: "Machine (Hall 2)" is a "Machine". */
+    fun baseType(raw: String): String {
+        val resolved = resolve(raw)
+        if (resolved in presets || !resolved.endsWith(")")) return resolved
+        val base = resolved.substringBeforeLast("(").trim()
+        return if (base.isEmpty() || base == resolved) resolved else baseType(base)
+    }
 }
 
 /** Form state for how the weight of a variant can change: by a step or between fixed weights, never both. */

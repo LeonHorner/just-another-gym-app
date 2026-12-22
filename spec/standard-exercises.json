@@ -817,6 +817,64 @@
       ]
     },
     {
+      "id": "4f87bc71-a887-5838-9294-e41ba17604bc",
+      "name": {
+        "en": "Close-Grip Lat Pulldown",
+        "de": "Latzug eng"
+      },
+      "aliases": [
+        "Close Grip Lat Pulldown",
+        "V-Bar Pulldown",
+        "Neutral-Grip Lat Pulldown",
+        "Enger Latzug",
+        "Latziehen eng",
+        "Latzug mit engem Griff"
+      ],
+      "primaryMuscles": [
+        "Back"
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Rear Delts"
+      ],
+      "description": {
+        "en": "Trains the lats with a narrow grip and involves the biceps more. Keep your elbows close to your body and do not swing.",
+        "de": "Trainiert den Latissimus mit engem Griff und bezieht den Bizeps stärker ein. Halte die Ellenbogen nah am Körper und hol keinen Schwung."
+      },
+      "variants": [
+        {
+          "id": "5f919946-5de9-5afb-982c-ac80b8397955",
+          "equipment": "Cable",
+          "gymAvailability": "allGyms",
+          "weightKind": "absolute",
+          "weightStep": 5,
+          "setup": {
+            "en": "Attach a narrow handle with palms facing each other. Set the thigh pad so that it holds your legs firmly while your feet are flat on the floor. Sit down with straight arms and lean back slightly.",
+            "de": "Häng einen engen Griff ein, bei dem die Handflächen zueinander zeigen. Stell das Oberschenkelpolster so ein, dass es die Beine fest hält und die Füße flach auf dem Boden stehen. Setz dich mit gestreckten Armen hin und lehn dich leicht zurück."
+          },
+          "execution": {
+            "en": "Pull the handle to your upper chest and move your elbows down close to your body. Let the handle up slowly until your arms are straight. Your torso stays still and does not swing.",
+            "de": "Zieh den Griff zur oberen Brust und führ die Ellenbogen nah am Körper nach unten. Lass ihn langsam nach oben, bis die Arme gestreckt sind. Der Oberkörper bleibt ruhig und schwingt nicht mit."
+          }
+        },
+        {
+          "id": "d3c27369-8864-55df-b4f3-d3129dc07bc7",
+          "equipment": "Machine",
+          "gymAvailability": "selectedGyms",
+          "weightKind": "absolute",
+          "weightStep": 5,
+          "setup": {
+            "en": "Set the seat so that you can just reach the narrow handles with straight arms. Set the thigh pad so that it holds you down. Sit upright with your chest up.",
+            "de": "Stell den Sitz so ein, dass du die engen Griffe mit gestreckten Armen gerade erreichst. Stell das Oberschenkelpolster so ein, dass es dich unten hält. Setz dich aufrecht mit gehobener Brust hin."
+          },
+          "execution": {
+            "en": "Pull the handles down until your elbows are close beside your ribs, and hold briefly. Return slowly until your arms are straight. Do not pull your shoulders up while pulling.",
+            "de": "Zieh die Griffe nach unten, bis die Ellenbogen eng neben den Rippen sind, und halte kurz. Geh langsam zurück, bis die Arme gestreckt sind. Zieh die Schultern beim Ziehen nicht hoch."
+          }
+        }
+      ]
+    },
+    {
       "id": "9b0a19a6-eef5-50db-8369-d3d77ed86573",
       "name": {
         "en": "Seated Row",
@@ -942,6 +1000,47 @@
           "execution": {
             "en": "Pull your elbows back past your torso and squeeze your shoulder blades together briefly. Lower the dumbbells slowly. Do not lift your chest off the bench.",
             "de": "Zieh die Ellenbogen am Oberkörper vorbei nach hinten und die Schulterblätter kurz zusammen. Lass die Hanteln langsam ab. Heb die Brust nicht von der Bank."
+          }
+        }
+      ]
+    },
+    {
+      "id": "2b35069d-4a0d-5d3f-8574-8c5c8284589f",
+      "name": {
+        "en": "Close-Grip Chest-Supported Row",
+        "de": "Brustgestütztes Rudern eng"
+      },
+      "aliases": [
+        "Close Grip Chest Supported Row",
+        "Enges brustgestütztes Rudern",
+        "Rudern mit Brustauflage eng",
+        "Rudern eng mit Brustauflage"
+      ],
+      "primaryMuscles": [
+        "Back"
+      ],
+      "secondaryMuscles": [
+        "Rear Delts",
+        "Biceps"
+      ],
+      "description": {
+        "en": "Trains the lats and middle back without loading your lower back. Keep your elbows close to your body so that the lats do most of the work.",
+        "de": "Trainiert Latissimus und mittleren Rücken, ohne den unteren Rücken zu belasten. Halte die Ellenbogen nah am Körper, damit vor allem der Latissimus arbeitet."
+      },
+      "variants": [
+        {
+          "id": "0e1577dd-e1ec-5943-a3a6-f3cf961d8456",
+          "equipment": "Machine",
+          "gymAvailability": "selectedGyms",
+          "weightKind": "absolute",
+          "weightStep": 5,
+          "setup": {
+            "en": "Set the seat so that the narrow handles are level with your lower chest. Set the chest pad so that you just reach the handles with straight arms. Place both feet firmly and lean your chest against the pad.",
+            "de": "Stell den Sitz so ein, dass die engen Griffe auf Höhe der unteren Brust sind. Stell das Brustpolster so ein, dass du die Griffe mit gestreckten Armen gerade erreichst. Stell beide Füße fest auf und lehn die Brust an."
+          },
+          "execution": {
+            "en": "Pull the handles back and move your elbows close past your torso. Return slowly until your arms are straight without letting the weight touch down. Your chest stays on the pad.",
+            "de": "Zieh die Griffe zurück und führ die Ellenbogen eng am Oberkörper vorbei. Geh langsam zurück, bis die Arme gestreckt sind, ohne das Gewicht abzusetzen. Die Brust bleibt am Polster."
           }
         }
       ]

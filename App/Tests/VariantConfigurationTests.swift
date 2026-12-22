@@ -75,6 +75,14 @@ struct VariantConfigurationTests {
         #expect(EquipmentCatalog.resolve("Sled", existing: ["Landmine"]) == "Sled")
     }
 
+    @Test("Additions in parentheses keep the preset recognizable")
+    func baseTypeOfCustomTypes() {
+        #expect(EquipmentCatalog.baseType("Machine (Hall 2)") == "Machine")
+        #expect(EquipmentCatalog.baseType("\(AppFormatting.localizedEquipment("Cable")) (Pulley) (Hall 2)") == "Cable")
+        #expect(EquipmentCatalog.baseType("Sled (Hall 2)") == "Sled")
+        #expect(EquipmentCatalog.baseType("(Hall 2)") == "(Hall 2)")
+    }
+
     // MARK: - Active variant
 
     @Test("The Live Activity names the variant of the current exercise")
