@@ -108,7 +108,10 @@ struct SessionEditorView: View {
         let entry = editing.session.exercises[exIdx]
         let variant = store.snapshot.variants.first { $0.id == entry.variantId }
         let exercise = variant.flatMap { v in store.snapshot.exercises.first { $0.id == v.exerciseId } }
-        return Section(exercise?.name ?? String(localized: "Exercise")) {
+        let title = [exercise?.name ?? String(localized: "Exercise"), store.variantLabel(id: entry.variantId)]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+        return Section(title) {
             if editing.isEditing {
                 if !dynamicTypeSize.isAccessibilitySize {
                     editHeader

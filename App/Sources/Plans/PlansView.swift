@@ -177,12 +177,6 @@ struct PlansView: View {
                     } label: {
                         Label(String(localized: "Export for AI / Import proposal"), systemImage: "sparkles")
                     }
-
-                    Button(role: .destructive) {
-                        planToDelete = plan
-                    } label: {
-                        Label(String(localized: "Delete plan"), systemImage: "trash")
-                    }
                 }
 
                 ForEach(version.days) { day in
@@ -195,22 +189,26 @@ struct PlansView: View {
                             ForEach(Array(day.exercises.enumerated()), id: \.offset) { idx, ex in
                                 let name = store.snapshot.exercises.first { $0.id == ex.exerciseId }?.name
                                     ?? String(localized: "Exercise")
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(name)
-                                            .font(.body.weight(.medium))
-                                        Text(exerciseSubtitle(ex))
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                NavigationLink {
+                                    ExerciseDetailView(exerciseId: ex.exerciseId)
+                                } label: {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(name)
+                                                .font(.body.weight(.medium))
+                                            Text(exerciseSubtitle(ex))
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        Spacer()
+                                        if let group = ex.supersetGroup {
+                                            Label("S\(group)", systemImage: "link")
+                                                .font(.caption2.weight(.semibold))
+                                                .foregroundStyle(.tint)
+                                        }
                                     }
-                                    Spacer()
-                                    if let group = ex.supersetGroup {
-                                        Label("S\(group)", systemImage: "link")
-                                            .font(.caption2.weight(.semibold))
-                                            .foregroundStyle(.tint)
-                                    }
+                                    .padding(.vertical, 2)
                                 }
-                                .padding(.vertical, 2)
                             }
                         }
                     }

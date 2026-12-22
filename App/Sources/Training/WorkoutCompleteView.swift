@@ -142,8 +142,8 @@ struct WorkoutCompleteView: View {
         return VStack(alignment: .leading, spacing: 6) {
             Text(exercise?.name ?? String(localized: "Exercise"))
                 .font(.body.weight(.semibold))
-            if let equipment = variant?.equipment, !equipment.isEmpty {
-                Text(AppFormatting.localizedEquipment(equipment))
+            if let variantLabel = store.variantLabel(id: entry.variantId) {
+                Text(variantLabel)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

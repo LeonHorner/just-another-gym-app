@@ -13,6 +13,7 @@ enum LiveActivityPhase: String, Codable, Hashable, Sendable {
 struct RestTimerAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable, Sendable {
         var exerciseName: String
+        var variantName: String?
         var setLabel: String
         var targetSummary: String
         var completedSets: Int
@@ -21,6 +22,12 @@ struct RestTimerAttributes: ActivityAttributes {
         var phase: LiveActivityPhase
         var endDate: Date
         var totalSeconds: Int
+
+        /// Exercise name with its variant, for example "Row · Cable".
+        var exerciseTitle: String {
+            guard let variantName, !variantName.isEmpty else { return exerciseName }
+            return "\(exerciseName) · \(variantName)"
+        }
     }
 
     var sessionId: String
