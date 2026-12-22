@@ -39,7 +39,13 @@ struct ActiveWorkoutView: View {
     @State private var isEditingSets = false
     @State private var hapticSuccessCount = 0
     @State private var reorderHapticCount = 0
-    @State private var dropTargetExerciseId: UUID?
+    @State private var reorderDrag: ExerciseReorderDrag?
+    @State private var pillFrames: [UUID: CGRect] = [:]
+    @State private var stripWidth: CGFloat = 0
+    /// Column widths of the set table, growing with Dynamic Type so header and cells stay aligned.
+    @ScaledMetric(relativeTo: .body) private var weightColumnWidth: CGFloat = 64
+    @ScaledMetric(relativeTo: .body) private var repsColumnWidth: CGFloat = 56
+    @ScaledMetric(relativeTo: .body) private var rirColumnWidth: CGFloat = 44
 
     var body: some View {
         NavigationStack {
@@ -77,8 +83,18 @@ struct ActiveWorkoutView: View {
                     }
                 }
 
-                if let undo = viewModel.undoDeletedSet {
-                    undoBanner(undo)
+                if viewModel.undoDeletedSet != nil {
+                    UndoBanner(message: String(localized: "Set deleted")) {
+                        viewModel.restoreDeletedSet(store: store)
+                    } onDismiss: {
+                        viewModel.dismissUndo()
+                    }
+                } else if viewModel.undoRemovedExercise != nil {
+                    UndoBanner(message: String(localized: "Exercise removed")) {
+                        viewModel.restoreRemovedExercise()
+                    } onDismiss: {
+                        viewModel.dismissUndo()
+                    }
                 }
 
                 restTimerPill
@@ -222,16 +238,19 @@ struct ActiveWorkoutView: View {
 
     // MARK: - Top exercise pill strip (names visible, supersets visually linked)
 
+    nonisolated private static let stripSpace = "exerciseStrip"
+    nonisolated private static let stripViewportSpace = "exerciseStripViewport"
+
     private var topExerciseStrip: some View {
         let grouped = buildPagerGroups()
         return ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: ExerciseReorderLayout.spacing) {
                     ForEach(grouped) { group in
                         if group.indices.count > 1 {
-                            supersetPillGroup(indices: group.indices)
+                            supersetPillGroup(indices: group.indices, scrollProxy: proxy)
                         } else if let idx = group.indices.first {
-                            singleExercisePill(index: idx, insideGroup: false)
+                            singleExercisePill(index: idx, insideGroup: false, scrollProxy: proxy)
                         }
                     }
 
@@ -248,13 +267,17 @@ struct ActiveWorkoutView: View {
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 8)
+                .coordinateSpace(.named(Self.stripSpace))
             }
-            .onChange(of: viewModel.selectedExerciseIndex) { _, newIdx in
+            .coordinateSpace(.named(Self.stripViewportSpace))
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stripWidth = $0 }
+            .onChange(of: viewModel.currentExercise?.id) { _, newId in
+                guard let newId else { return }
                 if reduceMotion {
-                    proxy.scrollTo(newIdx, anchor: .center)
+                    proxy.scrollTo(newId, anchor: .center)
                 } else {
                     withAnimation(.easeInOut(duration: 0.2)) {
-                        proxy.scrollTo(newIdx, anchor: .center)
+                        proxy.scrollTo(newId, anchor: .center)
                     }
                 }
             }
@@ -274,26 +297,29 @@ struct ActiveWorkoutView: View {
                     members.append(next)
                     next += 1
                 }
-                groups.append(PagerGroup(id: "g-\(idx)", indices: members))
+                groups.append(PagerGroup(id: viewModel.exercises[idx].id, indices: members))
                 idx = next
             } else {
-                groups.append(PagerGroup(id: "s-\(idx)", indices: [idx]))
+                groups.append(PagerGroup(id: viewModel.exercises[idx].id, indices: [idx]))
                 idx += 1
             }
         }
         return groups
     }
 
-    private func supersetPillGroup(indices: [Int]) -> some View {
-        HStack(spacing: 4) {
+    private func supersetPillGroup(indices: [Int], scrollProxy: ScrollViewProxy) -> some View {
+        // While a pill is dragged the pills move independently, so the shared capsule is hidden.
+        let isReordering = reorderDrag != nil
+        return HStack(spacing: 4) {
             ForEach(Array(indices.enumerated()), id: \.element) { offset, exIdx in
                 if offset > 0 {
                     Image(systemName: "link")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(.tint)
+                        .opacity(isReordering ? 0 : 1)
                         .accessibilityHidden(true)
                 }
-                singleExercisePill(index: exIdx, insideGroup: true)
+                singleExercisePill(index: exIdx, insideGroup: true, scrollProxy: scrollProxy)
             }
         }
         .padding(3)
@@ -301,13 +327,14 @@ struct ActiveWorkoutView: View {
             Capsule()
                 .fill(Color.accentColor.opacity(0.12))
                 .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 1))
+                .opacity(isReordering ? 0 : 1)
         )
     }
 
-    private func singleExercisePill(index idx: Int, insideGroup: Bool) -> some View {
+    private func singleExercisePill(index idx: Int, insideGroup: Bool, scrollProxy: ScrollViewProxy) -> some View {
         let item = viewModel.exercises[idx]
         let isSelected = idx == viewModel.selectedExerciseIndex
-        let isDropTarget = dropTargetExerciseId == item.id
+        let isDragged = reorderDrag?.exerciseId == item.id
         let isDone = allWorkingDone(item)
         let exerciseName = store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name
             ?? String(localized: "Exercise")
@@ -320,58 +347,49 @@ struct ActiveWorkoutView: View {
             ? Color.accentColor
             : (isDone ? AppTheme.completedRowBackground(for: colorScheme) : Color(.secondarySystemGroupedBackground))
 
-        return Button {
-            isEditingSets = false
-            viewModel.selectedExerciseIndex = idx
-        } label: {
-            HStack(spacing: 5) {
-                if isDone {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.caption2)
-                }
-                Text(labelText)
-                    .font(.caption.weight(.bold))
-                    .lineLimit(1)
+        return HStack(spacing: 5) {
+            if isDone {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.caption2)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? 280 : 190)
-            .frame(minHeight: insideGroup ? 38 : 44)
-            .foregroundStyle(fgColor)
-            .background(Capsule().fill(bgColor))
-            .overlay {
-                if isDropTarget {
-                    Capsule().strokeBorder(Color.accentColor, lineWidth: 2)
-                } else if isDone && !isSelected {
-                    Capsule().strokeBorder(AppTheme.completedAccentText(for: colorScheme).opacity(0.45), lineWidth: 1)
-                } else if item.supersetGroup != nil && !isSelected && !insideGroup {
-                    Capsule().strokeBorder(Color.accentColor.opacity(0.55), lineWidth: 1.5)
-                }
-            }
-            .scaleEffect(isDropTarget && !reduceMotion ? 1.04 : 1.0)
+            Text(labelText)
+                .font(.caption.weight(.bold))
+                .lineLimit(1)
         }
-        .id(idx)
-        .buttonStyle(.plain)
-        .draggable(item.id.uuidString)
-        .dropDestination(for: String.self) { droppedIds, _ in
-            guard let idString = droppedIds.first,
-                let draggedId = UUID(uuidString: idString),
-                let sourceIdx = viewModel.exercises.firstIndex(where: { $0.id == draggedId }),
-                sourceIdx != idx
-            else {
-                dropTargetExerciseId = nil
-                return false
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? 280 : 190)
+        .frame(minHeight: insideGroup ? 38 : 44)
+        .foregroundStyle(fgColor)
+        .background(Capsule().fill(bgColor))
+        .overlay {
+            if isDone && !isSelected {
+                Capsule().strokeBorder(AppTheme.completedAccentText(for: colorScheme).opacity(0.45), lineWidth: 1)
+            } else if item.supersetGroup != nil && !isSelected && !insideGroup {
+                Capsule().strokeBorder(Color.accentColor.opacity(0.55), lineWidth: 1.5)
             }
-            viewModel.moveExercise(from: sourceIdx, to: idx)
-            reorderHapticCount += 1
-            dropTargetExerciseId = nil
-            return true
-        } isTargeted: { isTargeted in
-            if isTargeted {
-                dropTargetExerciseId = item.id
-            } else if dropTargetExerciseId == item.id {
-                dropTargetExerciseId = nil
+        }
+        .contentShape(Capsule())
+        .scaleEffect(isDragged && !reduceMotion ? 1.06 : 1)
+        .shadow(color: .black.opacity(isDragged ? 0.25 : 0), radius: 6, y: 3)
+        .offset(x: pillOffset(index: idx, isDragged: isDragged))
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.stripSpace)) } action: { pillFrames[item.id] = $0 }
+        .zIndex(isDragged ? 1 : 0)
+        .id(item.id)
+        .onTapGesture {
+            selectExercise(at: idx)
+        }
+        .gesture(
+            ExerciseReorderGesture(strip: Self.stripSpace, viewport: Self.stripViewportSpace) { phase, stripX, viewportX in
+                handleReorder(
+                    exerciseId: item.id, phase: phase, stripX: stripX, viewportX: viewportX, scrollProxy: scrollProxy
+                )
             }
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction {
+            selectExercise(at: idx)
         }
         .accessibilityLabel(pillAccessibilityLabel(index: idx, item: item))
         .accessibilityHint(String(localized: "Long-press and drag to reorder"))
@@ -386,6 +404,105 @@ struct ActiveWorkoutView: View {
                     viewModel.moveExercise(from: idx, to: idx + 1)
                 }
             }
+            Button(String(localized: "Remove exercise")) {
+                removeExercise(at: idx)
+            }
+        }
+    }
+
+    private func selectExercise(at index: Int) {
+        isEditingSets = false
+        viewModel.selectedExerciseIndex = index
+    }
+
+    private func removeExercise(at index: Int) {
+        isEditingSets = false
+        inputContext = nil
+        viewModel.removeExercise(at: index)
+        announce(String(localized: "Exercise removed"))
+    }
+
+    // MARK: - Reordering by long press and drag
+
+    private func pillOffset(index: Int, isDragged: Bool) -> CGFloat {
+        guard let drag = reorderDrag else { return 0 }
+        if isDragged { return drag.translation }
+        return ExerciseReorderLayout.displacement(
+            of: index,
+            source: drag.sourceIndex,
+            target: drag.targetIndex,
+            draggedWidth: pillFrames[drag.exerciseId]?.width ?? 0
+        )
+    }
+
+    private func handleReorder(
+        exerciseId: UUID,
+        phase: ExerciseReorderGesture.Phase,
+        stripX: CGFloat,
+        viewportX: CGFloat,
+        scrollProxy: ScrollViewProxy
+    ) {
+        let animation: Animation? = reduceMotion ? nil : .snappy(duration: 0.22)
+        switch phase {
+        case .began:
+            guard let index = viewModel.exercises.firstIndex(where: { $0.id == exerciseId }) else { return }
+            withAnimation(animation) {
+                reorderDrag = ExerciseReorderDrag(
+                    exerciseId: exerciseId, sourceIndex: index, startX: stripX, targetIndex: index
+                )
+            }
+            reorderHapticCount += 1
+        case .changed:
+            guard var drag = reorderDrag, drag.exerciseId == exerciseId else { return }
+            drag.translation = stripX - drag.startX
+            let target = ExerciseReorderLayout.targetIndex(
+                source: drag.sourceIndex,
+                translation: drag.translation,
+                frames: viewModel.exercises.map { pillFrames[$0.id] ?? .zero }
+            )
+            reorderDrag?.translation = drag.translation
+            if target != drag.targetIndex {
+                withAnimation(animation) {
+                    reorderDrag?.targetIndex = target
+                }
+                reorderHapticCount += 1
+            }
+            scrollStripIfNeeded(target: target, viewportX: viewportX, scrollProxy: scrollProxy, animation: animation)
+        case .ended:
+            guard let drag = reorderDrag, drag.exerciseId == exerciseId else { return }
+            withAnimation(animation) {
+                viewModel.moveExercise(from: drag.sourceIndex, to: drag.targetIndex)
+                reorderDrag = nil
+            }
+        case .cancelled:
+            withAnimation(animation) {
+                reorderDrag = nil
+            }
+        }
+    }
+
+    /// Brings the next pill into view when the finger is close to the edge of the strip.
+    private func scrollStripIfNeeded(
+        target: Int,
+        viewportX: CGFloat,
+        scrollProxy: ScrollViewProxy,
+        animation: Animation?
+    ) {
+        let edge: CGFloat = 44
+        let next: Int
+        let anchor: UnitPoint
+        if viewportX > stripWidth - edge {
+            next = target + 1
+            anchor = .trailing
+        } else if viewportX < edge {
+            next = target - 1
+            anchor = .leading
+        } else {
+            return
+        }
+        guard viewModel.exercises.indices.contains(next) else { return }
+        withAnimation(animation) {
+            scrollProxy.scrollTo(viewModel.exercises[next].id, anchor: anchor)
         }
     }
 
@@ -405,12 +522,16 @@ struct ActiveWorkoutView: View {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 8) {
                     exerciseTitleButton(exercise: exercise, variant: variant, item: item)
-                    supersetButton(item: item, index: index)
+                    HStack(spacing: 8) {
+                        supersetButton(item: item, index: index)
+                        exerciseActionsMenu(item: item, index: index)
+                    }
                 }
             } else {
                 HStack(alignment: .top, spacing: 10) {
                     exerciseTitleButton(exercise: exercise, variant: variant, item: item)
                     supersetButton(item: item, index: index)
+                    exerciseActionsMenu(item: item, index: index)
                 }
             }
 
@@ -581,6 +702,29 @@ struct ActiveWorkoutView: View {
         }
     }
 
+    private func exerciseActionsMenu(item: ActiveExerciseItem, index: Int) -> some View {
+        Menu {
+            Button {
+                viewModel.toggleSkip(exerciseIndex: index)
+            } label: {
+                Label(
+                    item.isSkipped ? String(localized: "Restore") : String(localized: "Skip"),
+                    systemImage: item.isSkipped ? "arrow.uturn.backward" : "forward.end"
+                )
+            }
+            Button(role: .destructive) {
+                removeExercise(at: index)
+            } label: {
+                Label(String(localized: "Remove exercise"), systemImage: "trash")
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.title3)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .accessibilityLabel(String(localized: "Exercise actions"))
+    }
+
     private func exerciseTitleButton(exercise: Exercise?, variant: Variant?, item: ActiveExerciseItem) -> some View {
         Button {
             showExerciseDetails = true
@@ -693,7 +837,6 @@ struct ActiveWorkoutView: View {
     private func setTableCard(item: ActiveExerciseItem, exerciseIndex: Int) -> some View {
         let variant = item.variantId.flatMap { id in store.snapshot.variants.first { $0.id == id } }
         let kind = variant?.weightKind ?? .absolute
-        let showRIR = store.showRIRColumn
         let nextIndex = viewModel.nextUnloggedSetIndex(for: exerciseIndex)
 
         return VStack(spacing: 8) {
@@ -712,39 +855,22 @@ struct ActiveWorkoutView: View {
             }
             .padding(.horizontal, 6)
 
-            if !dynamicTypeSize.isAccessibilitySize {
-                // Column headers
-                HStack(spacing: 6) {
-                    Text(String(localized: "SET"))
-                        .frame(width: 36, alignment: .center)
-                    Text(String(localized: "PREV"))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(store.weightUnit.rawValue.uppercased())
-                        .frame(width: 64, alignment: .center)
-                    Text(String(localized: "REPS"))
-                        .frame(width: 56, alignment: .center)
-                    if showRIR {
-                        Text(String(localized: "RIR"))
-                            .frame(width: 40, alignment: .center)
+            if dynamicTypeSize.isAccessibilitySize {
+                setRows(item: item, exerciseIndex: exerciseIndex, kind: kind, nextIndex: nextIndex, layout: .stacked)
+            } else {
+                // One layout for the whole table: the first one that shows every value in full.
+                ViewThatFits(in: .horizontal) {
+                    ForEach([SetRowLayout.previousInColumn, .previousBelow, .stacked], id: \.self) { layout in
+                        VStack(spacing: 8) {
+                            if layout != .stacked {
+                                setTableHeader(layout: layout)
+                            }
+                            setRows(
+                                item: item, exerciseIndex: exerciseIndex, kind: kind, nextIndex: nextIndex, layout: layout
+                            )
+                        }
                     }
-                    Image(systemName: isEditingSets ? "trash" : "checkmark")
-                        .frame(width: 44, alignment: .center)
                 }
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 6)
-            }
-
-            ForEach(Array(item.sets.enumerated()), id: \.element.id) { setIdx, row in
-                setRowView(
-                    item: item,
-                    exerciseIndex: exerciseIndex,
-                    setIndex: setIdx,
-                    row: row,
-                    kind: kind,
-                    showRIR: showRIR,
-                    isNext: nextIndex == setIdx
-                )
             }
 
             Group {
@@ -761,6 +887,53 @@ struct ActiveWorkoutView: View {
             .padding(.top, 6)
         }
         .solidCardStyle()
+    }
+
+    private func setTableHeader(layout: SetRowLayout) -> some View {
+        HStack(spacing: 6) {
+            Text(String(localized: "SET"))
+                .frame(width: 36, alignment: .center)
+            if layout == .previousInColumn {
+                Text(String(localized: "PREV"))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Spacer(minLength: 0)
+            }
+            Text(store.weightUnit.rawValue.uppercased())
+                .frame(width: weightColumnWidth, alignment: .center)
+            Text(String(localized: "REPS"))
+                .frame(width: repsColumnWidth, alignment: .center)
+            if store.showRIRColumn {
+                Text(String(localized: "RIR"))
+                    .frame(width: rirColumnWidth, alignment: .center)
+            }
+            Image(systemName: isEditingSets ? "trash" : "checkmark")
+                .frame(width: 44, alignment: .center)
+        }
+        .font(.caption2.weight(.semibold))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 6)
+    }
+
+    private func setRows(
+        item: ActiveExerciseItem,
+        exerciseIndex: Int,
+        kind: WeightKind,
+        nextIndex: Int?,
+        layout: SetRowLayout
+    ) -> some View {
+        ForEach(Array(item.sets.enumerated()), id: \.element.id) { setIdx, row in
+            setRowView(
+                item: item,
+                exerciseIndex: exerciseIndex,
+                setIndex: setIdx,
+                row: row,
+                kind: kind,
+                showRIR: store.showRIRColumn,
+                isNext: nextIndex == setIdx,
+                layout: layout
+            )
+        }
     }
 
     @ViewBuilder
@@ -791,7 +964,8 @@ struct ActiveWorkoutView: View {
         row: ActiveSetRow,
         kind: WeightKind,
         showRIR: Bool,
-        isNext: Bool
+        isNext: Bool,
+        layout: SetRowLayout
     ) -> some View {
         let canCheck = viewModel.canCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex)
         let workingOrdinal = workingSetOrdinal(in: item.sets, at: setIndex)
@@ -824,7 +998,7 @@ struct ActiveWorkoutView: View {
         let rowBg: Color = row.isCompleted ? AppTheme.completedRowBackground(for: colorScheme) : .clear
 
         return Group {
-            if dynamicTypeSize.isAccessibilitySize {
+            if layout == .stacked {
                 accessibleSetRowView(
                     exerciseIndex: exerciseIndex,
                     setIndex: setIndex,
@@ -858,12 +1032,13 @@ struct ActiveWorkoutView: View {
                     weightText: weightText,
                     repsText: repsText,
                     rirText: rirText,
-                    checkAccessibility: checkAccessibility
+                    checkAccessibility: checkAccessibility,
+                    layout: layout
                 )
             }
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 8 : 4)
+        .padding(.vertical, layout == .stacked ? 8 : 4)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(rowBg))
         .contextMenu {
             Button(role: .destructive) {
@@ -889,6 +1064,51 @@ struct ActiveWorkoutView: View {
         weightText: String,
         repsText: String,
         rirText: String,
+        checkAccessibility: String,
+        layout: SetRowLayout
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            compactSetRowCells(
+                exerciseIndex: exerciseIndex,
+                setIndex: setIndex,
+                row: row,
+                kind: kind,
+                showRIR: showRIR,
+                isNext: isNext,
+                canCheck: canCheck,
+                setLabel: setLabel,
+                setBadgeFG: setBadgeFG,
+                setBadgeBG: setBadgeBG,
+                previousColumnText: layout == .previousInColumn ? prevText : nil,
+                weightText: weightText,
+                repsText: repsText,
+                rirText: rirText,
+                checkAccessibility: checkAccessibility
+            )
+            if layout == .previousBelow && row.type == .working {
+                Text("\(String(localized: "PREV")): \(prevText)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, 6)
+            }
+        }
+    }
+
+    private func compactSetRowCells(
+        exerciseIndex: Int,
+        setIndex: Int,
+        row: ActiveSetRow,
+        kind: WeightKind,
+        showRIR: Bool,
+        isNext: Bool,
+        canCheck: Bool,
+        setLabel: String,
+        setBadgeFG: Color,
+        setBadgeBG: Color,
+        previousColumnText: String?,
+        weightText: String,
+        repsText: String,
+        rirText: String,
         checkAccessibility: String
     ) -> some View {
         HStack(spacing: 6) {
@@ -900,11 +1120,15 @@ struct ActiveWorkoutView: View {
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(setBadgeBG))
                 .frame(width: 36, alignment: .center)
 
-            Text(prevText)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if let previousColumnText {
+                Text(previousColumnText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Spacer(minLength: 0)
+            }
 
             Button {
                 inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .weight)
@@ -912,8 +1136,9 @@ struct ActiveWorkoutView: View {
                 Text(weightText)
                     .font(.body.weight(.semibold))
                     .monospacedDigit()
-                    .frame(width: 64)
-                    .frame(minHeight: 44)
+                    .fixedSize()
+                    .padding(.horizontal, 2)
+                    .frame(minWidth: weightColumnWidth, minHeight: 44)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
             }
             .buttonStyle(.plain)
@@ -926,8 +1151,9 @@ struct ActiveWorkoutView: View {
                 Text(repsText)
                     .font(.body.weight(.semibold))
                     .monospacedDigit()
-                    .frame(width: 56)
-                    .frame(minHeight: 44)
+                    .fixedSize()
+                    .padding(.horizontal, 2)
+                    .frame(minWidth: repsColumnWidth, minHeight: 44)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
             }
             .buttonStyle(.plain)
@@ -940,8 +1166,8 @@ struct ActiveWorkoutView: View {
                     Text(rirText)
                         .font(.body.weight(.medium))
                         .monospacedDigit()
-                        .frame(width: 40)
-                        .frame(minHeight: 44)
+                        .fixedSize()
+                        .frame(minWidth: rirColumnWidth, minHeight: 44)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
                 }
                 .buttonStyle(.plain)
@@ -1110,61 +1336,6 @@ struct ActiveWorkoutView: View {
             .buttonStyle(.borderedProminent)
         }
         .padding(.top, 40)
-    }
-
-    private func undoBanner(_ undo: DeletedSetUndo) -> some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(String(localized: "Set deleted"))
-                            .font(.subheadline.weight(.medium))
-                        Spacer()
-                        Button {
-                            viewModel.dismissUndo()
-                        } label: {
-                            Image(systemName: "xmark")
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                        .accessibilityLabel(String(localized: "Dismiss"))
-                    }
-                    Button {
-                        viewModel.restoreDeletedSet(store: store)
-                    } label: {
-                        Text(String(localized: "Undo"))
-                            .fontWeight(.semibold)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.bordered)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .liquidGlassChrome(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            } else {
-                HStack {
-                    Text(String(localized: "Set deleted"))
-                        .font(.subheadline.weight(.medium))
-                    Spacer()
-                    Button(String(localized: "Undo")) {
-                        viewModel.restoreDeletedSet(store: store)
-                    }
-                    .fontWeight(.semibold)
-                    .frame(minHeight: 44)
-                    Button {
-                        viewModel.dismissUndo()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .frame(minWidth: 44, minHeight: 44)
-                    }
-                    .accessibilityLabel(String(localized: "Dismiss"))
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 4)
-                .liquidGlassChrome(in: Capsule())
-            }
-        }
-        .padding(.horizontal)
-        .padding(.bottom, 8)
     }
 
     @ViewBuilder
@@ -1429,6 +1600,16 @@ struct ActiveWorkoutView: View {
 }
 
 private struct PagerGroup: Identifiable {
-    let id: String
+    let id: UUID
     let indices: [Int]
+}
+
+/// Where the values of the previous session appear in the set table.
+private enum SetRowLayout: Hashable {
+    /// Own column next to the inputs.
+    case previousInColumn
+    /// Second line below the inputs when the column would be cut off.
+    case previousBelow
+    /// Every input on its own line, for large text.
+    case stacked
 }
