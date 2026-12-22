@@ -193,6 +193,13 @@ The export consists of three semicolon-separated files with decimal commas.
   `1 Std.`, header lines with and without quotes.
 - Test fixtures are synthetic files in the same format, never real exports.
 
+## Settings
+
+- Appearance can be set to System, Light or Dark (applied immediately).
+- Language can be set to System, English or German. Number formatting updates
+  immediately; restarting the app applies the selected language across all
+  labels (Settings displays a hint when a restart is needed).
+
 ## Distribution
 
 - Regular App Store release as a free app without in-app purchases; TestFlight

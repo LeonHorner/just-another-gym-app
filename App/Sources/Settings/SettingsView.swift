@@ -23,6 +23,8 @@ struct JSONBackupDocument: FileDocument, Sendable {
 /// Settings tab using inset-grouped native `Form`.
 struct SettingsView: View {
     @Environment(GymStore.self) private var store
+    @Environment(AppPreferences.self) private var preferences
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var openCSVImportTrigger: Bool
     @Binding var openBackupImportTrigger: Bool
 
@@ -69,6 +71,78 @@ struct SettingsView: View {
                             String(localized: "Gyms"),
                             value: "\(store.snapshot.gyms.count)"
                         )
+                    }
+                }
+
+                Section {
+                    if dynamicTypeSize.isAccessibilitySize {
+                        Picker(
+                            String(localized: "Appearance"),
+                            selection: Binding(
+                                get: { preferences.appearance },
+                                set: { preferences.appearance = $0 }
+                            )
+                        ) {
+                            ForEach(AppAppearance.allCases) { option in
+                                Text(option.localizedTitle).tag(option)
+                            }
+                        }
+                        .pickerStyle(.menu)
+
+                        Picker(
+                            String(localized: "Language"),
+                            selection: Binding(
+                                get: { preferences.language },
+                                set: { preferences.language = $0 }
+                            )
+                        ) {
+                            ForEach(AppLanguage.allCases) { option in
+                                Text(option.localizedTitle).tag(option)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                    } else {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(String(localized: "Appearance"))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            Picker(
+                                String(localized: "Appearance"),
+                                selection: Binding(
+                                    get: { preferences.appearance },
+                                    set: { preferences.appearance = $0 }
+                                )
+                            ) {
+                                ForEach(AppAppearance.allCases) { option in
+                                    Text(option.localizedTitle).tag(option)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                        }
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(String(localized: "Language"))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            Picker(
+                                String(localized: "Language"),
+                                selection: Binding(
+                                    get: { preferences.language },
+                                    set: { preferences.language = $0 }
+                                )
+                            ) {
+                                ForEach(AppLanguage.allCases) { option in
+                                    Text(option.localizedTitle).tag(option)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                        }
+                    }
+                } header: {
+                    Text(String(localized: "Appearance & Language"))
+                } footer: {
+                    if preferences.requiresRestartForLanguageChange {
+                        Text(String(localized: "Restart the app to apply the language across all labels."))
                     }
                 }
 
@@ -295,4 +369,5 @@ private struct IdentifiableBackupPreview: Identifiable {
         openBackupImportTrigger: .constant(false)
     )
     .environment(GymStore.makePreviewStore(populated: true))
+    .environment(AppPreferences())
 }

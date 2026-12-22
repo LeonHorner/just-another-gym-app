@@ -467,4 +467,5 @@ private struct ConditionalTabBottomAccessory<Accessory: View>: ViewModifier {
 #Preview {
     RootTabView()
         .environment(GymStore.makePreviewStore(populated: true))
+        .environment(AppPreferences())
 }
