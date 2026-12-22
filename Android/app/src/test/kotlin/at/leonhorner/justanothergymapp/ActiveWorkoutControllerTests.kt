@@ -1,0 +1,228 @@
+package at.leonhorner.justanothergymapp
+
+import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.PlanExercise
+import at.leonhorner.justanothergymapp.core.model.PlanVersion
+import at.leonhorner.justanothergymapp.core.model.RepRange
+import at.leonhorner.justanothergymapp.core.model.SessionExercise
+import at.leonhorner.justanothergymapp.core.model.SetType
+import at.leonhorner.justanothergymapp.core.model.TrainingDay
+import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.WeightKind
+import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.data.GymLocalStorage
+import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.data.LocalMediaStorage
+import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
+import at.leonhorner.justanothergymapp.training.CompletedSetRestEvent
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.time.Instant
+
+class ActiveWorkoutControllerTests {
+    private val fixedNow = Instant.parse("2026-12-22T10:00:00Z")
+
+    private fun makeStore(dir: File): GymStore = GymStore(
+        storage = GymLocalStorage(dir),
+        mediaStorage = LocalMediaStorage(dir),
+        now = { fixedNow },
+    )
+
+    @Test
+    fun sequentialCheckOffAndRule4InSessionReduction(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val gym = store.addGym("Gym A")!!
+        val ex = store.saveExercise(Exercise(name = "Bench Press", primaryMuscles = listOf("Chest")))
+        val variant = store.saveVariant(
+            Variant(
+                exerciseId = ex.id,
+                gymAvailability = GymAvailability.selectedGyms,
+                gymIds = listOf(gym.id),
+                equipment = "Barbell",
+                weightKind = WeightKind.absolute,
+                weightStep = 2.5,
+            ),
+        )
+        // Prior session at 80 kg x 8, 8, 8 -> suggests 80 kg x 9, 9, 8
+        store.saveSession(
+            WorkoutSession(
+                gymId = gym.id,
+                startedAt = fixedNow.minusSeconds(86_400),
+                durationSeconds = 1800,
+                exercises = listOf(
+                    SessionExercise(
+                        variantId = variant.id,
+                        sets = listOf(
+                            WorkoutSet(SetType.working, 80.0, 8),
+                            WorkoutSet(SetType.working, 80.0, 8),
+                            WorkoutSet(SetType.working, 80.0, 8),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val day = TrainingDay(
+            name = "Push",
+            exercises = listOf(PlanExercise(exerciseId = ex.id, sets = 3, repRange = RepRange(8, 10), restSeconds = 90)),
+        )
+        val controller = ActiveWorkoutController.startPlanDay(day, PlanVersion(createdAt = fixedNow).id, gym.id, store)
+
+        // Only the first unlogged set can be checked off
+        assertTrue(controller.isSetCheckOffEnabled(0, 0))
+        assertFalse(controller.isSetCheckOffEnabled(0, 1))
+        assertFalse(controller.isSetCheckOffEnabled(0, 2))
+
+        // Out-of-order check-off is ignored
+        controller.toggleCheckOff(0, 1, store)
+        assertFalse(controller.state.value.exercises[0].sets[1].isCompleted)
+
+        // Completing set 1 below repRange.min triggers Rule 4 reduction on remaining working sets
+        val restEvents = mutableListOf<CompletedSetRestEvent>()
+        controller.onWorkingSetRestEvent = { restEvents.add(it) }
+        controller.updateSet(0, 0, weight = 80.0, reps = 6, rir = 0, confirmCheckOff = true, store = store)
+
+        val setsAfter = controller.state.value.exercises[0].sets
+        assertTrue(setsAfter[0].isCompleted)
+        assertTrue(controller.isSetCheckOffEnabled(0, 1))
+        assertEquals(1, restEvents.size)
+        assertFalse(restEvents[0].suppressRest)
+        assertTrue((setsAfter[1].suggestedWeight ?: 80.0) < 80.0)
+        assertTrue((setsAfter[2].suggestedWeight ?: 80.0) < 80.0)
+    }
+
+    @Test
+    fun warmUpAddDeleteAndUndoRestore(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val ex = store.saveExercise(Exercise(name = "Squat"))
+        val variant = store.saveVariant(
+            Variant(
+                exerciseId = ex.id,
+                gymAvailability = GymAvailability.allGyms,
+                equipment = "Barbell",
+                weightKind = WeightKind.absolute,
+                weightStep = 2.5,
+            ),
+        )
+        store.saveSession(
+            WorkoutSession(
+                startedAt = fixedNow.minusSeconds(86_400),
+                durationSeconds = 1800,
+                exercises = listOf(SessionExercise(variantId = variant.id, sets = listOf(WorkoutSet(SetType.working, 100.0, 8)))),
+            ),
+        )
+        val day = TrainingDay(
+            name = "Legs",
+            exercises = listOf(PlanExercise(exerciseId = ex.id, sets = 2, repRange = RepRange(8, 12))),
+        )
+        val controller = ActiveWorkoutController.startPlanDay(day, PlanVersion(createdAt = fixedNow).id, null, store)
+
+        controller.addWarmUpSet(0, store)
+        assertEquals(3, controller.state.value.exercises[0].sets.size)
+        assertEquals(SetType.warmUp, controller.state.value.exercises[0].sets[0].type)
+
+        // Delete warm-up set and restore via undo
+        controller.deleteSet(0, 0, store)
+        assertEquals(2, controller.state.value.exercises[0].sets.size)
+        assertNotNull(controller.state.value.undoDeletedSet)
+
+        controller.restoreDeletedSet(store)
+        assertEquals(3, controller.state.value.exercises[0].sets.size)
+        assertEquals(SetType.warmUp, controller.state.value.exercises[0].sets[0].type)
+        assertNull(controller.state.value.undoDeletedSet)
+    }
+
+    @Test
+    fun sessionSupersetLinkAlternationSplitAndReorderDoNotMutatePlan(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val exA = store.saveExercise(Exercise(name = "Row"))
+        val exB = store.saveExercise(Exercise(name = "Press"))
+        store.saveVariant(Variant(exerciseId = exA.id, gymAvailability = GymAvailability.allGyms, equipment = "Cable"))
+        store.saveVariant(Variant(exerciseId = exB.id, gymAvailability = GymAvailability.allGyms, equipment = "Dumbbell"))
+
+        val plannedDay = TrainingDay(
+            name = "Upper",
+            exercises = listOf(
+                PlanExercise(exerciseId = exA.id, sets = 2, repRange = RepRange(8, 12), restSeconds = 90),
+                PlanExercise(exerciseId = exB.id, sets = 2, repRange = RepRange(8, 12), restSeconds = 90),
+            ),
+        )
+        val plan = store.createPlan("Upper Plan", PlanVersion(createdAt = fixedNow, days = listOf(plannedDay)))
+        val controller = ActiveWorkoutController.startPlanDay(plannedDay, plan.latestVersion!!.id, null, store)
+
+        controller.linkSuperset(0, 1)
+        assertEquals("1A", controller.pillLabel(0))
+        assertEquals("1B", controller.pillLabel(1))
+
+        val events = mutableListOf<CompletedSetRestEvent>()
+        controller.onWorkingSetRestEvent = { events.add(it) }
+
+        // Completing A suppresses rest and advances to B
+        controller.toggleCheckOff(0, 0, store)
+        assertEquals(1, controller.state.value.selectedExerciseIndex)
+        assertTrue(events.last().suppressRest)
+
+        // Completing B starts rest and alternates back to A
+        controller.toggleCheckOff(1, 0, store)
+        assertEquals(0, controller.state.value.selectedExerciseIndex)
+        assertFalse(events.last().suppressRest)
+
+        // Split clears superset group from both remaining members
+        controller.splitSuperset(0)
+        assertNull(controller.state.value.exercises[0].supersetGroup)
+        assertNull(controller.state.value.exercises[1].supersetGroup)
+        assertEquals("1", controller.pillLabel(0))
+        assertEquals("2", controller.pillLabel(1))
+
+        // Move exercise earlier updates selection tracking
+        controller.moveExercise(1, 0)
+        assertEquals(exB.id, controller.state.value.exercises[0].exerciseId)
+        assertEquals(1, controller.state.value.selectedExerciseIndex)
+
+        // Saved plan remains completely untouched
+        val savedDay = store.state.value.snapshot.plans.single().latestVersion!!.days.single()
+        assertEquals(exA.id, savedDay.exercises[0].exerciseId)
+        assertNull(savedDay.exercises[0].supersetGroup)
+    }
+
+    @Test
+    fun freeWorkoutAdoptVariantAndNotificationCheckOff(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val gymA = store.addGym("Gym A")!!
+        val gymB = store.addGym("Gym B")!!
+        val ex = store.saveExercise(Exercise(name = "Pull-Up"))
+        val vGymA = store.saveVariant(
+            Variant(
+                exerciseId = ex.id,
+                gymAvailability = GymAvailability.selectedGyms,
+                gymIds = listOf(gymA.id),
+                equipment = "Bar",
+                weightKind = WeightKind.bodyweight,
+            ),
+        )
+
+        val controller = ActiveWorkoutController.startFreeWorkout("Free", gymB.id, store)
+        controller.addExerciseToSession(ex.id, store)
+        // No variant matches gymB yet, so notification cannot check off
+        assertFalse(controller.currentNotificationSnapshot(store).canCheckOff)
+        assertFalse(controller.checkOffCurrentSetFromNotification(store))
+
+        // Adopt variant from gymA into gymB
+        controller.adoptVariantForSessionGym(0, vGymA.id, store)
+        assertTrue(store.state.value.snapshot.variants.single().gymIds.contains(gymB.id))
+
+        val snap = controller.currentNotificationSnapshot(store)
+        assertTrue(snap.canCheckOff)
+        assertTrue(controller.checkOffCurrentSetFromNotification(store))
+        assertEquals(1, controller.state.value.completedWorkingSetCount)
+        assertEquals(1, controller.buildSession().exercises.single().sets.size)
+    }
+}

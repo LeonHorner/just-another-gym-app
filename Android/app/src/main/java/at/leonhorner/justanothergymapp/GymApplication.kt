@@ -9,11 +9,16 @@ import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
 import at.leonhorner.justanothergymapp.data.SharedPreferencesBackend
+import at.leonhorner.justanothergymapp.training.ActiveWorkoutDraftStore
+import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
+import java.io.File
 
 class GymApplication : Application() {
     lateinit var store: GymStore
         private set
     lateinit var preferences: AppPreferences
+        private set
+    lateinit var sessionManager: ActiveWorkoutSessionManager
         private set
 
     override fun onCreate() {
@@ -33,6 +38,13 @@ class GymApplication : Application() {
                 }
                 AppCompatDelegate.setApplicationLocales(list)
             },
+        )
+
+        val draftStore = ActiveWorkoutDraftStore(File(filesDir, "active-workout-draft.json"))
+        sessionManager = ActiveWorkoutSessionManager(
+            context = this,
+            store = store,
+            draftStore = draftStore,
         )
     }
 }

@@ -177,4 +177,82 @@
     <string name="csv_slot_workouts">Trainings CSV</string>
     <string name="csv_unrecognized_format">CSV-Format nicht erkannt. Bitte Pläne-, Trainings- oder Eigene-Übungen-Export verwenden.</string>
     <string name="csv_warmups_header">Vorgeschlagene Aufwärmsätze</string>
+
+    <string name="common_done">Fertig</string>
+
+    <string name="home_choose_day">Tag wählen</string>
+    <string name="home_create_plan_sub">Erstelle Trainingstage, Übungen und Wiederholungsbereiche.</string>
+    <string name="home_exercise_count">%1$d Übungen</string>
+    <string name="home_free_short">Frei</string>
+    <string name="home_import_backup_sub">Aus einem Just-Another-Gym-App-JSON-Backup wiederherstellen.</string>
+    <string name="home_import_csv_sub">Pläne, Trainings und eigene Übungen aus Alpha Progression übernehmen.</string>
+    <string name="home_no_gym">Kein Gym gewählt</string>
+    <string name="home_recent_workouts">Letzte Trainings</string>
+    <string name="home_start_free">Freies Training starten</string>
+    <string name="home_start_free_sub">Übungen flexibel ohne festen Plan aufzeichnen.</string>
+    <string name="home_start_workout">Training starten</string>
+    <string name="home_this_week">Diese Woche</string>
+    <string name="home_welcome_subtitle">Alle Daten bleiben lokal auf deinem Gerät. Wähle Einheit und Startoption.</string>
+    <string name="home_welcome_title">Bereit fürs Training</string>
+
+    <string name="calendar_next_month">Nächster Monat</string>
+    <string name="calendar_no_sessions">An diesem Tag kein Training gespeichert.</string>
+    <string name="calendar_prev_month">Vorheriger Monat</string>
+    <string name="calendar_title">Trainingskalender</string>
+
+    <string name="session_delete_message">Dieses Training wird dauerhaft aus dem Verlauf entfernt.</string>
+    <string name="session_delete_title">Training löschen?</string>
+    <string name="session_edit_title">Training bearbeiten</string>
+
+    <string name="input_confirm_check_off">Speichern &amp; abhaken</string>
+    <string name="input_sheet_title">Satz eintragen</string>
+
+    <string name="workout_add_set">Satz</string>
+    <string name="workout_adopt_variant">Hier nutzen: %1$s</string>
+    <string name="workout_apply_reset">Übernehmen</string>
+    <string name="workout_choose_variant">Variante wählen</string>
+    <string name="workout_continue_button">Training fortsetzen</string>
+    <string name="workout_create_variant_gym">Variante für %1$s anlegen</string>
+    <string name="workout_discard_button">Training verwerfen</string>
+    <string name="workout_dismiss">Ausblenden</string>
+    <string name="workout_finish_button">Beenden</string>
+    <string name="workout_finish_duration">Dauer: %1$s</string>
+    <string name="workout_finish_sets">Abgeschlossene Arbeitssätze: %1$d/%2$d</string>
+    <string name="workout_finish_title">Training beenden?</string>
+    <string name="workout_free_empty">Füge deine erste Übung hinzu, um zu starten.</string>
+    <string name="workout_minimize">Training minimieren</string>
+    <string name="workout_move_earlier">Nach vorne</string>
+    <string name="workout_move_later">Nach hinten</string>
+    <string name="workout_note_button">Notiz</string>
+    <string name="workout_overview_title">Übungsübersicht</string>
+    <string name="workout_prev">Vorher</string>
+    <string name="workout_recent_history">Letzte Einheiten</string>
+    <string name="workout_replace_message">Es läuft bereits ein Training (%1$s). Möchtest du es fortsetzen oder verwerfen und ein neues starten?</string>
+    <string name="workout_replace_title">Training bereits aktiv</string>
+    <string name="workout_reps">Wdh.</string>
+    <string name="workout_rest_finished">Pause beendet</string>
+    <string name="workout_resume_current">Aktuelles Training fortsetzen</string>
+    <string name="workout_save_button">Training speichern</string>
+    <string name="workout_set_deleted">Satz gelöscht</string>
+    <string name="workout_skip">Überspringen</string>
+    <string name="workout_skipped">Übersprungen</string>
+    <string name="workout_stagnation_reset">Zuletzt kein Fortschritt. Empfohlener Reset: %1$s</string>
+    <string name="workout_start_new">Neues Training starten</string>
+    <string name="workout_superset_split">Aus Supersatz lösen</string>
+    <string name="workout_superset_title">Supersatz</string>
+    <string name="workout_target_range">Ziel: %1$s Wdh.</string>
+    <string name="workout_undo">Rückgängig</string>
+    <string name="workout_warmup">Aufwärmsatz</string>
+
+    <string name="notif_channel_alert">Pausentimer-Hinweise</string>
+    <string name="notif_channel_ongoing">Aktives Training</string>
+    <string name="notif_check_off">Abhaken</string>
+    <string name="notif_perm_allow">Erlauben</string>
+    <string name="notif_perm_body">Erlaube Benachrichtigungen für den Live-Pausentimer, den aktuellen Satz und direktes Abhaken am Sperrbildschirm.</string>
+    <string name="notif_perm_title">Trainings-Benachrichtigungen</string>
+    <string name="notif_ready_fallback">Bereit für den nächsten Satz</string>
+    <string name="notif_rest_finished_body">Nächster: %1$s</string>
+    <string name="notif_resting_body">Pause · Nächster: %1$s</string>
+    <string name="notif_resting_short">Pause</string>
+    <string name="notif_workout_complete">Alle geplanten Sätze erledigt</string>
 </resources>
