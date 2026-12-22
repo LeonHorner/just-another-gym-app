@@ -119,7 +119,7 @@ fun GymsManagementSheet(
                             Icon(
                                 Icons.Filled.Delete,
                                 contentDescription = stringResource(R.string.common_delete),
-                                tint = MaterialTheme.colorScheme.error,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }

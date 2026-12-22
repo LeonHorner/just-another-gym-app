@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Flag
@@ -236,11 +237,23 @@ fun ActiveWorkoutScreen(
                     val exerciseIndex = workout.selectedExerciseIndex
                     val setIndex = controller.nextUnloggedSetIndex(exerciseIndex)
                     if (setIndex != null && controller.isSetCheckOffEnabled(exerciseIndex, setIndex)) {
-                        PrimaryWorkoutButton(
-                            icon = Icons.Filled.Check,
-                            label = checkOffLabel(workout.exercises[exerciseIndex], setIndex, storeState),
-                            onClick = { controller.toggleCheckOff(exerciseIndex, setIndex, store) },
-                        )
+                        val item = workout.exercises[exerciseIndex]
+                        val row = item.sets[setIndex]
+                        val kind = storeState.snapshot.variants.firstOrNull { it.id == item.variantId }?.weightKind
+                        if (row.weight == null && row.suggestedWeight == null && kind != WeightKind.bodyweight) {
+                            // Without a weight the set would not count for the next suggestion.
+                            PrimaryWorkoutButton(
+                                icon = Icons.Filled.Edit,
+                                label = stringResource(R.string.workout_enter_weight),
+                                onClick = { editingSetTarget = exerciseIndex to setIndex },
+                            )
+                        } else {
+                            PrimaryWorkoutButton(
+                                icon = Icons.Filled.Check,
+                                label = checkOffLabel(item, setIndex, storeState),
+                                onClick = { controller.toggleCheckOff(exerciseIndex, setIndex, store) },
+                            )
+                        }
                     }
                 }
             }

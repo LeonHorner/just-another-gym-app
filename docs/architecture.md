@@ -179,3 +179,11 @@ Dated entries; newest last. Each states the decision and its rationale.
   and need no change to the stored schema or the export format. Because every
   device now holds these exercises before a restore, an import replaces the ones
   the user never touched.
+- **2026-12-22 — Android draws full-screen content in the activity window.**
+  Full-screen dialogs are separate windows. Some devices place them below the
+  status bar with the height of the whole screen, which cut off the rest timer
+  and the finish button at the bottom. `FullScreenHost` now draws these screens
+  above the tabs in the same window and handles the system back gesture. Only
+  small dialogs and bottom sheets still use their own windows. The active
+  workout has one main button at the bottom, as on iOS: check off the next set,
+  enter a missing weight or finish the workout.

@@ -59,6 +59,8 @@
     <string name="plans_rep_min">Min reps</string>
     <string name="plans_rest_seconds">Rest (s)</string>
     <string name="plans_set_active">Set active</string>
+    <string name="plans_fewer_sets">Fewer sets</string>
+    <string name="plans_more_sets">More sets</string>
     <string name="plans_sets_count">%1$d sets</string>
     <string name="plans_show_days">Show days and exercises</string>
     <string name="plans_summary">%1$d days · %2$d exercises · v%3$d</string>
@@ -259,6 +261,7 @@
     <string name="workout_adopt_variant">Use here: %1$s</string>
     <string name="workout_apply_reset">Apply</string>
     <string name="workout_choose_variant">Choose variant</string>
+    <string name="workout_enter_weight">Enter weight</string>
     <string name="workout_check_off_set">Check off set %1$s (%2$s)</string>
     <string name="workout_check_off_warmup">Check off warm-up (%1$s)</string>
     <string name="workout_continue_button">Continue workout</string>

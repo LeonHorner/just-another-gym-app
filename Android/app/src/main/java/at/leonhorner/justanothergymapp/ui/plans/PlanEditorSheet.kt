@@ -20,7 +20,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -234,7 +236,7 @@ fun PlanEditorSheet(
                             Icon(
                                 Icons.Filled.Delete,
                                 contentDescription = stringResource(R.string.common_delete),
-                                tint = if (days.size > 1) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
+                                tint = if (days.size > 1) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline,
                             )
                         }
                     }
@@ -284,7 +286,7 @@ fun PlanEditorSheet(
                                     Icon(
                                         Icons.Filled.Delete,
                                         contentDescription = stringResource(R.string.common_delete),
-                                        tint = MaterialTheme.colorScheme.error,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                             }
@@ -296,17 +298,17 @@ fun PlanEditorSheet(
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.weight(1f),
                                 )
-                                OutlinedButton(onClick = {
+                                FilledTonalIconButton(onClick = {
                                     val list = day.exercises.toMutableList()
                                     list[exIndex] = ex.copy(sets = (ex.sets - 1).coerceAtLeast(1))
                                     days[dayIndex] = day.copy(exercises = list)
-                                }) { Text("−") }
+                                }) { Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.plans_fewer_sets)) }
                                 Spacer(Modifier.width(8.dp))
-                                OutlinedButton(onClick = {
+                                FilledTonalIconButton(onClick = {
                                     val list = day.exercises.toMutableList()
                                     list[exIndex] = ex.copy(sets = (ex.sets + 1).coerceAtMost(20))
                                     days[dayIndex] = day.copy(exercises = list)
-                                }) { Text("+") }
+                                }) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.plans_more_sets)) }
                             }
 
                             // Rep range presets

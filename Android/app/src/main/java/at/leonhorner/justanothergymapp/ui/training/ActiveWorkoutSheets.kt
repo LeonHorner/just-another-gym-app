@@ -52,12 +52,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
@@ -438,26 +438,24 @@ fun FinishWorkoutSheet(
                 Text(stringResource(R.string.workout_finish_duration, AppFormatting.formatDuration(elapsedSecs)))
             }
         },
+        // Stacked, because the labels do not fit side by side in every language and font size.
         confirmButton = {
-            Button(onClick = onSave) {
-                Text(stringResource(R.string.workout_save_button))
-            }
-        },
-        dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = onSave, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.workout_save_button))
+                }
+                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.workout_continue_button))
+                }
                 // Match iOS decision: hide Discard once all planned working sets are completed.
                 if (!allDone) {
                     TextButton(
                         onClick = onDiscard,
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
-                        Icon(Icons.Filled.Delete, contentDescription = null)
-                        Spacer(Modifier.width(4.dp))
                         Text(stringResource(R.string.workout_discard_button))
                     }
-                }
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.workout_continue_button))
                 }
             }
         },

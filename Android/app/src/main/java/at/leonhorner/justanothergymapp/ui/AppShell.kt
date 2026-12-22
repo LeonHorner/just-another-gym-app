@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.data.AppAppearance
@@ -189,6 +190,8 @@ private fun AppContent(
                             label = {
                                 Text(
                                     text = label,
+                                    // Without letter spacing the longest German label fits on narrow phones.
+                                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
