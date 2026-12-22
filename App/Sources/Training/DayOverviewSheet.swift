@@ -49,6 +49,12 @@ struct DayOverviewSheet: View {
                         dismiss()
                     }
                     .swipeActions(edge: .trailing) {
+                        Button(role: .destructive) {
+                            viewModel.removeExercise(at: index)
+                        } label: {
+                            Label(String(localized: "Remove"), systemImage: "trash")
+                        }
+
                         Button {
                             viewModel.toggleSkip(exerciseIndex: index)
                         } label: {
@@ -84,6 +90,11 @@ struct DayOverviewSheet: View {
                         }
                     }
                 }
+                .onDelete { offsets in
+                    for index in offsets.sorted(by: >) {
+                        viewModel.removeExercise(at: index)
+                    }
+                }
                 .onMove { source, destination in
                     viewModel.moveExercises(from: source, to: destination)
                 }
@@ -92,6 +103,15 @@ struct DayOverviewSheet: View {
                     showAddExercise = true
                 } label: {
                     Label(String(localized: "Add exercise"), systemImage: "plus.circle")
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if viewModel.undoRemovedExercise != nil {
+                    UndoBanner(message: String(localized: "Exercise removed")) {
+                        viewModel.restoreRemovedExercise()
+                    } onDismiss: {
+                        viewModel.dismissUndo()
+                    }
                 }
             }
             .navigationTitle(String(localized: "Workout overview"))
