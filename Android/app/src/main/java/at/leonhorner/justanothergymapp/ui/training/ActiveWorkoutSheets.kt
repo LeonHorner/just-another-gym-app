@@ -249,7 +249,10 @@ fun DayOverviewSheet(
                                         val done = item.sets.count { it.type == SetType.working && it.isCompleted }
                                         val total = item.sets.count { it.type == SetType.working }
                                         Text(
-                                            text = if (item.isSkipped) stringResource(R.string.workout_skipped) else "$done/$total",
+                                            text = listOfNotNull(
+                                                storeState.variantLabel(item.variantId),
+                                                if (item.isSkipped) stringResource(R.string.workout_skipped) else "$done/$total",
+                                            ).joinToString(" · "),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )

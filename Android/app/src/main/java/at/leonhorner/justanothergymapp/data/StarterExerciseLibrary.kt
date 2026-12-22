@@ -173,10 +173,6 @@ object StarterExerciseLibrary {
         "Quads", "Hamstrings", "Glutes", "Adductors", "Lower Back", "Calves", "Abs",
     )
 
-    val standardEquipment: List<String> = listOf(
-        "Barbell", "Dumbbell", "Cable", "Machine", "Pull-Up Bar", "Dip Station",
-    )
-
     fun makeSeedData(useGerman: Boolean): Pair<List<Exercise>, List<Variant>> {
         val exercises = mutableListOf<Exercise>()
         val variants = mutableListOf<Variant>()

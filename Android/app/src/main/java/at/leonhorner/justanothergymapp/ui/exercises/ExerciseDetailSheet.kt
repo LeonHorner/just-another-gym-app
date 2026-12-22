@@ -197,16 +197,15 @@ fun ExerciseDetailSheet(
                     }
 
                     item {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = stringResource(R.string.exercises_variants_header).uppercase(),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 12.dp),
+                                modifier = Modifier.padding(start = 12.dp).align(Alignment.CenterVertically),
                             )
                             TextButton(onClick = { showCreateVariant = true }) {
                                 Icon(Icons.Filled.Add, contentDescription = null)
@@ -352,7 +351,7 @@ fun ExerciseDetailSheet(
 
     variantToDelete?.let { variant ->
         GymConfirmDialog(
-            title = stringResource(R.string.variants_delete_title, variant.equipment),
+            title = stringResource(R.string.variants_delete_title, AppFormatting.localizedEquipment(variant.equipment, isGerman)),
             message = stringResource(R.string.variants_delete_message),
             confirmLabel = stringResource(R.string.common_delete),
             cancelLabel = stringResource(R.string.common_cancel),

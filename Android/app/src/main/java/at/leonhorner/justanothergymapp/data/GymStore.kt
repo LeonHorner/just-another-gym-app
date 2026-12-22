@@ -10,11 +10,11 @@ import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import java.time.Instant
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.time.Instant
-import java.util.UUID
 
 data class GymStoreState(
     val snapshot: GymDataSnapshot = GymDataSnapshot(),
@@ -32,6 +32,12 @@ data class GymStoreState(
 
     val weightUnit: WeightUnit
         get() = snapshot.weightUnit
+
+    /** Localized equipment that tells the variants of an exercise apart, or `null` without a variant. */
+    fun variantLabel(id: UUID?, isGerman: Boolean = AppFormatting.isGermanLocale()): String? =
+        snapshot.variants.firstOrNull { it.id == id }?.equipment
+            ?.takeIf { it.isNotBlank() }
+            ?.let { AppFormatting.localizedEquipment(it, isGerman) }
 
     val isEmptyFirstLaunch: Boolean
         get() = snapshot.plans.isEmpty() && snapshot.sessions.isEmpty()

@@ -366,7 +366,8 @@ private fun ActiveWorkoutMiniBar(
     val currentExName = workout.currentExercise?.let { item ->
         storeState.snapshot.exercises.firstOrNull { it.id == item.exerciseId }?.name
     }
-    val subtitle = listOfNotNull(gymName, currentExName).joinToString(" · ")
+    val variantLabel = storeState.variantLabel(workout.currentExercise?.variantId)
+    val subtitle = listOfNotNull(currentExName, variantLabel, gymName).joinToString(" · ")
     val isRestFinished = timerSnap.state is RestTimerState.Finished
     val contentColor = if (isRestFinished) Color.White else MaterialTheme.colorScheme.onSurface
     val secondaryColor = if (isRestFinished) Color.White else MaterialTheme.colorScheme.onSurfaceVariant

@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -105,6 +106,7 @@ private data class PillDrag(
 fun ExercisePillStrip(
     controller: ActiveWorkoutController,
     exerciseNames: Map<UUID, String>,
+    variantLabel: (UUID?) -> String?,
     completedBackground: Color,
     completedForeground: Color,
     onSelect: (Int) -> Unit,
@@ -277,7 +279,7 @@ fun ExercisePillStrip(
                             .background(background, CircleShape)
                             .widthIn(max = pillMaxWidth)
                             .heightIn(min = 48.dp)
-                            .padding(horizontal = 14.dp),
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
@@ -287,14 +289,25 @@ fun ExercisePillStrip(
                         if (isDone) {
                             Icon(Icons.Filled.Check, contentDescription = null, tint = foreground, modifier = Modifier.size(16.dp))
                         }
-                        Text(
-                            text = "${controller.pillLabel(index)}. ${exerciseNames[item.exerciseId] ?: "—"}",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = foreground,
-                            textDecoration = if (item.isSkipped) TextDecoration.LineThrough else null,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Column {
+                            Text(
+                                text = "${controller.pillLabel(index)}. ${exerciseNames[item.exerciseId] ?: "—"}",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = foreground,
+                                textDecoration = if (item.isSkipped) TextDecoration.LineThrough else null,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            variantLabel(item.variantId)?.let { label ->
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = foreground,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     }
 
                     DropdownMenu(expanded = menuItemId == item.id, onDismissRequest = { menuItemId = null }) {

@@ -32,13 +32,16 @@
     <string name="plans_create_exercise_named">Create \"%1$s\"</string>
     <string name="plans_day_header">Day %1$d</string>
     <string name="plans_day_name_label">Day name</string>
+    <string name="plans_delete">Delete plan</string>
     <string name="plans_delete_message">Your logged workouts stay intact.</string>
     <string name="plans_delete_title">Delete \"%1$s\"?</string>
     <string name="plans_edit_title">Edit plan</string>
     <string name="plans_empty_subtitle">Create a rotating training plan with days, target rep ranges, and optional supersets.</string>
     <string name="plans_empty_title">No training plans yet</string>
+    <string name="plans_hide_days">Hide days and exercises</string>
     <string name="plans_history">History</string>
     <string name="plans_latest_badge">Latest</string>
+    <string name="plans_more_actions">More plan actions</string>
     <string name="plans_name_label">Plan name</string>
     <string name="plans_new">New plan</string>
     <string name="plans_note">Note (optional)</string>
@@ -48,6 +51,7 @@
     <string name="plans_rest_seconds">Rest (s)</string>
     <string name="plans_set_active">Set active</string>
     <string name="plans_sets_count">%1$d sets</string>
+    <string name="plans_show_days">Show days and exercises</string>
     <string name="plans_summary">%1$d days · %2$d exercises · v%3$d</string>
     <string name="plans_superset_group">Superset</string>
 
@@ -77,7 +81,7 @@
     <string name="exercises_secondary_muscles">Secondary muscles</string>
     <string name="exercises_starter_added">Added %1$d starter exercises.</string>
     <string name="exercises_variant_count">%1$d var.</string>
-    <string name="exercises_variants_header">Variants</string>
+    <string name="exercises_variants_header">Exercise variants</string>
 
     <string name="variants_add">Add variant</string>
     <string name="variants_all_gyms">All gyms</string>
@@ -88,18 +92,26 @@
     <string name="variants_delete_message">Existing sessions keep their recorded numbers.</string>
     <string name="variants_delete_title">Delete \"%1$s\"?</string>
     <string name="variants_edit">Edit variant</string>
+    <string name="variants_equipment_add">Add custom equipment type</string>
     <string name="variants_equipment_header">Equipment</string>
-    <string name="variants_equipment_label">Equipment name</string>
-    <string name="variants_list_label">Available weights (comma-separated)</string>
-    <string name="variants_list_mode">Weight list</string>
+    <string name="variants_equipment_label">e.g., Landmine</string>
+    <string name="variants_equipment_new_hint">You can select it for other variants as well.</string>
+    <string name="variants_equipment_new_title">New equipment type</string>
+    <string name="variants_equipment_none">None / bodyweight</string>
+    <string name="variants_increment_title">Weight increments</string>
+    <string name="variants_list_add">Add weight</string>
+    <string name="variants_list_hint">Suggestions only use the weights in this list, for example the plates of a weight stack.</string>
+    <string name="variants_list_mode">Fixed weights</string>
+    <string name="variants_list_remove">Remove weight %1$s</string>
     <string name="variants_media_count">%1$d local attachment(s)</string>
     <string name="variants_no_gyms_hint">Add gyms in Settings to assign gym-specific machines.</string>
     <string name="variants_open_video">Video</string>
     <string name="variants_selected_gyms">Selected gyms</string>
     <string name="variants_settings_label">Machine settings (seat, pin, handle)</string>
     <string name="variants_settings_media_header">Settings &amp; media</string>
+    <string name="variants_step_hint">Suggestions go up and down by this step.</string>
     <string name="variants_step_label">Weight step (%1$s)</string>
-    <string name="variants_step_mode">Step</string>
+    <string name="variants_step_mode">Weight step</string>
     <string name="variants_unassigned">Unassigned</string>
     <string name="variants_video_url_label">External video link (optional)</string>
     <string name="variants_weight_header">Load &amp; progression</string>

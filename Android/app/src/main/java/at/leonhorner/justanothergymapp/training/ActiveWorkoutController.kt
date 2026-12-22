@@ -461,7 +461,7 @@ class ActiveWorkoutController(
         val hasVariant = variant != null || current.gymId == null
         val canCheckOff = hasVariant && (kind == WeightKind.bodyweight || weight != null) && reps != null
         return WorkoutNotificationSnapshot(
-            exerciseName = exName,
+            exerciseName = listOfNotNull(exName, store.state.value.variantLabel(item.variantId)).joinToString(" · "),
             setLabel = setLabel(item.sets, setIdx),
             targetSummary = summary,
             completedSets = current.completedWorkingSetCount,

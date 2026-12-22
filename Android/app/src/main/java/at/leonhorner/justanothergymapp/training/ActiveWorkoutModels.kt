@@ -8,10 +8,10 @@ import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.UuidSerializer
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.UseSerializers
 import java.time.Instant
 import java.util.UUID
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 
 @Serializable
 data class ActiveSetRow(
@@ -98,6 +98,7 @@ data class CompletedSetRestEvent(
 )
 
 data class WorkoutNotificationSnapshot(
+    /** Exercise with its variant, for example "Row · Cable". */
     val exerciseName: String,
     val setLabel: String,
     val targetSummary: String,
