@@ -80,6 +80,7 @@ import at.leonhorner.justanothergymapp.ui.statistics.StatisticsScreen
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import at.leonhorner.justanothergymapp.ui.training.ActiveWorkoutScreen
 import at.leonhorner.justanothergymapp.ui.training.HomeScreen
+import at.leonhorner.justanothergymapp.ui.training.WorkoutCompleteScreen
 import at.leonhorner.justanothergymapp.ui.training.attentionPulse
 import at.leonhorner.justanothergymapp.ui.training.vibrateRestFinished
 
@@ -105,6 +106,7 @@ fun AppShell(
     val prefState by preferences.state.collectAsState()
     val activeController by sessionManager.activeController.collectAsState()
     val isWorkoutScreenOpen by sessionManager.isWorkoutScreenOpen.collectAsState()
+    val completedWorkout by sessionManager.completedWorkout.collectAsState()
     val pendingStart by sessionManager.pendingStart.collectAsState()
     val showNotificationRationale by sessionManager.showNotificationRationale.collectAsState()
     val restFinishedCount by sessionManager.restFinishedInAppCount.collectAsState()
@@ -185,6 +187,8 @@ fun AppShell(
             when (selectedTab) {
                 AppTab.TRAINING -> HomeScreen(
                     store = store,
+                    activeWorkoutTitle = activeController?.state?.collectAsState()?.value?.title,
+                    onResumeWorkout = { sessionManager.openWorkoutScreen() },
                     onOpenCreatePlan = {
                         openCreatePlan = true
                         selectedTab = AppTab.PLANS
@@ -256,6 +260,22 @@ fun AppShell(
                 onFinish = { sessionManager.finishWorkout() },
                 onDiscard = { sessionManager.discardWorkout() },
             )
+        }
+    }
+
+    completedWorkout?.let { completed ->
+        val closeSummary = {
+            selectedTab = AppTab.TRAINING
+            sessionManager.dismissCompletedWorkout()
+        }
+        Dialog(
+            onDismissRequest = closeSummary,
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
+        ) {
+            WorkoutCompleteScreen(workout = completed, store = store, darkTheme = darkTheme, onDone = closeSummary)
         }
     }
 

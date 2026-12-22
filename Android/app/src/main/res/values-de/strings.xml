@@ -185,8 +185,10 @@
     <string name="home_free_short">Frei</string>
     <string name="home_import_backup_sub">Aus einem Just-Another-Gym-App-JSON-Backup wiederherstellen.</string>
     <string name="home_import_csv_sub">Pläne, Trainings und eigene Übungen aus Alpha Progression übernehmen.</string>
+    <string name="home_in_progress">Läuft gerade: %1$s</string>
     <string name="home_no_gym">Kein Gym gewählt</string>
     <string name="home_recent_workouts">Letzte Trainings</string>
+    <string name="home_resume_workout">Training fortsetzen</string>
     <string name="home_start_free">Freies Training starten</string>
     <string name="home_start_free_sub">Übungen flexibel ohne festen Plan aufzeichnen.</string>
     <string name="home_start_workout">Training starten</string>
@@ -199,9 +201,15 @@
     <string name="calendar_prev_month">Vorheriger Monat</string>
     <string name="calendar_title">Trainingskalender</string>
 
+    <string name="session_delete_button">Training löschen</string>
     <string name="session_delete_message">Dieses Training wird dauerhaft aus dem Verlauf entfernt.</string>
     <string name="session_delete_title">Training löschen?</string>
-    <string name="session_edit_title">Training bearbeiten</string>
+    <string name="session_discard_confirm">Verwerfen</string>
+    <string name="session_discard_keep">Weiter bearbeiten</string>
+    <string name="session_discard_message">Deine Änderungen an diesem Training sind noch nicht gespeichert.</string>
+    <string name="session_discard_title">Änderungen verwerfen?</string>
+    <string name="session_free_title">Freies Training</string>
+    <string name="session_generic_title">Training</string>
 
     <string name="input_confirm_check_off">Speichern &amp; abhaken</string>
     <string name="input_sheet_title">Satz eintragen</string>
@@ -302,4 +310,14 @@
     <string name="stats_table_toggle">Tabelle</string>
     <string name="stats_total_sessions">Einheiten gesamt</string>
     <string name="stats_variant_fallback">Variante</string>
+
+    <string name="summary_duration">Dauer</string>
+    <string name="summary_first_time">Zum ersten Mal protokolliert</string>
+    <string name="summary_title">Training abgeschlossen</string>
+    <string name="summary_volume">Volumen</string>
+    <string name="summary_working_sets">Arbeitssätze</string>
+    <plurals name="summary_improved_exercises">
+        <item quantity="one">In %1$d Übung verbessert</item>
+        <item quantity="other">In %1$d Übungen verbessert</item>
+    </plurals>
 </resources>

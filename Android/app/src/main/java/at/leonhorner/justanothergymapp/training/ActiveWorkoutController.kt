@@ -4,7 +4,6 @@ import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.SessionExercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
-import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.VariantResolver
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
@@ -13,13 +12,13 @@ import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import kotlin.math.max
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 data class ActiveWorkoutState(
     val sessionId: UUID = UUID.randomUUID(),
@@ -512,9 +511,7 @@ class ActiveWorkoutController(
         )
     }
 
-    fun saveSession(store: GymStore) {
-        store.saveSession(buildSession())
-    }
+    fun saveSession(store: GymStore): WorkoutSession = buildSession().also(store::saveSession)
 
     fun makeDraft(restTimerState: RestTimerState): ActiveWorkoutDraft {
         val current = _state.value

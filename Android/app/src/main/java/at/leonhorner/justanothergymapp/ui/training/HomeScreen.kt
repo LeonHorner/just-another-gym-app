@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,19 +20,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -47,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,9 +61,7 @@ import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
-import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
-import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.ZoneId
@@ -72,6 +72,9 @@ import java.util.UUID
 @Composable
 fun HomeScreen(
     store: GymStore,
+    /** Title of the workout in progress. While set, the primary button resumes it. */
+    activeWorkoutTitle: String?,
+    onResumeWorkout: () -> Unit,
     onOpenCreatePlan: () -> Unit,
     onOpenCSVImport: () -> Unit,
     onOpenBackupImport: () -> Unit,
@@ -84,8 +87,7 @@ fun HomeScreen(
     var newGymName by remember { mutableStateOf("") }
     var showDayPickerMenu by remember { mutableStateOf(false) }
     var showCalendarSheet by remember { mutableStateOf(false) }
-    var editingSession by remember { mutableStateOf<WorkoutSession?>(null) }
-    var deletingSession by remember { mutableStateOf<WorkoutSession?>(null) }
+    var openedSession by remember { mutableStateOf<WorkoutSession?>(null) }
 
     val selectedGym = state.lastSelectedGymId?.let { id -> state.snapshot.gyms.firstOrNull { it.id == id } }
     val activePlan = state.activePlan
@@ -130,11 +132,15 @@ fun HomeScreen(
             }
 
             item {
-                HomeChoiceCard(
-                    title = stringResource(R.string.home_start_free),
-                    subtitle = stringResource(R.string.home_start_free_sub),
-                    onClick = { onStartFreeWorkout(selectedGym?.id) },
-                )
+                if (activeWorkoutTitle != null) {
+                    ResumeWorkoutButton(activeWorkoutTitle, onResumeWorkout)
+                } else {
+                    HomeChoiceCard(
+                        title = stringResource(R.string.home_start_free),
+                        subtitle = stringResource(R.string.home_start_free_sub),
+                        onClick = { onStartFreeWorkout(selectedGym?.id) },
+                    )
+                }
             }
             item {
                 HomeChoiceCard(
@@ -235,40 +241,44 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(14.dp))
-                        Button(
-                            onClick = { onStartPlanDay(latestVersion, nextDay, selectedGym?.id) },
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
-                        ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.home_start_workout))
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                OutlinedButton(
-                                    onClick = { showDayPickerMenu = true },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(stringResource(R.string.home_choose_day))
-                                }
-                                DropdownMenu(expanded = showDayPickerMenu, onDismissRequest = { showDayPickerMenu = false }) {
-                                    latestVersion.days.forEach { day ->
-                                        DropdownMenuItem(
-                                            text = { Text(day.name) },
-                                            onClick = {
-                                                showDayPickerMenu = false
-                                                onStartPlanDay(latestVersion, day, selectedGym?.id)
-                                            },
-                                        )
+                        if (activeWorkoutTitle != null) {
+                            ResumeWorkoutButton(activeWorkoutTitle, onResumeWorkout)
+                        } else {
+                            Button(
+                                onClick = { onStartPlanDay(latestVersion, nextDay, selectedGym?.id) },
+                                modifier = Modifier.fillMaxWidth().height(50.dp),
+                            ) {
+                                Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.home_start_workout))
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    OutlinedButton(
+                                        onClick = { showDayPickerMenu = true },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(stringResource(R.string.home_choose_day))
+                                    }
+                                    DropdownMenu(expanded = showDayPickerMenu, onDismissRequest = { showDayPickerMenu = false }) {
+                                        latestVersion.days.forEach { day ->
+                                            DropdownMenuItem(
+                                                text = { Text(day.name) },
+                                                onClick = {
+                                                    showDayPickerMenu = false
+                                                    onStartPlanDay(latestVersion, day, selectedGym?.id)
+                                                },
+                                            )
+                                        }
                                     }
                                 }
-                            }
-                            OutlinedButton(
-                                onClick = { onStartFreeWorkout(selectedGym?.id) },
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text(stringResource(R.string.home_free_short))
+                                OutlinedButton(
+                                    onClick = { onStartFreeWorkout(selectedGym?.id) },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(stringResource(R.string.home_free_short))
+                                }
                             }
                         }
                     } else {
@@ -283,13 +293,17 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(12.dp))
-                        Button(
-                            onClick = { onStartFreeWorkout(selectedGym?.id) },
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
-                        ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.home_start_free))
+                        if (activeWorkoutTitle != null) {
+                            ResumeWorkoutButton(activeWorkoutTitle, onResumeWorkout)
+                        } else {
+                            Button(
+                                onClick = { onStartFreeWorkout(selectedGym?.id) },
+                                modifier = Modifier.fillMaxWidth().height(50.dp),
+                            ) {
+                                Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.home_start_free))
+                            }
                         }
                         Spacer(Modifier.height(6.dp))
                         TextButton(onClick = onOpenCreatePlan, modifier = Modifier.fillMaxWidth()) {
@@ -347,7 +361,7 @@ fun HomeScreen(
                                         .clip(CircleShape)
                                         .background(
                                             if (cell.hasSession) GymThemeTokens.CompletedTextLight
-                                            else androidx.compose.ui.graphics.Color.Transparent,
+                                            else Color.Transparent,
                                         ),
                                 )
                             }
@@ -368,29 +382,22 @@ fun HomeScreen(
                     )
                 }
                 items(recent, key = { it.id }) { session ->
-                    GymSectionCard(modifier = Modifier.clickable { editingSession = session }) {
+                    GymSectionCard(modifier = Modifier.clickable { openedSession = session }) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = dateFormatter.format(session.startedAt),
+                                    text = workoutTitle(session, state.snapshot),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                 )
                                 Text(
-                                    text = "${stringResource(R.string.home_exercise_count, session.exercises.size)} · ${
+                                    text = "${dateFormatter.format(session.startedAt)}\n${stringResource(R.string.home_exercise_count, session.exercises.size)} · ${
                                         AppFormatting.formatDuration(session.durationSeconds)
                                     }",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            IconButton(onClick = { deletingSession = session }) {
-                                Icon(
-                                    Icons.Filled.Delete,
-                                    contentDescription = stringResource(R.string.common_delete),
-                                    tint = MaterialTheme.colorScheme.error,
                                 )
                             }
                         }
@@ -440,31 +447,17 @@ fun HomeScreen(
             store = store,
             onSelectSession = { session ->
                 showCalendarSheet = false
-                editingSession = session
+                openedSession = session
             },
             onDismiss = { showCalendarSheet = false },
         )
     }
 
-    editingSession?.let { session ->
-        SessionEditorSheet(
+    openedSession?.let { session ->
+        SessionDetailSheet(
             store = store,
             session = session,
-            onDismiss = { editingSession = null },
-        )
-    }
-
-    deletingSession?.let { session ->
-        GymConfirmDialog(
-            title = stringResource(R.string.session_delete_title),
-            message = stringResource(R.string.session_delete_message),
-            confirmLabel = stringResource(R.string.common_delete),
-            cancelLabel = stringResource(R.string.common_cancel),
-            onConfirm = {
-                store.deleteSession(session.id)
-                deletingSession = null
-            },
-            onDismiss = { deletingSession = null },
+            onDismiss = { openedSession = null },
         )
     }
 }
@@ -484,5 +477,24 @@ private fun HomeChoiceCard(
             }
             Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** Replaces the start buttons while a workout is in progress. */
+@Composable
+private fun ResumeWorkoutButton(title: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = GymThemeTokens.FinishedBackground, contentColor = Color.White),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+    ) {
+        Icon(Icons.Filled.FitnessCenter, contentDescription = null)
+        Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(stringResource(R.string.home_resume_workout), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.home_in_progress, title), style = MaterialTheme.typography.bodySmall)
+        }
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
     }
 }

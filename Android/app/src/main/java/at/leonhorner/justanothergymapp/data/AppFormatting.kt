@@ -6,8 +6,10 @@ import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
+import at.leonhorner.justanothergymapp.core.statistics.WorkoutImprovement
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.max
 
 /** Locale-aware formatting helpers matching iOS `AppFormatting.swift`. */
@@ -113,6 +115,51 @@ object AppFormatting {
             WeightKind.assisted -> "−$w × $repsPart"
             else -> "$w × $repsPart"
         }
+    }
+
+    /** Full description of a logged set, including cardio-style sets without weight and repetitions. */
+    fun formatLoggedSet(set: WorkoutSet, kind: WeightKind, unit: WeightUnit, locale: Locale = Locale.getDefault()): String {
+        val distanceAndTime = listOfNotNull(
+            set.distanceMeters?.let { "${formatNumber(it, locale)} m" },
+            set.durationSeconds?.let { formatCountdown(it) },
+        )
+        val hasLoad = distanceAndTime.isEmpty() || set.weight != null || set.reps != null
+        val load = "${formatWeight(set.weight, kind, unit, locale)} × ${set.reps ?: "—"}".takeIf { hasLoad }
+        return (listOfNotNull(load) + distanceAndTime).joinToString(" · ")
+    }
+
+    fun improvementText(
+        improvement: WorkoutImprovement,
+        kind: WeightKind,
+        unit: WeightUnit,
+        isGerman: Boolean,
+        locale: Locale = Locale.getDefault(),
+    ): String = when (improvement) {
+        is WorkoutImprovement.MoreWeight -> {
+            val difference = formatWeight(abs(improvement.to - improvement.from), unit = unit, locale = locale)
+            when {
+                kind == WeightKind.assisted && isGerman -> "$difference weniger Unterstützung als beim letzten Mal"
+                kind == WeightKind.assisted -> "$difference less assistance than last time"
+                isGerman -> "$difference mehr als beim letzten Mal"
+                else -> "$difference more than last time"
+            }
+        }
+        is WorkoutImprovement.MoreReps -> {
+            val gained = improvement.gained
+            when {
+                isGerman && gained == 1 -> "1 Wiederholung mehr als beim letzten Mal"
+                isGerman -> "$gained Wiederholungen mehr als beim letzten Mal"
+                gained == 1 -> "1 more rep than last time"
+                else -> "$gained more reps than last time"
+            }
+        }
+        is WorkoutImprovement.RecordWeight ->
+            (if (isGerman) "Neues Bestgewicht: " else "New best weight: ") + formatWeight(improvement.weight, kind, unit, locale)
+        is WorkoutImprovement.RecordReps ->
+            if (isGerman) "Neue Bestleistung: ${improvement.reps} Wiederholungen" else "New best reps: ${improvement.reps}"
+        is WorkoutImprovement.RecordEstimated1RM ->
+            (if (isGerman) "Neues bestes geschätztes 1RM: " else "New best estimated 1RM: ") +
+                formatWeight(improvement.weight, unit = unit, locale = locale)
     }
 
     fun setProgressLabel(ordinal: Int, total: Int, isGerman: Boolean): String =
