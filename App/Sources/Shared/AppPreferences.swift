@@ -98,7 +98,7 @@ final class AppPreferences {
 
     init(
         userDefaults: UserDefaults = .standard,
-        launchLanguageCode: String = Self.defaultLaunchLanguageCode()
+        launchLanguageCode: String = AppPreferences.defaultLaunchLanguageCode()
     ) {
         self.userDefaults = userDefaults
         self.launchLanguageCode = launchLanguageCode.lowercased()
