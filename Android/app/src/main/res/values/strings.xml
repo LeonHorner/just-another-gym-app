@@ -6,7 +6,6 @@
     <string name="tab_statistics">Statistics</string>
     <string name="tab_exercises">Exercises</string>
     <string name="tab_settings">Settings</string>
-    <string name="shell_subtitle">All training data stays strictly on your device.</string>
 
     <string name="common_add">Add</string>
     <string name="common_all">All</string>
@@ -255,4 +254,39 @@
     <string name="notif_resting_body">Resting · Next: %1$s</string>
     <string name="notif_resting_short">Resting</string>
     <string name="notif_workout_complete">All planned sets complete</string>
+
+    <string name="stats_chart_a11y">Progress chart for %1$s with %2$d sessions</string>
+    <string name="stats_days_ago">%1$d d ago</string>
+    <string name="stats_empty_subtitle">Complete a workout or import your history to see volume, progress, and records.</string>
+    <string name="stats_empty_title">No statistics yet</string>
+    <string name="stats_exercise_fallback">Exercise</string>
+    <string name="stats_flat_sessions">%1$d flat sessions at %2$s</string>
+    <string name="stats_frequency_title">Frequency (12 weeks)</string>
+    <string name="stats_metric_1rm">Est. 1RM</string>
+    <string name="stats_metric_top_set">Top set</string>
+    <string name="stats_muscle_volume_title">Weekly muscle volume</string>
+    <string name="stats_no_working_sets">No working sets recorded in this window.</string>
+    <string name="stats_not_yet">Not yet</string>
+    <string name="stats_period_12_weeks">12 Weeks</string>
+    <string name="stats_period_4_weeks">4 Weeks</string>
+    <string name="stats_period_week">Week</string>
+    <string name="stats_progress_title">Progress</string>
+    <string name="stats_record_best_1rm">Best est. 1RM</string>
+    <string name="stats_record_best_reps">Most reps at weight</string>
+    <string name="stats_record_best_weight">Best weight</string>
+    <string name="stats_records_empty">Log working sets to compute records.</string>
+    <string name="stats_records_title">Personal records</string>
+    <string name="stats_reset_button">Reset</string>
+    <string name="stats_reset_confirm">Confirm reset note</string>
+    <string name="stats_reset_dialog_message">Log a reset note on this variant suggesting %1$s for your next session. Your history stays untouched.</string>
+    <string name="stats_reset_dialog_title">Manual weight reset</string>
+    <string name="stats_reset_note_text">Manual reset suggested: %1$s</string>
+    <string name="stats_reset_saved_message">Saved reset note (%1$s) on %2$s.</string>
+    <string name="stats_reset_saved_title">Reset saved</string>
+    <string name="stats_sessions_per_week">sessions / week</string>
+    <string name="stats_sets_format">%1$s sets</string>
+    <string name="stats_stagnation_title">Stagnation detected</string>
+    <string name="stats_table_toggle">Table</string>
+    <string name="stats_total_sessions">total sessions</string>
+    <string name="stats_variant_fallback">Variant</string>
 </resources>

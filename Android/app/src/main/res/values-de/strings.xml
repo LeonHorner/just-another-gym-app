@@ -6,7 +6,6 @@
     <string name="tab_statistics">Statistiken</string>
     <string name="tab_exercises">Übungen</string>
     <string name="tab_settings">Einstellungen</string>
-    <string name="shell_subtitle">Alle Trainingsdaten bleiben ausschließlich auf deinem Gerät.</string>
 
     <string name="common_add">Hinzufügen</string>
     <string name="common_all">Alle</string>
@@ -255,4 +254,39 @@
     <string name="notif_resting_body">Pause · Nächster: %1$s</string>
     <string name="notif_resting_short">Pause</string>
     <string name="notif_workout_complete">Alle geplanten Sätze erledigt</string>
+
+    <string name="stats_chart_a11y">Fortschrittsdiagramm für %1$s mit %2$d Einheiten</string>
+    <string name="stats_days_ago">vor %1$d Tg.</string>
+    <string name="stats_empty_subtitle">Schließe ein Training ab oder importiere deinen Verlauf, um Volumen, Fortschritt und Rekorde zu sehen.</string>
+    <string name="stats_empty_title">Noch keine Statistiken</string>
+    <string name="stats_exercise_fallback">Übung</string>
+    <string name="stats_flat_sessions">%1$d Einheiten ohne Steigerung bei %2$s</string>
+    <string name="stats_frequency_title">Häufigkeit (12 Wochen)</string>
+    <string name="stats_metric_1rm">Gesch. 1RM</string>
+    <string name="stats_metric_top_set">Top-Satz</string>
+    <string name="stats_muscle_volume_title">Wöchentliches Muskelvolumen</string>
+    <string name="stats_no_working_sets">In diesem Zeitraum wurden keine Arbeitssätze erfasst.</string>
+    <string name="stats_not_yet">Noch nicht</string>
+    <string name="stats_period_12_weeks">12 Wochen</string>
+    <string name="stats_period_4_weeks">4 Wochen</string>
+    <string name="stats_period_week">Woche</string>
+    <string name="stats_progress_title">Fortschritt</string>
+    <string name="stats_record_best_1rm">Bestes gesch. 1RM</string>
+    <string name="stats_record_best_reps">Meiste Wdh. bei Gewicht</string>
+    <string name="stats_record_best_weight">Höchstes Gewicht</string>
+    <string name="stats_records_empty">Arbeitssätze loggen, um Rekorde zu berechnen.</string>
+    <string name="stats_records_title">Persönliche Rekorde</string>
+    <string name="stats_reset_button">Reset</string>
+    <string name="stats_reset_confirm">Reset-Notiz speichern</string>
+    <string name="stats_reset_dialog_message">Speichert eine Reset-Notiz mit %1$s für deine nächste Einheit an dieser Variante. Dein Verlauf bleibt unverändert.</string>
+    <string name="stats_reset_dialog_title">Manueller Gewichts-Reset</string>
+    <string name="stats_reset_note_text">Manueller Reset empfohlen: %1$s</string>
+    <string name="stats_reset_saved_message">Reset-Notiz (%1$s) an %2$s gespeichert.</string>
+    <string name="stats_reset_saved_title">Reset gespeichert</string>
+    <string name="stats_sessions_per_week">Einheiten / Woche</string>
+    <string name="stats_sets_format">%1$s Sätze</string>
+    <string name="stats_stagnation_title">Stagnation erkannt</string>
+    <string name="stats_table_toggle">Tabelle</string>
+    <string name="stats_total_sessions">Einheiten gesamt</string>
+    <string name="stats_variant_fallback">Variante</string>
 </resources>
