@@ -22,6 +22,8 @@ data class ActiveSetRow(
     val rir: Int? = null,
     val suggestedWeight: Double? = null,
     val suggestedReps: Int? = null,
+    /** Weight carried over from the last logged set because no suggestion exists (first time with this variant). */
+    val prefilledWeight: Double? = null,
     val isCompleted: Boolean = false,
 )
 
@@ -105,8 +107,17 @@ data class WorkoutNotificationSnapshot(
     val isWorkoutComplete: Boolean,
 )
 
+/** Snapshot for one-tap undo after deleting a set. */
 data class DeletedSetUndo(
-    val exerciseIndex: Int,
+    val exerciseItemId: UUID,
     val setIndex: Int,
     val row: ActiveSetRow,
+)
+
+/** Snapshot for one-tap undo after removing an exercise from the running workout. */
+data class RemovedExerciseUndo(
+    val index: Int,
+    val item: ActiveExerciseItem,
+    /** Superset partner that was left alone and therefore lost its group. */
+    val unlinkedPartnerId: UUID?,
 )
