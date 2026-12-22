@@ -32,13 +32,16 @@
     <string name="plans_create_exercise_named">„%1$s“ anlegen</string>
     <string name="plans_day_header">Tag %1$d</string>
     <string name="plans_day_name_label">Tagname</string>
+    <string name="plans_delete">Plan löschen</string>
     <string name="plans_delete_message">Deine gespeicherten Trainings bleiben erhalten.</string>
     <string name="plans_delete_title">„%1$s“ löschen?</string>
     <string name="plans_edit_title">Plan bearbeiten</string>
     <string name="plans_empty_subtitle">Erstelle einen rotierenden Trainingsplan mit Tagen, Wiederholungsbereichen und optionalen Supersets.</string>
     <string name="plans_empty_title">Noch keine Trainingspläne</string>
+    <string name="plans_hide_days">Tage und Übungen ausblenden</string>
     <string name="plans_history">Verlauf</string>
     <string name="plans_latest_badge">Aktuell</string>
+    <string name="plans_more_actions">Weitere Planaktionen</string>
     <string name="plans_name_label">Planname</string>
     <string name="plans_new">Neuer Plan</string>
     <string name="plans_note">Notiz (optional)</string>
@@ -48,6 +51,7 @@
     <string name="plans_rest_seconds">Pause (s)</string>
     <string name="plans_set_active">Aktiv setzen</string>
     <string name="plans_sets_count">%1$d Sätze</string>
+    <string name="plans_show_days">Tage und Übungen anzeigen</string>
     <string name="plans_summary">%1$d Tage · %2$d Übungen · v%3$d</string>
     <string name="plans_superset_group">Supersatz</string>
 
@@ -77,7 +81,7 @@
     <string name="exercises_secondary_muscles">Hilfsmuskeln</string>
     <string name="exercises_starter_added">%1$d Starter-Übungen hinzugefügt.</string>
     <string name="exercises_variant_count">%1$d Var.</string>
-    <string name="exercises_variants_header">Varianten</string>
+    <string name="exercises_variants_header">Übungsvarianten</string>
 
     <string name="variants_add">Variante hinzufügen</string>
     <string name="variants_all_gyms">Alle Gyms</string>
@@ -88,18 +92,26 @@
     <string name="variants_delete_message">Vorhandene Trainings behalten ihre gespeicherten Werte.</string>
     <string name="variants_delete_title">„%1$s“ löschen?</string>
     <string name="variants_edit">Variante bearbeiten</string>
-    <string name="variants_equipment_header">Gerät / Equipment</string>
-    <string name="variants_equipment_label">Equipment-Name</string>
-    <string name="variants_list_label">Verfügbare Gewichte (kommagetrennt)</string>
-    <string name="variants_list_mode">Gewichtsliste</string>
+    <string name="variants_equipment_add">Eigenen Gerätetyp hinzufügen</string>
+    <string name="variants_equipment_header">Gerät</string>
+    <string name="variants_equipment_label">z. B. Landmine</string>
+    <string name="variants_equipment_new_hint">Du kannst ihn auch für andere Varianten auswählen.</string>
+    <string name="variants_equipment_new_title">Neuer Gerätetyp</string>
+    <string name="variants_equipment_none">Keines / Körpergewicht</string>
+    <string name="variants_increment_title">Gewichtsabstufung</string>
+    <string name="variants_list_add">Gewicht hinzufügen</string>
+    <string name="variants_list_hint">Vorschläge nutzen nur die Gewichte aus dieser Liste, zum Beispiel die Platten eines Gewichtsblocks.</string>
+    <string name="variants_list_mode">Feste Gewichte</string>
+    <string name="variants_list_remove">Gewicht %1$s entfernen</string>
     <string name="variants_media_count">%1$d lokale Anhänge</string>
     <string name="variants_no_gyms_hint">Lege Gyms in den Einstellungen an, um Geräte zuzuordnen.</string>
     <string name="variants_open_video">Video</string>
     <string name="variants_selected_gyms">Ausgewählte Gyms</string>
     <string name="variants_settings_label">Geräteeinstellungen (Sitz, Pin, Griff)</string>
     <string name="variants_settings_media_header">Einstellungen &amp; Medien</string>
+    <string name="variants_step_hint">Vorschläge steigen und sinken um diesen Schritt.</string>
     <string name="variants_step_label">Gewichtsschritt (%1$s)</string>
-    <string name="variants_step_mode">Schritt</string>
+    <string name="variants_step_mode">Gewichtsschritt</string>
     <string name="variants_unassigned">Nicht zugeordnet</string>
     <string name="variants_video_url_label">Externer Videolink (optional)</string>
     <string name="variants_weight_header">Gewicht &amp; Progression</string>

@@ -210,6 +210,7 @@ fun ActiveWorkoutScreen(
                 ExercisePillStrip(
                     controller = controller,
                     exerciseNames = exerciseNames,
+                    variantLabel = { storeState.variantLabel(it, isGerman) },
                     completedBackground = completedBg,
                     completedForeground = completedFg,
                     onSelect = controller::selectExercise,

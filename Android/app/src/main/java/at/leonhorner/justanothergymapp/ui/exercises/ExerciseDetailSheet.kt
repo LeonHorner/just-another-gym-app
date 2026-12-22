@@ -352,7 +352,7 @@ fun ExerciseDetailSheet(
 
     variantToDelete?.let { variant ->
         GymConfirmDialog(
-            title = stringResource(R.string.variants_delete_title, variant.equipment),
+            title = stringResource(R.string.variants_delete_title, AppFormatting.localizedEquipment(variant.equipment, isGerman)),
             message = stringResource(R.string.variants_delete_message),
             confirmLabel = stringResource(R.string.common_delete),
             cancelLabel = stringResource(R.string.common_cancel),

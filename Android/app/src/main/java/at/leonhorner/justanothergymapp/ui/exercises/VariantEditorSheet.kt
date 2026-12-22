@@ -15,13 +15,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -36,14 +41,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,9 +64,11 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.data.AppFormatting
+import at.leonhorner.justanothergymapp.data.EquipmentCatalog
 import at.leonhorner.justanothergymapp.data.GymStore
-import at.leonhorner.justanothergymapp.data.StarterExerciseLibrary
+import at.leonhorner.justanothergymapp.data.WeightIncrementForm
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import java.util.UUID
@@ -76,7 +87,12 @@ fun VariantEditorSheet(
     val context = LocalContext.current
     val isGerman = AppFormatting.isGermanLocale()
 
-    var equipment by remember { mutableStateOf(existingVariant?.equipment ?: "") }
+    var equipment by remember { mutableStateOf(EquipmentCatalog.resolve(existingVariant?.equipment ?: "")) }
+    var addedEquipmentTypes by remember { mutableStateOf(emptyList<String>()) }
+    var showNewEquipmentDialog by remember { mutableStateOf(false) }
+    val customEquipmentTypes = remember(state.snapshot.variants, addedEquipmentTypes) {
+        EquipmentCatalog.customTypes(state.snapshot.variants.map { it.equipment } + addedEquipmentTypes)
+    }
     var availability by remember { mutableStateOf(existingVariant?.gymAvailability ?: GymAvailability.selectedGyms) }
     var selectedGymIds by remember {
         mutableStateOf(
@@ -89,11 +105,28 @@ fun VariantEditorSheet(
     }
     var weightKind by remember { mutableStateOf(existingVariant?.weightKind ?: WeightKind.absolute) }
     var baseWeightText by remember { mutableStateOf(existingVariant?.normalizedBaseWeight?.let { AppFormatting.formatNumber(it) } ?: "") }
-    var stepText by remember { mutableStateOf(existingVariant?.weightStep?.let { AppFormatting.formatNumber(it) } ?: "2.5") }
-    var availableWeightsText by remember {
-        mutableStateOf(existingVariant?.normalizedAvailableWeights?.joinToString(", ") { AppFormatting.formatNumber(it) } ?: "")
+    var increment by remember {
+        mutableStateOf(
+            if (existingVariant == null) {
+                WeightIncrementForm()
+            } else {
+                WeightIncrementForm(existingVariant.weightStep, existingVariant.normalizedAvailableWeights)
+            },
+        )
     }
-    var useDiscreteWeights by remember { mutableStateOf(!existingVariant?.normalizedAvailableWeights.isNullOrEmpty()) }
+    val usesWeight = weightKind != WeightKind.bodyweight
+
+    fun selectEquipment(type: String) {
+        // Suggests the matching weight type for new variants only. Existing history keeps its type.
+        if (existingVariant == null) {
+            if (type == EquipmentCatalog.BODYWEIGHT && weightKind == WeightKind.absolute) {
+                weightKind = WeightKind.bodyweight
+            } else if (equipment == EquipmentCatalog.BODYWEIGHT && type != equipment && weightKind == WeightKind.bodyweight) {
+                weightKind = WeightKind.absolute
+            }
+        }
+        equipment = type
+    }
     var settings by remember { mutableStateOf(existingVariant?.settings ?: "") }
     var videoUrl by remember { mutableStateOf(existingVariant?.externalVideoURL ?: "") }
     val mediaFiles = remember {
@@ -149,31 +182,18 @@ fun VariantEditorSheet(
                         },
                         actions = {
                             TextButton(
-                                enabled = equipment.trim().isNotEmpty(),
+                                enabled = equipment.isNotEmpty() && (!usesWeight || increment.isValid),
                                 onClick = {
-                                    val parsedStep = if (!useDiscreteWeights && weightKind != WeightKind.bodyweight) {
-                                        AppFormatting.parseDecimalInput(stepText)?.takeIf { it > 0.0 }
-                                    } else {
-                                        null
-                                    }
-                                    val parsedList = if (useDiscreteWeights && weightKind != WeightKind.bodyweight) {
-                                        availableWeightsText.split(',', ';')
-                                            .mapNotNull { AppFormatting.parseDecimalInput(it) }
-                                            .filter { it >= 0.0 }
-                                            .ifEmpty { null }
-                                    } else {
-                                        null
-                                    }
                                     val variant = Variant(
                                         id = existingVariant?.id ?: UUID.randomUUID(),
                                         exerciseId = exerciseId,
                                         gymAvailability = availability,
                                         gymIds = if (availability == GymAvailability.allGyms) emptyList() else selectedGymIds.toList(),
-                                        equipment = equipment.trim(),
+                                        equipment = equipment,
                                         weightKind = weightKind,
-                                        weightStep = parsedStep,
-                                        baseWeight = if (weightKind == WeightKind.bodyweight) null else parsedBase,
-                                        availableWeights = parsedList,
+                                        weightStep = increment.weightStep.takeIf { usesWeight },
+                                        baseWeight = parsedBase.takeIf { usesWeight },
+                                        availableWeights = increment.availableWeights.takeIf { usesWeight },
                                         settings = settings.trim(),
                                         externalVideoURL = videoUrl.trim().ifEmpty { null },
                                     )
@@ -197,25 +217,35 @@ fun VariantEditorSheet(
                 ) {
                     item {
                         GymSectionCard(header = stringResource(R.string.variants_equipment_header)) {
-                            OutlinedTextField(
-                                value = equipment,
-                                onValueChange = { equipment = it },
-                                label = { Text(stringResource(R.string.variants_equipment_label)) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Spacer(Modifier.height(8.dp))
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                StarterExerciseLibrary.standardEquipment.forEach { preset ->
+                                (EquipmentCatalog.presets + customEquipmentTypes).forEach { type ->
                                     FilterChip(
-                                        selected = equipment.equals(preset, ignoreCase = true),
-                                        onClick = { equipment = preset },
-                                        label = { Text(AppFormatting.localizedEquipment(preset, isGerman)) },
+                                        selected = equipment == type,
+                                        onClick = { selectEquipment(type) },
+                                        leadingIcon = if (equipment == type) {
+                                            { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                        } else {
+                                            null
+                                        },
+                                        label = {
+                                            Text(
+                                                if (type == EquipmentCatalog.BODYWEIGHT) {
+                                                    stringResource(R.string.variants_equipment_none)
+                                                } else {
+                                                    AppFormatting.localizedEquipment(type, isGerman)
+                                                },
+                                            )
+                                        },
                                     )
                                 }
+                            }
+                            TextButton(onClick = { showNewEquipmentDialog = true }) {
+                                Icon(Icons.Filled.Add, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.variants_equipment_add))
                             }
                         }
                     }
@@ -302,32 +332,7 @@ fun VariantEditorSheet(
                                 }
 
                                 Spacer(Modifier.height(10.dp))
-                                GymSegmentedSelector(
-                                    options = listOf(false, true),
-                                    selected = useDiscreteWeights,
-                                    labelFor = {
-                                        context.getString(if (!it) R.string.variants_step_mode else R.string.variants_list_mode)
-                                    },
-                                    onSelect = { useDiscreteWeights = it },
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                if (!useDiscreteWeights) {
-                                    OutlinedTextField(
-                                        value = stepText,
-                                        onValueChange = { stepText = it },
-                                        label = { Text(stringResource(R.string.variants_step_label, state.weightUnit.rawValue)) },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                } else {
-                                    OutlinedTextField(
-                                        value = availableWeightsText,
-                                        onValueChange = { availableWeightsText = it },
-                                        label = { Text(stringResource(R.string.variants_list_label)) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
+                                WeightIncrementFields(increment, state.weightUnit, onChange = { increment = it })
                             }
                         }
                     }
@@ -387,6 +392,121 @@ fun VariantEditorSheet(
                     }
                 }
             }
+        }
+    }
+    if (showNewEquipmentDialog) {
+        NewEquipmentDialog(
+            onAdd = { name ->
+                val type = EquipmentCatalog.resolve(name, customEquipmentTypes)
+                addedEquipmentTypes = addedEquipmentTypes + type
+                selectEquipment(type)
+                showNewEquipmentDialog = false
+            },
+            onDismiss = { showNewEquipmentDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun NewEquipmentDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.variants_equipment_new_title)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.variants_equipment_label)) },
+                supportingText = { Text(stringResource(R.string.variants_equipment_new_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            Button(enabled = name.isNotBlank(), onClick = { onAdd(name) }) { Text(stringResource(R.string.common_add)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        },
+    )
+}
+
+/** Either a weight step or a list of fixed weights. Only the selected mode is shown and stored. */
+@Composable
+private fun WeightIncrementFields(form: WeightIncrementForm, unit: WeightUnit, onChange: (WeightIncrementForm) -> Unit) {
+    val stepLabel = stringResource(R.string.variants_step_mode)
+    val fixedLabel = stringResource(R.string.variants_list_mode)
+    var focusedEntryId by remember { mutableStateOf<UUID?>(null) }
+
+    Text(stringResource(R.string.variants_increment_title), style = MaterialTheme.typography.titleSmall)
+    Spacer(Modifier.height(6.dp))
+    GymSegmentedSelector(
+        options = WeightIncrementForm.Mode.entries,
+        selected = form.mode,
+        labelFor = { if (it == WeightIncrementForm.Mode.Step) stepLabel else fixedLabel },
+        onSelect = { onChange(form.copy(mode = it)) },
+    )
+    Text(
+        text = stringResource(
+            if (form.mode == WeightIncrementForm.Mode.Step) R.string.variants_step_hint else R.string.variants_list_hint,
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(vertical = 6.dp),
+    )
+
+    if (form.mode == WeightIncrementForm.Mode.Step) {
+        OutlinedTextField(
+            value = form.stepText,
+            onValueChange = { onChange(form.copy(stepText = it)) },
+            label = { Text(stringResource(R.string.variants_step_label, unit.rawValue)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    } else {
+        form.entries.forEach { entry ->
+            key(entry.id) {
+                val focusRequester = remember { FocusRequester() }
+                LaunchedEffect(focusedEntryId) {
+                    if (focusedEntryId == entry.id) {
+                        focusRequester.requestFocus()
+                        focusedEntryId = null
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = entry.text,
+                        onValueChange = { onChange(form.changeEntry(entry.id, it)) },
+                        label = { Text("${stringResource(R.string.workout_weight)} (${unit.rawValue})") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(focusRequester),
+                    )
+                    IconButton(onClick = { onChange(form.removeEntry(entry.id)) }) {
+                        Icon(
+                            Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.variants_list_remove, entry.text),
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        }
+        OutlinedButton(
+            onClick = {
+                val changed = form.addEntry()
+                onChange(changed)
+                focusedEntryId = changed.emptyEntryId
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = null)
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.variants_list_add))
         }
     }
 }

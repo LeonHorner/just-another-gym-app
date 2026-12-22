@@ -211,6 +211,10 @@ object AppFormatting {
         return when (raw) {
             "Barbell" -> "Langhantel"
             "Dumbbell" -> "Kurzhantel"
+            "Smith Machine" -> "Multipresse"
+            "Plate Machine" -> "Plate-loaded-Maschine"
+            "Resistance Band" -> "Widerstandsband"
+            "Bodyweight" -> "Körpergewicht"
             "Cable" -> "Kabelzug"
             "Machine" -> "Maschine"
             "Pull-Up Bar" -> "Klimmzugstange"
