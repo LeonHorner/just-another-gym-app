@@ -171,3 +171,11 @@ Dated entries; newest last. Each states the decision and its rationale.
   finishing at any time, and the workout screen shows a prominent finish button
   once no working set is open. The exercise name uses the full card width, and
   linking a superset is an icon next to the exercise actions.
+- **2026-12-22 — Standard exercises ship with the app instead of an optional
+  starter library.** `spec/standard-exercises.json` is the single source for both
+  platforms. Fixed ids let backups and updates recognize the exercises. The
+  exercises are copied into the user's data once; setup and execution texts are
+  only looked up, so they follow the app language, can be corrected in an update
+  and need no change to the stored schema or the export format. Because every
+  device now holds these exercises before a restore, an import replaces the ones
+  the user never touched.

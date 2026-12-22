@@ -67,10 +67,14 @@ struct ExerciseDetailView: View {
                                     .tint(.red)
                                 }
                                 if let instructions = store.instructions(for: variant) {
-                                    DisclosureGroup(String(localized: "Instructions")) {
+                                    DisclosureGroup {
                                         ExerciseInstructionsView(instructions: instructions)
+                                    } label: {
+                                        Text(String(localized: "Instructions"))
+                                            .accessibilityLabel(
+                                                "\(String(localized: "Instructions")), \(AppFormatting.localizedEquipment(variant.equipment))"
+                                            )
                                     }
-                                    .accessibilityHint(AppFormatting.localizedEquipment(variant.equipment))
                                 }
                             }
                         }
