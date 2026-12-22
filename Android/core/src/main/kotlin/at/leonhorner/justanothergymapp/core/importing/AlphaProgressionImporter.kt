@@ -23,6 +23,7 @@ import java.nio.charset.CodingErrorAction
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -199,22 +200,24 @@ object AlphaProgressionImporter {
     /**
      * Parses any combination of the three optional CSV files and builds a preview model.
      * Imported variants default to [GymAvailability.selectedGyms] with empty `gymIds` (unassigned).
+     * The export has no time zone; [zone] is the zone its dates and times are read in.
      */
     fun preview(
         plansCSV: String? = null,
         workoutsCSV: String? = null,
         customExercisesCSV: String? = null,
         fallbackDate: Instant = Instant.EPOCH,
+        zone: ZoneId = ZoneOffset.UTC,
     ): CSVImportPreview {
         val builder = ImportBuilder()
         if (!customExercisesCSV.isNullOrEmpty()) {
             parseCustomExercises(customExercisesCSV, builder)
         }
         if (!plansCSV.isNullOrEmpty()) {
-            parsePlans(plansCSV, fallbackDate, builder)
+            parsePlans(plansCSV, fallbackDate, zone, builder)
         }
         if (!workoutsCSV.isNullOrEmpty()) {
-            parseWorkouts(workoutsCSV, fallbackDate, builder)
+            parseWorkouts(workoutsCSV, fallbackDate, zone, builder)
         }
 
         val mergeCandidates = computeMergeCandidates(builder.exercises, builder.variants)
@@ -469,7 +472,7 @@ object AlphaProgressionImporter {
         }
     }
 
-    private fun parsePlans(csv: String, fallbackDate: Instant, builder: ImportBuilder) {
+    private fun parsePlans(csv: String, fallbackDate: Instant, zone: ZoneId, builder: ImportBuilder) {
         val lines = normalizedLines(csv)
         var currentPlanName: String? = null
         var currentPlanDate: Instant = fallbackDate
@@ -564,7 +567,7 @@ object AlphaProgressionImporter {
             if (cols.size >= 2 && unquoted.isNotEmpty()) {
                 flushPlan()
                 currentPlanName = unquoted
-                currentPlanDate = parseFlexibleDate(cols[1]) ?: fallbackDate
+                currentPlanDate = parseFlexibleDate(cols[1], zone) ?: fallbackDate
                 return@forEachIndexed
             }
 
@@ -574,7 +577,7 @@ object AlphaProgressionImporter {
         flushPlan()
     }
 
-    private fun parseWorkouts(csv: String, fallbackDate: Instant, builder: ImportBuilder) {
+    private fun parseWorkouts(csv: String, fallbackDate: Instant, zone: ZoneId, builder: ImportBuilder) {
         val lines = normalizedLines(csv)
 
         data class PendingExercise(
@@ -585,8 +588,9 @@ object AlphaProgressionImporter {
             val sets: MutableList<WorkoutSet>,
         )
 
-        var currentDate: Instant = fallbackDate
+        var currentDate: Instant? = null
         var currentDuration: Int? = null
+        var currentHeaderLine = 0
         val currentExercises = mutableListOf<PendingExercise>()
         var activeSessionId: UUID? = null
         var inSetTable = false
@@ -595,6 +599,16 @@ object AlphaProgressionImporter {
 
         fun flushSession() {
             val sessionId = activeSessionId ?: return
+            if (currentDate == null) {
+                builder.warnings.add(
+                    CSVImportWarning(
+                        "workouts",
+                        currentHeaderLine,
+                        "Workout without a readable date; the import date is used",
+                    ),
+                )
+            }
+            val sessionDate = currentDate ?: fallbackDate
             val finalizedExercises = currentExercises.mapIndexed { exIndex, pending ->
                 if (pending.sets.size >= 2) {
                     val w0 = pending.sets[0].weight
@@ -602,7 +616,7 @@ object AlphaProgressionImporter {
                     if (w0 != null && w1 != null && w0 > 0.0 && w1 > 0.0 && w0 < w1 * 0.75) {
                         val key = CSVSetKey(sessionId, exIndex, 0)
                         builder.proposedWarmUps.add(
-                            ProposedWarmUp(key, pending.name, currentDate, w0, w1),
+                            ProposedWarmUp(key, pending.name, sessionDate, w0, w1),
                         )
                     }
                 }
@@ -620,7 +634,7 @@ object AlphaProgressionImporter {
                     planVersionId = null,
                     trainingDayId = null,
                     gymId = null,
-                    startedAt = currentDate,
+                    startedAt = sessionDate,
                     durationSeconds = currentDuration,
                     exercises = finalizedExercises,
                 ),
@@ -643,8 +657,9 @@ object AlphaProgressionImporter {
             if (isWorkoutSessionHeader(offset, lines, first, cols)) {
                 flushSession()
                 activeSessionId = UUID.randomUUID()
-                currentDate = fallbackDate
-                currentDuration = null
+                currentHeaderLine = lineNo
+                currentDate = cols.drop(1).firstNotNullOfOrNull { parseFlexibleDate(it, zone) }
+                currentDuration = cols.drop(1).firstNotNullOfOrNull { parseDurationSeconds(it) }
                 inSetTable = false
                 activeTableIsCardio = false
                 activeTableHasRIR = false
@@ -711,7 +726,7 @@ object AlphaProgressionImporter {
             }
 
             if (activeSessionId != null && currentExercises.isEmpty()) {
-                parseFlexibleDate(first)?.let { date ->
+                parseFlexibleDate(first, zone)?.let { date ->
                     currentDate = date
                     return@forEachIndexed
                 }
@@ -772,8 +787,17 @@ object AlphaProgressionImporter {
         ) {
             return true
         }
+        if (cols.size >= 2 && isCustomWorkoutTitle(first) && parseFlexibleDate(cols[1]) != null) return true
         return isWorkoutTitleLookahead(lineIndex, lines, first, cols)
     }
+
+    private fun isCustomWorkoutTitle(first: String): Boolean =
+        first.isNotEmpty() &&
+            first != "#" &&
+            !isNumberedExerciseLine(first) &&
+            first.toIntOrNull() == null &&
+            parseFlexibleDate(first) == null &&
+            parseDurationSeconds(first) == null
 
     private fun isWorkoutTitleLookahead(
         lineIndex: Int,
@@ -781,16 +805,7 @@ object AlphaProgressionImporter {
         first: String,
         cols: List<String>,
     ): Boolean {
-        if (cols.size != 1 ||
-            first.isEmpty() ||
-            first == "#" ||
-            isNumberedExerciseLine(first) ||
-            first.toIntOrNull() != null ||
-            parseFlexibleDate(first) != null ||
-            parseDurationSeconds(first) != null
-        ) {
-            return false
-        }
+        if (cols.size != 1 || !isCustomWorkoutTitle(first)) return false
 
         var nextIdx = lineIndex + 1
         while (nextIdx < lines.size) {
@@ -874,18 +889,20 @@ object AlphaProgressionImporter {
         return first.toIntOrNull()
     }
 
-    private fun parseFlexibleDate(raw: String): Instant? {
-        val cleaned = raw.replace("\"", "").trim()
+    private fun parseFlexibleDate(raw: String, zone: ZoneId = ZoneOffset.UTC): Instant? {
+        var cleaned = raw.replace("\"", "").trim()
+        // German exports append "Uhr" to the time ("2026-01-15 8:05 Uhr").
+        if (cleaned.endsWith(" Uhr", ignoreCase = true)) cleaned = cleaned.dropLast(4).trim()
         if (cleaned.isEmpty()) return null
         for (formatter in dateTimePatterns) {
             try {
-                return LocalDateTime.parse(cleaned, formatter).toInstant(ZoneOffset.UTC)
+                return LocalDateTime.parse(cleaned, formatter).atZone(zone).toInstant()
             } catch (_: DateTimeParseException) {
             }
         }
         for (formatter in dateOnlyPatterns) {
             try {
-                return LocalDate.parse(cleaned, formatter).atStartOfDay().toInstant(ZoneOffset.UTC)
+                return LocalDate.parse(cleaned, formatter).atStartOfDay(zone).toInstant()
             } catch (_: DateTimeParseException) {
             }
         }
