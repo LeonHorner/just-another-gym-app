@@ -2,11 +2,13 @@ import GymCore
 import SwiftUI
 
 /// Workout overview sheet supporting drag-and-drop reorder, jumping to next exercise,
-/// superset split/link, substitute, skip, and adding exercises.
+/// superset split/link, substitute, skip, adding exercises, and finishing the workout.
 struct DayOverviewSheet: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Bindable var viewModel: ActiveWorkoutViewModel
+    /// Called just before the sheet closes when the user wants to finish the workout.
+    let onFinish: () -> Void
 
     @State private var showAddExercise = false
     @State private var substitutingIndex: Int?
@@ -107,12 +109,15 @@ struct DayOverviewSheet: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if viewModel.undoRemovedExercise != nil {
-                    UndoBanner(message: String(localized: "Exercise removed")) {
-                        viewModel.restoreRemovedExercise()
-                    } onDismiss: {
-                        viewModel.dismissUndo()
+                VStack(spacing: 0) {
+                    if viewModel.undoRemovedExercise != nil {
+                        UndoBanner(message: String(localized: "Exercise removed")) {
+                            viewModel.restoreRemovedExercise()
+                        } onDismiss: {
+                            viewModel.dismissUndo()
+                        }
                     }
+                    finishBar
                 }
             }
             .navigationTitle(String(localized: "Workout overview"))
@@ -144,6 +149,24 @@ struct DayOverviewSheet: View {
             )) { wrapper in
                 LinkSupersetSheet(viewModel: viewModel, sourceIndex: wrapper.index)
             }
+        }
+    }
+
+    private var finishBar: some View {
+        Button {
+            onFinish()
+            dismiss()
+        } label: {
+            Label(String(localized: "Finish workout"), systemImage: "flag")
+                .font(.subheadline.weight(.bold))
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Color(.secondarySystemGroupedBackground))
+        .overlay(alignment: .top) {
+            Divider()
         }
     }
 }

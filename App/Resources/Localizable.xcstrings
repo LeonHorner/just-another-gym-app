@@ -2575,16 +2575,6 @@
         }
       }
     },
-    "Finish": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abschließen"
-          }
-        }
-      }
-    },
     "Finish workout": {
       "localizations": {
         "de": {

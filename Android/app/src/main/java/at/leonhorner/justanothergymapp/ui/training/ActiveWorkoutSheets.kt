@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Tune
@@ -33,6 +36,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -193,6 +197,7 @@ fun DayOverviewSheet(
     controller: ActiveWorkoutController,
     store: GymStore,
     onAddExercise: () -> Unit,
+    onFinish: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val workout by controller.state.collectAsState()
@@ -221,12 +226,29 @@ fun DayOverviewSheet(
                     )
                 },
                 bottomBar = {
-                    if (workout.undoRemovedExercise != null) {
-                        UndoBanner(
-                            message = stringResource(R.string.workout_exercise_removed),
-                            onUndo = controller::restoreRemovedExercise,
-                            onDismiss = controller::dismissUndo,
-                        )
+                    Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+                        if (workout.undoRemovedExercise != null) {
+                            UndoBanner(
+                                message = stringResource(R.string.workout_exercise_removed),
+                                onUndo = controller::restoreRemovedExercise,
+                                onDismiss = controller::dismissUndo,
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onFinish,
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .heightIn(min = 48.dp),
+                        ) {
+                            Icon(Icons.Filled.Flag, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.workout_finish_button), fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 },
             ) { innerPadding ->

@@ -103,7 +103,7 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   substitute, skip or remove one. Exercises can also be reordered in the strip
   (long press and drag, the others move aside) and removed from the actions
   menu of the current exercise. Removing can be undone. The plan itself does
-  not change.
+  not change. The overview also offers finishing the workout at any time.
 - Supersets appear as individual, visually linked exercises in the top exercise
   strip and alternate automatically (`A1 → B1 → rest → A2 → B2`). Depending on
   machine availability, exercises can be split or linked into a superset
@@ -119,6 +119,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   started manually.
 - Sessions can be minimized to a persistent mini-bar above the tab bar,
   finished, cancelled while incomplete, and edited later; duration is recorded.
+  A workout is finished from the overview; once no working set is open, a
+  prominent finish button also appears at the bottom of the workout screen.
   While a session is in progress, the primary button on the Training tab resumes
   it instead of starting a new one.
   Once all planned non-skipped working sets are completed, the finish dialog
