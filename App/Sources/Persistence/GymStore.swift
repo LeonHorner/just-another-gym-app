@@ -356,6 +356,9 @@ final class GymStore {
             {
                 context.delete(model)
             }
+            for skip in try context.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>()) where skip.planId == id {
+                context.delete(skip)
+            }
             let remaining = try context.fetch(FetchDescriptor<SchemaV1.SDPlan>())
                 .filter { $0.id != id }
             let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
@@ -372,8 +375,35 @@ final class GymStore {
             for plan in plans {
                 context.delete(plan)
             }
+            for skip in try context.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>()) {
+                context.delete(skip)
+            }
             let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
             settings.activePlanId = nil
+            try context.save()
+        }
+    }
+
+    // MARK: - Plan cycle
+
+    func cycleStatus(of plan: Plan) -> PlanCycleStatus? {
+        PlanCycle.status(of: plan, sessions: snapshot.sessions)
+    }
+
+    /// Leaves the day out of the current cycle without logging a session.
+    func skipTrainingDay(_ dayId: UUID, inPlan planId: UUID) {
+        let skip = SkippedTrainingDay(trainingDayId: dayId, skippedAt: now())
+        perform { context in
+            context.insert(GymCoreMapper.makeSkippedDayModel(skip, planId: planId))
+            try context.save()
+        }
+    }
+
+    func undoSkippedDay(id: UUID) {
+        perform { context in
+            for skip in try context.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>()) where skip.id == id {
+                context.delete(skip)
+            }
             try context.save()
         }
     }
@@ -430,6 +460,9 @@ final class GymStore {
             }
             for plan in try context.fetch(FetchDescriptor<SchemaV1.SDPlan>()) {
                 context.delete(plan)
+            }
+            for skip in try context.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>()) {
+                context.delete(skip)
             }
             for variant in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()) {
                 context.delete(variant)

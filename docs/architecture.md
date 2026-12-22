@@ -154,3 +154,14 @@ Dated entries; newest last. Each states the decision and its rationale.
   with a permanent release key from the first release on, because Android only
   installs updates signed with the same key. This replaces the App Store release
   planned on 2026-12-20 until further notice.
+- **2026-12-22 — Plan cycles are derived, only skipped days are stored.** The
+  cycle number and progress are computed from sessions and skipped days instead
+  of a stored counter, so edited, deleted or imported sessions never leave it
+  inconsistent. A cycle needs every day once; a day left open by training out of
+  order is suggested again instead of being dropped, and skipping is the
+  explicit way to leave it out. Skipped days are an optional `skippedDays` field
+  on plans in the export (format version unchanged).
+- **2026-12-22 — `SchemaV2` for skipped days before the first release.** The
+  rules allow changing `SchemaV1` until then, but sideloaded builds already hold
+  real training data. `SchemaV2` adds one independent model and reuses all
+  `SchemaV1` models, so existing stores migrate with a lightweight stage.

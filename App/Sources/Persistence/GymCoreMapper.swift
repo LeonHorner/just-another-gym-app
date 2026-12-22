@@ -48,7 +48,11 @@ enum GymCoreMapper {
             }
 
         let planModels = try context.fetch(FetchDescriptor<SchemaV1.SDPlan>(sortBy: [SortDescriptor(\.name)]))
-        let plans = planModels.map { mapPlan($0) }
+        let skips = try context.fetch(
+            FetchDescriptor<SchemaV2.SDSkippedTrainingDay>(sortBy: [SortDescriptor(\.skippedAt)])
+        )
+        let skipsByPlan = Dictionary(grouping: skips, by: \.planId)
+        let plans = planModels.map { mapPlan($0, skippedDays: skipsByPlan[$0.id] ?? []) }
 
         let sessionModels = try context.fetch(FetchDescriptor<SchemaV1.SDSession>(sortBy: [SortDescriptor(\.startedAt)]))
         let sessions = sessionModels.map { mapSession($0) }
@@ -83,7 +87,10 @@ enum GymCoreMapper {
         return created
     }
 
-    private static func mapPlan(_ model: SchemaV1.SDPlan) -> Plan {
+    private static func mapPlan(
+        _ model: SchemaV1.SDPlan,
+        skippedDays: [SchemaV2.SDSkippedTrainingDay]
+    ) -> Plan {
         let sortedVersions = model.versions.sorted { $0.orderIndex < $1.orderIndex }
         let versions = sortedVersions.map { version -> PlanVersion in
             let sortedDays = version.days.sorted { $0.orderIndex < $1.orderIndex }
@@ -108,7 +115,14 @@ enum GymCoreMapper {
                 days: days
             )
         }
-        return Plan(id: model.id, name: model.name, versions: versions)
+        return Plan(
+            id: model.id,
+            name: model.name,
+            versions: versions,
+            skippedDays: skippedDays.map {
+                SkippedTrainingDay(id: $0.id, trainingDayId: $0.trainingDayId, skippedAt: $0.skippedAt)
+            }
+        )
     }
 
     private static func mapSession(_ model: SchemaV1.SDSession) -> WorkoutSession {
@@ -144,6 +158,15 @@ enum GymCoreMapper {
     }
 
     // MARK: - Writing GymCore -> SwiftData (UUID-based upsert / full sync)
+
+    static func makeSkippedDayModel(_ skip: SkippedTrainingDay, planId: UUID) -> SchemaV2.SDSkippedTrainingDay {
+        SchemaV2.SDSkippedTrainingDay(
+            id: skip.id,
+            planId: planId,
+            trainingDayId: skip.trainingDayId,
+            skippedAt: skip.skippedAt
+        )
+    }
 
     static func makePlanModel(_ plan: Plan) -> SchemaV1.SDPlan {
         let versions = plan.versions.enumerated().map { vIndex, version in
@@ -255,6 +278,9 @@ enum GymCoreMapper {
         let existingPlanIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDPlan>()).map(\.id))
         for plan in snapshot.plans where !existingPlanIds.contains(plan.id) {
             context.insert(makePlanModel(plan))
+            for skip in plan.skippedDays {
+                context.insert(makeSkippedDayModel(skip, planId: plan.id))
+            }
         }
 
         let existingSessionIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDSession>()).map(\.id))

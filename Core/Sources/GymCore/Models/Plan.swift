@@ -93,16 +93,52 @@ public struct PlanVersion: Codable, Sendable, Equatable, Identifiable, Hashable 
     }
 }
 
+/// A training day that was left out of one cycle without logging a session.
+public struct SkippedTrainingDay: Codable, Sendable, Equatable, Identifiable, Hashable {
+    public let id: UUID
+    public var trainingDayId: UUID
+    public var skippedAt: Date
+
+    public init(id: UUID = UUID(), trainingDayId: UUID, skippedAt: Date) {
+        self.id = id
+        self.trainingDayId = trainingDayId
+        self.skippedAt = skippedAt
+    }
+}
+
 /// A versioned training plan containing ordered snapshots.
 public struct Plan: Codable, Sendable, Equatable, Identifiable, Hashable {
     public let id: UUID
     public var name: String
     public var versions: [PlanVersion]
+    public var skippedDays: [SkippedTrainingDay]
 
-    public init(id: UUID = UUID(), name: String, versions: [PlanVersion] = []) {
+    public init(
+        id: UUID = UUID(),
+        name: String,
+        versions: [PlanVersion] = [],
+        skippedDays: [SkippedTrainingDay] = []
+    ) {
         self.id = id
         self.name = name
         self.versions = versions
+        self.skippedDays = skippedDays
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case versions
+        case skippedDays
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        versions = try container.decode([PlanVersion].self, forKey: .versions)
+        // Optional so that backups written before cycle tracking stay importable.
+        skippedDays = try container.decodeIfPresent([SkippedTrainingDay].self, forKey: .skippedDays) ?? []
     }
 
     /// Most recently created version of the plan.
@@ -111,31 +147,3 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable, Hashable {
     }
 }
 
-/// Computes the next training day in a weekday-independent rotating cycle.
-public enum PlanCycle {
-    /// Returns the day following the most recently completed session belonging to `planVersion`'s days.
-    /// Free workouts (`trainingDayId == nil`) are ignored and do not advance the cycle.
-    public static func nextTrainingDay(
-        in planVersion: PlanVersion,
-        sessions: [WorkoutSession]
-    ) -> TrainingDay? {
-        guard !planVersion.days.isEmpty else { return nil }
-        let dayIDs = Set(planVersion.days.map(\.id))
-        let lastPlanSession = sessions
-            .filter { session in
-                guard let dayID = session.trainingDayId else { return false }
-                return dayIDs.contains(dayID)
-            }
-            .max(by: { $0.startedAt < $1.startedAt })
-
-        guard
-            let lastDayID = lastPlanSession?.trainingDayId,
-            let lastIndex = planVersion.days.firstIndex(where: { $0.id == lastDayID })
-        else {
-            return planVersion.days.first
-        }
-
-        let nextIndex = (lastIndex + 1) % planVersion.days.count
-        return planVersion.days[nextIndex]
-    }
-}
