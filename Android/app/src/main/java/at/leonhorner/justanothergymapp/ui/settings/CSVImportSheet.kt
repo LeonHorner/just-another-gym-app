@@ -59,6 +59,7 @@ import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
+import java.time.ZoneId
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -94,6 +95,7 @@ fun CSVImportSheet(
             workoutsCSV = workouts,
             customExercisesCSV = custom,
             fallbackDate = store.now(),
+            zone = ZoneId.systemDefault(),
         )
         preview = result
         warmUpSelections.clear()

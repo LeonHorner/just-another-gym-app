@@ -565,7 +565,8 @@ struct CSVImportFlowView: View {
             workoutsCSV: workoutsSource?.text,
             customExercisesCSV: customExercisesSource?.text,
             defaultWeightUnit: store.weightUnit,
-            fallbackDate: store.now()
+            fallbackDate: store.now(),
+            timeZone: .current
         )
         preview = built
         confirmedWarmUpKeys = Set(built.proposedWarmUps.map(\.key))

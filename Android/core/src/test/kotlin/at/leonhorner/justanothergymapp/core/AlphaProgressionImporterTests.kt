@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.charset.Charset
+import java.time.Instant
+import java.time.ZoneId
 
 class AlphaProgressionImporterTests {
     @Test
@@ -99,5 +101,76 @@ class AlphaProgressionImporterTests {
         assertEquals(15.0, sets[1].weight)
         assertEquals(1, sets[1].rir)
         assertNotNull(preview.variants.firstOrNull { it.equipment == "Pull-Up Bar" })
+    }
+
+    private fun workoutCsv(header: String): String =
+        listOf(header, "\"1. Bench Press · Machine · 10 Wdh\"", "#;KG;WDH", "1;40;10").joinToString("\n")
+
+    @Test
+    fun readsDateAndDurationFromTheWorkoutTitleLine() {
+        val cases = listOf(
+            Triple("2026-01-15 8:05 Uhr", "1:15 Std.", "2026-01-15T08:05:00Z" to 4500),
+            Triple("2026-01-15 16:30 Uhr", "59 Min.", "2026-01-15T16:30:00Z" to 3540),
+            Triple("2026-01-15 8:05", "1 Std.", "2026-01-15T08:05:00Z" to 3600),
+            Triple("15.01.2026, 16:30 Uhr", "45 Min.", "2026-01-15T16:30:00Z" to 2700),
+        )
+        for ((date, duration, expected) in cases) {
+            val csv = workoutCsv("\"Push · Tag 1 · Woche 3 · Example Plan\";\"$date\";\"$duration\"")
+
+            val preview = AlphaProgressionImporter.preview(workoutsCSV = csv)
+
+            val session = preview.sessions.single()
+            assertEquals(Instant.parse(expected.first), session.startedAt, date)
+            assertEquals(expected.second, session.durationSeconds, duration)
+            assertEquals(1, session.exercises.size)
+            assertTrue(preview.warnings.isEmpty())
+        }
+    }
+
+    @Test
+    fun startsANewSessionForACustomTitleWithDateOnTheSameLine() {
+        val csv = workoutCsv("\"Push · Tag 1 · Woche 3 · Example Plan\";\"2026-01-15 8:05 Uhr\";\"1:15 Std.\"") + "\n" +
+            workoutCsv("\"Freies Training\";\"2026-01-17 16:30 Uhr\";\"59 Min.\"")
+
+        val sessions = AlphaProgressionImporter.preview(workoutsCSV = csv).sessions
+
+        assertEquals(listOf<Int?>(4500, 3540), sessions.map { it.durationSeconds })
+        assertEquals(
+            listOf(Instant.parse("2026-01-15T08:05:00Z"), Instant.parse("2026-01-17T16:30:00Z")),
+            sessions.map { it.startedAt },
+        )
+        assertEquals(listOf(1, 1), sessions.map { it.exercises.size })
+    }
+
+    @Test
+    fun acceptsTheUhrSuffixOnASeparateDateLine() {
+        val csv = workoutCsv("\"Push · Tag 1 · Woche 3 · Example Plan\"\n\"2026-01-15 8:05 Uhr\"\n\"1:15 Std.\"")
+
+        val preview = AlphaProgressionImporter.preview(workoutsCSV = csv)
+
+        assertEquals(Instant.parse("2026-01-15T08:05:00Z"), preview.sessions.single().startedAt)
+        assertEquals(4500, preview.sessions.single().durationSeconds)
+        assertTrue(preview.warnings.isEmpty())
+    }
+
+    @Test
+    fun warnsWithTheHeaderLineWhenAWorkoutHasNoReadableDate() {
+        val fallback = Instant.parse("2027-01-15T08:00:00Z")
+        val csv = workoutCsv("\"Push · Tag 1 · Woche 3 · Example Plan\";\"sometime\";\"1:15 Std.\"")
+
+        val preview = AlphaProgressionImporter.preview(workoutsCSV = csv, fallbackDate = fallback)
+
+        assertEquals(fallback, preview.sessions.single().startedAt)
+        assertEquals(4500, preview.sessions.single().durationSeconds)
+        assertEquals(listOf(1), preview.warnings.map { it.lineNumber })
+    }
+
+    @Test
+    fun interpretsWorkoutTimesInTheGivenTimeZone() {
+        val csv = workoutCsv("\"Push · Tag 1 · Woche 3 · Example Plan\";\"2026-01-15 8:05 Uhr\";\"1:15 Std.\"")
+
+        val preview = AlphaProgressionImporter.preview(workoutsCSV = csv, zone = ZoneId.of("Europe/Vienna"))
+
+        assertEquals(Instant.parse("2026-01-15T07:05:00Z"), preview.sessions.single().startedAt)
     }
 }

@@ -208,12 +208,14 @@ public enum AlphaProgressionImporter {
 
     /// Parses any combination of the three optional CSV files and builds a preview model.
     /// Imported variants default to `gymAvailability: .selectedGyms` with empty `gymIds` (unassigned).
+    /// The export has no time zone; `timeZone` is the zone its dates and times are read in.
     public static func preview(
         plansCSV: String? = nil,
         workoutsCSV: String? = nil,
         customExercisesCSV: String? = nil,
         defaultWeightUnit: WeightUnit = .kg,
-        fallbackDate: Date = Date(timeIntervalSince1970: 0)
+        fallbackDate: Date = Date(timeIntervalSince1970: 0),
+        timeZone: TimeZone = .gmt
     ) -> CSVImportPreview {
         var builder = ImportBuilder()
 
@@ -221,10 +223,10 @@ public enum AlphaProgressionImporter {
             parseCustomExercises(customExercisesCSV, into: &builder)
         }
         if let plansCSV, !plansCSV.isEmpty {
-            parsePlans(plansCSV, fallbackDate: fallbackDate, into: &builder)
+            parsePlans(plansCSV, fallbackDate: fallbackDate, timeZone: timeZone, into: &builder)
         }
         if let workoutsCSV, !workoutsCSV.isEmpty {
-            parseWorkouts(workoutsCSV, fallbackDate: fallbackDate, into: &builder)
+            parseWorkouts(workoutsCSV, fallbackDate: fallbackDate, timeZone: timeZone, into: &builder)
         }
 
         let mergeCandidates = computeMergeCandidates(
@@ -517,7 +519,7 @@ public enum AlphaProgressionImporter {
         }
     }
 
-    private static func parsePlans(_ csv: String, fallbackDate: Date, into builder: inout ImportBuilder) {
+    private static func parsePlans(_ csv: String, fallbackDate: Date, timeZone: TimeZone, into builder: inout ImportBuilder) {
         let lines = normalizedLines(from: csv)
         var currentPlanName: String?
         var currentPlanDate: Date = fallbackDate
@@ -619,7 +621,7 @@ public enum AlphaProgressionImporter {
             if cols.count >= 2 && !unquoted.isEmpty {
                 flushPlan()
                 currentPlanName = unquoted
-                currentPlanDate = parseFlexibleDate(cols[1]) ?? fallbackDate
+                currentPlanDate = parseFlexibleDate(cols[1], timeZone: timeZone) ?? fallbackDate
                 continue
             }
 
@@ -631,7 +633,7 @@ public enum AlphaProgressionImporter {
         flushPlan()
     }
 
-    private static func parseWorkouts(_ csv: String, fallbackDate: Date, into builder: inout ImportBuilder) {
+    private static func parseWorkouts(_ csv: String, fallbackDate: Date, timeZone: TimeZone, into builder: inout ImportBuilder) {
         let lines = normalizedLines(from: csv)
 
         struct PendingExercise {
@@ -642,8 +644,9 @@ public enum AlphaProgressionImporter {
             var sets: [WorkoutSet]
         }
 
-        var currentDate: Date = fallbackDate
+        var currentDate: Date?
         var currentDuration: Int?
+        var currentHeaderLine = 0
         var currentExercises: [PendingExercise] = []
         var activeSessionId: UUID?
         var inSetTable = false
@@ -652,6 +655,16 @@ public enum AlphaProgressionImporter {
 
         func flushSession() {
             guard let sessionId = activeSessionId else { return }
+            if currentDate == nil {
+                builder.warnings.append(
+                    CSVImportWarning(
+                        file: "workouts",
+                        lineNumber: currentHeaderLine,
+                        message: "Workout without a readable date; the import date is used"
+                    )
+                )
+            }
+            let sessionDate = currentDate ?? fallbackDate
             let finalizedExercises: [SessionExercise] = currentExercises.enumerated().map { exIndex, pending in
                 // Propose first set as warm-up when clearly lighter than the following working set.
                 if pending.sets.count >= 2,
@@ -665,7 +678,7 @@ public enum AlphaProgressionImporter {
                         ProposedWarmUp(
                             key: key,
                             exerciseName: pending.name,
-                            sessionDate: currentDate,
+                            sessionDate: sessionDate,
                             firstWeight: w0,
                             followingWeight: w1
                         )
@@ -685,7 +698,7 @@ public enum AlphaProgressionImporter {
                     planVersionId: nil,
                     trainingDayId: nil,
                     gymId: nil,
-                    startedAt: currentDate,
+                    startedAt: sessionDate,
                     durationSeconds: currentDuration,
                     exercises: finalizedExercises
                 )
@@ -706,12 +719,13 @@ public enum AlphaProgressionImporter {
             let first = cols[0]
 
             // Session header: "Day · Day 1 · Week 1 · Plan", "Push · Tag 1 · Woche 4 · PPL",
-            // or any standalone session title immediately followed by a date line.
+            // or any session title with a date in the next column or on the next line.
             if isWorkoutSessionHeader(lineIndex: offset, lines: lines, first: first, cols: cols) {
                 flushSession()
                 activeSessionId = UUID()
-                currentDate = fallbackDate
-                currentDuration = nil
+                currentHeaderLine = lineNo
+                currentDate = cols.dropFirst().lazy.compactMap { parseFlexibleDate($0, timeZone: timeZone) }.first
+                currentDuration = cols.dropFirst().lazy.compactMap(parseDurationSeconds).first
                 inSetTable = false
                 activeTableIsCardio = false
                 activeTableHasRIR = false
@@ -772,7 +786,7 @@ public enum AlphaProgressionImporter {
             }
 
             // Session date line (check before numbered exercise headers so dd.MM.yyyy is never misread)
-            if activeSessionId != nil, currentExercises.isEmpty, let date = parseFlexibleDate(first) {
+            if activeSessionId != nil, currentExercises.isEmpty, let date = parseFlexibleDate(first, timeZone: timeZone) {
                 currentDate = date
                 continue
             }
@@ -844,7 +858,19 @@ public enum AlphaProgressionImporter {
         {
             return true
         }
+        if cols.count >= 2, isCustomWorkoutTitle(first), parseFlexibleDate(cols[1]) != nil {
+            return true
+        }
         return isWorkoutTitleLookahead(lineIndex: lineIndex, lines: lines, first: first, cols: cols)
+    }
+
+    private static func isCustomWorkoutTitle(_ first: String) -> Bool {
+        !first.isEmpty
+            && first != "#"
+            && !isNumberedExerciseLine(first)
+            && Int(first) == nil
+            && parseFlexibleDate(first) == nil
+            && parseDurationSeconds(first) == nil
     }
 
     private static func isWorkoutTitleLookahead(
@@ -853,14 +879,7 @@ public enum AlphaProgressionImporter {
         first: String,
         cols: [String]
     ) -> Bool {
-        guard cols.count == 1,
-            !first.isEmpty,
-            first != "#",
-            !isNumberedExerciseLine(first),
-            Int(first) == nil,
-            parseFlexibleDate(first) == nil,
-            parseDurationSeconds(first) == nil
-        else { return false }
+        guard cols.count == 1, isCustomWorkoutTitle(first) else { return false }
 
         var nextIdx = lineIndex + 1
         while nextIdx < lines.count {
@@ -955,10 +974,14 @@ public enum AlphaProgressionImporter {
         return Int(first)
     }
 
-    private static func parseFlexibleDate(_ raw: String) -> Date? {
-        let cleaned = raw
+    private static func parseFlexibleDate(_ raw: String, timeZone: TimeZone = .gmt) -> Date? {
+        var cleaned = raw
             .replacingOccurrences(of: "\"", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        // German exports append "Uhr" to the time ("2026-01-15 8:05 Uhr").
+        if cleaned.lowercased().hasSuffix(" uhr") {
+            cleaned = cleaned.dropLast(4).trimmingCharacters(in: .whitespaces)
+        }
         let patterns = [
             "yyyy-MM-dd, H:mm",
             "yyyy-MM-dd, HH:mm",
@@ -980,7 +1003,7 @@ public enum AlphaProgressionImporter {
         for pattern in patterns {
             let formatter = DateFormatter()
             formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.timeZone = TimeZone(secondsFromGMT: 0)
+            formatter.timeZone = timeZone
             formatter.dateFormat = pattern
             if let date = formatter.date(from: cleaned) {
                 return date

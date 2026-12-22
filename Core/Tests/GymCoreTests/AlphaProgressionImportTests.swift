@@ -243,4 +243,108 @@ struct AlphaProgressionImportTests {
         #expect(pullUpVariant?.weightKind == .bodyweight)
         #expect(preview.warnings.isEmpty)
     }
+
+    @Test(
+        "reads date and duration from the same line as the workout title",
+        arguments: [
+            ("2026-01-15 8:05 Uhr", "1:15 Std.", "2026-01-15T08:05:00Z", 4500),
+            ("2026-01-15 16:30 Uhr", "59 Min.", "2026-01-15T16:30:00Z", 3540),
+            ("2026-01-15 8:05", "1 Std.", "2026-01-15T08:05:00Z", 3600),
+            ("15.01.2026, 16:30 Uhr", "45 Min.", "2026-01-15T16:30:00Z", 2700),
+        ]
+    )
+    func sameLineWorkoutHeader(date: String, duration: String, expectedISO: String, expectedSeconds: Int) throws {
+        let workoutsCSV = """
+        "Push · Tag 1 · Woche 3 · Example Plan";"\(date)";"\(duration)"
+        "1. Bench Press · Machine · 10 Wdh"
+        #;KG;WDH
+        1;40;10
+        """
+
+        let preview = AlphaProgressionImporter.preview(workoutsCSV: workoutsCSV)
+
+        let session = try #require(preview.sessions.first)
+        #expect(preview.sessions.count == 1)
+        #expect(session.startedAt == BackupCodec.parseISO8601(expectedISO))
+        #expect(session.durationSeconds == expectedSeconds)
+        #expect(session.exercises.count == 1)
+        #expect(preview.warnings.isEmpty)
+    }
+
+    @Test("starts a new session for a custom title with date and duration on the same line")
+    func sameLineCustomTitle() {
+        let workoutsCSV = """
+        "Push · Tag 1 · Woche 3 · Example Plan";"2026-01-15 8:05 Uhr";"1:15 Std."
+        "1. Bench Press · Machine · 10 Wdh"
+        #;KG;WDH
+        1;40;10
+        "Freies Training";"2026-01-17 16:30 Uhr";"59 Min."
+        "1. Row · Cable · 10 Wdh"
+        #;KG;WDH
+        1;50;10
+        """
+
+        let preview = AlphaProgressionImporter.preview(workoutsCSV: workoutsCSV)
+
+        #expect(preview.sessions.map(\.durationSeconds) == [4500, 3540])
+        #expect(
+            preview.sessions.map(\.startedAt) == [
+                BackupCodec.parseISO8601("2026-01-15T08:05:00Z"),
+                BackupCodec.parseISO8601("2026-01-17T16:30:00Z"),
+            ]
+        )
+        #expect(preview.sessions.map(\.exercises.count) == [1, 1])
+    }
+
+    @Test("accepts the Uhr suffix when date and duration are on separate lines")
+    func multiLineHeaderWithClockSuffix() {
+        let workoutsCSV = """
+        "Push · Tag 1 · Woche 3 · Example Plan"
+        "2026-01-15 8:05 Uhr"
+        "1:15 Std."
+        "1. Bench Press · Machine · 10 Wdh"
+        #;KG;WDH
+        1;40;10
+        """
+
+        let preview = AlphaProgressionImporter.preview(workoutsCSV: workoutsCSV)
+
+        #expect(preview.sessions.map(\.startedAt) == [BackupCodec.parseISO8601("2026-01-15T08:05:00Z")])
+        #expect(preview.sessions.map(\.durationSeconds) == [4500])
+        #expect(preview.warnings.isEmpty)
+    }
+
+    @Test("warns with the header line number when a workout has no readable date")
+    func warnsAboutMissingDate() {
+        let fallback = Date(timeIntervalSince1970: 1_800_000_000)
+        let workoutsCSV = """
+        "Push · Tag 1 · Woche 3 · Example Plan";"sometime";"1:15 Std."
+        "1. Bench Press · Machine · 10 Wdh"
+        #;KG;WDH
+        1;40;10
+        """
+
+        let preview = AlphaProgressionImporter.preview(workoutsCSV: workoutsCSV, fallbackDate: fallback)
+
+        #expect(preview.sessions.map(\.startedAt) == [fallback])
+        #expect(preview.sessions.map(\.durationSeconds) == [4500])
+        #expect(preview.warnings.map(\.lineNumber) == [1])
+    }
+
+    @Test("interprets workout times in the given time zone")
+    func interpretsTimesInTimeZone() throws {
+        let workoutsCSV = """
+        "Push · Tag 1 · Woche 3 · Example Plan";"2026-01-15 8:05 Uhr";"1:15 Std."
+        "1. Bench Press · Machine · 10 Wdh"
+        #;KG;WDH
+        1;40;10
+        """
+
+        let preview = AlphaProgressionImporter.preview(
+            workoutsCSV: workoutsCSV,
+            timeZone: try #require(TimeZone(identifier: "Europe/Vienna"))
+        )
+
+        #expect(preview.sessions.map(\.startedAt) == [BackupCodec.parseISO8601("2026-01-15T07:05:00Z")])
+    }
 }
