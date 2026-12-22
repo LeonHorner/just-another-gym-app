@@ -58,6 +58,7 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.export.BackupCodec
 import at.leonhorner.justanothergymapp.core.export.BackupMergePreview
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.data.AppAppearance
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.AppLanguage
@@ -67,10 +68,12 @@ import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
-import kotlinx.coroutines.launch
+import at.leonhorner.justanothergymapp.ui.training.SessionDetailSheet
+import at.leonhorner.justanothergymapp.ui.training.workoutTitle
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
@@ -471,6 +474,7 @@ private fun ManageWorkoutsSheet(
     val dateFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
         .withZone(ZoneId.systemDefault())
     val ordered = state.snapshot.sessions.sortedByDescending { it.startedAt }
+    var openedSession by remember { mutableStateOf<WorkoutSession?>(null) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -497,34 +501,38 @@ private fun ManageWorkoutsSheet(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(ordered, key = { it.id }) { session ->
-                        GymSectionCard {
+                        GymSectionCard(modifier = Modifier.clickable { openedSession = session }) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = dateFormatter.format(session.startedAt),
+                                        text = workoutTitle(session, state.snapshot),
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                     )
                                     Text(
-                                        text = "${session.exercises.size} · ${AppFormatting.formatDuration(session.durationSeconds)}",
+                                        text = "${dateFormatter.format(session.startedAt)}\n${
+                                            stringResource(R.string.home_exercise_count, session.exercises.size)
+                                        } · ${AppFormatting.formatDuration(session.durationSeconds)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                IconButton(onClick = { store.deleteSession(session.id) }) {
-                                    Icon(
-                                        Icons.Filled.Delete,
-                                        contentDescription = stringResource(R.string.common_delete),
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                }
+                                Icon(
+                                    Icons.Filled.ChevronRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    openedSession?.let { session ->
+        SessionDetailSheet(store = store, session = session, onDismiss = { openedSession = null })
     }
 }
