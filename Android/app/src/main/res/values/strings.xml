@@ -247,7 +247,7 @@
     <string name="workout_dismiss">Dismiss</string>
     <string name="workout_exercise_actions">Exercise actions</string>
     <string name="workout_exercise_removed">Exercise removed</string>
-    <string name="workout_finish_button">Finish</string>
+    <string name="workout_finish_button">Finish workout</string>
     <string name="workout_finish_duration">Duration: %1$s</string>
     <string name="workout_finish_sets">Completed working sets: %1$d/%2$d</string>
     <string name="workout_finish_title">Finish workout?</string>

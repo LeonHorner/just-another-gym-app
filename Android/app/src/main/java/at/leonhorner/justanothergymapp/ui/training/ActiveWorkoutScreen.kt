@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Link
@@ -168,14 +171,11 @@ fun ActiveWorkoutScreen(
                     IconButton(onClick = { showOverviewSheet = true }) {
                         Icon(Icons.AutoMirrored.Filled.FormatListBulleted, contentDescription = stringResource(R.string.workout_overview_title))
                     }
-                    TextButton(onClick = { showFinishSheet = true }) {
-                        Text(stringResource(R.string.workout_finish_button), fontWeight = FontWeight.SemiBold)
-                    }
                 },
             )
         },
         bottomBar = {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
                 if (workout.undoDeletedSet != null) {
                     UndoBanner(
                         message = stringResource(R.string.workout_set_deleted),
@@ -198,6 +198,20 @@ fun ActiveWorkoutScreen(
                     onAdjust = restTimer::adjust,
                     onDismiss = restTimer::cancelAndDismiss,
                 )
+
+                if (workout.allPlannedSetsCompleted) {
+                    Button(
+                        onClick = { showFinishSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .heightIn(min = 56.dp),
+                    ) {
+                        Icon(Icons.Filled.CheckCircle, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.workout_finish_button), fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         },
     ) { innerPadding ->
@@ -241,81 +255,94 @@ fun ActiveWorkoutScreen(
                     ) {
                         item {
                             GymSectionCard {
+                                Text(
+                                    text = exercise?.name ?: "—",
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { detailExerciseIndex = pageIdx },
+                                )
+                                if (item.isSkipped) {
+                                    GymTagPill(text = stringResource(R.string.workout_skipped))
+                                }
+                                Spacer(Modifier.height(4.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = exercise?.name ?: "—",
-                                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clickable { detailExerciseIndex = pageIdx },
-                                    )
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Box {
+                                            OutlinedButton(onClick = { showVariantMenu = true }) {
+                                                Text(
+                                                    variant?.equipment?.let { AppFormatting.localizedEquipment(it, isGerman) }
+                                                        ?: stringResource(R.string.workout_choose_variant),
+                                                )
+                                            }
+                                            DropdownMenu(expanded = showVariantMenu, onDismissRequest = { showVariantMenu = false }) {
+                                                matchingVariants.forEach { v ->
+                                                    DropdownMenuItem(
+                                                        text = { Text(AppFormatting.localizedEquipment(v.equipment, isGerman)) },
+                                                        onClick = {
+                                                            showVariantMenu = false
+                                                            controller.selectVariant(pageIdx, v.id, store)
+                                                        },
+                                                    )
+                                                }
+                                                adoptableVariants.forEach { v ->
+                                                    DropdownMenuItem(
+                                                        text = {
+                                                            Text(
+                                                                stringResource(
+                                                                    R.string.workout_adopt_variant,
+                                                                    AppFormatting.localizedEquipment(v.equipment, isGerman),
+                                                                ),
+                                                            )
+                                                        },
+                                                        onClick = {
+                                                            showVariantMenu = false
+                                                            controller.adoptVariantForSessionGym(pageIdx, v.id, store)
+                                                        },
+                                                    )
+                                                }
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            if (gymName != null) stringResource(R.string.workout_create_variant_gym, gymName)
+                                                            else stringResource(R.string.variants_add),
+                                                        )
+                                                    },
+                                                    leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                                                    onClick = {
+                                                        showVariantMenu = false
+                                                        createVariantForExercise = pageIdx to item.exerciseId
+                                                    },
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = stringResource(
+                                                R.string.workout_target_range,
+                                                AppFormatting.formatRepRange(item.repRange),
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.align(Alignment.CenterVertically),
+                                        )
+                                    }
+                                    if (workout.exercises.size >= 2) {
+                                        IconButton(onClick = { supersetIndex = pageIdx }) {
+                                            Icon(
+                                                Icons.Filled.Link,
+                                                contentDescription = stringResource(R.string.workout_superset_title),
+                                                tint = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                    }
                                     ExerciseActionsMenu(
                                         isSkipped = item.isSkipped,
                                         onToggleSkip = { controller.toggleSkipExercise(pageIdx) },
                                         onRemove = { controller.removeExercise(pageIdx) },
                                     )
-                                }
-                                if (item.isSkipped) {
-                                    GymTagPill(text = stringResource(R.string.workout_skipped))
-                                }
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = stringResource(
-                                        R.string.workout_target_range,
-                                        AppFormatting.formatRepRange(item.repRange),
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-
-                                Spacer(Modifier.height(8.dp))
-                                Box {
-                                    OutlinedButton(onClick = { showVariantMenu = true }) {
-                                        Text(
-                                            variant?.equipment?.let { AppFormatting.localizedEquipment(it, isGerman) }
-                                                ?: stringResource(R.string.workout_choose_variant),
-                                        )
-                                    }
-                                    DropdownMenu(expanded = showVariantMenu, onDismissRequest = { showVariantMenu = false }) {
-                                        matchingVariants.forEach { v ->
-                                            DropdownMenuItem(
-                                                text = { Text(AppFormatting.localizedEquipment(v.equipment, isGerman)) },
-                                                onClick = {
-                                                    showVariantMenu = false
-                                                    controller.selectVariant(pageIdx, v.id, store)
-                                                },
-                                            )
-                                        }
-                                        adoptableVariants.forEach { v ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(
-                                                        stringResource(
-                                                            R.string.workout_adopt_variant,
-                                                            AppFormatting.localizedEquipment(v.equipment, isGerman),
-                                                        ),
-                                                    )
-                                                },
-                                                onClick = {
-                                                    showVariantMenu = false
-                                                    controller.adoptVariantForSessionGym(pageIdx, v.id, store)
-                                                },
-                                            )
-                                        }
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    if (gymName != null) stringResource(R.string.workout_create_variant_gym, gymName)
-                                                    else stringResource(R.string.variants_add),
-                                                )
-                                            },
-                                            leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                                            onClick = {
-                                                showVariantMenu = false
-                                                createVariantForExercise = pageIdx to item.exerciseId
-                                            },
-                                        )
-                                    }
                                 }
 
                                 if (variant != null && variant.settings.isNotBlank()) {
@@ -404,11 +431,6 @@ fun ActiveWorkoutScreen(
                                     OutlinedButton(onClick = { controller.addWorkingSet(pageIdx) }) {
                                         Text("+ ${stringResource(R.string.workout_add_set)}")
                                     }
-                                    TextButton(onClick = { supersetIndex = pageIdx }) {
-                                        Icon(Icons.Filled.Link, contentDescription = null)
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(stringResource(R.string.plans_superset_group))
-                                    }
                                     TextButton(onClick = {
                                         noteDraft = item.note
                                         noteEditingIndex = pageIdx
@@ -478,6 +500,10 @@ fun ActiveWorkoutScreen(
             onAddExercise = {
                 showOverviewSheet = false
                 showAddExerciseSheet = true
+            },
+            onFinish = {
+                showOverviewSheet = false
+                showFinishSheet = true
             },
             onDismiss = { showOverviewSheet = false },
         )

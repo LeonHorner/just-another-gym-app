@@ -247,10 +247,10 @@
     <string name="workout_dismiss">Ausblenden</string>
     <string name="workout_exercise_actions">Übungsaktionen</string>
     <string name="workout_exercise_removed">Übung entfernt</string>
-    <string name="workout_finish_button">Beenden</string>
+    <string name="workout_finish_button">Training abschließen</string>
     <string name="workout_finish_duration">Dauer: %1$s</string>
     <string name="workout_finish_sets">Abgeschlossene Arbeitssätze: %1$d/%2$d</string>
-    <string name="workout_finish_title">Training beenden?</string>
+    <string name="workout_finish_title">Training abschließen?</string>
     <string name="workout_free_empty">Füge deine erste Übung hinzu, um zu starten.</string>
     <string name="workout_log_set">Satz abhaken</string>
     <string name="workout_minimize">Training minimieren</string>

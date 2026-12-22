@@ -33,6 +33,7 @@ struct ActiveWorkoutView: View {
     @State private var showDayOverview = false
     @State private var showAddExercise = false
     @State private var showFinishSheet = false
+    @State private var finishAfterOverview = false
     @State private var showLinkSuperset = false
     @State private var showCreateVariant = false
     @State private var showExerciseDetails = false
@@ -134,18 +135,14 @@ struct ActiveWorkoutView: View {
                     }
                 }
 
-                ToolbarItemGroup(placement: .topBarTrailing) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showDayOverview = true
                     } label: {
                         Image(systemName: "list.bullet")
+                            .frame(minWidth: 44, minHeight: 44)
                     }
                     .accessibilityLabel(String(localized: "Workout overview"))
-
-                    Button(String(localized: "Finish")) {
-                        showFinishSheet = true
-                    }
-                    .fontWeight(.semibold)
                 }
             }
             .sensoryFeedback(.success, trigger: hapticSuccessCount)
@@ -180,8 +177,10 @@ struct ActiveWorkoutView: View {
                     ActiveExerciseDetailSheet(viewModel: viewModel, exerciseIndex: index)
                 }
             }
-            .sheet(isPresented: $showDayOverview) {
-                DayOverviewSheet(viewModel: viewModel)
+            .sheet(isPresented: $showDayOverview, onDismiss: showFinishSheetIfRequested) {
+                DayOverviewSheet(viewModel: viewModel) {
+                    finishAfterOverview = true
+                }
             }
             .sheet(isPresented: $showAddExercise) {
                 AddExerciseSheet { exerciseId in
@@ -223,6 +222,13 @@ struct ActiveWorkoutView: View {
                 }
             }
         }
+    }
+
+    /// The finish sheet can only be presented once the overview is gone.
+    private func showFinishSheetIfRequested() {
+        guard finishAfterOverview else { return }
+        finishAfterOverview = false
+        showFinishSheet = true
     }
 
     private var toolbarTitle: String {
@@ -539,10 +545,16 @@ struct ActiveWorkoutView: View {
                     }
                 }
             } else {
-                HStack(alignment: .top, spacing: 10) {
-                    exerciseTitleButton(exercise: exercise, variant: variant, item: item)
-                    supersetButton(item: item, index: index)
-                    exerciseActionsMenu(item: item, index: index)
+                // The name gets the full width; the actions share the line below with the variant.
+                exerciseTitleButton(
+                    exercise: exercise, variant: variant, item: item,
+                    actionsWidth: canLinkSuperset(item) ? 88 : 44
+                )
+                .overlay(alignment: .bottomTrailing) {
+                    HStack(spacing: 0) {
+                        supersetButton(item: item, index: index)
+                        exerciseActionsMenu(item: item, index: index)
+                    }
                 }
             }
 
@@ -701,16 +713,22 @@ struct ActiveWorkoutView: View {
 
     @ViewBuilder
     private func supersetButton(item: ActiveExerciseItem, index: Int) -> some View {
-        if item.supersetGroup == nil && viewModel.exercises.count >= 2 {
+        if canLinkSuperset(item) {
             Button {
                 showLinkSuperset = true
             } label: {
-                Label(String(localized: "Superset"), systemImage: "link")
-                    .font(.caption.weight(.semibold))
-                    .frame(minHeight: 44)
+                Image(systemName: "link")
+                    .font(.body.weight(.semibold))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.borderless)
+            .accessibilityLabel(String(localized: "Superset"))
         }
+    }
+
+    private func canLinkSuperset(_ item: ActiveExerciseItem) -> Bool {
+        item.supersetGroup == nil && viewModel.exercises.count >= 2
     }
 
     private func exerciseActionsMenu(item: ActiveExerciseItem, index: Int) -> some View {
@@ -736,38 +754,42 @@ struct ActiveWorkoutView: View {
         .accessibilityLabel(String(localized: "Exercise actions"))
     }
 
-    private func exerciseTitleButton(exercise: Exercise?, variant: Variant?, item: ActiveExerciseItem) -> some View {
+    /// Name on its own line, variant and target below. `actionsWidth` keeps the end of the lower line free.
+    private func exerciseTitleButton(
+        exercise: Exercise?,
+        variant: Variant?,
+        item: ActiveExerciseItem,
+        actionsWidth: CGFloat = 0
+    ) -> some View {
         Button {
             showExerciseDetails = true
         } label: {
-            HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(exercise?.name ?? String(localized: "Exercise"))
-                            .font(.title3.bold())
-                            .foregroundStyle(.primary)
-                            .multilineTextAlignment(.leading)
-                        Image(systemName: "info.circle")
-                            .font(.subheadline)
-                            .foregroundStyle(.tint)
-                    }
-                    if let variant {
-                        Text(
-                            String(
-                                localized: "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.formatRepRange(item.repRange)) reps"
+            VStack(alignment: .leading, spacing: 0) {
+                Text(exercise?.name ?? String(localized: "Exercise"))
+                    .font(.title3.bold())
+                    .foregroundStyle(.primary)
+                HStack(spacing: 6) {
+                    Group {
+                        if let variant {
+                            Text(
+                                String(
+                                    localized: "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.formatRepRange(item.repRange)) reps"
+                                )
                             )
-                        )
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    } else {
-                        Text(String(localized: "No variant assigned for this gym"))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                        } else {
+                            Text(String(localized: "No variant assigned for this gym"))
+                        }
                     }
+                    .foregroundStyle(.secondary)
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(.tint)
                 }
-                Spacer(minLength: 4)
+                .font(.subheadline)
+                .padding(.trailing, actionsWidth)
+                .frame(minHeight: 44)
             }
-            .frame(minHeight: 44, alignment: .leading)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
