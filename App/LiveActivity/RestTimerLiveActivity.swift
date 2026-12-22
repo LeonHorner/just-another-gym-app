@@ -19,19 +19,24 @@ struct RestTimerLiveActivity: Widget {
         ActivityConfiguration(for: RestTimerAttributes.self) { context in
             lockScreenBanner(state: context.state)
                 .activityBackgroundTint(backgroundTint(for: context.state.phase))
-                .activitySystemActionForegroundColor(accentColor(for: context.state.phase))
+                .activitySystemActionForegroundColor(bannerAccent(for: context.state.phase))
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Text(statusTitle(for: context.state.phase))
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(accentColor(for: context.state.phase))
+                    Image(systemName: compactIcon(for: context.state.phase))
+                        .foregroundStyle(islandAccent(for: context.state.phase))
+                        .accessibilityHidden(true)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    timerHeaderBadge(state: context.state)
+                    statusValue(state: context.state)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 2) {
+                        Text(statusTitle(for: context.state.phase))
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(islandAccent(for: context.state.phase))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                         Text(context.state.exerciseName)
                             .font(.subheadline.weight(.bold))
                             .lineLimit(2)
@@ -48,7 +53,7 @@ struct RestTimerLiveActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: compactIcon(for: context.state.phase))
-                    .foregroundStyle(accentColor(for: context.state.phase))
+                    .foregroundStyle(islandAccent(for: context.state.phase))
             } compactTrailing: {
                 switch context.state.phase {
                 case .resting:
@@ -59,17 +64,19 @@ struct RestTimerLiveActivity: Widget {
                 case .restFinished:
                     Text("0:00")
                         .font(.caption2.bold())
-                        .foregroundStyle(.green)
+                        .foregroundStyle(islandAccent(for: .restFinished))
                         .monospacedDigit()
                 case .ready, .workoutComplete:
                     Text("\(context.state.completedSets)/\(context.state.totalSets)")
                         .font(.caption2.bold())
                         .monospacedDigit()
-                        .foregroundStyle(context.state.phase == .workoutComplete ? .green : .primary)
+                        .foregroundStyle(
+                            context.state.phase == .workoutComplete ? islandAccent(for: .workoutComplete) : .primary
+                        )
                 }
             } minimal: {
                 Image(systemName: compactIcon(for: context.state.phase))
-                    .foregroundStyle(accentColor(for: context.state.phase))
+                    .foregroundStyle(islandAccent(for: context.state.phase))
             }
         }
     }
@@ -80,9 +87,10 @@ struct RestTimerLiveActivity: Widget {
             HStack(alignment: .center, spacing: 8) {
                 Label(statusTitle(for: state.phase), systemImage: compactIcon(for: state.phase))
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(accentColor(for: state.phase))
+                    .foregroundStyle(bannerAccent(for: state.phase))
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
-                timerHeaderBadge(state: state)
+                statusValue(state: state)
             }
 
             // Full-width exercise title and next-set prescription
@@ -94,53 +102,45 @@ struct RestTimerLiveActivity: Widget {
                 Text(nextSetDetailLine(state: state))
                     .font(.subheadline.weight(.medium))
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .opacity(0.85)
                     .lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if state.phase == .resting {
                 let start = state.endDate.addingTimeInterval(-TimeInterval(max(1, state.totalSeconds)))
-                ProgressView(timerInterval: start...max(start.addingTimeInterval(1), state.endDate), countsDown: true)
-                    .tint(.blue)
+                ProgressView(
+                    timerInterval: start...max(start.addingTimeInterval(1), state.endDate),
+                    countsDown: true,
+                    label: { EmptyView() },
+                    currentValueLabel: { EmptyView() }
+                )
+                .tint(.blue)
+                .accessibilityHidden(true)
             }
 
             actionButtons(state: state)
         }
         .padding(14)
+        .foregroundStyle(isFinishedPhase(state.phase) ? Color.white : Color.primary)
     }
 
+    /// The one number that matters in the current phase: remaining rest or logged sets of the workout.
     @ViewBuilder
-    private func timerHeaderBadge(state: RestTimerAttributes.ContentState) -> some View {
+    private func statusValue(state: RestTimerAttributes.ContentState) -> some View {
         switch state.phase {
         case .resting:
-            HStack(spacing: 4) {
-                Image(systemName: "timer")
-                    .font(.caption.weight(.semibold))
-                Text(timerInterval: Date()...max(Date(), state.endDate), countsDown: true)
-                    .font(.subheadline.bold())
-                    .monospacedDigit()
-            }
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Capsule().fill(Color.blue.opacity(0.16)))
-        case .restFinished:
-            Text("0:00")
-                .font(.subheadline.bold())
+            Text(timerInterval: Date()...max(Date(), state.endDate), countsDown: true)
+                .font(.title3.bold())
                 .monospacedDigit()
-                .foregroundStyle(.green)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(Capsule().fill(Color.green.opacity(0.18)))
-        case .ready, .workoutComplete:
-            Text("\(state.completedSets)/\(state.totalSets)")
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: 72, alignment: .trailing)
+        case .restFinished, .ready, .workoutComplete:
+            Text(String(localized: "\(state.completedSets)/\(state.totalSets) sets"))
                 .font(.caption.weight(.bold))
                 .monospacedDigit()
-                .foregroundStyle(state.phase == .workoutComplete ? .green : .secondary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(Capsule().fill(Color(.tertiarySystemFill)))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
     }
 
@@ -181,6 +181,7 @@ struct RestTimerLiveActivity: Widget {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
+                .tint(.white)
 
                 Button(intent: ExtendRestTimerIntent(seconds: 30)) {
                     Text("+30 s")
@@ -188,15 +189,17 @@ struct RestTimerLiveActivity: Widget {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
+                .tint(.white)
 
                 if state.canCheckOff {
                     Button(intent: CheckOffCurrentSetIntent()) {
                         Label(String(localized: "Check off"), systemImage: "checkmark")
                             .font(.caption.weight(.bold))
+                            .foregroundStyle(Self.finishedBackground)
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(.green)
+                    .tint(.white)
                 }
             }
         case .ready:
@@ -217,7 +220,6 @@ struct RestTimerLiveActivity: Widget {
         case .workoutComplete:
             Text(String(localized: "Open app to finish workout"))
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.green)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -250,19 +252,24 @@ struct RestTimerLiveActivity: Widget {
         }
     }
 
-    private func accentColor(for phase: LiveActivityPhase) -> Color {
-        switch phase {
-        case .ready, .resting: return .blue
-        case .restFinished, .workoutComplete: return .green
-        }
+    /// Solid green that keeps white text at 6:1 or better in Light and Dark Mode.
+    private static let finishedBackground = Color(red: 0.07, green: 0.42, blue: 0.18)
+    /// Light green for text on the always black Dynamic Island.
+    private static let finishedIslandAccent = Color(red: 0.54, green: 0.91, blue: 0.63)
+
+    private func isFinishedPhase(_ phase: LiveActivityPhase) -> Bool {
+        phase == .restFinished || phase == .workoutComplete
+    }
+
+    private func bannerAccent(for phase: LiveActivityPhase) -> Color {
+        isFinishedPhase(phase) ? .white : .blue
+    }
+
+    private func islandAccent(for phase: LiveActivityPhase) -> Color {
+        isFinishedPhase(phase) ? Self.finishedIslandAccent : .blue
     }
 
     private func backgroundTint(for phase: LiveActivityPhase) -> Color {
-        switch phase {
-        case .restFinished, .workoutComplete:
-            return Color.green.opacity(0.20)
-        case .ready, .resting:
-            return Color(.secondarySystemBackground)
-        }
+        isFinishedPhase(phase) ? Self.finishedBackground : Color(.secondarySystemBackground)
     }
 }

@@ -134,10 +134,6 @@ struct ActiveWorkoutView: View {
             }
             .sensoryFeedback(.success, trigger: hapticSuccessCount)
             .sensoryFeedback(.impact(flexibility: .soft), trigger: reorderHapticCount)
-            .sensoryFeedback(.warning, trigger: restTimer.finishedAnnouncementCount)
-            .onChange(of: restTimer.finishedAnnouncementCount) { _, _ in
-                announce(String(localized: "Rest finished"))
-            }
             .alert(
                 String(localized: "Rest timer notifications"),
                 isPresented: $restTimer.showNotificationExplanation
@@ -1175,101 +1171,111 @@ struct ActiveWorkoutView: View {
     private var restTimerPill: some View {
         switch restTimer.state {
         case .idle:
-            EmptyView()
-        case .running:
-            Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "timer")
-                                .foregroundStyle(.tint)
-                            Text(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds))
-                                .font(.headline.monospacedDigit())
-                            Spacer()
-                            restDismissButton
-                        }
-                        HStack(spacing: 8) {
-                            restAdjustButton(title: "−15 s", delta: -15, label: String(localized: "Subtract 15 seconds"), expand: true)
-                            restAdjustButton(title: "+15 s", delta: 15, label: String(localized: "Add 15 seconds"), expand: true)
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .liquidGlassChrome(in: RoundedRectangle(cornerRadius: 20, style: .continuous), tint: Color.accentColor.opacity(0.18))
-                } else {
-                    HStack(spacing: 6) {
-                        Image(systemName: "timer")
-                            .foregroundStyle(.tint)
-                        Text(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds))
-                            .font(.headline.monospacedDigit())
-                        Spacer()
-                        restAdjustButton(title: "−15 s", delta: -15, label: String(localized: "Subtract 15 seconds"), expand: false)
-                        restAdjustButton(title: "+15 s", delta: 15, label: String(localized: "Add 15 seconds"), expand: false)
-                        restDismissButton
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 4)
-                    .liquidGlassChrome(in: Capsule(), tint: Color.accentColor.opacity(0.18))
+            // Offered after the first logged set so a skipped rest can be started again.
+            if viewModel.completedSetCount > 0, let event = viewModel.manualRestEvent(store: store) {
+                Button {
+                    restTimer.handleWorkingSetEvent(
+                        sessionId: viewModel.sessionId,
+                        event: event,
+                        hasRequestedPermission: store.hasRequestedNotificationPermission,
+                        onMarkPermissionRequested: { store.markNotificationPermissionRequested() }
+                    )
+                } label: {
+                    Label(
+                        String(localized: "Start rest · \(AppFormatting.formatCountdown(seconds: event.restSeconds))"),
+                        systemImage: "timer"
+                    )
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .foregroundStyle(.tint)
+                .padding(.horizontal)
+                .padding(.bottom, 4)
             }
+        case .running:
+            restTimerBar(
+                primaryAdjustment: ("−15 s", -15, String(localized: "Subtract 15 seconds")),
+                secondaryAdjustment: ("+15 s", 15, String(localized: "Add 15 seconds"))
+            ) {
+                Label(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds), systemImage: "timer")
+                    .font(.headline.monospacedDigit())
+            }
+            .liquidGlassChrome(
+                in: RoundedRectangle(cornerRadius: 26, style: .continuous),
+                tint: Color.accentColor.opacity(0.18)
+            )
             .padding(.horizontal)
             .padding(.bottom, 8)
-
         case .finished:
-            Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(AppTheme.completedAccentText(for: colorScheme))
-                            Text(String(localized: "Rest finished"))
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(AppTheme.completedAccentText(for: colorScheme))
-                                .lineLimit(2)
-                            Spacer()
-                            restDismissButton
-                        }
-                        HStack(spacing: 8) {
-                            restAdjustButton(title: "+15 s", delta: 15, label: String(localized: "Add 15 seconds"), expand: true)
-                            restAdjustButton(title: "+30 s", delta: 30, label: String(localized: "Add 30 seconds"), expand: true)
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .liquidGlassChrome(in: RoundedRectangle(cornerRadius: 20, style: .continuous), tint: Color.green.opacity(0.28))
-                } else {
-                    HStack(spacing: 6) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(AppTheme.completedAccentText(for: colorScheme))
-                        Text(String(localized: "Rest finished"))
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(AppTheme.completedAccentText(for: colorScheme))
-                            .lineLimit(1)
-                        Spacer()
-                        restAdjustButton(title: "+15 s", delta: 15, label: String(localized: "Add 15 seconds"), expand: false)
-                        restAdjustButton(title: "+30 s", delta: 30, label: String(localized: "Add 30 seconds"), expand: false)
-                        restDismissButton
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 4)
-                    .liquidGlassChrome(in: Capsule(), tint: Color.green.opacity(0.28))
-                }
+            restTimerBar(
+                primaryAdjustment: ("+15 s", 15, String(localized: "Add 15 seconds")),
+                secondaryAdjustment: ("+30 s", 30, String(localized: "Add 30 seconds"))
+            ) {
+                Label(String(localized: "Rest finished"), systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.bold))
             }
+            .foregroundStyle(.white)
+            .tint(.white)
+            .background(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(AppTheme.restFinishedBackground)
+            )
+            .attentionPulse()
             .padding(.horizontal)
             .padding(.bottom, 8)
         }
     }
 
-    private func restAdjustButton(title: String, delta: Int, label: String, expand: Bool) -> some View {
+    private typealias RestAdjustment = (title: String, delta: Int, label: String)
+
+    /// One row when the status text fits completely, otherwise the adjust buttons move to a second row.
+    private func restTimerBar<Status: View>(
+        primaryAdjustment: RestAdjustment,
+        secondaryAdjustment: RestAdjustment,
+        @ViewBuilder status: () -> Status
+    ) -> some View {
+        let status = status()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                status
+                    .fixedSize()
+                Spacer(minLength: 6)
+                restAdjustButton(primaryAdjustment, expand: false)
+                restAdjustButton(secondaryAdjustment, expand: false)
+                restDismissButton
+            }
+            .padding(.vertical, 4)
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    status
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 6)
+                    restDismissButton
+                }
+                HStack(spacing: 8) {
+                    restAdjustButton(primaryAdjustment, expand: true)
+                    restAdjustButton(secondaryAdjustment, expand: true)
+                }
+            }
+            .padding(.vertical, 10)
+        }
+        .padding(.horizontal, 14)
+    }
+
+    private func restAdjustButton(_ adjustment: RestAdjustment, expand: Bool) -> some View {
         Button {
-            restTimer.adjust(by: delta, sessionId: viewModel.sessionId)
+            restTimer.adjust(by: adjustment.delta, sessionId: viewModel.sessionId)
         } label: {
-            Text(title)
+            Text(adjustment.title)
                 .font(.caption.weight(.bold))
                 .frame(minWidth: 44, maxWidth: expand ? .infinity : nil, minHeight: 44)
         }
         .buttonStyle(.bordered)
-        .accessibilityLabel(label)
+        .accessibilityLabel(adjustment.label)
     }
 
     private var restDismissButton: some View {

@@ -28,6 +28,39 @@ actor FakeNotificationScheduler: RestNotificationScheduling {
     }
 }
 
+/// Behaves like ActivityKit with a slow system: every call suspends before it takes effect.
+actor FakeLiveActivityHost: WorkoutLiveActivityHosting {
+    private(set) var running: [WorkoutLiveActivityReference]
+    private(set) var requestCount = 0
+    private(set) var latestState: RestTimerAttributes.ContentState?
+
+    init(running: [WorkoutLiveActivityReference] = []) {
+        self.running = running
+    }
+
+    func runningActivities() async -> [WorkoutLiveActivityReference] {
+        await Task.yield()
+        return running
+    }
+
+    func request(sessionId: String, state: RestTimerAttributes.ContentState, staleDate: Date?) async {
+        await Task.yield()
+        requestCount += 1
+        latestState = state
+        running.append(WorkoutLiveActivityReference(id: "activity-\(requestCount)", sessionId: sessionId))
+    }
+
+    func update(id: String, state: RestTimerAttributes.ContentState, staleDate: Date?) async {
+        await Task.yield()
+        latestState = state
+    }
+
+    func end(id: String) async {
+        await Task.yield()
+        running.removeAll { $0.id == id }
+    }
+}
+
 private final class TestClock: @unchecked Sendable {
     private let lock = NSLock()
     private var current: Date
@@ -208,5 +241,125 @@ struct RestTimerControllerTests {
         // Ending the workout clears the snapshot completely.
         controller.endWorkoutLiveActivity()
         #expect(controller.lastWorkoutSnapshot == nil)
+    }
+
+    // MARK: - Single Live Activity
+
+    private func snapshot(completedSets: Int = 0) -> LiveActivityWorkoutSnapshot {
+        LiveActivityWorkoutSnapshot(
+            exerciseName: "Chest Press",
+            setLabel: "Set 1/3",
+            targetSummary: "60 kg × 10",
+            completedSets: completedSets,
+            totalSets: 3,
+            canCheckOff: true,
+            isWorkoutComplete: false
+        )
+    }
+
+    private let restContext = RestTimerContext(exerciseName: "Chest Press", setLabel: "Set 2/3", targetSummary: "60 × 10")
+
+    @Test("concurrent snapshot and timer changes request exactly one Live Activity with the latest state")
+    func concurrentUpdatesCreateOneActivity() async {
+        let host = FakeLiveActivityHost()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let controller = RestTimerController(
+            now: { now }, scheduler: FakeNotificationScheduler(), liveActivityHost: host
+        )
+        let sessionId = UUID()
+
+        controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot())
+        controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot(completedSets: 1))
+        controller.startTimer(sessionId: sessionId, context: restContext, seconds: 60)
+        await controller.waitForLiveActivity()
+
+        #expect(await host.running.map(\.sessionId) == [sessionId.uuidString])
+        #expect(await host.requestCount == 1)
+        #expect(await host.latestState?.phase == .resting)
+        #expect(await host.latestState?.completedSets == 1)
+    }
+
+    @Test("an update keeps the activity of the current session and ends duplicates and leftovers")
+    func updateEndsStrayActivities() async {
+        let sessionId = UUID()
+        let host = FakeLiveActivityHost(running: [
+            WorkoutLiveActivityReference(id: "old", sessionId: UUID().uuidString),
+            WorkoutLiveActivityReference(id: "current", sessionId: sessionId.uuidString),
+            WorkoutLiveActivityReference(id: "duplicate", sessionId: sessionId.uuidString),
+        ])
+        let controller = RestTimerController(scheduler: FakeNotificationScheduler(), liveActivityHost: host)
+
+        controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot())
+        await controller.waitForLiveActivity()
+
+        #expect(await host.running.map(\.id) == ["current"])
+        #expect(await host.requestCount == 0)
+    }
+
+    @Test("ending the workout right after an update ends every activity")
+    func endingRemovesAllActivities() async {
+        let sessionId = UUID()
+        let host = FakeLiveActivityHost(running: [
+            WorkoutLiveActivityReference(id: "old", sessionId: UUID().uuidString),
+            WorkoutLiveActivityReference(id: "current", sessionId: sessionId.uuidString),
+        ])
+        let controller = RestTimerController(scheduler: FakeNotificationScheduler(), liveActivityHost: host)
+
+        controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot())
+        controller.endWorkoutLiveActivity()
+        await controller.waitForLiveActivity()
+
+        #expect(await host.running.isEmpty)
+    }
+
+    // MARK: - Restart and announcement
+
+    @Test("a rest can be started again after it was skipped")
+    func restartAfterSkip() async {
+        let host = FakeLiveActivityHost()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let controller = RestTimerController(
+            now: { now }, scheduler: FakeNotificationScheduler(), liveActivityHost: host
+        )
+        let sessionId = UUID()
+        controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot())
+        controller.startTimer(sessionId: sessionId, context: restContext, seconds: 60)
+        controller.cancelAndDismiss()
+
+        controller.handleWorkingSetEvent(
+            sessionId: sessionId,
+            event: CompletedSetRestEvent(
+                exerciseName: "Chest Press",
+                nextSetLabel: "Set 2/3",
+                targetSummary: "60 × 10",
+                restSeconds: 120,
+                suppressRest: false
+            ),
+            hasRequestedPermission: true,
+            onMarkPermissionRequested: {}
+        )
+        await controller.waitForLiveActivity()
+
+        #expect(controller.remainingSeconds == 120)
+        #expect(await host.latestState?.phase == .resting)
+        #expect(await host.running.count == 1)
+    }
+
+    @Test(
+        "announces a finished rest only when the end is seen live",
+        arguments: [(60.0, 1), (62.0, 1), (63.0, 0), (600.0, 0)]
+    )
+    func announcesOnlyLiveFinish(elapsed: TimeInterval, expectedAnnouncements: Int) {
+        let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
+        let controller = RestTimerController(
+            now: { clock.now() }, scheduler: FakeNotificationScheduler(), liveActivityHost: FakeLiveActivityHost()
+        )
+        controller.startTimer(sessionId: UUID(), context: restContext, seconds: 60)
+
+        clock.advance(by: elapsed)
+        controller.evaluateTick()
+
+        #expect(controller.state == .finished(context: restContext))
+        #expect(controller.finishedAnnouncementCount == expectedAnnouncements)
     }
 }
