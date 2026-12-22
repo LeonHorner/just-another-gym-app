@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,7 +67,7 @@ fun RestTimerBar(
             status = AppFormatting.formatCountdown(snapshot.remainingSeconds),
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            adjustments = listOf(-15, 15, 30),
+            adjustments = listOf(-15, 15),
             dismissLabel = stringResource(R.string.workout_skip),
             onAdjust = onAdjust,
             onDismiss = onDismiss,
@@ -135,7 +137,7 @@ private fun TimerSurface(
                         Text(if (seconds < 0) "−${-seconds} s" else "+$seconds s")
                     }
                 }
-                TextButton(onClick = onDismiss, colors = buttonColors) { Text(dismissLabel) }
+                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = dismissLabel) }
             }
         }
     }
