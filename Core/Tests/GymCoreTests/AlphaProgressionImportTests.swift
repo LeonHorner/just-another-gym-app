@@ -163,4 +163,84 @@ struct AlphaProgressionImportTests {
         #expect(merged.variants.count == 1)
         #expect(merged.sessions[0].exercises.allSatisfy { $0.variantId == candidate.primaryVariantId })
     }
+
+    @Test("decodes UTF-8, UTF-8 BOM, UTF-16, and ISO-Latin-1 CSV payloads")
+    func decodesCommonCSVEncodings() throws {
+        let sample = "3 Sätze\n10 Wdh"
+        let utf8Data = try #require(sample.data(using: .utf8))
+        #expect(AlphaProgressionImporter.decodeCSVData(utf8Data) == sample)
+
+        var bomData = Data([0xEF, 0xBB, 0xBF])
+        bomData.append(utf8Data)
+        #expect(AlphaProgressionImporter.decodeCSVData(bomData) == sample)
+
+        let utf16Data = try #require(sample.data(using: .utf16))
+        #expect(AlphaProgressionImporter.decodeCSVData(utf16Data) == sample)
+
+        let latin1Data = try #require(sample.data(using: .isoLatin1))
+        #expect(AlphaProgressionImporter.decodeCSVData(latin1Data) == sample)
+
+        #expect(AlphaProgressionImporter.decodeCSVData(Data()) == nil)
+        #expect(AlphaProgressionImporter.decodeCSVData(Data("   \n  ".utf8)) == nil)
+    }
+
+    @Test("detects plans, workouts, and custom exercises CSV formats and rejects unrecognized text")
+    func detectsFileKinds() {
+        let custom = "NAME;EQUIPMENT;MUSKEL;HILFSMUSKELN\nPress;Machine;Chest;Triceps"
+        let workouts = "Push · Tag 1 · Woche 4 · PPL\n12.12.2026, 09:15\n#;KG;WDH\n1;60;10"
+        let plans = "\"Demo Plan\";\"2026-11-01\"\nTag 1\n1. Row · Cable\n3 Sätze\n8–12 Wdh"
+
+        #expect(AlphaProgressionImporter.detectFileKind(custom) == .customExercises)
+        #expect(AlphaProgressionImporter.detectFileKind(workouts) == .workouts)
+        #expect(AlphaProgressionImporter.detectFileKind(plans) == .plans)
+        #expect(AlphaProgressionImporter.detectFileKind("Just some random note") == nil)
+    }
+
+    @Test("handles flexible workout headers, comma dates, unnamed plan days, rep ranges, RIR, and empty bodyweight cells")
+    func handlesFlexibleRealWorldFormats() {
+        let plansCSV = """
+        "Flexible Plan";"12.12.2026"
+        Tag 1
+        1. Row · Cable
+        3 Sätze
+        8–12 Wdh
+        """
+
+        let workoutsCSV = """
+        Push · Tag 1 · Woche 4 · PPL
+        12.12.2026, 09:15
+        55 Min.
+        1. Bench Press · Barbell · 8–12 Wdh
+        #;KG;WDH;RIR
+        1;80;8;2
+        Freies Training
+        14.12.2026, 18:30
+        40 Min.
+        1. Pull-Up · Bar · 10 Wdh
+        #;KG;WDH
+        1;;10
+        """
+
+        let preview = AlphaProgressionImporter.preview(
+            plansCSV: plansCSV,
+            workoutsCSV: workoutsCSV
+        )
+
+        #expect(preview.plans.count == 1)
+        #expect(preview.plans[0].versions[0].days.count == 1)
+        #expect(preview.plans[0].versions[0].days[0].name == "Tag 1")
+        #expect(preview.plans[0].versions[0].days[0].exercises[0].repRange == RepRange(min: 8, max: 12))
+
+        #expect(preview.sessions.count == 2)
+        #expect(preview.sessions[0].exercises[0].sets[0].weight == 80)
+        #expect(preview.sessions[0].exercises[0].sets[0].reps == 8)
+        #expect(preview.sessions[0].exercises[0].sets[0].rir == 2)
+
+        let pullUpSet = preview.sessions[1].exercises[0].sets[0]
+        #expect(pullUpSet.weight == nil)
+        #expect(pullUpSet.reps == 10)
+        let pullUpVariant = preview.variants.first { $0.id == preview.sessions[1].exercises[0].variantId }
+        #expect(pullUpVariant?.weightKind == .bodyweight)
+        #expect(preview.warnings.isEmpty)
+    }
 }

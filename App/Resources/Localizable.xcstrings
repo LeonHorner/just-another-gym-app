@@ -1,7 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%1$@ · %2$@ reps": {
+    "%@ sets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Sätze"
+          }
+        }
+      }
+    },
+    "%@ · %@ reps": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -17,7 +27,23 @@
         }
       }
     },
-    "%1$@ · Step %2$@": {
+    "%@ · %lld lines": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld Zeilen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld lines"
+          }
+        }
+      }
+    },
+    "%@ · Step %@": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -29,42 +55,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · Step %2$@"
-          }
-        }
-      }
-    },
-    "%1$lld flat sessions at %2$@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld Einheiten ohne Fortschritt bei %2$@"
-          }
-        }
-      }
-    },
-    "%1$lld/%2$lld sets": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld/%2$lld Sätze"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld/%2$lld sets"
-          }
-        }
-      }
-    },
-    "%@ sets": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ Sätze"
           }
         }
       }
@@ -141,6 +131,32 @@
         }
       }
     },
+    "%lld flat sessions at %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Einheiten ohne Fortschritt bei %2$@"
+          }
+        }
+      }
+    },
+    "%lld reps · enter weight in app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Wdh. · Gewicht in der App eingeben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld reps · enter weight in app"
+          }
+        }
+      }
+    },
     "%lld sets": {
       "localizations": {
         "de": {
@@ -177,7 +193,23 @@
         }
       }
     },
-    "(base %1$@ %2$@)": {
+    "%lld/%lld sets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld Sätze"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld sets"
+          }
+        }
+      }
+    },
+    "(base %@ %@)": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -419,12 +451,44 @@
         }
       }
     },
+    "Add 30 seconds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 Sekunden hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add 30 seconds"
+          }
+        }
+      }
+    },
     "Add a gym name anytime. You can assign machines right inside your workout.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Gib einfach einen Studionamen ein. Geräte kannst du direkt im Training zuweisen."
+          }
+        }
+      }
+    },
+    "Add an exercise in the app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übung in der App hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an exercise in the app"
           }
         }
       }
@@ -551,6 +615,54 @@
         }
       }
     },
+    "All local app data has been deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle lokalen App-Daten wurden gelöscht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All local app data has been deleted."
+          }
+        }
+      }
+    },
+    "All plans have been deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Pläne wurden gelöscht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All plans have been deleted."
+          }
+        }
+      }
+    },
+    "All sets logged": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Sätze erfasst"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All sets logged"
+          }
+        }
+      }
+    },
     "All training data stays strictly on your device. No account, no analytics, and no automatic cloud sync.": {
       "localizations": {
         "de": {
@@ -567,6 +679,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Arbeitssätze haben das obere Ende erreicht — nächstes Mal erhöhen."
+          }
+        }
+      }
+    },
+    "All workouts have been deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Trainings wurden gelöscht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All workouts have been deleted."
           }
         }
       }
@@ -617,6 +745,38 @@
         }
       }
     },
+    "Analyze pasted text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingefügten Text analysieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyze pasted text"
+          }
+        }
+      }
+    },
+    "And %lld more warnings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Und %lld weitere Warnungen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "And %lld more warnings."
+          }
+        }
+      }
+    },
     "Apply as new plan version": {
       "localizations": {
         "de": {
@@ -643,6 +803,22 @@
         }
       }
     },
+    "Assign machine in app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerät in der App zuweisen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assign machine in app"
+          }
+        }
+      }
+    },
     "Assigned machines": {
       "localizations": {
         "de": {
@@ -665,6 +841,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unterstützung"
+          }
+        }
+      }
+    },
+    "Auto-detect": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch erkennen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-detect"
           }
         }
       }
@@ -809,22 +1001,12 @@
         }
       }
     },
-    "Base weight: %1$@ %2$@": {
+    "Base weight: %@ %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Grundgewicht: %1$@ %2$@"
-          }
-        }
-      }
-    },
-    "Below %1$lld reps — next sets adjusted to %2$@.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unter %1$lld Wdh — nächste Sätze angepasst auf %2$@."
           }
         }
       }
@@ -835,6 +1017,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unter %lld Wdh — leichteres Gewicht für die restlichen Sätze empfohlen."
+          }
+        }
+      }
+    },
+    "Below %lld reps — next sets adjusted to %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter %1$lld Wdh — nächste Sätze angepasst auf %2$@."
           }
         }
       }
@@ -925,6 +1117,22 @@
         }
       }
     },
+    "CSV type": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV-Typ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV type"
+          }
+        }
+      }
+    },
     "Cable": {
       "localizations": {
         "de": {
@@ -977,34 +1185,50 @@
         }
       }
     },
-    "Check off set %1$@ (%2$@ × %3$lld)": {
+    "Check Off Set": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Satz %1$@ abhaken (%2$@ × %3$lld)"
+            "value": "Satz abhaken"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check off set %1$@ (%2$@ × %3$lld)"
+            "value": "Check Off Set"
           }
         }
       }
     },
-    "Check off set %1$@ (BW × %2$lld)": {
+    "Check off": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Satz %1$@ abhaken (KGw × %2$lld)"
+            "value": "Abhaken"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check off set %1$@ (BW × %2$lld)"
+            "value": "Check off"
+          }
+        }
+      }
+    },
+    "Check off set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satz abhaken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check off set"
           }
         }
       }
@@ -1021,6 +1245,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check off set %@"
+          }
+        }
+      }
+    },
+    "Check off set %@ (%@ × %lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satz %1$@ abhaken (%2$@ × %3$lld)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check off set %1$@ (%2$@ × %3$lld)"
+          }
+        }
+      }
+    },
+    "Check off set %@ (BW × %lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satz %1$@ abhaken (KGw × %2$lld)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check off set %1$@ (BW × %2$lld)"
           }
         }
       }
@@ -1057,6 +1313,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle, wie du starten möchtest. Alle Daten bleiben auf deinem Gerät."
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leeren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        }
+      }
+    },
+    "Cleared %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleared %@."
+          }
+        }
+      }
+    },
+    "Clipboard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwischenablage"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard"
+          }
+        }
+      }
+    },
+    "Clipboard is empty. Copy an Alpha Progression CSV export first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zwischenablage ist leer. Kopiere zuerst einen Alpha-Progression-CSV-Export."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard is empty. Copy an Alpha Progression CSV export first."
+          }
+        }
+      }
+    },
+    "Clipboard paste is not available on this platform.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einfügen aus der Zwischenablage ist auf dieser Plattform nicht verfügbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard paste is not available on this platform."
           }
         }
       }
@@ -1169,12 +1505,60 @@
         }
       }
     },
+    "Could not detect the CSV type automatically. Choose Plans, Workouts, or Custom exercises above.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der CSV-Typ konnte nicht automatisch erkannt werden. Wähle oben Pläne, Trainings oder Eigene Übungen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not detect the CSV type automatically. Choose Plans, Workouts, or Custom exercises above."
+          }
+        }
+      }
+    },
+    "Could not detect the CSV type automatically. Pick a target type below and tap Analyze pasted text.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der CSV-Typ konnte nicht automatisch erkannt werden. Wähle unten den Zieltyp und tippe auf „Eingefügten Text analysieren“."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not detect the CSV type automatically. Pick a target type below and tap Analyze pasted text."
+          }
+        }
+      }
+    },
     "Could not load selected file.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ausgewählte Datei konnte nicht geladen werden."
+          }
+        }
+      }
+    },
+    "Could not load selected file: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewählte Datei konnte nicht geladen werden: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not load selected file: %@"
           }
         }
       }
@@ -1317,12 +1701,124 @@
         }
       }
     },
+    "Delete all data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Daten löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all data"
+          }
+        }
+      }
+    },
+    "Delete all data?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Daten löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all data?"
+          }
+        }
+      }
+    },
+    "Delete all plans": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Pläne löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all plans"
+          }
+        }
+      }
+    },
+    "Delete all plans?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Pläne löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all plans?"
+          }
+        }
+      }
+    },
+    "Delete all workouts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Trainings löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all workouts"
+          }
+        }
+      }
+    },
+    "Delete all workouts?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Trainings löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all workouts?"
+          }
+        }
+      }
+    },
     "Delete attachment": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Anhang löschen"
+          }
+        }
+      }
+    },
+    "Delete data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete data"
           }
         }
       }
@@ -1339,6 +1835,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete gym"
+          }
+        }
+      }
+    },
+    "Delete plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete plan"
           }
         }
       }
@@ -1365,6 +1877,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete this gym?"
+          }
+        }
+      }
+    },
+    "Delete this plan?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Plan löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this plan?"
           }
         }
       }
@@ -1421,6 +1949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Details"
+          }
+        }
+      }
+    },
+    "Detected as %@ (%lld lines). %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erkannt als %1$@ (%2$lld Zeilen). %3$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detected as %1$@ (%2$lld lines). %3$@"
           }
         }
       }
@@ -1629,6 +2173,22 @@
         }
       }
     },
+    "Enter weight & reps in app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht & Wdh. in der App eingeben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter weight & reps in app"
+          }
+        }
+      }
+    },
     "Equipment": {
       "localizations": {
         "de": {
@@ -1803,6 +2363,22 @@
         }
       }
     },
+    "File": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File"
+          }
+        }
+      }
+    },
     "Finish": {
       "localizations": {
         "de": {
@@ -1871,6 +2447,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forearms"
+          }
+        }
+      }
+    },
+    "Found %lld sessions, %lld plans, %lld exercises.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Einheiten, %2$lld Pläne und %3$lld Übungen gefunden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found %1$lld sessions, %2$lld plans, %3$lld exercises."
           }
         }
       }
@@ -2055,6 +2647,38 @@
         }
       }
     },
+    "Import completed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import abgeschlossen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import completed"
+          }
+        }
+      }
+    },
+    "Import from clipboard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Zwischenablage importieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import from clipboard"
+          }
+        }
+      }
+    },
     "Import preview": {
       "localizations": {
         "de": {
@@ -2071,6 +2695,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importiere semikolon-getrennte Trainingsverlaufs-CSV-Dateien. Kompatibel mit den drei Exportdateien von Alpha Progression (Pläne, Trainings, Eigene Übungen)."
+          }
+        }
+      }
+    },
+    "Imported %lld sessions, %lld plans, %lld exercises, and %lld variants.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Einheiten, %2$lld Pläne, %3$lld Übungen und %4$lld Varianten importiert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported %1$lld sessions, %2$lld plans, %3$lld exercises, and %4$lld variants."
           }
         }
       }
@@ -2170,7 +2810,7 @@
         }
       }
     },
-    "Line %1$lld: %2$@": {
+    "Line %lld: %@": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -2222,7 +2862,7 @@
         }
       }
     },
-    "Load plates: %1$@ %2$@": {
+    "Load plates: %@ %@": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -2258,6 +2898,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geladen"
+          }
+        }
+      }
+    },
+    "Loaded %@ (%lld lines), but no workouts, plans, or exercises were recognized.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ geladen (%2$lld Zeilen), aber keine Trainings, Pläne oder Übungen erkannt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loaded %1$@ (%2$lld lines), but no workouts, plans, or exercises were recognized."
+          }
+        }
+      }
+    },
+    "Loaded %@ (%lld lines). %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ geladen (%2$lld Zeilen). %3$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loaded %1$@ (%2$lld lines). %3$@"
           }
         }
       }
@@ -2304,6 +2976,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erfasse Arbeitssätze, um Rekorde zu berechnen."
+          }
+        }
+      }
+    },
+    "Logged workouts and exercises stay intact.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokollierte Trainings und Übungen bleiben erhalten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged workouts and exercises stay intact."
+          }
+        }
+      }
+    },
+    "Logged workouts, exercises, and gyms stay intact.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokollierte Trainings, Übungen und Gyms bleiben erhalten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged workouts, exercises, and gyms stay intact."
+          }
+        }
+      }
+    },
+    "Logs the current set with its suggested or selected weight and reps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokolliert den aktuellen Satz mit dem vorgeschlagenen oder ausgewählten Gewicht und Wiederholungen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logs the current set with its suggested or selected weight and reps."
+          }
+        }
+      }
+    },
+    "Long-press and drag to reorder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lange drücken und ziehen, um umzusortieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long-press and drag to reorder"
           }
         }
       }
@@ -2356,6 +3092,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geräteeinstellungen"
+          }
+        }
+      }
+    },
+    "Manage workouts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainings verwalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage workouts"
           }
         }
       }
@@ -2484,6 +3236,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move down"
+          }
+        }
+      }
+    },
+    "Move earlier": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach vorne schieben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move earlier"
+          }
+        }
+      }
+    },
+    "Move later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach hinten schieben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move later"
           }
         }
       }
@@ -2702,6 +3486,22 @@
         }
       }
     },
+    "No importable rows were found. Check the file format or warnings below.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine importierbaren Zeilen gefunden. Prüfe Dateiformat oder Warnungen unten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No importable rows were found. Check the file format or warnings below."
+          }
+        }
+      }
+    },
     "No machine assigned for this gym": {
       "localizations": {
         "de": {
@@ -2846,6 +3646,38 @@
         }
       }
     },
+    "No workouts yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Trainings"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No workouts yet"
+          }
+        }
+      }
+    },
+    "Not loaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht geladen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not loaded"
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "de": {
@@ -2902,12 +3734,44 @@
         }
       }
     },
-    "On machine: −%1$@ %2$@": {
+    "On machine: −%@ %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Am Gerät: −%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Open app to enter weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App öffnen, um Gewicht einzugeben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open app to enter weight"
+          }
+        }
+      }
+    },
+    "Open app to finish workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App öffnen, um Training abzuschließen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open app to finish workout"
           }
         }
       }
@@ -3058,6 +3922,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verknüpfte Übungen wechseln ohne Pause nach A und teilen die Pause nach B. Dein gespeicherter Plan bleibt unverändert."
+          }
+        }
+      }
+    },
+    "Paste": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einfügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste"
+          }
+        }
+      }
+    },
+    "Paste CSV from clipboard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV aus Zwischenablage einfügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste CSV from clipboard"
+          }
+        }
+      }
+    },
+    "Paste CSV text before analyzing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge zuerst CSV-Text ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste CSV text before analyzing."
+          }
+        }
+      }
+    },
+    "Paste text manually": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text manuell einfügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste text manually"
+          }
+        }
+      }
+    },
+    "Pasted text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingefügter Text"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasted text"
           }
         }
       }
@@ -3550,6 +4494,22 @@
         }
       }
     },
+    "Rest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest"
+          }
+        }
+      }
+    },
     "Rest %lld s": {
       "localizations": {
         "de": {
@@ -3714,7 +4674,7 @@
         }
       }
     },
-    "Saved reset note (%1$@) on %2$@.": {
+    "Saved reset note (%@) on %@.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -3776,6 +4736,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nebenmuskeln (optional)"
+          }
+        }
+      }
+    },
+    "See all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle anzeigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all"
           }
         }
       }
@@ -3984,6 +4960,22 @@
         }
       }
     },
+    "Skips the current rest period while keeping the workout Live Activity active.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überspringt die aktuelle Pause und lässt die Trainings-Live-Aktivität aktiv."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skips the current rest period while keeping the workout Live Activity active."
+          }
+        }
+      }
+    },
     "Solo": {
       "localizations": {
         "de": {
@@ -4182,6 +5174,54 @@
         }
       }
     },
+    "The selected file is empty or could not be decoded as text.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die ausgewählte Datei ist leer oder konnte nicht als Text gelesen werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected file is empty or could not be decoded as text."
+          }
+        }
+      }
+    },
+    "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. Export a JSON backup first if you want to keep a copy.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dadurch werden alle Trainings, Pläne, Übungen, Varianten, Gyms und lokalen Medien dauerhaft von diesem Gerät gelöscht. Exportiere vorher ein JSON-Backup, falls du eine Kopie behalten möchtest."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. Export a JSON backup first if you want to keep a copy."
+          }
+        }
+      }
+    },
+    "This workout will be permanently removed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Training wird dauerhaft entfernt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This workout will be permanently removed."
+          }
+        }
+      }
+    },
     "Time for your next set.": {
       "localizations": {
         "de": {
@@ -4374,6 +5414,22 @@
         }
       }
     },
+    "Up next": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Nächstes"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up next"
+          }
+        }
+      }
+    },
     "Updated plan": {
       "localizations": {
         "de": {
@@ -4446,7 +5502,7 @@
         }
       }
     },
-    "Version %1$lld · %2$@": {
+    "Version %lld · %@": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -4628,7 +5684,7 @@
         }
       }
     },
-    "With base: +%1$@ %2$@": {
+    "With base: +%@ %@": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -4654,6 +5710,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Training"
+          }
+        }
+      }
+    },
+    "Workout complete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training abgeschlossen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout complete"
+          }
+        }
+      }
+    },
+    "Workout history": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainingsverlauf"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout history"
           }
         }
       }
@@ -4716,6 +5804,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine abgeschlossenen Trainings erscheinen hier."
+          }
+        }
+      }
+    },
+    "Your plans, exercises, and gyms stay intact.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Pläne, Übungen und Gyms bleiben erhalten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plans, exercises, and gyms stay intact."
           }
         }
       }

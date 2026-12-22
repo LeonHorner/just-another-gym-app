@@ -106,6 +106,17 @@ struct CompletedSetRestEvent: Equatable {
     let suppressRest: Bool
 }
 
+/// Pure display snapshot pushed to the persistent workout Live Activity.
+struct LiveActivityWorkoutSnapshot: Equatable, Sendable {
+    var exerciseName: String
+    var setLabel: String
+    var targetSummary: String
+    var completedSets: Int
+    var totalSets: Int
+    var canCheckOff: Bool
+    var isWorkoutComplete: Bool
+}
+
 /// `@MainActor @Observable` view model driving a guided plan workout or free workout.
 /// All progression math is delegated to `GymCore.ProgressionEngine`.
 @MainActor
@@ -119,8 +130,13 @@ final class ActiveWorkoutViewModel {
     let startedAt: Date
     let now: @Sendable () -> Date
 
-    var exercises: [ActiveExerciseItem]
-    var selectedExerciseIndex: Int = 0
+    var exercises: [ActiveExerciseItem] {
+        didSet { stateRevision += 1 }
+    }
+    var selectedExerciseIndex: Int = 0 {
+        didSet { stateRevision += 1 }
+    }
+    private(set) var stateRevision: Int = 0
     var undoDeletedSet: DeletedSetUndo?
     var lastAnnouncement: String = ""
 
@@ -740,6 +756,121 @@ final class ActiveWorkoutViewModel {
         if let currentId, let newIndex = exercises.firstIndex(where: { $0.id == currentId }) {
             selectedExerciseIndex = newIndex
         }
+    }
+
+    /// Moves a single exercise pill from `sourceIndex` to `targetIndex`, keeping the active selection on the same exercise.
+    func moveExercise(from sourceIndex: Int, to targetIndex: Int) {
+        guard exercises.indices.contains(sourceIndex),
+            exercises.indices.contains(targetIndex),
+            sourceIndex != targetIndex
+        else { return }
+        let destination = targetIndex > sourceIndex ? targetIndex + 1 : targetIndex
+        moveExercises(from: IndexSet(integer: sourceIndex), to: destination)
+    }
+
+    // MARK: - Live Activity snapshot & direct check-off
+
+    private func activeLiveActivityTarget() -> (exerciseIndex: Int, setIndex: Int)? {
+        if exercises.indices.contains(selectedExerciseIndex),
+            !exercises[selectedExerciseIndex].isSkipped,
+            let nextSet = nextUnloggedSetIndex(for: selectedExerciseIndex)
+        {
+            return (selectedExerciseIndex, nextSet)
+        }
+        if let nextEx = nextOpenExerciseIndex(after: selectedExerciseIndex),
+            let nextSet = nextUnloggedSetIndex(for: nextEx)
+        {
+            return (nextEx, nextSet)
+        }
+        for candidate in exercises.indices where !exercises[candidate].isSkipped {
+            if let nextSet = nextUnloggedSetIndex(for: candidate) {
+                return (candidate, nextSet)
+            }
+        }
+        return nil
+    }
+
+    func currentLiveActivitySnapshot(store: GymStore) -> LiveActivityWorkoutSnapshot {
+        if exercises.isEmpty {
+            return LiveActivityWorkoutSnapshot(
+                exerciseName: title,
+                setLabel: "",
+                targetSummary: String(localized: "Add an exercise in the app"),
+                completedSets: 0,
+                totalSets: 0,
+                canCheckOff: false,
+                isWorkoutComplete: false
+            )
+        }
+
+        guard let target = activeLiveActivityTarget() else {
+            return LiveActivityWorkoutSnapshot(
+                exerciseName: title,
+                setLabel: String(localized: "All sets logged"),
+                targetSummary: String(localized: "Open app to finish workout"),
+                completedSets: completedWorkingSetCount,
+                totalSets: totalWorkingSetCount,
+                canCheckOff: false,
+                isWorkoutComplete: true
+            )
+        }
+
+        let item = exercises[target.exerciseIndex]
+        let row = item.sets[target.setIndex]
+        let exName = store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name
+            ?? String(localized: "Exercise")
+        let variant = item.variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
+        let kind = variant?.weightKind ?? .absolute
+
+        let setLabel: String
+        if row.type == .warmUp {
+            setLabel = String(localized: "Warm-up")
+        } else {
+            let workingOrdinal = item.sets[...target.setIndex].filter { $0.type == .working }.count
+            setLabel = String(localized: "Set \(workingOrdinal)")
+        }
+
+        let hasVariant = (variant != nil || gymId == nil)
+        let hasValidWeight = (kind == .bodyweight || row.weight != nil)
+        let hasValidReps = ((row.reps ?? 0) > 0)
+        let canCheckOff = hasVariant && hasValidWeight && hasValidReps
+
+        let targetSummary: String
+        if !hasVariant {
+            targetSummary = String(localized: "Assign machine in app")
+        } else if kind == .bodyweight, let r = row.reps {
+            targetSummary = "BW × \(r)"
+        } else if let w = row.weight, let r = row.reps {
+            targetSummary = "\(AppFormatting.formatWeight(w, kind: kind, unit: store.weightUnit)) × \(r)"
+        } else if let w = row.weight {
+            targetSummary = AppFormatting.formatWeight(w, kind: kind, unit: store.weightUnit)
+        } else if let r = row.reps {
+            targetSummary = String(localized: "\(r) reps · enter weight in app")
+        } else {
+            targetSummary = String(localized: "Enter weight & reps in app")
+        }
+
+        return LiveActivityWorkoutSnapshot(
+            exerciseName: exName,
+            setLabel: setLabel,
+            targetSummary: targetSummary,
+            completedSets: completedWorkingSetCount,
+            totalSets: totalWorkingSetCount,
+            canCheckOff: canCheckOff,
+            isWorkoutComplete: false
+        )
+    }
+
+    @discardableResult
+    func checkOffCurrentSetFromLiveActivity(store: GymStore) -> Bool {
+        guard let target = activeLiveActivityTarget() else { return false }
+        let snapshot = currentLiveActivitySnapshot(store: store)
+        guard snapshot.canCheckOff else { return false }
+        if selectedExerciseIndex != target.exerciseIndex {
+            selectedExerciseIndex = target.exerciseIndex
+        }
+        toggleCheckOff(exerciseIndex: target.exerciseIndex, setIndex: target.setIndex, store: store)
+        return true
     }
 
     // MARK: - Persistence

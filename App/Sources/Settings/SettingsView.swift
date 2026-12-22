@@ -33,6 +33,10 @@ struct SettingsView: View {
     @State private var shareBackupText: String?
     @State private var backupPreview: BackupMergePreview?
     @State private var backupError: String?
+    @State private var showDeleteWorkoutsDialog = false
+    @State private var showDeletePlansDialog = false
+    @State private var showDeleteAllAlert = false
+    @State private var deletionMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -69,6 +73,15 @@ struct SettingsView: View {
                 }
 
                 Section(String(localized: "Backup & Data")) {
+                    NavigationLink {
+                        WorkoutHistoryView()
+                    } label: {
+                        LabeledContent(
+                            String(localized: "Manage workouts"),
+                            value: "\(store.snapshot.sessions.count)"
+                        )
+                    }
+
                     Button {
                         prepareBackupExport()
                     } label: {
@@ -96,6 +109,35 @@ struct SettingsView: View {
                     } label: {
                         Label(String(localized: "Import CSV history"), systemImage: "doc.text")
                     }
+                }
+
+                Section(String(localized: "Delete data")) {
+                    Button(role: .destructive) {
+                        showDeleteWorkoutsDialog = true
+                    } label: {
+                        Label(String(localized: "Delete all workouts"), systemImage: "trash")
+                    }
+                    .disabled(store.snapshot.sessions.isEmpty)
+
+                    Button(role: .destructive) {
+                        showDeletePlansDialog = true
+                    } label: {
+                        Label(String(localized: "Delete all plans"), systemImage: "trash")
+                    }
+                    .disabled(store.snapshot.plans.isEmpty)
+
+                    Button(role: .destructive) {
+                        showDeleteAllAlert = true
+                    } label: {
+                        Label(String(localized: "Delete all data"), systemImage: "exclamationmark.triangle")
+                    }
+                    .disabled(
+                        store.snapshot.sessions.isEmpty
+                            && store.snapshot.plans.isEmpty
+                            && store.snapshot.exercises.isEmpty
+                            && store.snapshot.variants.isEmpty
+                            && store.snapshot.gyms.isEmpty
+                    )
                 }
 
                 Section(String(localized: "Privacy")) {
@@ -135,6 +177,55 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showCSVImportSheet) {
                 CSVImportFlowView()
+            }
+            .confirmationDialog(
+                String(localized: "Delete all workouts?"),
+                isPresented: $showDeleteWorkoutsDialog,
+                titleVisibility: .visible
+            ) {
+                Button(String(localized: "Delete all workouts"), role: .destructive) {
+                    store.deleteAllSessions()
+                    deletionMessage = String(localized: "All workouts have been deleted.")
+                }
+                Button(String(localized: "Cancel"), role: .cancel) {}
+            } message: {
+                Text(String(localized: "Your plans, exercises, and gyms stay intact."))
+            }
+            .confirmationDialog(
+                String(localized: "Delete all plans?"),
+                isPresented: $showDeletePlansDialog,
+                titleVisibility: .visible
+            ) {
+                Button(String(localized: "Delete all plans"), role: .destructive) {
+                    store.deleteAllPlans()
+                    deletionMessage = String(localized: "All plans have been deleted.")
+                }
+                Button(String(localized: "Cancel"), role: .cancel) {}
+            } message: {
+                Text(String(localized: "Logged workouts, exercises, and gyms stay intact."))
+            }
+            .alert(
+                String(localized: "Delete all data?"),
+                isPresented: $showDeleteAllAlert
+            ) {
+                Button(String(localized: "Delete all data"), role: .destructive) {
+                    store.deleteAllData()
+                    deletionMessage = String(localized: "All local app data has been deleted.")
+                }
+                Button(String(localized: "Cancel"), role: .cancel) {}
+            } message: {
+                Text(String(localized: "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. Export a JSON backup first if you want to keep a copy."))
+            }
+            .alert(
+                String(localized: "Done"),
+                isPresented: Binding(
+                    get: { deletionMessage != nil },
+                    set: { if !$0 { deletionMessage = nil } }
+                )
+            ) {
+                Button(String(localized: "OK"), role: .cancel) { deletionMessage = nil }
+            } message: {
+                Text(deletionMessage ?? "")
             }
             .alert(
                 String(localized: "Backup error"),

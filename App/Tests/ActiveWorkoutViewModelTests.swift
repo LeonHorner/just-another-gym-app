@@ -283,4 +283,64 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.exercises[0].sets[0].weight == 60.0)
         #expect(vm.exercises[0].sets[1].weight == 55.0)
     }
+
+    @Test("Live Activity snapshot tracks current set, blocks check-off without weight, and finishes cleanly")
+    func liveActivitySnapshotAndCheckOff() throws {
+        let (store, gym, _, row, _, _) = try makeFixture()
+        let day = TrainingDay(
+            name: "Pull",
+            exercises: [PlanExercise(exerciseId: row.id, sets: 2, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+
+        // Missing weight (no history for row yet) should disable direct check-off.
+        let initial = vm.currentLiveActivitySnapshot(store: store)
+        #expect(initial.exerciseName == "Cable Row")
+        #expect(initial.canCheckOff == false)
+        #expect(initial.isWorkoutComplete == false)
+        #expect(vm.checkOffCurrentSetFromLiveActivity(store: store) == false)
+
+        // Once weight and reps are present, direct check-off succeeds and advances to Set 2.
+        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 10, rir: nil, confirmCheckOff: false, store: store)
+        let ready = vm.currentLiveActivitySnapshot(store: store)
+        #expect(ready.canCheckOff == true)
+        #expect(ready.completedSets == 0)
+        #expect(ready.totalSets == 2)
+        #expect(vm.checkOffCurrentSetFromLiveActivity(store: store) == true)
+        #expect(vm.exercises[0].sets[0].isCompleted == true)
+
+        // Check off Set 2 -> workout complete state.
+        vm.updateSet(exerciseIndex: 0, setIndex: 1, weight: 60, reps: 9, rir: nil, confirmCheckOff: false, store: store)
+        #expect(vm.checkOffCurrentSetFromLiveActivity(store: store) == true)
+        let done = vm.currentLiveActivitySnapshot(store: store)
+        #expect(done.isWorkoutComplete == true)
+        #expect(done.canCheckOff == false)
+        #expect(done.completedSets == 2)
+        #expect(done.totalSets == 2)
+    }
+
+    @Test("moveExercise reorders forward and backward while keeping selection on the same exercise")
+    func moveExercisePreservesSelection() throws {
+        let (store, gym, press, row, _, _) = try makeFixture()
+        let curl = store.saveExercise(Exercise(name: "Curl", primaryMuscles: ["Biceps"]))
+        let day = TrainingDay(
+            name: "Upper",
+            exercises: [
+                PlanExercise(exerciseId: press.id, sets: 1, repRange: .hypertrophy),
+                PlanExercise(exerciseId: row.id, sets: 1, repRange: .hypertrophy),
+                PlanExercise(exerciseId: curl.id, sets: 1, repRange: .hypertrophy),
+            ]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let pressItemId = vm.exercises[0].id
+
+        vm.selectedExerciseIndex = 0
+        vm.moveExercise(from: 0, to: 2)
+        #expect(vm.exercises.map(\.exerciseId) == [row.id, curl.id, press.id])
+        #expect(vm.exercises[vm.selectedExerciseIndex].id == pressItemId)
+
+        vm.moveExercise(from: 2, to: 0)
+        #expect(vm.exercises.map(\.exerciseId) == [press.id, row.id, curl.id])
+        #expect(vm.exercises[vm.selectedExerciseIndex].id == pressItemId)
+    }
 }

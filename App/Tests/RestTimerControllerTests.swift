@@ -1,5 +1,6 @@
 import Foundation
 import GymCore
+import Observation
 import Testing
 
 @testable import JustAnotherGymApp
@@ -134,5 +135,78 @@ struct RestTimerControllerTests {
         )
         #expect(controller.showNotificationExplanation == true)
         #expect(requested == true)
+    }
+
+    @Test("remainingSeconds updates each second and triggers Observation tracking")
+    func remainingSecondsObservationTicksEverySecond() {
+        let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
+        let scheduler = FakeNotificationScheduler()
+        let controller = RestTimerController(now: { clock.now() }, scheduler: scheduler)
+        let context = RestTimerContext(exerciseName: "Bench Press", setLabel: "Set 2", targetSummary: "80 × 8")
+
+        controller.startTimer(sessionId: UUID(), context: context, seconds: 60)
+        #expect(controller.remainingSeconds == 60)
+
+        final class ObservationFlag: @unchecked Sendable {
+            private let lock = NSLock()
+            private var value = false
+            func mark() { lock.withLock { value = true } }
+            func get() -> Bool { lock.withLock { value } }
+        }
+        let flag = ObservationFlag()
+        withObservationTracking {
+            _ = controller.remainingSeconds
+        } onChange: {
+            flag.mark()
+        }
+
+        clock.advance(by: 1)
+        controller.evaluateTick()
+        #expect(controller.remainingSeconds == 59)
+        #expect(flag.get() == true)
+
+        clock.advance(by: 1)
+        controller.evaluateTick()
+        #expect(controller.remainingSeconds == 58)
+
+        controller.cancelAndDismiss()
+        #expect(controller.remainingSeconds == 0)
+    }
+
+    @Test("cancelAndDismiss keeps workout Live Activity snapshot while endWorkoutLiveActivity clears it")
+    func persistentSnapshotLifecycle() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let scheduler = FakeNotificationScheduler()
+        let controller = RestTimerController(now: { now }, scheduler: scheduler)
+        let sessionId = UUID()
+        let snapshot = LiveActivityWorkoutSnapshot(
+            exerciseName: "Chest Press",
+            setLabel: "Set 1",
+            targetSummary: "60 kg × 10",
+            completedSets: 0,
+            totalSets: 3,
+            canCheckOff: true,
+            isWorkoutComplete: false
+        )
+
+        controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot)
+        #expect(controller.lastWorkoutSnapshot == snapshot)
+
+        controller.startTimer(
+            sessionId: sessionId,
+            context: RestTimerContext(exerciseName: "Chest Press", setLabel: "Set 2", targetSummary: "60 kg × 10"),
+            seconds: 90
+        )
+        #expect(controller.remainingSeconds == 90)
+
+        // Skipping/cancelling rest returns to idle while keeping the workout snapshot alive.
+        controller.cancelAndDismiss()
+        #expect(controller.state == .idle)
+        #expect(controller.remainingSeconds == 0)
+        #expect(controller.lastWorkoutSnapshot == snapshot)
+
+        // Ending the workout clears the snapshot completely.
+        controller.endWorkoutLiveActivity()
+        #expect(controller.lastWorkoutSnapshot == nil)
     }
 }

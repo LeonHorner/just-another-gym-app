@@ -92,6 +92,7 @@ struct SetInputOverlayView: View {
                             .frame(width: 52, height: 56)
                     }
                     .buttonStyle(.bordered)
+                    .buttonBorderShape(.roundedRectangle(radius: 12))
                     .accessibilityLabel(String(localized: "Decrease"))
 
                     VStack(spacing: 2) {
@@ -131,6 +132,7 @@ struct SetInputOverlayView: View {
                             .frame(width: 52, height: 56)
                     }
                     .buttonStyle(.bordered)
+                    .buttonBorderShape(.roundedRectangle(radius: 12))
                     .accessibilityLabel(String(localized: "Increase"))
                 }
 
@@ -212,6 +214,7 @@ struct SetInputOverlayView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(490), .medium, .large])
+        .presentationBackground(Color(.systemBackground))
         .presentationBackgroundInteraction(.enabled)
         .onAppear {
             guard !didLoad else { return }

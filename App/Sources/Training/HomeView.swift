@@ -17,6 +17,7 @@ struct HomeView: View {
     @State private var newGymName = ""
     @State private var pendingLaunchNotice: String?
     @State private var showCalendarSheet = false
+    @State private var sessionToDelete: WorkoutSession?
 
     private var selectedGym: Gym? {
         guard let id = store.lastSelectedGymId else { return nil }
@@ -475,8 +476,19 @@ struct HomeView: View {
     private var recentSessionsSection: some View {
         let recent = Array(store.snapshot.sessions.sorted { $0.startedAt > $1.startedAt }.prefix(5))
         return VStack(alignment: .leading, spacing: 10) {
-            Text(String(localized: "Recent sessions"))
-                .font(.headline)
+            HStack {
+                Text(String(localized: "Recent sessions"))
+                    .font(.headline)
+                Spacer()
+                if !store.snapshot.sessions.isEmpty {
+                    NavigationLink {
+                        WorkoutHistoryView(onSelectSession: onSelectSession)
+                    } label: {
+                        Text(String(localized: "See all"))
+                            .font(.subheadline.weight(.medium))
+                    }
+                }
+            }
             if recent.isEmpty {
                 Text(String(localized: "Your completed workouts will appear here."))
                     .font(.subheadline)
@@ -519,9 +531,36 @@ struct HomeView: View {
                             .solidCardStyle(cornerRadius: 12)
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                sessionToDelete = session
+                            } label: {
+                                Label(String(localized: "Delete workout"), systemImage: "trash")
+                            }
+                        }
                     }
                 }
             }
+        }
+        .confirmationDialog(
+            String(localized: "Delete this workout?"),
+            isPresented: Binding(
+                get: { sessionToDelete != nil },
+                set: { if !$0 { sessionToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(String(localized: "Delete workout"), role: .destructive) {
+                if let target = sessionToDelete {
+                    store.deleteSession(id: target.id)
+                }
+                sessionToDelete = nil
+            }
+            Button(String(localized: "Cancel"), role: .cancel) {
+                sessionToDelete = nil
+            }
+        } message: {
+            Text(String(localized: "This workout will be permanently removed."))
         }
     }
 

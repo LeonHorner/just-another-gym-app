@@ -16,6 +16,7 @@ final class GymStore {
     private(set) var lastSelectedGymId: UUID?
     private(set) var activePlanId: UUID?
     private(set) var hasRequestedNotificationPermission: Bool = false
+    private(set) var dataResetCount: Int = 0
     private(set) var lastError: String?
 
     init(
@@ -347,10 +348,24 @@ final class GymStore {
             {
                 context.delete(model)
             }
+            let remaining = try context.fetch(FetchDescriptor<SchemaV1.SDPlan>())
+                .filter { $0.id != id }
             let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
             if settings.activePlanId == id {
-                settings.activePlanId = nil
+                settings.activePlanId = remaining.first?.id
             }
+            try context.save()
+        }
+    }
+
+    func deleteAllPlans() {
+        perform { context in
+            let plans = try context.fetch(FetchDescriptor<SchemaV1.SDPlan>())
+            for plan in plans {
+                context.delete(plan)
+            }
+            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+            settings.activePlanId = nil
             try context.save()
         }
     }
@@ -377,6 +392,43 @@ final class GymStore {
                 context.delete(existing)
                 try context.save()
             }
+        }
+    }
+
+    func deleteAllSessions() {
+        perform { context in
+            let sessions = try context.fetch(FetchDescriptor<SchemaV1.SDSession>())
+            for session in sessions {
+                context.delete(session)
+            }
+            try context.save()
+        }
+    }
+
+    /// Permanently removes all user training data (sessions, plans, variants, exercises, gyms, and local media).
+    func deleteAllData() {
+        perform { context in
+            for session in try context.fetch(FetchDescriptor<SchemaV1.SDSession>()) {
+                context.delete(session)
+            }
+            for plan in try context.fetch(FetchDescriptor<SchemaV1.SDPlan>()) {
+                context.delete(plan)
+            }
+            for variant in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()) {
+                context.delete(variant)
+            }
+            for exercise in try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()) {
+                context.delete(exercise)
+            }
+            for gym in try context.fetch(FetchDescriptor<SchemaV1.SDGym>()) {
+                context.delete(gym)
+            }
+            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+            settings.activePlanId = nil
+            settings.lastSelectedGymId = nil
+            LocalMediaStorage.deleteAll()
+            try context.save()
+            dataResetCount += 1
         }
     }
 

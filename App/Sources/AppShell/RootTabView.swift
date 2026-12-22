@@ -102,12 +102,14 @@ struct RootTabView: View {
                         showWorkoutCover = false
                     },
                     onFinished: {
-                        restTimer.cancelAndDismiss()
+                        clearLiveActivityBridge()
+                        restTimer.endWorkoutLiveActivity()
                         showWorkoutCover = false
                         activeWorkout = nil
                     },
                     onDiscarded: {
-                        restTimer.cancelAndDismiss()
+                        clearLiveActivityBridge()
+                        restTimer.endWorkoutLiveActivity()
                         showWorkoutCover = false
                         activeWorkout = nil
                     }
@@ -131,7 +133,8 @@ struct RootTabView: View {
             Button(String(localized: "Start new workout"), role: .destructive) {
                 if let request = pendingWorkoutStart {
                     pendingWorkoutStart = nil
-                    restTimer.cancelAndDismiss()
+                    clearLiveActivityBridge()
+                    restTimer.endWorkoutLiveActivity()
                     launchWorkout(request)
                 }
             }
@@ -153,6 +156,19 @@ struct RootTabView: View {
             }
         } message: {
             Text(store.lastError ?? "")
+        }
+        .onChange(of: store.dataResetCount) { _, _ in
+            clearLiveActivityBridge()
+            restTimer.endWorkoutLiveActivity()
+            showWorkoutCover = false
+            activeWorkout = nil
+            pendingWorkoutStart = nil
+            editingSession = nil
+        }
+        .onChange(of: activeWorkout?.stateRevision) { _, _ in
+            if let vm = activeWorkout {
+                syncLiveActivity(for: vm)
+            }
         }
     }
 
@@ -181,13 +197,16 @@ struct RootTabView: View {
                 store: store
             )
         }
-        attachRestTimer(to: vm)
+        attachRestTimerAndLiveActivity(to: vm)
         activeWorkout = vm
+        syncLiveActivity(for: vm)
         showWorkoutCover = true
     }
 
-    private func attachRestTimer(to vm: ActiveWorkoutViewModel) {
+    private func attachRestTimerAndLiveActivity(to vm: ActiveWorkoutViewModel) {
         vm.onWorkingSetRestEvent = { event in
+            // Refresh snapshot before starting/cancelling rest so the Live Activity reflects the next set immediately.
+            syncLiveActivity(for: vm)
             restTimer.handleWorkingSetEvent(
                 sessionId: vm.sessionId,
                 event: event,
@@ -195,6 +214,32 @@ struct RootTabView: View {
                 onMarkPermissionRequested: { store.markNotificationPermissionRequested() }
             )
         }
+
+        LiveActivityActionBridge.onExtendRest = { [weak vm] seconds in
+            guard let vm else { return }
+            restTimer.adjust(by: seconds, sessionId: vm.sessionId)
+        }
+        LiveActivityActionBridge.onSkipRest = { [weak vm] in
+            guard let vm else { return }
+            restTimer.cancelAndDismiss()
+            syncLiveActivity(for: vm)
+        }
+        LiveActivityActionBridge.onCheckOffCurrentSet = { [weak vm] in
+            guard let vm else { return }
+            _ = vm.checkOffCurrentSetFromLiveActivity(store: store)
+            syncLiveActivity(for: vm)
+        }
+    }
+
+    private func syncLiveActivity(for vm: ActiveWorkoutViewModel) {
+        let snapshot = vm.currentLiveActivitySnapshot(store: store)
+        restTimer.syncWorkoutLiveActivity(sessionId: vm.sessionId, snapshot: snapshot)
+    }
+
+    private func clearLiveActivityBridge() {
+        LiveActivityActionBridge.onExtendRest = nil
+        LiveActivityActionBridge.onSkipRest = nil
+        LiveActivityActionBridge.onCheckOffCurrentSet = nil
     }
 
     private func minimizedWorkoutSubtitle(vm: ActiveWorkoutViewModel) -> String {

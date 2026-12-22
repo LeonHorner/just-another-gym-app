@@ -38,29 +38,43 @@ struct ActiveWorkoutView: View {
     @State private var showExerciseDetails = false
     @State private var isEditingSets = false
     @State private var hapticSuccessCount = 0
+    @State private var reorderHapticCount = 0
+    @State private var dropTargetExerciseId: UUID?
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 topExerciseStrip
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        if let index = validCurrentIndex {
-                            let item = viewModel.exercises[index]
-                            exerciseHeaderCard(item: item, index: index)
+                if viewModel.exercises.isEmpty {
+                    ScrollView {
+                        emptyWorkoutPrompt
+                            .padding(.horizontal)
+                            .padding(.vertical, 12)
+                    }
+                } else {
+                    TabView(selection: $viewModel.selectedExerciseIndex) {
+                        ForEach(Array(viewModel.exercises.enumerated()), id: \.element.id) { index, item in
+                            ScrollView {
+                                VStack(alignment: .leading, spacing: 14) {
+                                    exerciseHeaderCard(item: item, index: index)
 
-                            if item.variantId == nil, let gymId = viewModel.gymId {
-                                missingGymVariantCard(item: item, index: index, gymId: gymId)
-                            } else {
-                                setTableCard(item: item, exerciseIndex: index)
+                                    if item.variantId == nil, let gymId = viewModel.gymId {
+                                        missingGymVariantCard(item: item, index: index, gymId: gymId)
+                                    } else {
+                                        setTableCard(item: item, exerciseIndex: index)
+                                    }
+                                }
+                                .padding(.horizontal)
+                                .padding(.vertical, 12)
                             }
-                        } else {
-                            emptyWorkoutPrompt
+                            .tag(index)
                         }
                     }
-                    .padding(.horizontal)
-                    .padding(.vertical, 12)
+                    .tabViewStyle(.page(indexDisplayMode: .never))
+                    .onChange(of: viewModel.selectedExerciseIndex) { _, _ in
+                        isEditingSets = false
+                    }
                 }
 
                 if let undo = viewModel.undoDeletedSet {
@@ -119,6 +133,7 @@ struct ActiveWorkoutView: View {
                 }
             }
             .sensoryFeedback(.success, trigger: hapticSuccessCount)
+            .sensoryFeedback(.impact(flexibility: .soft), trigger: reorderHapticCount)
             .sensoryFeedback(.warning, trigger: restTimer.finishedAnnouncementCount)
             .onChange(of: restTimer.finishedAnnouncementCount) { _, _ in
                 announce(String(localized: "Rest finished"))
@@ -296,6 +311,7 @@ struct ActiveWorkoutView: View {
     private func singleExercisePill(index idx: Int, insideGroup: Bool) -> some View {
         let item = viewModel.exercises[idx]
         let isSelected = idx == viewModel.selectedExerciseIndex
+        let isDropTarget = dropTargetExerciseId == item.id
         let isDone = allWorkingDone(item)
         let exerciseName = store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name
             ?? String(localized: "Exercise")
@@ -328,16 +344,53 @@ struct ActiveWorkoutView: View {
             .foregroundStyle(fgColor)
             .background(Capsule().fill(bgColor))
             .overlay {
-                if isDone && !isSelected {
+                if isDropTarget {
+                    Capsule().strokeBorder(Color.accentColor, lineWidth: 2)
+                } else if isDone && !isSelected {
                     Capsule().strokeBorder(AppTheme.completedAccentText(for: colorScheme).opacity(0.45), lineWidth: 1)
                 } else if item.supersetGroup != nil && !isSelected && !insideGroup {
                     Capsule().strokeBorder(Color.accentColor.opacity(0.55), lineWidth: 1.5)
                 }
             }
+            .scaleEffect(isDropTarget && !reduceMotion ? 1.04 : 1.0)
         }
         .id(idx)
         .buttonStyle(.plain)
+        .draggable(item.id.uuidString)
+        .dropDestination(for: String.self) { droppedIds, _ in
+            guard let idString = droppedIds.first,
+                let draggedId = UUID(uuidString: idString),
+                let sourceIdx = viewModel.exercises.firstIndex(where: { $0.id == draggedId }),
+                sourceIdx != idx
+            else {
+                dropTargetExerciseId = nil
+                return false
+            }
+            viewModel.moveExercise(from: sourceIdx, to: idx)
+            reorderHapticCount += 1
+            dropTargetExerciseId = nil
+            return true
+        } isTargeted: { isTargeted in
+            if isTargeted {
+                dropTargetExerciseId = item.id
+            } else if dropTargetExerciseId == item.id {
+                dropTargetExerciseId = nil
+            }
+        }
         .accessibilityLabel(pillAccessibilityLabel(index: idx, item: item))
+        .accessibilityHint(String(localized: "Long-press and drag to reorder"))
+        .accessibilityActions {
+            if idx > 0 {
+                Button(String(localized: "Move earlier")) {
+                    viewModel.moveExercise(from: idx, to: idx - 1)
+                }
+            }
+            if idx < viewModel.exercises.count - 1 {
+                Button(String(localized: "Move later")) {
+                    viewModel.moveExercise(from: idx, to: idx + 1)
+                }
+            }
+        }
     }
 
     // MARK: - Exercise header (tappable for details)
