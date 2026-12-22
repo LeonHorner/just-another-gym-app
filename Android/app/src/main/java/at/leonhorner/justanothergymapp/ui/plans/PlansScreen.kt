@@ -1,0 +1,239 @@
+package at.leonhorner.justanothergymapp.ui.plans
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ListAlt
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.Plan
+import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
+import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
+import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
+import at.leonhorner.justanothergymapp.ui.components.GymTagPill
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PlansScreen(
+    store: GymStore,
+    openCreatePlanTrigger: Boolean = false,
+    onConsumeCreatePlanTrigger: () -> Unit = {},
+) {
+    val state by store.state.collectAsState()
+    var showCreateEditor by remember { mutableStateOf(false) }
+    var editingPlan by remember { mutableStateOf<Plan?>(null) }
+    var historyPlan by remember { mutableStateOf<Plan?>(null) }
+    var aiPlan by remember { mutableStateOf<Plan?>(null) }
+    var planToDelete by remember { mutableStateOf<Plan?>(null) }
+
+    LaunchedEffect(openCreatePlanTrigger) {
+        if (openCreatePlanTrigger) {
+            showCreateEditor = true
+            onConsumeCreatePlanTrigger()
+        }
+    }
+
+    Scaffold(
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { showCreateEditor = true },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.plans_new))
+            }
+        },
+    ) { innerPadding ->
+        if (state.snapshot.plans.isEmpty()) {
+            GymEmptyStateCard(
+                icon = Icons.AutoMirrored.Filled.ListAlt,
+                title = stringResource(R.string.plans_empty_title),
+                subtitle = stringResource(R.string.plans_empty_subtitle),
+                actionLabel = stringResource(R.string.plans_new),
+                onAction = { showCreateEditor = true },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(state.snapshot.plans, key = { it.id }) { plan ->
+                    val isActive = state.activePlan?.id == plan.id
+                    val latest = plan.latestVersion
+                    val dayCount = latest?.days?.size ?: 0
+                    val exerciseCount = latest?.days?.sumOf { it.exercises.size } ?: 0
+
+                    GymSectionCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = plan.name,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (isActive) {
+                                GymTagPill(text = stringResource(R.string.plans_active_badge))
+                            }
+                        }
+
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.plans_summary, dayCount, exerciseCount, plan.versions.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+
+                        if (latest != null && latest.days.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                latest.days.forEach { day ->
+                                    GymTagPill(
+                                        text = day.name,
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            if (!isActive) {
+                                OutlinedButton(onClick = { store.setActivePlan(plan.id) }) {
+                                    Icon(Icons.Filled.CheckCircle, contentDescription = null)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(stringResource(R.string.plans_set_active))
+                                }
+                            }
+                            TextButton(onClick = { editingPlan = plan }) {
+                                Icon(Icons.Filled.Edit, contentDescription = null)
+                                Spacer(Modifier.width(4.dp))
+                                Text(stringResource(R.string.common_edit))
+                            }
+                            TextButton(onClick = { historyPlan = plan }) {
+                                Icon(Icons.Filled.History, contentDescription = null)
+                                Spacer(Modifier.width(4.dp))
+                                Text(stringResource(R.string.plans_history))
+                            }
+                            TextButton(onClick = { aiPlan = plan }) {
+                                Icon(Icons.Filled.AutoAwesome, contentDescription = null)
+                                Spacer(Modifier.width(4.dp))
+                                Text(stringResource(R.string.plans_ai_review))
+                            }
+                            TextButton(onClick = { planToDelete = plan }) {
+                                Icon(
+                                    Icons.Filled.Delete,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error,
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    stringResource(R.string.common_delete),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCreateEditor) {
+        PlanEditorSheet(
+            store = store,
+            existingPlan = null,
+            onDismiss = { showCreateEditor = false },
+        )
+    }
+
+    editingPlan?.let { plan ->
+        PlanEditorSheet(
+            store = store,
+            existingPlan = plan,
+            onDismiss = { editingPlan = null },
+        )
+    }
+
+    historyPlan?.let { plan ->
+        PlanVersionHistorySheet(
+            plan = plan,
+            exercises = state.snapshot.exercises,
+            onDismiss = { historyPlan = null },
+        )
+    }
+
+    aiPlan?.let { plan ->
+        AIExchangeSheet(
+            store = store,
+            plan = plan,
+            onDismiss = { aiPlan = null },
+        )
+    }
+
+    planToDelete?.let { plan ->
+        GymConfirmDialog(
+            title = stringResource(R.string.plans_delete_title, plan.name),
+            message = stringResource(R.string.plans_delete_message),
+            confirmLabel = stringResource(R.string.common_delete),
+            cancelLabel = stringResource(R.string.common_cancel),
+            onConfirm = {
+                store.deletePlan(plan.id)
+                planToDelete = null
+            },
+            onDismiss = { planToDelete = null },
+        )
+    }
+}

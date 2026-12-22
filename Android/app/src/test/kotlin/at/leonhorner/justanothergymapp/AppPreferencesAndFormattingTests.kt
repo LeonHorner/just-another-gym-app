@@ -1,0 +1,54 @@
+package at.leonhorner.justanothergymapp
+
+import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.WeightKind
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.data.AppAppearance
+import at.leonhorner.justanothergymapp.data.AppFormatting
+import at.leonhorner.justanothergymapp.data.AppLanguage
+import at.leonhorner.justanothergymapp.data.AppPreferences
+import at.leonhorner.justanothergymapp.data.InMemoryPreferenceBackend
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import java.util.Locale
+import java.util.UUID
+
+class AppPreferencesAndFormattingTests {
+    @Test
+    fun persistsAppearanceAndInvokesLocaleCallback() {
+        val backend = InMemoryPreferenceBackend()
+        val appliedTags = mutableListOf<String?>()
+        val prefs = AppPreferences(backend) { appliedTags.add(it) }
+
+        assertEquals(AppAppearance.SYSTEM, prefs.state.value.appearance)
+        assertEquals(AppLanguage.SYSTEM, prefs.state.value.language)
+
+        prefs.setAppearance(AppAppearance.DARK)
+        prefs.setLanguage(AppLanguage.GERMAN)
+        assertEquals(listOf<String?>("de"), appliedTags)
+
+        val reloaded = AppPreferences(backend)
+        assertEquals(AppAppearance.DARK, reloaded.state.value.appearance)
+        assertEquals(AppLanguage.GERMAN, reloaded.state.value.language)
+
+        prefs.setLanguage(AppLanguage.SYSTEM)
+        assertNull(appliedTags.last())
+    }
+
+    @Test
+    fun formatsWeightsMachineLoadsDurationsAndDecimals() {
+        assertEquals("−25 kg", AppFormatting.formatWeight(25.0, WeightKind.assisted, WeightUnit.kg, Locale.US))
+        assertEquals("+15 kg", AppFormatting.formatWeight(15.0, WeightKind.added, WeightUnit.kg, Locale.US))
+        assertEquals("BW", AppFormatting.formatWeight(null, WeightKind.bodyweight, WeightUnit.kg, Locale.US))
+
+        val assisted = Variant(exerciseId = UUID.randomUUID(), equipment = "Dip", weightKind = WeightKind.assisted, baseWeight = 35.0)
+        val breakdown = assisted.machineLoadBreakdown(25.0)!!
+        assertEquals("On machine: −60 kg", AppFormatting.formatMachineLoadCue(breakdown, WeightUnit.kg, isGerman = false, locale = Locale.US))
+        assertEquals("Am Gerät: −60 kg", AppFormatting.formatMachineLoadCue(breakdown, WeightUnit.kg, isGerman = true, locale = Locale.GERMANY))
+
+        assertEquals("1h 15m", AppFormatting.formatDuration(4500))
+        assertEquals("1:30", AppFormatting.formatCountdown(90))
+        assertEquals(62.5, AppFormatting.parseDecimalInput("62,5"))
+    }
+}

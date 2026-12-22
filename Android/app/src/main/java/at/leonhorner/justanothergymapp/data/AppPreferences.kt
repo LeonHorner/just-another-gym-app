@@ -1,0 +1,86 @@
+package at.leonhorner.justanothergymapp.data
+
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+enum class AppAppearance(val rawValue: String) {
+    SYSTEM("system"),
+    LIGHT("light"),
+    DARK("dark"),
+    ;
+
+    companion object {
+        fun fromRaw(raw: String?): AppAppearance = entries.firstOrNull { it.rawValue == raw } ?: SYSTEM
+    }
+}
+
+enum class AppLanguage(val rawValue: String, val languageTag: String?) {
+    SYSTEM("system", null),
+    ENGLISH("en", "en"),
+    GERMAN("de", "de"),
+    ;
+
+    companion object {
+        fun fromRaw(raw: String?): AppLanguage = entries.firstOrNull { it.rawValue == raw } ?: SYSTEM
+    }
+}
+
+interface PreferenceBackend {
+    fun getString(key: String): String?
+    fun putString(key: String, value: String?)
+}
+
+class SharedPreferencesBackend(private val prefs: SharedPreferences) : PreferenceBackend {
+    override fun getString(key: String): String? = prefs.getString(key, null)
+
+    override fun putString(key: String, value: String?) {
+        prefs.edit().apply {
+            if (value == null) remove(key) else putString(key, value)
+        }.apply()
+    }
+}
+
+class InMemoryPreferenceBackend : PreferenceBackend {
+    private val map = HashMap<String, String>()
+    override fun getString(key: String): String? = map[key]
+    override fun putString(key: String, value: String?) {
+        if (value == null) map.remove(key) else map[key] = value
+    }
+}
+
+data class AppPreferencesState(
+    val appearance: AppAppearance = AppAppearance.SYSTEM,
+    val language: AppLanguage = AppLanguage.SYSTEM,
+)
+
+/** Persists System/Light/Dark appearance and System/EN/DE language preferences locally. */
+class AppPreferences(
+    private val backend: PreferenceBackend,
+    private val onApplyLocaleTag: (String?) -> Unit = {},
+) {
+    private val _state = MutableStateFlow(
+        AppPreferencesState(
+            appearance = AppAppearance.fromRaw(backend.getString(APPEARANCE_KEY)),
+            language = AppLanguage.fromRaw(backend.getString(LANGUAGE_KEY)),
+        ),
+    )
+    val state: StateFlow<AppPreferencesState> = _state.asStateFlow()
+
+    fun setAppearance(appearance: AppAppearance) {
+        backend.putString(APPEARANCE_KEY, appearance.rawValue)
+        _state.value = _state.value.copy(appearance = appearance)
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        backend.putString(LANGUAGE_KEY, language.rawValue)
+        _state.value = _state.value.copy(language = language)
+        onApplyLocaleTag(language.languageTag)
+    }
+
+    companion object {
+        const val APPEARANCE_KEY = "app.appearance"
+        const val LANGUAGE_KEY = "app.language"
+    }
+}
