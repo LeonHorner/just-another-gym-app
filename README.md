@@ -5,6 +5,15 @@ It guides you through your training day set by set, suggests your weights and
 remembers how every machine in every gym is set up. No account, no server, no
 subscription: your data stays on your phone.
 
+<p>
+  <img src="docs/screenshots/training.png" width="24%" alt="Training tab with the next training day and the last seven days">
+  <img src="docs/screenshots/workout.png" width="24%" alt="Active workout with suggested weights, logged sets and the rest timer">
+  <img src="docs/screenshots/plans.png" width="24%" alt="Training plan with its days and exercises">
+  <img src="docs/screenshots/statistics.png" width="24%" alt="Statistics with training frequency and weekly volume per muscle group">
+</p>
+
+<sub>iPhone app with synthetic example data.</sub>
+
 ## Download
 
 | | Download | Requires |
@@ -28,7 +37,7 @@ The app is not in the app stores, so you install it yourself (sideloading):
 ## What it does
 
 - **Guided workouts.** Your training days rotate in a fixed order, for example
-  Push → Legs → Pull, whatever the weekday. Log sets with one hand, reorder
+  Push → Legs → Pull, whatever the weekday, and you can skip a day. Log sets with one hand, reorder
   exercises, link supersets or start a free workout without a plan.
 - **Weight suggestions you can follow.** Suggestions use double progression with
   [fixed rules](docs/requirements.md#weight-suggestions) and a short reason. The
