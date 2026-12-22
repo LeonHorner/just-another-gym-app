@@ -147,17 +147,23 @@ struct RestTimerControllerTests {
         controller.startTimer(sessionId: UUID(), context: context, seconds: 60)
         #expect(controller.remainingSeconds == 60)
 
-        var didChange = false
+        final class ObservationFlag: @unchecked Sendable {
+            private let lock = NSLock()
+            private var value = false
+            func mark() { lock.withLock { value = true } }
+            func get() -> Bool { lock.withLock { value } }
+        }
+        let flag = ObservationFlag()
         withObservationTracking {
             _ = controller.remainingSeconds
         } onChange: {
-            didChange = true
+            flag.mark()
         }
 
         clock.advance(by: 1)
         controller.evaluateTick()
         #expect(controller.remainingSeconds == 59)
-        #expect(didChange == true)
+        #expect(flag.get() == true)
 
         clock.advance(by: 1)
         controller.evaluateTick()
