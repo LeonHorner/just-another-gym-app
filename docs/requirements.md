@@ -105,8 +105,16 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   started manually.
 - Sessions can be minimized to a persistent mini-bar above the tab bar,
   finished, cancelled while incomplete, and edited later; duration is recorded.
+  While a session is in progress, the primary button on the Training tab resumes
+  it instead of starting a new one.
   Once all planned non-skipped working sets are completed, the finish dialog
   offers saving or returning to the session without a discard option.
+- After saving, a "Workout complete" screen shows duration, working sets, volume
+  (weight × repetitions, without assistance) and each exercise, and names what
+  improved compared with the previous session of the same variant: more weight,
+  more repetitions at the same top weight, or a new record.
+- Logged workouts open read-only. Changing or deleting one requires the explicit
+  edit mode, whose changes are only stored with "Save".
 - In-progress workouts (exercises, sets, weights, repetitions, RIR, supersets,
   notes and selected exercise) are continuously persisted locally, and both
   workout duration and rest timers rely on timestamps so reopening the app

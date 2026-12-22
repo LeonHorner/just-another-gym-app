@@ -1053,8 +1053,11 @@ final class ActiveWorkoutViewModel {
         )
     }
 
-    func saveSession(to store: GymStore) {
-        store.saveSession(buildSession())
+    /// Returns the stored session, or nil when saving failed and the workout must stay active.
+    func saveSession(to store: GymStore) -> WorkoutSession? {
+        let session = buildSession()
+        store.saveSession(session)
+        return store.snapshot.sessions.first { $0.id == session.id }
     }
 
     func makeDraft(restTimerState: RestTimerState) -> ActiveWorkoutDraft {

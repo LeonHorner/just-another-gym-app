@@ -299,7 +299,7 @@ struct TrainingCalendarSheet: View {
                         } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? 4 : 2) {
-                                    Text(sessionTitle(session))
+                                    Text(store.workoutTitle(for: session))
                                         .font(.body.weight(.semibold))
                                         .foregroundStyle(.primary)
                                     Text(sessionMetadata(session))
@@ -389,22 +389,6 @@ struct TrainingCalendarSheet: View {
             parts.insert(gym.name, at: 1)
         }
         return parts.joined(separator: " · ")
-    }
-
-    private func sessionTitle(_ session: WorkoutSession) -> String {
-        if session.isFreeWorkout {
-            return String(localized: "Free workout")
-        }
-        if let dayId = session.trainingDayId {
-            for plan in store.snapshot.plans {
-                for version in plan.versions {
-                    if let day = version.days.first(where: { $0.id == dayId }) {
-                        return day.name
-                    }
-                }
-            }
-        }
-        return String(localized: "Workout")
     }
 
     private func dayAccessibilityLabel(date: Date, sessionCount: Int) -> String {

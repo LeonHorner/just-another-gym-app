@@ -105,6 +105,48 @@ enum AppFormatting {
         }
     }
 
+    /// Full description of a logged set, including cardio-style sets without weight and repetitions.
+    static func formatLoggedSet(_ set: WorkoutSet, kind: WeightKind, unit: WeightUnit) -> String {
+        var parts: [String] = []
+        if let distance = set.distanceMeters {
+            parts.append("\(formatNumber(distance)) m")
+        }
+        if let duration = set.durationSeconds {
+            parts.append(formatCountdown(seconds: duration))
+        }
+        if parts.isEmpty || set.weight != nil || set.reps != nil {
+            let reps = set.reps.map { "\($0)" } ?? "—"
+            parts.insert("\(formatWeight(set.weight, kind: kind, unit: unit)) × \(reps)", at: 0)
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    static func improvementText(_ improvement: WorkoutImprovement, kind: WeightKind, unit: WeightUnit) -> String {
+        switch improvement {
+        case .moreWeight(let from, let to):
+            let difference = formatWeight(abs(to - from), unit: unit)
+            return kind == .assisted
+                ? String(localized: "\(difference) less assistance than last time")
+                : String(localized: "\(difference) more than last time")
+        case .moreReps(let count):
+            return count == 1
+                ? String(localized: "1 more rep than last time")
+                : String(localized: "\(count) more reps than last time")
+        case .recordWeight(let weight):
+            return String(localized: "New best weight: \(formatWeight(weight, kind: kind, unit: unit))")
+        case .recordReps(let reps):
+            return String(localized: "New best reps: \(reps)")
+        case .recordEstimated1RM(let weight):
+            return String(localized: "New best estimated 1RM: \(formatWeight(weight, unit: unit))")
+        }
+    }
+
+    static func formatImprovedExerciseCount(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "Improved in 1 exercise")
+            : String(localized: "Improved in \(count) exercises")
+    }
+
     static func formatRepRange(_ range: RepRange) -> String {
         if range.min == range.max {
             return "\(range.min)"
