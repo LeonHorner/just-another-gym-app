@@ -31,6 +31,16 @@
         }
       }
     },
+    "%@ skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ übersprungen"
+          }
+        }
+      }
+    },
     "%@ · %@ reps": {
       "localizations": {
         "de": {
@@ -167,6 +177,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld Wiederholungen mehr als beim letzten Mal"
+          }
+        }
+      }
+    },
+    "%lld of %lld days done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Tagen erledigt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld days done"
           }
         }
       }
@@ -1685,6 +1711,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eigene Typen"
+          }
+        }
+      }
+    },
+    "Cycle %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainingszyklus %lld"
           }
         }
       }
@@ -5362,12 +5398,32 @@
         }
       }
     },
+    "Skip %@ in this cycle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in diesem Trainingszyklus überspringen"
+          }
+        }
+      }
+    },
     "Skip Rest Timer": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Pause überspringen"
+          }
+        }
+      }
+    },
+    "Skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersprungen"
           }
         }
       }
@@ -5908,6 +5964,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rückgängig"
+          }
+        }
+      }
+    },
+    "Undo skipping %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überspringen von %@ rückgängig machen"
           }
         }
       }

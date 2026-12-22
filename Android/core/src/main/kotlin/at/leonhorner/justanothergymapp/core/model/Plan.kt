@@ -65,39 +65,23 @@ data class PlanVersion(
     val days: List<TrainingDay> = emptyList(),
 )
 
+/** A training day that was left out of one cycle without logging a session. */
+@Serializable
+data class SkippedTrainingDay(
+    val id: UUID = UUID.randomUUID(),
+    val trainingDayId: UUID,
+    val skippedAt: Instant,
+)
+
 /** A versioned training plan containing ordered snapshots. */
 @Serializable
 data class Plan(
     val id: UUID = UUID.randomUUID(),
     val name: String,
     val versions: List<PlanVersion> = emptyList(),
+    val skippedDays: List<SkippedTrainingDay> = emptyList(),
 ) {
     /** Most recently created version of the plan. */
     val latestVersion: PlanVersion?
         get() = versions.maxByOrNull { it.createdAt } ?: versions.lastOrNull()
-}
-
-/** Computes the next training day in a weekday-independent rotating cycle. */
-object PlanCycle {
-    /**
-     * Returns the day following the most recently completed session belonging to [planVersion]'s days.
-     * Free workouts (`trainingDayId == null`) are ignored and do not advance the cycle.
-     */
-    fun nextTrainingDay(
-        planVersion: PlanVersion,
-        sessions: List<WorkoutSession>,
-    ): TrainingDay? {
-        if (planVersion.days.isEmpty()) return null
-        val dayIDs = planVersion.days.map { it.id }.toSet()
-        val lastPlanSession = sessions
-            .filter { it.trainingDayId != null && dayIDs.contains(it.trainingDayId) }
-            .maxByOrNull { it.startedAt }
-
-        val lastDayId = lastPlanSession?.trainingDayId ?: return planVersion.days.first()
-        val lastIndex = planVersion.days.indexOfFirst { it.id == lastDayId }
-        if (lastIndex < 0) return planVersion.days.first()
-
-        val nextIndex = (lastIndex + 1) % planVersion.days.size
-        return planVersion.days[nextIndex]
-    }
 }

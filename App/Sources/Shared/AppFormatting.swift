@@ -211,6 +211,13 @@ enum AppFormatting {
             : String(localized: "\(count) workouts")
     }
 
+    /// Cycle number with the progress in days, for example "Cycle 3 · 1 of 4 days done".
+    static func formatCycle(_ status: PlanCycleStatus) -> String {
+        let number = String(localized: "Cycle \(status.number)")
+        let progress = String(localized: "\(status.finishedDayCount) of \(status.totalDayCount) days done")
+        return "\(number) · \(progress)"
+    }
+
     static func formatSetCount(_ count: Int) -> String {
         count == 1
             ? String(localized: "1 set")

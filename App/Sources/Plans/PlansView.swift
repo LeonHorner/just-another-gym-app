@@ -131,13 +131,14 @@ struct PlansView: View {
                         )
                     ) {
                         ForEach(store.snapshot.plans) { item in
-                            Text(item.name).tag(item.id)
+                            Text(planOptionTitle(item)).tag(item.id)
                         }
                     }
                 }
             }
 
             if let version = plan.latestVersion {
+                let cycle = store.cycleStatus(of: plan)
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(plan.name)
@@ -149,6 +150,14 @@ struct PlansView: View {
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        if let cycle {
+                            Label(
+                                AppFormatting.formatCycle(cycle),
+                                systemImage: "arrow.trianglehead.2.clockwise.rotate.90"
+                            )
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        }
                         if let reason = version.reason, !reason.isEmpty {
                             Text(reason)
                                 .font(.footnote)
@@ -180,7 +189,7 @@ struct PlansView: View {
                 }
 
                 ForEach(version.days) { day in
-                    Section(day.name) {
+                    Section {
                         if day.exercises.isEmpty {
                             Text(String(localized: "No exercises in this day."))
                                 .font(.subheadline)
@@ -211,10 +220,35 @@ struct PlansView: View {
                                 }
                             }
                         }
+                    } header: {
+                        dayHeader(day, cycle: cycle)
                     }
                 }
             }
         }
+    }
+
+    private func planOptionTitle(_ plan: Plan) -> String {
+        guard let cycle = store.cycleStatus(of: plan) else { return plan.name }
+        return "\(plan.name) · \(String(localized: "Cycle \(cycle.number)"))"
+    }
+
+    private func dayHeader(_ day: TrainingDay, cycle: PlanCycleStatus?) -> some View {
+        HStack {
+            Text(day.name)
+            Spacer()
+            if let cycle {
+                if cycle.trainedDayIds.contains(day.id) {
+                    Label(String(localized: "Done"), systemImage: "checkmark.circle.fill")
+                } else if cycle.skippedDayIds.contains(day.id) {
+                    Label(String(localized: "Skipped"), systemImage: "forward.end.fill")
+                } else if cycle.nextDay.id == day.id {
+                    Label(String(localized: "Next"), systemImage: "arrow.right.circle")
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private func exerciseSubtitle(_ ex: PlanExercise) -> String {

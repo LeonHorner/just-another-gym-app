@@ -20,8 +20,17 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - A plan consists of training days that rotate in a fixed order (for example
   Push → Legs → Pull), independent of the weekday.
 - The home screen shows the next day in the cycle and when it was last
-  trained. Any other day can be started instead; the cycle continues after the
-  last completed day.
+  trained. Any other day can be started instead; the plan continues with the
+  first open day after the last completed one.
+- One **cycle** (German: *Trainingszyklus*) is complete once every training day
+  was trained or skipped, regardless of weekdays, calendar weeks and order.
+  Repeating a day does not advance the cycle. Plans and the home screen show the
+  number of the current cycle and how many of its days are done.
+- The next day can be skipped for the current cycle. Skipping logs no session
+  and does not affect history, statistics or weight suggestions. A skip can be
+  undone until the next session, and a skipped day can still be trained in the
+  same cycle.
+- Editing a plan keeps its cycle, because unchanged days keep their identity.
 - Each plan exercise has an order, a number of working sets, a repetition range
   (presets 6–10, 8–12, 10–15 or custom), a rest duration and an optional note.
 - Exercises can be grouped into supersets.

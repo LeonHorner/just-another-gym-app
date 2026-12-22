@@ -59,7 +59,21 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "name": { "type": "string", "minLength": 1 },
-        "versions": { "type": "array", "items": { "$ref": "#/$defs/planVersion" } }
+        "versions": { "type": "array", "items": { "$ref": "#/$defs/planVersion" } },
+        "skippedDays": {
+          "description": "Training days left out of a cycle without a session. Optional; absent in older exports.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/skippedTrainingDay" }
+        }
+      }
+    },
+    "skippedTrainingDay": {
+      "type": "object",
+      "required": ["id", "trainingDayId", "skippedAt"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "trainingDayId": { "$ref": "#/$defs/id" },
+        "skippedAt": { "type": "string", "format": "date-time" }
       }
     },
     "planVersion": {
