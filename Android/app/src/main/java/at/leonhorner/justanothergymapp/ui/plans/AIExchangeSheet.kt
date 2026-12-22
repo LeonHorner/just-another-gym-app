@@ -57,6 +57,7 @@ import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
+import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 
 private enum class AIMode { EXPORT, IMPORT }
@@ -94,7 +95,10 @@ fun AIExchangeSheet(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            modifier = Modifier.fillMaxSize().dismissesKeyboard(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
             Scaffold(
                 topBar = {
                     TopAppBar(

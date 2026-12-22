@@ -60,6 +60,7 @@ import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
+import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import java.util.UUID
 
 private data class DraftPlanExercise(
@@ -126,7 +127,10 @@ fun PlanEditorSheet(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            modifier = Modifier.fillMaxSize().dismissesKeyboard(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
             Scaffold(
                 topBar = {
                     TopAppBar(

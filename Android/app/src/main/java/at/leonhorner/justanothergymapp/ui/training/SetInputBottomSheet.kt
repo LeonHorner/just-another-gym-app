@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -39,6 +38,7 @@ import at.leonhorner.justanothergymapp.core.model.WeightMath
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.training.ActiveSetRow
+import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 
 /**
  * Solid opaque slide-up numeric/stepper bottom sheet matching iOS `SetInputOverlayView`.
@@ -90,6 +90,7 @@ fun SetInputBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .dismissesKeyboard()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

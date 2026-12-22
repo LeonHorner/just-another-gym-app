@@ -73,6 +73,7 @@ import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
 import at.leonhorner.justanothergymapp.training.PendingWorkoutStart
 import at.leonhorner.justanothergymapp.training.RestTimerState
+import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseLibraryScreen
 import at.leonhorner.justanothergymapp.ui.plans.PlansScreen
 import at.leonhorner.justanothergymapp.ui.settings.SettingsScreen
@@ -136,6 +137,7 @@ fun AppShell(
     }
 
     Scaffold(
+        modifier = Modifier.dismissesKeyboard(),
         topBar = {
             TopAppBar(
                 title = { Text(text = stringResource(selectedTab.labelRes)) },

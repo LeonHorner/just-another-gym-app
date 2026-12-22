@@ -74,6 +74,7 @@ import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 import at.leonhorner.justanothergymapp.ui.components.UndoBanner
+import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import java.time.Duration
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -99,7 +100,10 @@ fun ActiveExerciseDetailSheet(
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            modifier = Modifier.fillMaxSize().dismissesKeyboard(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
             Scaffold(
                 topBar = {
                     TopAppBar(
@@ -196,7 +200,10 @@ fun DayOverviewSheet(
     val exerciseNameById = storeState.snapshot.exercises.associate { it.id to it.name }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            modifier = Modifier.fillMaxSize().dismissesKeyboard(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
             Scaffold(
                 topBar = {
                     TopAppBar(
