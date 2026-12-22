@@ -3670,22 +3670,6 @@
         }
       }
     },
-    "Next month": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nächster Monat"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next month"
-          }
-        }
-      }
-    },
     "Next up: %@": {
       "localizations": {
         "de": {
@@ -4464,22 +4448,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vorschau-Übersicht"
-          }
-        }
-      }
-    },
-    "Previous month": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorheriger Monat"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Previous month"
           }
         }
       }
@@ -5886,22 +5854,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Training calendar"
-          }
-        }
-      }
-    },
-    "Training day": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trainingstag"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Training day"
           }
         }
       }

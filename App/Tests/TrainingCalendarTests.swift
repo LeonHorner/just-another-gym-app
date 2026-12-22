@@ -36,30 +36,73 @@ struct TrainingCalendarTests {
         #expect(sunSlots[2] == date(2026, 12, 1, hour: 0, calendar: sunCal))
     }
 
-    @Test("trainedDays filters to the active month and normalizes to start of day")
-    func trainedDaysFiltering() {
+    @Test("months cover at least the previous eleven months", arguments: [nil, 11])
+    func monthsMinimumRange(firstSessionMonth: Int?) {
         let cal = makeCalendar(firstWeekday: 2)
-        let dec10Morning = date(2026, 12, 10, hour: 8, calendar: cal)
-        let dec10Evening = date(2026, 12, 10, hour: 19, calendar: cal)
-        let dec21 = date(2026, 12, 21, hour: 18, calendar: cal)
-        let nov29 = date(2026, 11, 29, hour: 10, calendar: cal)
+        let sessions = firstSessionMonth.map {
+            [WorkoutSession(startedAt: date(2026, $0, 3, calendar: cal), exercises: [])]
+        }
 
-        let sessions = [
-            WorkoutSession(startedAt: dec10Morning, exercises: []),
-            WorkoutSession(startedAt: dec10Evening, exercises: []),
-            WorkoutSession(startedAt: dec21, exercises: []),
-            WorkoutSession(startedAt: nov29, exercises: []),
-        ]
-
-        let trained = TrainingCalendarModel.trainedDays(
-            inMonthOf: date(2026, 12, 1, calendar: cal),
-            from: sessions,
+        let months = TrainingCalendarModel.months(
+            now: date(2026, 12, 22, calendar: cal),
+            sessions: sessions ?? [],
             calendar: cal
         )
-        #expect(trained.count == 2)
-        #expect(trained.contains(date(2026, 12, 10, hour: 0, calendar: cal)))
-        #expect(trained.contains(date(2026, 12, 21, hour: 0, calendar: cal)))
-        #expect(!trained.contains(date(2026, 11, 29, hour: 0, calendar: cal)))
+
+        #expect(months == (1...12).map { date(2026, $0, 1, hour: 0, calendar: cal) })
+    }
+
+    @Test("months reach back to the first session without gaps")
+    func monthsReachFirstSession() {
+        let cal = makeCalendar(firstWeekday: 2)
+        let sessions = [
+            WorkoutSession(startedAt: date(2026, 12, 1, calendar: cal), exercises: []),
+            WorkoutSession(startedAt: date(2024, 10, 31, calendar: cal), exercises: []),
+        ]
+
+        let months = TrainingCalendarModel.months(
+            now: date(2026, 12, 22, calendar: cal),
+            sessions: sessions,
+            calendar: cal
+        )
+
+        #expect(months.count == 27)
+        #expect(months.first == date(2024, 10, 1, hour: 0, calendar: cal))
+        #expect(months.last == date(2026, 12, 1, hour: 0, calendar: cal))
+        #expect(months == Array(Set(months)).sorted())
+    }
+
+    @Test("months include sessions dated after today")
+    func monthsIncludeLaterSessions() {
+        let cal = makeCalendar(firstWeekday: 2)
+        let later = WorkoutSession(startedAt: date(2027, 2, 1, calendar: cal), exercises: [])
+
+        let months = TrainingCalendarModel.months(
+            now: date(2026, 12, 22, calendar: cal),
+            sessions: [later],
+            calendar: cal
+        )
+
+        #expect(months.last == date(2027, 2, 1, hour: 0, calendar: cal))
+    }
+
+    @Test("sessionCounts groups sessions by start of day")
+    func sessionCountsPerDay() {
+        let cal = makeCalendar(firstWeekday: 2)
+        let sessions = [
+            WorkoutSession(startedAt: date(2026, 12, 10, hour: 8, calendar: cal), exercises: []),
+            WorkoutSession(startedAt: date(2026, 12, 10, hour: 19, calendar: cal), exercises: []),
+            WorkoutSession(startedAt: date(2026, 11, 29, hour: 10, calendar: cal), exercises: []),
+        ]
+
+        let counts = TrainingCalendarModel.sessionCounts(from: sessions, calendar: cal)
+
+        #expect(
+            counts == [
+                date(2026, 12, 10, hour: 0, calendar: cal): 2,
+                date(2026, 11, 29, hour: 0, calendar: cal): 1,
+            ]
+        )
     }
 
     @Test("sessions(on:) returns matching day sessions sorted newest first")
