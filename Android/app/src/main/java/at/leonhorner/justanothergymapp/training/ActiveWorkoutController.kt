@@ -31,6 +31,7 @@ data class ActiveWorkoutState(
     val exercises: List<ActiveExerciseItem> = emptyList(),
     val selectedExerciseIndex: Int = 0,
     val undoDeletedSet: DeletedSetUndo? = null,
+    val undoRemovedExercise: RemovedExerciseUndo? = null,
     val stateRevision: Int = 0,
 ) {
     val isFreeWorkout: Boolean
@@ -114,6 +115,7 @@ class ActiveWorkoutController(
         val updatedSets = item.sets.toMutableList().apply { this[setIndex] = updatedRow }
         val updatedItem = item.copy(sets = updatedSets)
         mutateExercise(exerciseIndex) { updatedItem }
+        if (updatedRow.type == SetType.working) carryLoggedWeightForward(exerciseIndex)
 
         if (updatedRow.type == SetType.working && canCheckOff) {
             recomputeRule4Reduction(exerciseIndex, store)
@@ -147,6 +149,7 @@ class ActiveWorkoutController(
         mutateExercise(exerciseIndex) { item.copy(sets = updatedSets) }
 
         if (row.type == SetType.working) {
+            carryLoggedWeightForward(exerciseIndex)
             recomputeRule4Reduction(exerciseIndex, store)
             val exName = store.state.value.snapshot.exercises.firstOrNull { it.id == item.exerciseId }?.name ?: ""
             handleSupersetAlternationAndRest(exerciseIndex, exName, store)
@@ -185,6 +188,7 @@ class ActiveWorkoutController(
             reps = lastWorking?.reps ?: lastWorking?.suggestedReps ?: item.repRange.min,
             suggestedWeight = lastWorking?.suggestedWeight,
             suggestedReps = lastWorking?.suggestedReps ?: item.repRange.min,
+            prefilledWeight = lastWorking?.weight?.takeIf { lastWorking.suggestedWeight == null },
         )
         mutateExercise(exerciseIndex) {
             it.copy(sets = it.sets + newRow, plannedSets = it.plannedSets + 1)
@@ -201,7 +205,8 @@ class ActiveWorkoutController(
         }
         _state.value = current.copy(
             exercises = updatedExercises,
-            undoDeletedSet = DeletedSetUndo(exerciseIndex, setIndex, removed),
+            undoDeletedSet = DeletedSetUndo(item.id, setIndex, removed),
+            undoRemovedExercise = null,
             stateRevision = current.stateRevision + 1,
         )
         recomputeRule4Reduction(exerciseIndex, store)
@@ -210,25 +215,72 @@ class ActiveWorkoutController(
     fun restoreDeletedSet(store: GymStore) {
         val current = _state.value
         val undo = current.undoDeletedSet ?: return
-        val item = current.exercises.getOrNull(undo.exerciseIndex) ?: return
+        val exerciseIndex = current.exercises.indexOfFirst { it.id == undo.exerciseItemId }
+        val item = current.exercises.getOrNull(exerciseIndex) ?: return
         val targetIndex = undo.setIndex.coerceIn(0, item.sets.size)
         val updatedSets = item.sets.toMutableList().apply { add(targetIndex, undo.row) }
         val updatedExercises = current.exercises.toMutableList().apply {
-            this[undo.exerciseIndex] = item.copy(sets = updatedSets)
+            this[exerciseIndex] = item.copy(sets = updatedSets)
         }
         _state.value = current.copy(
             exercises = updatedExercises,
             undoDeletedSet = null,
             stateRevision = current.stateRevision + 1,
         )
-        recomputeRule4Reduction(undo.exerciseIndex, store)
+        recomputeRule4Reduction(exerciseIndex, store)
     }
 
     fun dismissUndo() {
         val current = _state.value
-        if (current.undoDeletedSet != null) {
-            _state.value = current.copy(undoDeletedSet = null)
+        if (current.undoDeletedSet != null || current.undoRemovedExercise != null) {
+            _state.value = current.copy(undoDeletedSet = null, undoRemovedExercise = null)
         }
+    }
+
+    /** Removes an exercise with its logged sets from the session only. [restoreRemovedExercise] brings it back. */
+    fun removeExercise(index: Int) {
+        val current = _state.value
+        val removed = current.exercises.getOrNull(index) ?: return
+        val remaining = current.exercises.toMutableList().apply { removeAt(index) }
+
+        val partners = removed.supersetGroup?.let { group -> remaining.indices.filter { remaining[it].supersetGroup == group } }
+        val unlinked = partners?.singleOrNull()
+        if (unlinked != null) remaining[unlinked] = remaining[unlinked].copy(supersetGroup = null)
+
+        // If the selected exercise is gone, focus the one that moved into its place or the new last one.
+        val selected = remaining.indexOfFirst { it.id == current.currentExercise?.id }.takeIf { it >= 0 }
+            ?: index.coerceIn(0, max(0, remaining.lastIndex))
+        _state.value = current.copy(
+            exercises = remaining,
+            selectedExerciseIndex = selected,
+            undoDeletedSet = null,
+            undoRemovedExercise = RemovedExerciseUndo(index, removed, unlinked?.let { remaining[it].id }),
+            stateRevision = current.stateRevision + 1,
+        )
+    }
+
+    fun restoreRemovedExercise() {
+        val current = _state.value
+        val undo = current.undoRemovedExercise ?: return
+        val list = current.exercises.toMutableList()
+        var item = undo.item
+        val group = item.supersetGroup
+        if (group != null && list.none { it.supersetGroup == group }) {
+            val partner = list.indexOfFirst { it.id == undo.unlinkedPartnerId && it.supersetGroup == null }
+            if (partner >= 0) {
+                list[partner] = list[partner].copy(supersetGroup = group)
+            } else {
+                item = item.copy(supersetGroup = null)
+            }
+        }
+        val index = undo.index.coerceIn(0, list.size)
+        list.add(index, item)
+        _state.value = current.copy(
+            exercises = list,
+            selectedExerciseIndex = index,
+            undoRemovedExercise = null,
+            stateRevision = current.stateRevision + 1,
+        )
     }
 
     fun applyManualStagnationReset(exerciseIndex: Int) {
@@ -263,6 +315,7 @@ class ActiveWorkoutController(
                     reps = targetRep,
                     suggestedWeight = suggestion.workingWeight,
                     suggestedReps = targetRep,
+                    prefilledWeight = null,
                 )
             } else {
                 row
@@ -476,6 +529,25 @@ class ActiveWorkoutController(
             exercises = current.exercises,
             restTimerState = restTimerState,
         )
+    }
+
+    /**
+     * Without a suggestion, open working sets start with the weight of the last logged working set.
+     * Weights the user already entered for a later set stay untouched.
+     */
+    private fun carryLoggedWeightForward(exerciseIndex: Int) {
+        val sets = _state.value.exercises.getOrNull(exerciseIndex)?.sets ?: return
+        val lastLogged = sets.indexOfLast { it.type == SetType.working && it.isCompleted }
+        val weight = sets.getOrNull(lastLogged)?.weight ?: return
+        val updatedSets = sets.mapIndexed { index, row ->
+            val isUntouched = row.weight == null || row.weight == row.prefilledWeight
+            if (index > lastLogged && row.type == SetType.working && row.suggestedWeight == null && isUntouched) {
+                row.copy(weight = weight, prefilledWeight = weight)
+            } else {
+                row
+            }
+        }
+        mutateExercise(exerciseIndex) { it.copy(sets = updatedSets) }
     }
 
     private fun recomputeRule4Reduction(exerciseIndex: Int, store: GymStore) {

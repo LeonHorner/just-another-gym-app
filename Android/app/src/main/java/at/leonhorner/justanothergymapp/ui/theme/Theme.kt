@@ -46,6 +46,7 @@ private val LightColors = lightColorScheme(
     surfaceContainer = Color.White,
     surfaceContainerHigh = Color(0xFFECECF2),
     outline = Color(0xFFC7C7CC),
+    inversePrimary = GymThemeTokens.AlphaBlueDark,
 )
 
 private val DarkColors = darkColorScheme(
@@ -65,6 +66,7 @@ private val DarkColors = darkColorScheme(
     surfaceContainer = Color(0xFF1C1C1E),
     surfaceContainerHigh = Color(0xFF2C2C2E),
     outline = Color(0xFF48484A),
+    inversePrimary = GymThemeTokens.AlphaBlueLight,
 )
 
 @Composable

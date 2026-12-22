@@ -1,7 +1,9 @@
 package at.leonhorner.justanothergymapp.ui.training
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -37,18 +40,25 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -63,6 +73,7 @@ import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
+import at.leonhorner.justanothergymapp.ui.components.UndoBanner
 import java.time.Duration
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -202,6 +213,15 @@ fun DayOverviewSheet(
                         },
                     )
                 },
+                bottomBar = {
+                    if (workout.undoRemovedExercise != null) {
+                        UndoBanner(
+                            message = stringResource(R.string.workout_exercise_removed),
+                            onUndo = controller::restoreRemovedExercise,
+                            onDismiss = controller::dismissUndo,
+                        )
+                    }
+                },
             ) { innerPadding ->
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -209,40 +229,44 @@ fun DayOverviewSheet(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     itemsIndexed(workout.exercises, key = { _, item -> item.id }) { idx, item ->
-                        GymSectionCard(
-                            modifier = Modifier.clickable {
-                                controller.selectExercise(idx)
-                                onDismiss()
-                            },
+                        SwipeToRemove(
+                            onRemove = { controller.removeExercise(controller.state.value.exercises.indexOfFirst { it.id == item.id }) },
                         ) {
-                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                GymTagPill(text = controller.pillLabel(idx))
-                                Spacer(Modifier.width(8.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = exerciseNameById[item.exerciseId] ?: "—",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    )
-                                    val done = item.sets.count { it.type == SetType.working && it.isCompleted }
-                                    val total = item.sets.count { it.type == SetType.working }
-                                    Text(
-                                        text = if (item.isSkipped) stringResource(R.string.workout_skipped) else "$done/$total",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                IconButton(enabled = idx > 0, onClick = { controller.moveExercise(idx, idx - 1) }) {
-                                    Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.common_move_up))
-                                }
-                                IconButton(enabled = idx < workout.exercises.lastIndex, onClick = { controller.moveExercise(idx, idx + 1) }) {
-                                    Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.common_move_down))
-                                }
-                                IconButton(onClick = { controller.toggleSkipExercise(idx) }) {
-                                    Icon(
-                                        Icons.Filled.VisibilityOff,
-                                        contentDescription = stringResource(R.string.workout_skip),
-                                        tint = if (item.isSkipped) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                            GymSectionCard(
+                                modifier = Modifier.clickable {
+                                    controller.selectExercise(idx)
+                                    onDismiss()
+                                },
+                            ) {
+                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    GymTagPill(text = controller.pillLabel(idx))
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = exerciseNameById[item.exerciseId] ?: "—",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        )
+                                        val done = item.sets.count { it.type == SetType.working && it.isCompleted }
+                                        val total = item.sets.count { it.type == SetType.working }
+                                        Text(
+                                            text = if (item.isSkipped) stringResource(R.string.workout_skipped) else "$done/$total",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    IconButton(enabled = idx > 0, onClick = { controller.moveExercise(idx, idx - 1) }) {
+                                        Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.common_move_up))
+                                    }
+                                    IconButton(enabled = idx < workout.exercises.lastIndex, onClick = { controller.moveExercise(idx, idx + 1) }) {
+                                        Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.common_move_down))
+                                    }
+                                    IconButton(onClick = { controller.toggleSkipExercise(idx) }) {
+                                        Icon(
+                                            Icons.Filled.VisibilityOff,
+                                            contentDescription = stringResource(R.string.workout_skip),
+                                            tint = if (item.isSkipped) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -257,6 +281,41 @@ fun DayOverviewSheet(
                 }
             }
         }
+    }
+}
+
+/** Swiping from right to left removes the row. TalkBack offers the same as a custom action. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeToRemove(onRemove: () -> Unit, content: @Composable () -> Unit) {
+    val currentOnRemove by rememberUpdatedState(onRemove)
+    val removeLabel = stringResource(R.string.workout_remove_exercise)
+    val state = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) currentOnRemove()
+            // The row leaves the list on its own. Staying settled keeps it visible when the removal is undone.
+            false
+        },
+    )
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(
+                contentAlignment = Alignment.CenterEnd,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 20.dp),
+            ) {
+                Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+            }
+        },
+        modifier = Modifier.semantics {
+            customActions = listOf(CustomAccessibilityAction(removeLabel) { currentOnRemove(); true })
+        },
+    ) {
+        content()
     }
 }
 

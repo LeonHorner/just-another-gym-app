@@ -1,10 +1,6 @@
 package at.leonhorner.justanothergymapp.ui.training
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,20 +19,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -60,20 +52,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.SetType
-import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.VariantResolver
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -82,14 +69,14 @@ import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.RestTimerController
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
+import at.leonhorner.justanothergymapp.ui.components.UndoBanner
 import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.Duration
 import java.util.UUID
+import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ActiveWorkoutScreen(
     controller: ActiveWorkoutController,
@@ -105,7 +92,7 @@ fun ActiveWorkoutScreen(
     val timerSnap by restTimer.snapshot.collectAsState()
     val storeState by store.state.collectAsState()
     val isGerman = AppFormatting.isGermanLocale()
-    val scope = rememberCoroutineScope()
+    val reduceMotion = rememberReduceMotion()
 
     var elapsedSeconds by remember {
         mutableIntStateOf(Duration.between(workout.startedAt, controller.now()).seconds.toInt().coerceAtLeast(0))
@@ -126,7 +113,8 @@ fun ActiveWorkoutScreen(
     var noteEditingIndex by remember { mutableStateOf<Int?>(null) }
     var noteDraft by remember { mutableStateOf("") }
     var createVariantForExercise by remember { mutableStateOf<Pair<Int, UUID>?>(null) }
-    var pillMenuIndex by remember { mutableStateOf<Int?>(null) }
+    var editingSetsItemId by remember { mutableStateOf<UUID?>(null) }
+    val exerciseNames = remember(storeState.snapshot.exercises) { storeState.snapshot.exercises.associate { it.id to it.name } }
 
     val pageCount = workout.exercises.size.coerceAtLeast(1)
     val pagerState = rememberPagerState(
@@ -135,14 +123,18 @@ fun ActiveWorkoutScreen(
     )
 
     // Keep HorizontalPager and controller.selectedExerciseIndex bi-directionally synchronized.
-    LaunchedEffect(workout.selectedExerciseIndex, workout.exercises.size) {
-        if (workout.exercises.isNotEmpty()) {
-            val target = workout.selectedExerciseIndex.coerceIn(0, workout.exercises.lastIndex)
-            if (pagerState.currentPage != target) {
-                pagerState.animateScrollToPage(target)
-            }
-        }
+    val exerciseIds = workout.exercises.map { it.id }
+    var pagedIds by remember { mutableStateOf(exerciseIds) }
+    LaunchedEffect(workout.selectedExerciseIndex, exerciseIds) {
+        val isSameList = pagedIds == exerciseIds
+        pagedIds = exerciseIds
+        if (exerciseIds.isEmpty()) return@LaunchedEffect
+        val target = workout.selectedExerciseIndex.coerceIn(0, exerciseIds.lastIndex)
+        if (pagerState.currentPage == target) return@LaunchedEffect
+        // After removing or reordering the same exercise only has a new page number, so nothing should slide.
+        if (isSameList && !reduceMotion) pagerState.animateScrollToPage(target) else pagerState.scrollToPage(target)
     }
+    LaunchedEffect(workout.selectedExerciseIndex) { editingSetsItemId = null }
     LaunchedEffect(pagerState.currentPage) {
         if (workout.exercises.isNotEmpty() && pagerState.currentPage != workout.selectedExerciseIndex) {
             controller.selectExercise(pagerState.currentPage)
@@ -184,31 +176,18 @@ fun ActiveWorkoutScreen(
         },
         bottomBar = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                workout.undoDeletedSet?.let {
-                    Surface(
-                        color = MaterialTheme.colorScheme.inverseSurface,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.workout_set_deleted),
-                                color = MaterialTheme.colorScheme.inverseOnSurface,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(onClick = { controller.restoreDeletedSet(store) }) {
-                                Text(stringResource(R.string.workout_undo), color = GymThemeTokens.AlphaBlueDark)
-                            }
-                            IconButton(onClick = { controller.dismissUndo() }) {
-                                Icon(Icons.Filled.Close, contentDescription = null, tint = MaterialTheme.colorScheme.inverseOnSurface)
-                            }
-                        }
-                    }
+                if (workout.undoDeletedSet != null) {
+                    UndoBanner(
+                        message = stringResource(R.string.workout_set_deleted),
+                        onUndo = { controller.restoreDeletedSet(store) },
+                        onDismiss = controller::dismissUndo,
+                    )
+                } else if (workout.undoRemovedExercise != null) {
+                    UndoBanner(
+                        message = stringResource(R.string.workout_exercise_removed),
+                        onUndo = controller::restoreRemovedExercise,
+                        onDismiss = controller::dismissUndo,
+                    )
                 }
 
                 RestTimerBar(
@@ -228,92 +207,20 @@ fun ActiveWorkoutScreen(
                 .padding(innerPadding),
         ) {
             if (workout.exercises.isNotEmpty()) {
-                // Horizontal pill strip with tap-to-jump and long-press reorder/superset menu
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    workout.exercises.forEachIndexed { idx, item ->
-                        val isSelected = idx == workout.selectedExerciseIndex
-                        val workingSets = item.sets.filter { it.type == SetType.working }
-                        val allDone = workingSets.isNotEmpty() && workingSets.all { it.isCompleted }
-                        val bg = when {
-                            isSelected -> MaterialTheme.colorScheme.primary
-                            allDone -> completedBg
-                            else -> MaterialTheme.colorScheme.surfaceVariant
-                        }
-                        val fg = when {
-                            isSelected -> MaterialTheme.colorScheme.onPrimary
-                            allDone -> completedFg
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                        Box {
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = bg,
-                                modifier = Modifier
-                                    .alpha(if (item.isSkipped) 0.45f else 1f)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .combinedClickable(
-                                        onClick = {
-                                            controller.selectExercise(idx)
-                                            scope.launch { pagerState.animateScrollToPage(idx) }
-                                        },
-                                        onLongClick = { pillMenuIndex = idx },
-                                    ),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Text(
-                                        text = controller.pillLabel(idx),
-                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                        color = fg,
-                                    )
-                                    if (allDone && !isSelected) {
-                                        Icon(Icons.Filled.Check, contentDescription = null, tint = fg, modifier = Modifier.size(14.dp))
-                                    }
-                                }
-                            }
-                            DropdownMenu(expanded = pillMenuIndex == idx, onDismissRequest = { pillMenuIndex = null }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.workout_move_earlier)) },
-                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) },
-                                    enabled = idx > 0,
-                                    onClick = {
-                                        pillMenuIndex = null
-                                        controller.moveExercise(idx, idx - 1)
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.workout_move_later)) },
-                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null) },
-                                    enabled = idx < workout.exercises.lastIndex,
-                                    onClick = {
-                                        pillMenuIndex = null
-                                        controller.moveExercise(idx, idx + 1)
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.workout_superset_title)) },
-                                    leadingIcon = { Icon(Icons.Filled.Link, contentDescription = null) },
-                                    onClick = {
-                                        pillMenuIndex = null
-                                        supersetIndex = idx
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
+                ExercisePillStrip(
+                    controller = controller,
+                    exerciseNames = exerciseNames,
+                    completedBackground = completedBg,
+                    completedForeground = completedFg,
+                    onSelect = controller::selectExercise,
+                    onRemove = controller::removeExercise,
+                    onLinkSuperset = { supersetIndex = it },
+                    onAddExercise = { showAddExerciseSheet = true },
+                )
 
                 HorizontalPager(
                     state = pagerState,
+                    key = { workout.exercises.getOrNull(it)?.id ?: it },
                     modifier = Modifier.weight(1f),
                 ) { pageIdx ->
                     val item = workout.exercises.getOrNull(pageIdx) ?: return@HorizontalPager
@@ -333,11 +240,23 @@ fun ActiveWorkoutScreen(
                     ) {
                         item {
                             GymSectionCard {
-                                Text(
-                                    text = exercise?.name ?: "—",
-                                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                    modifier = Modifier.clickable { detailExerciseIndex = pageIdx },
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = exercise?.name ?: "—",
+                                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable { detailExerciseIndex = pageIdx },
+                                    )
+                                    ExerciseActionsMenu(
+                                        isSkipped = item.isSkipped,
+                                        onToggleSkip = { controller.toggleSkipExercise(pageIdx) },
+                                        onRemove = { controller.removeExercise(pageIdx) },
+                                    )
+                                }
+                                if (item.isSkipped) {
+                                    GymTagPill(text = stringResource(R.string.workout_skipped))
+                                }
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     text = stringResource(
@@ -458,125 +377,20 @@ fun ActiveWorkoutScreen(
                         // Tabular set list
                         item {
                             GymSectionCard {
-                                Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-                                    Text("#", style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(28.dp))
-                                    Text(stringResource(R.string.workout_prev), style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1.1f))
-                                    Text(storeState.weightUnit.rawValue, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                                    Text(stringResource(R.string.workout_reps), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(0.8f))
-                                    if (storeState.showRIRColumn) {
-                                        Text("RIR", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(0.6f))
-                                    }
-                                    Spacer(Modifier.width(68.dp))
-                                }
-
-                                var workingCounter = 0
-                                item.sets.forEachIndexed { setIdx, row ->
-                                    val label = if (row.type == SetType.warmUp) "W" else {
-                                        workingCounter += 1
-                                        "$workingCounter"
-                                    }
-                                    val prevText = if (row.type == SetType.working) {
-                                        item.previousSets.getOrNull(workingCounter - 1)?.let {
-                                            AppFormatting.formatSetCompact(it, variant?.weightKind ?: WeightKind.absolute)
-                                        } ?: "—"
-                                    } else {
-                                        "—"
-                                    }
-                                    val canCheck = controller.isSetCheckOffEnabled(pageIdx, setIdx)
-                                    val rowBg = if (row.isCompleted) completedBg else MaterialTheme.colorScheme.surface
-                                    val rowFg = if (row.isCompleted) completedFg else MaterialTheme.colorScheme.onSurface
-
-                                    Surface(
-                                        color = rowBg,
-                                        shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 3.dp)
-                                            .alpha(if (canCheck || row.isCompleted) 1f else 0.55f),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 6.dp, vertical = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text(
-                                                text = label,
-                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                                color = if (row.type == SetType.warmUp) MaterialTheme.colorScheme.primary else rowFg,
-                                                modifier = Modifier.width(24.dp),
-                                            )
-                                            Text(
-                                                text = prevText,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                modifier = Modifier.weight(1.1f),
-                                            )
-                                            Text(
-                                                text = AppFormatting.formatSignedWeightCell(
-                                                    row.weight ?: row.suggestedWeight,
-                                                    variant?.weightKind ?: WeightKind.absolute,
-                                                ),
-                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                                color = rowFg,
-                                                textAlign = TextAlign.Center,
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clickable { editingSetTarget = pageIdx to setIdx }
-                                                    .padding(vertical = 6.dp),
-                                            )
-                                            Text(
-                                                text = (row.reps ?: row.suggestedReps)?.toString() ?: "—",
-                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                                color = rowFg,
-                                                textAlign = TextAlign.Center,
-                                                modifier = Modifier
-                                                    .weight(0.8f)
-                                                    .clickable { editingSetTarget = pageIdx to setIdx }
-                                                    .padding(vertical = 6.dp),
-                                            )
-                                            if (storeState.showRIRColumn) {
-                                                Text(
-                                                    text = row.rir?.toString() ?: "—",
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = rowFg,
-                                                    textAlign = TextAlign.Center,
-                                                    modifier = Modifier
-                                                        .weight(0.6f)
-                                                        .clickable { editingSetTarget = pageIdx to setIdx }
-                                                        .padding(vertical = 6.dp),
-                                                )
-                                            }
-                                            IconButton(
-                                                enabled = canCheck,
-                                                onClick = { controller.toggleCheckOff(pageIdx, setIdx, store) },
-                                                modifier = Modifier.size(36.dp),
-                                            ) {
-                                                Icon(
-                                                    imageVector = if (row.isCompleted) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
-                                                    contentDescription = stringResource(R.string.notif_check_off),
-                                                    tint = when {
-                                                        row.isCompleted -> completedFg
-                                                        canCheck -> MaterialTheme.colorScheme.primary
-                                                        else -> MaterialTheme.colorScheme.outline
-                                                    },
-                                                )
-                                            }
-                                            IconButton(
-                                                onClick = { controller.deleteSet(pageIdx, setIdx, store) },
-                                                modifier = Modifier.size(32.dp),
-                                            ) {
-                                                Icon(
-                                                    Icons.Filled.Delete,
-                                                    contentDescription = stringResource(R.string.common_delete),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                                SetTable(
+                                    item = item,
+                                    weightKind = variant?.weightKind ?: WeightKind.absolute,
+                                    weightUnit = storeState.weightUnit,
+                                    showRir = storeState.showRIRColumn,
+                                    isEditing = editingSetsItemId == item.id,
+                                    completedBackground = completedBg,
+                                    completedForeground = completedFg,
+                                    onEditingChange = { editingSetsItemId = if (it) item.id else null },
+                                    canCheckOff = { controller.isSetCheckOffEnabled(pageIdx, it) },
+                                    onCheckOff = { controller.toggleCheckOff(pageIdx, it, store) },
+                                    onDelete = { controller.deleteSet(pageIdx, it, store) },
+                                    onEditValues = { editingSetTarget = pageIdx to it },
+                                )
 
                                 Spacer(Modifier.height(10.dp))
                                 FlowRow(
@@ -731,5 +545,36 @@ fun ActiveWorkoutScreen(
             },
             onDismiss = { showFinishSheet = false },
         )
+    }
+}
+
+/** Actions for the current exercise that only affect the running workout. */
+@Composable
+private fun ExerciseActionsMenu(isSkipped: Boolean, onToggleSkip: () -> Unit, onRemove: () -> Unit) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { isOpen = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.workout_exercise_actions))
+        }
+        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(if (isSkipped) R.string.workout_restore_exercise else R.string.workout_skip)) },
+                leadingIcon = {
+                    Icon(if (isSkipped) Icons.AutoMirrored.Filled.Undo else Icons.Filled.SkipNext, contentDescription = null)
+                },
+                onClick = {
+                    isOpen = false
+                    onToggleSkip()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.workout_remove_exercise)) },
+                leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                onClick = {
+                    isOpen = false
+                    onRemove()
+                },
+            )
+        }
     }
 }

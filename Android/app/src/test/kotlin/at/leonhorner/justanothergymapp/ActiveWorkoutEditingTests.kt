@@ -1,0 +1,267 @@
+package at.leonhorner.justanothergymapp
+
+import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.PlanExercise
+import at.leonhorner.justanothergymapp.core.model.PlanVersion
+import at.leonhorner.justanothergymapp.core.model.RepRange
+import at.leonhorner.justanothergymapp.core.model.SessionExercise
+import at.leonhorner.justanothergymapp.core.model.SetType
+import at.leonhorner.justanothergymapp.core.model.TrainingDay
+import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.data.GymLocalStorage
+import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.data.LocalMediaStorage
+import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
+import at.leonhorner.justanothergymapp.training.ExerciseReorderLayout
+import at.leonhorner.justanothergymapp.training.PillBounds
+import at.leonhorner.justanothergymapp.ui.training.SetTableLayout
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import java.io.File
+import java.time.Instant
+
+/** Changing a running workout: carried weights, removing and reordering exercises. The plan never changes. */
+class ActiveWorkoutEditingTests {
+    private val fixedNow = Instant.parse("2026-12-22T10:00:00Z")
+
+    @TempDir
+    lateinit var tempDir: File
+    private lateinit var store: GymStore
+
+    @BeforeEach
+    fun createStore() {
+        store = GymStore(GymLocalStorage(tempDir), LocalMediaStorage(tempDir), now = { fixedNow })
+    }
+
+    private fun startWorkout(
+        exerciseCount: Int,
+        sets: Int = 2,
+        supersetGroups: List<Int?> = List(exerciseCount) { null },
+        lastWeight: Double? = null,
+    ): ActiveWorkoutController {
+        val planExercises = supersetGroups.mapIndexed { index, group ->
+            val exercise = store.saveExercise(Exercise(name = "Exercise $index"))
+            val variant = store.saveVariant(
+                Variant(exerciseId = exercise.id, gymAvailability = GymAvailability.allGyms, equipment = "Barbell", weightStep = 2.5),
+            )
+            if (lastWeight != null) {
+                store.saveSession(
+                    WorkoutSession(
+                        startedAt = fixedNow.minusSeconds(86_400),
+                        durationSeconds = 1800,
+                        exercises = listOf(
+                            SessionExercise(variant.id, sets = List(sets) { WorkoutSet(SetType.working, lastWeight, 8) }),
+                        ),
+                    ),
+                )
+            }
+            PlanExercise(exerciseId = exercise.id, sets = sets, repRange = RepRange(8, 12), supersetGroup = group)
+        }
+        val day = TrainingDay(name = "Day", exercises = planExercises)
+        return ActiveWorkoutController.startPlanDay(day, PlanVersion(createdAt = fixedNow).id, null, store)
+    }
+
+    private val ActiveWorkoutController.exercises get() = state.value.exercises
+    private val ActiveWorkoutController.supersetGroups get() = exercises.map { it.supersetGroup }
+    private fun ActiveWorkoutController.weights(exercise: Int = 0) = exercises[exercise].sets.map { it.weight }
+    private fun ActiveWorkoutController.enter(set: Int, weight: Double, log: Boolean) =
+        updateSet(0, set, weight, reps = 10, rir = null, confirmCheckOff = log, store = store)
+
+    // Weight carried over without history
+
+    @Test
+    fun withoutHistoryEachLoggedWeightPrefillsTheOpenSets() {
+        val controller = startWorkout(exerciseCount = 1, sets = 3)
+        assertEquals(listOf(null, null, null), controller.weights())
+
+        controller.enter(set = 0, weight = 40.0, log = true)
+        assertEquals(listOf(40.0, 40.0, 40.0), controller.weights())
+
+        controller.enter(set = 1, weight = 45.0, log = true)
+        assertEquals(listOf(40.0, 45.0, 45.0), controller.weights())
+    }
+
+    @Test
+    fun enteredButNotLoggedWeightIsNotCarriedOver() {
+        val controller = startWorkout(exerciseCount = 1)
+
+        controller.enter(set = 0, weight = 40.0, log = false)
+
+        assertEquals(listOf(40.0, null), controller.weights())
+    }
+
+    @Test
+    fun checkingOffWithoutTheInputSheetCarriesTheWeightToo() {
+        val controller = startWorkout(exerciseCount = 1)
+        controller.enter(set = 0, weight = 40.0, log = false)
+
+        controller.toggleCheckOff(0, 0, store)
+
+        assertEquals(listOf(40.0, 40.0), controller.weights())
+    }
+
+    @Test
+    fun weightEnteredForALaterSetIsKept() {
+        val controller = startWorkout(exerciseCount = 1, sets = 3)
+        controller.enter(set = 2, weight = 50.0, log = false)
+
+        controller.enter(set = 0, weight = 40.0, log = true)
+
+        assertEquals(listOf(40.0, 40.0, 50.0), controller.weights())
+    }
+
+    @Test
+    fun addedSetFollowsLaterWeightChanges() {
+        val controller = startWorkout(exerciseCount = 1, sets = 2)
+        controller.enter(set = 0, weight = 40.0, log = true)
+        controller.addWorkingSet(0)
+
+        controller.enter(set = 1, weight = 45.0, log = true)
+
+        assertEquals(listOf(40.0, 45.0, 45.0), controller.weights())
+    }
+
+    @Test
+    fun suggestionFromHistoryStaysWhenAnotherWeightIsLogged() {
+        val controller = startWorkout(exerciseCount = 1, lastWeight = 60.0)
+
+        controller.enter(set = 0, weight = 65.0, log = true)
+
+        assertEquals(listOf(65.0, 60.0), controller.weights())
+    }
+
+    // Removing exercises
+
+    @ParameterizedTest
+    @CsvSource("1,0,1", "1,2,1", "1,1,2", "2,2,1")
+    fun removalKeepsTheSelectionOrFocusesANeighbor(selected: Int, removed: Int, expectedOriginalIndex: Int) {
+        val controller = startWorkout(exerciseCount = 3)
+        val ids = controller.exercises.map { it.id }
+        controller.selectExercise(selected)
+
+        controller.removeExercise(removed)
+
+        assertEquals(2, controller.exercises.size)
+        assertEquals(ids[expectedOriginalIndex], controller.state.value.currentExercise?.id)
+    }
+
+    @Test
+    fun removingTheOnlyExerciseLeavesAnEmptyWorkoutThatCanBeRestored() {
+        val controller = startWorkout(exerciseCount = 1)
+
+        controller.removeExercise(0)
+        assertTrue(controller.exercises.isEmpty())
+        assertNull(controller.state.value.currentExercise)
+
+        controller.restoreRemovedExercise()
+        assertEquals(1, controller.exercises.size)
+        assertNull(controller.state.value.undoRemovedExercise)
+    }
+
+    @Test
+    fun undoRestoresLoggedSetsAtTheOldPosition() {
+        val controller = startWorkout(exerciseCount = 3, lastWeight = 60.0)
+        controller.toggleCheckOff(0, 0, store)
+        val before = controller.exercises
+
+        controller.removeExercise(0)
+        assertEquals(0, controller.state.value.completedWorkingSetCount)
+        controller.restoreRemovedExercise()
+
+        assertEquals(before, controller.exercises)
+        assertEquals(0, controller.state.value.selectedExerciseIndex)
+    }
+
+    @Test
+    fun removingOneOfAPairUnlinksTheOtherAndUndoLinksThemAgain() {
+        val controller = startWorkout(exerciseCount = 3, supersetGroups = listOf(1, 1, null))
+
+        controller.removeExercise(0)
+        assertEquals(listOf(null, null), controller.supersetGroups)
+
+        controller.restoreRemovedExercise()
+        assertEquals(listOf(1, 1, null), controller.supersetGroups)
+    }
+
+    @Test
+    fun removingOneOfThreeKeepsTheOtherTwoLinked() {
+        val controller = startWorkout(exerciseCount = 3, supersetGroups = listOf(1, 1, 1))
+
+        controller.removeExercise(1)
+
+        assertEquals(listOf(1, 1), controller.supersetGroups)
+    }
+
+    @Test
+    fun undoDoesNotLinkAPartnerThatJoinedAnotherSupersetMeanwhile() {
+        val controller = startWorkout(exerciseCount = 4, supersetGroups = listOf(2, 2, null, null))
+        controller.removeExercise(0)
+        controller.linkSuperset(0, 1)
+
+        controller.restoreRemovedExercise()
+
+        assertEquals(listOf(null, 1, 1, null), controller.supersetGroups)
+    }
+
+    @Test
+    fun deletedSetReturnsToItsExerciseAfterReordering() {
+        val controller = startWorkout(exerciseCount = 3)
+        val itemId = controller.exercises[0].id
+        controller.deleteSet(0, 1, store)
+        controller.moveExercise(0, 2)
+
+        controller.restoreDeletedSet(store)
+
+        assertEquals(2, controller.exercises.first { it.id == itemId }.sets.size)
+        assertEquals(listOf(2, 2, 2), controller.exercises.map { it.sets.size })
+    }
+
+    // Reordering
+
+    @Test
+    fun reorderingKeepsSupersetsAndTheSelectedExercise() {
+        val controller = startWorkout(exerciseCount = 3, supersetGroups = listOf(1, 1, null))
+        controller.selectExercise(1)
+        val selectedId = controller.exercises[1].id
+
+        controller.moveExercise(2, 0)
+
+        assertEquals(listOf(null, 1, 1), controller.supersetGroups)
+        assertEquals(selectedId, controller.state.value.currentExercise?.id)
+    }
+
+    /** Three pills of width 100 with a gap of 8: centers at 50, 158 and 266. */
+    @ParameterizedTest
+    @CsvSource("0,0,0", "0,58,0", "0,59,1", "0,167,2", "2,-58,2", "2,-59,1", "2,-400,0")
+    fun draggedPillTakesASlotOnceItsLeadingEdgePassesTheCenter(source: Int, translation: Float, target: Int) {
+        val pills = listOf(0f, 108f, 216f).map { PillBounds(it, it + 100f) }
+
+        assertEquals(target, ExerciseReorderLayout.targetIndex(source, translation, pills))
+    }
+
+    @Test
+    fun onlyPillsBetweenSourceAndTargetMoveAside() {
+        val right = (0..3).map { ExerciseReorderLayout.displacement(it, source = 0, target = 2, draggedWidth = 100f, spacing = 8f) }
+        val left = (0..3).map { ExerciseReorderLayout.displacement(it, source = 3, target = 2, draggedWidth = 100f, spacing = 8f) }
+
+        assertEquals(listOf(0f, -108f, -108f, 0f), right)
+        assertEquals(listOf(0f, 0f, 108f, 0f), left)
+    }
+
+    // Set table
+
+    @ParameterizedTest
+    @CsvSource("300,220,80,PreviousInColumn", "300,221,80,PreviousBelow", "300,300,80,PreviousBelow", "300,301,80,Stacked")
+    fun setTableUsesTheFirstLayoutThatShowsEveryValue(available: Float, cells: Float, previous: Float, expected: SetTableLayout) {
+        assertEquals(expected, SetTableLayout.choose(available, cells, previous))
+    }
+}
