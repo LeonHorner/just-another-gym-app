@@ -31,3 +31,12 @@ node_modules/
 # Personal data never belongs in the repository
 *.alphaprogression.csv
 exports/
+
+# Android / Gradle
+Android/.gradle/
+Android/local.properties
+Android/**/build/
+*.apk
+*.aab
+*.keystore
+*.jks

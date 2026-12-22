@@ -1,0 +1,258 @@
+package at.leonhorner.justanothergymapp.core.progression
+
+import at.leonhorner.justanothergymapp.core.model.RepRange
+import at.leonhorner.justanothergymapp.core.model.SetType
+import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.WeightKind
+import at.leonhorner.justanothergymapp.core.model.WeightMath
+import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import kotlinx.serialization.Serializable
+import kotlin.math.max
+import kotlin.math.min
+
+/** High-level recommendation for the next session's working weight. */
+@Serializable
+enum class ProgressionAction(val rawValue: String) {
+    none("none"),
+    increase("increase"),
+    hold("hold"),
+    decrease("decrease"),
+}
+
+/** Typed, localizable explanation of why a progression suggestion was produced. */
+@Serializable
+sealed class ProgressionRationale {
+    @Serializable
+    data object NoHistory : ProgressionRationale()
+
+    @Serializable
+    data object AllWorkingSetsReachedMax : ProgressionRationale()
+
+    @Serializable
+    data object HoldAndAddRep : ProgressionRationale()
+
+    @Serializable
+    data object FirstSetBelowMin : ProgressionRationale()
+
+    @Serializable
+    data class StagnationDetected(val sessionsWithoutProgress: Int) : ProgressionRationale()
+
+    @Serializable
+    data class InSessionReduction(val repMin: Int) : ProgressionRationale()
+}
+
+/** Deterministic suggestion computed purely from the history of a single variant. */
+data class ProgressionSuggestion(
+    val action: ProgressionAction,
+    val workingWeight: Double? = null,
+    val targetReps: List<Int>? = null,
+    val isStagnating: Boolean = false,
+    val resetWeight: Double? = null,
+    val rationale: ProgressionRationale,
+)
+
+/** Derived warm-up set values. */
+data class WarmUpSuggestion(
+    val weight: Double,
+    val reps: Int,
+)
+
+/**
+ * Implements the normative double-progression rules documented in `docs/requirements.md`
+ * and verified against `spec/progression/cases.json`.
+ */
+object ProgressionEngine {
+    /** Minimum number of consecutive sessions without progress to trigger a stagnation flag. */
+    const val STAGNATION_SESSION_COUNT: Int = 3
+
+    /**
+     * Computes the suggested weight and per-set repetition targets for the next session.
+     * @param history Logged sessions of the **same variant**, ordered oldest first.
+     */
+    fun suggestNextSession(
+        variant: Variant,
+        repRange: RepRange,
+        plannedSets: Int,
+        history: List<List<WorkoutSet>>,
+    ): ProgressionSuggestion {
+        val workingSessions = history.mapNotNull { session ->
+            val working = session.filter { it.type == SetType.working }
+            working.ifEmpty { null }
+        }
+
+        // Rule 7: no history -> no suggestion.
+        val lastWorkingSets = workingSessions.lastOrNull() ?: return ProgressionSuggestion(
+            action = ProgressionAction.none,
+            workingWeight = null,
+            targetReps = null,
+            isStagnating = false,
+            resetWeight = null,
+            rationale = ProgressionRationale.NoHistory,
+        )
+
+        // Rule 1: working weight is the first working set; warm-ups are ignored.
+        val firstSet = lastWorkingSets[0]
+        val lastWorkingWeight = firstSet.weight
+        val firstReps = firstSet.reps ?: repRange.min
+
+        val isStagnating = detectStagnation(workingSessions)
+        val resetWeight = if (isStagnating) computeResetWeight(lastWorkingWeight, variant) else null
+
+        // Rule 5: first working set below lower bound -> start one load step lower next session.
+        if (firstReps < repRange.min) {
+            val decreasedWeight = lastWorkingWeight?.let {
+                WeightMath.previousLoadWeight(
+                    from = it,
+                    kind = variant.weightKind,
+                    step = variant.weightStep,
+                    availableWeights = variant.availableWeights,
+                )
+            }
+            return ProgressionSuggestion(
+                action = ProgressionAction.decrease,
+                workingWeight = decreasedWeight,
+                targetReps = List(max(0, plannedSets)) { repRange.min },
+                isStagnating = isStagnating,
+                resetWeight = resetWeight,
+                rationale = if (isStagnating) {
+                    ProgressionRationale.StagnationDetected(STAGNATION_SESSION_COUNT)
+                } else {
+                    ProgressionRationale.FirstSetBelowMin
+                },
+            )
+        }
+
+        // Rule 2: all working sets at the working weight and at/above the upper bound -> increase load.
+        val allAtWorkingWeight = lastWorkingSets.all { set ->
+            val setWeight = set.weight
+            when {
+                setWeight != null && lastWorkingWeight != null -> WeightMath.areEqual(setWeight, lastWorkingWeight)
+                setWeight == null && lastWorkingWeight == null -> variant.weightKind == WeightKind.bodyweight
+                else -> false
+            }
+        }
+        val allAtMaxReps = lastWorkingSets.all { (it.reps ?: 0) >= repRange.max }
+
+        if (allAtWorkingWeight && allAtMaxReps) {
+            val increasedWeight = lastWorkingWeight?.let {
+                WeightMath.nextLoadWeight(
+                    from = it,
+                    kind = variant.weightKind,
+                    step = variant.weightStep,
+                    availableWeights = variant.availableWeights,
+                )
+            }
+            return ProgressionSuggestion(
+                action = ProgressionAction.increase,
+                workingWeight = increasedWeight,
+                targetReps = List(max(0, plannedSets)) { repRange.min },
+                isStagnating = false,
+                resetWeight = null,
+                rationale = ProgressionRationale.AllWorkingSetsReachedMax,
+            )
+        }
+
+        // Rule 3: otherwise keep working weight and add +1 rep per set (capped at max).
+        val targetReps = (0 until max(0, plannedSets)).map { index ->
+            if (index < lastWorkingSets.size) {
+                val previousReps = lastWorkingSets[index].reps ?: return@map repRange.min
+                min(previousReps + 1, repRange.max)
+            } else {
+                repRange.min
+            }
+        }
+
+        return ProgressionSuggestion(
+            action = ProgressionAction.hold,
+            workingWeight = lastWorkingWeight?.let(WeightMath::normalized),
+            targetReps = targetReps,
+            isStagnating = isStagnating,
+            resetWeight = resetWeight,
+            rationale = if (isStagnating) {
+                ProgressionRationale.StagnationDetected(STAGNATION_SESSION_COUNT)
+            } else {
+                ProgressionRationale.HoldAndAddRep
+            },
+        )
+    }
+
+    /**
+     * Rule 4: if any working set in the current session fell below `repRange.min`, suggests one step
+     * less load for the remaining sets of the same session. Returns `null` when no reduction applies.
+     */
+    fun suggestNextSetWeight(
+        variant: Variant,
+        repRange: RepRange,
+        currentSessionSets: List<WorkoutSet>,
+    ): Double? {
+        if (variant.weightKind == WeightKind.bodyweight) return null
+        val workingSets = currentSessionSets.filter { it.type == SetType.working }
+        val triggeredSet = workingSets.lastOrNull { (it.reps ?: repRange.min) < repRange.min } ?: return null
+        val triggeredWeight = triggeredSet.weight ?: return null
+
+        return WeightMath.previousLoadWeight(
+            from = triggeredWeight,
+            kind = variant.weightKind,
+            step = variant.weightStep,
+            availableWeights = variant.availableWeights,
+        )
+    }
+
+    /**
+     * Rule 6 helper: returns `true` when the last three sessions share the same working weight
+     * and neither the second nor third session beat the first on any working set.
+     */
+    fun detectStagnation(workingSessions: List<List<WorkoutSet>>): Boolean {
+        if (workingSessions.size < STAGNATION_SESSION_COUNT) return false
+        val window = workingSessions.takeLast(STAGNATION_SESSION_COUNT)
+        val firstWeight = window[0][0].weight
+
+        val sameWeight = window.all { session ->
+            val sessionWeight = session[0].weight
+            when {
+                firstWeight != null && sessionWeight != null -> WeightMath.areEqual(firstWeight, sessionWeight)
+                firstWeight == null && sessionWeight == null -> true
+                else -> false
+            }
+        }
+        if (!sameWeight) return false
+
+        val baseline = window[0]
+        for (later in window.drop(1)) {
+            for ((index, set) in later.withIndex()) {
+                if (index >= baseline.size) break
+                val laterReps = set.reps ?: 0
+                val baseReps = baseline[index].reps ?: 0
+                if (laterReps > baseReps) return false
+            }
+        }
+        return true
+    }
+
+    /** Computes a reset load (~90 % for absolute/added, ~110 % assistance for assisted), rounded with ties down. */
+    fun computeResetWeight(workingWeight: Double?, variant: Variant): Double? {
+        if (variant.weightKind == WeightKind.bodyweight || workingWeight == null) return null
+        val factor = if (variant.weightKind == WeightKind.assisted) 1.1 else 0.9
+        return WeightMath.roundToNearest(
+            target = workingWeight * factor,
+            step = variant.weightStep,
+            availableWeights = variant.availableWeights,
+        )
+    }
+
+    /** Derives one suggested warm-up set from the working weight (first: 60 % × 8, subsequent: 75 % × 5). */
+    fun suggestWarmUpSet(
+        workingWeight: Double,
+        variant: Variant,
+        existingWarmUpCount: Int,
+    ): WarmUpSuggestion {
+        val ratio = if (existingWarmUpCount == 0) 0.6 else 0.75
+        val reps = if (existingWarmUpCount == 0) 8 else 5
+        val rounded = WeightMath.roundToNearest(
+            target = workingWeight * ratio,
+            step = variant.weightStep,
+            availableWeights = variant.availableWeights,
+        ) ?: WeightMath.normalized(workingWeight * ratio)
+        return WarmUpSuggestion(weight = rounded, reps = reps)
+    }
+}

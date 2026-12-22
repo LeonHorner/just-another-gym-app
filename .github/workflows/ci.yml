@@ -85,6 +85,27 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             test
 
+  android:
+    # Builds the pure Kotlin core module, runs spec/core/app unit tests, and
+    # assembles the Android debug APK on Linux.
+    name: Android build & tests
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: Android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run Android core tests, unit tests, and assemble APK
+        run: |
+          if [ -n "${JAVA_HOME_21_X64:-}" ]; then
+            export JAVA_HOME="$JAVA_HOME_21_X64"
+            export PATH="$JAVA_HOME/bin:$PATH"
+          fi
+          java -version
+          ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleDebug
+
   spec:
     name: Spec files
     runs-on: ubuntu-24.04
@@ -132,6 +153,7 @@ jobs:
     needs:
       - core
       - app
+      - android
       - spec
       - agent-skills
       - dependency-review

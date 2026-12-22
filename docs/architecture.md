@@ -3,17 +3,18 @@
 ## Overview
 
 ```
-App (SwiftUI, SwiftData, ActivityKit)
-  │  maps stored models to Core values and back
-  ▼
-GymCore (Swift package, no Apple-only frameworks)
+App (SwiftUI, SwiftData, ActivityKit)       Android/app (Compose, Material 3, Foreground Service)
+  │  maps stored models to Core values       │  persists versioned JSON via core
+  ▼                                          ▼
+GymCore (Swift package, no Apple APIs)     Android/core (pure Kotlin JVM module)
   ├─ Progression   weight suggestions, working weight, stagnation
   ├─ Statistics    volume, records, estimated 1RM, frequency
   ├─ Export        JSON backup, AI exchange format
   └─ Import        Alpha Progression CSV
-  ▲
+  ▲                                          ▲
 spec/ (platform-neutral contracts)
   ├─ export.schema.json
+  ├─ ai-plan-proposal.schema.json
   └─ progression/cases.json
 ```
 
@@ -24,9 +25,14 @@ spec/ (platform-neutral contracts)
 - **App** owns persistence (SwiftData), UI, notifications and the Live
   Activity. It converts its models to GymCore values, calls GymCore and stores
   the results. Views contain no domain logic.
-- **spec/** defines contracts that any implementation (iOS today, possibly
-  Android or web later) must satisfy. GymCore tests run the progression cases
-  and validate exports against the schema version.
+- **Android/core** is a pure Kotlin JVM port of `GymCore` verified directly
+  against `spec/` and shared fixtures for guaranteed iOS ↔ Android backup
+  interoperability. **Android/app** provides the native Jetpack Compose /
+  Material 3 UI, local versioned JSON storage and Foreground Service timer
+  notification.
+- **spec/** defines contracts that both iOS and Android (and any future web
+  client) must satisfy. Both `GymCore` and `Android/core` test suites run the
+  progression cases and validate exports against the schema versions.
 
 ## Data model (outline)
 
@@ -128,4 +134,18 @@ Dated entries; newest last. Each states the decision and its rationale.
   and manually via `workflow_dispatch`) without signing secrets, enabling
   personal device installation from Windows, Linux, or macOS prior to
   TestFlight or App Store setup.
+- **2026-12-22 — Native Android app with Kotlin, Jetpack Compose, Material 3,
+  pure Kotlin core and main-branch APK builds.** Targets 1:1 feature and design
+  parity with iOS (`minSdk 29` / `targetSdk 35`, fixed Alpha-Blue accent with
+  WCAG 2.2 AA contrast in Light and Dark modes, five bottom tabs, floating
+  active-session mini-bar, tabular set entry, swipeable and reorderable
+  exercise strip, and an ongoing Foreground Service timer notification
+  replacing iOS Live Activity). Native Material 3 tonal/elevated surfaces
+  replace iOS 26 Liquid Glass. `Android/core` is a pure Kotlin JVM module
+  verified directly against `spec/progression/cases.json` and
+  `spec/export.schema.json` (with case-insensitive UUID matching and UTC
+  ISO-8601 timestamps) for guaranteed iOS ↔ Android backup interoperability.
+  Data is persisted locally as atomic versioned JSON via `BackupCodec` to avoid
+  ORM/KSP drift and keep dependencies minimal. `.github/workflows/build-apk.yml`
+  builds a sideloadable `.apk` automatically on `main` and on manual dispatch.
 
