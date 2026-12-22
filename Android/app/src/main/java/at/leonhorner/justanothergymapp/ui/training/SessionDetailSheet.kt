@@ -14,20 +14,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,10 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.SessionExercise
@@ -58,8 +50,8 @@ import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.SessionEditing
 import at.leonhorner.justanothergymapp.training.trainingDayName
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
+import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
-import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -72,7 +64,6 @@ fun workoutTitle(session: WorkoutSession, snapshot: GymDataSnapshot): String = w
 }
 
 /** Shows a logged workout read-only. Changing and deleting require the explicit edit mode. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionDetailSheet(
     store: GymStore,
@@ -92,90 +83,62 @@ fun SessionDetailSheet(
         else -> editing = editing.cancel()
     }
 
-    Dialog(
-        onDismissRequest = ::goBack,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize().dismissesKeyboard(),
-            color = MaterialTheme.colorScheme.background,
-        ) {
-            Scaffold(
-                topBar = {
-                    TopAppBar(
-                        title = {
-                            Text(
-                                text = if (editing.isEditing) {
-                                    stringResource(R.string.common_edit)
-                                } else {
-                                    workoutTitle(editing.session, state.snapshot)
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        navigationIcon = {
-                            if (!editing.isEditing) {
-                                IconButton(onClick = onDismiss) {
-                                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_close))
-                                }
-                            }
-                        },
-                        actions = {
-                            if (editing.isEditing) {
-                                TextButton(onClick = { editing = editing.cancel() }) {
-                                    Text(stringResource(R.string.common_cancel))
-                                }
-                                TextButton(
-                                    onClick = {
-                                        if (editing.hasChanges) store.saveSession(editing.session)
-                                        editing = editing.commit()
-                                    },
-                                ) {
-                                    Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold)
-                                }
-                            } else {
-                                TextButton(onClick = { editing = editing.begin() }) {
-                                    Text(stringResource(R.string.common_edit))
-                                }
-                            }
-                        },
-                    )
-                },
-            ) { innerPadding ->
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+    GymFullScreenSheet(
+        title = if (editing.isEditing) stringResource(R.string.common_edit) else workoutTitle(editing.session, state.snapshot),
+        onDismiss = onDismiss,
+        onBack = ::goBack,
+        showClose = !editing.isEditing,
+        actions = {
+            if (editing.isEditing) {
+                TextButton(onClick = { editing = editing.cancel() }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+                TextButton(
+                    onClick = {
+                        if (editing.hasChanges) store.saveSession(editing.session)
+                        editing = editing.commit()
+                    },
                 ) {
-                    item { SessionDetails(editing.session, state.snapshot) }
-                    itemsIndexed(editing.session.exercises) { index, entry ->
-                        val variant = variantById[entry.variantId]
-                        GymSectionCard(header = variant?.let { exerciseById[it.exerciseId]?.name } ?: "—") {
-                            if (editing.isEditing) {
-                                EditableExercise(entry, state.weightUnit) { changed ->
-                                    editing = editing.update { current ->
-                                        current.copy(exercises = current.exercises.toMutableList().apply { this[index] = changed })
-                                    }
-                                }
-                            } else {
-                                ReadOnlyExercise(entry, variant?.weightKind ?: WeightKind.absolute, state.weightUnit)
-                            }
-                        }
-                    }
+                    Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold)
+                }
+            } else {
+                TextButton(onClick = { editing = editing.begin() }) {
+                    Text(stringResource(R.string.common_edit))
+                }
+            }
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item { SessionDetails(editing.session, state.snapshot) }
+            itemsIndexed(editing.session.exercises) { index, entry ->
+                val variant = variantById[entry.variantId]
+                GymSectionCard(header = variant?.let { exerciseById[it.exerciseId]?.name } ?: "—") {
                     if (editing.isEditing) {
-                        item {
-                            TextButton(onClick = { showDeleteConfirmation = true }, modifier = Modifier.fillMaxWidth()) {
-                                Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                                Text(
-                                    text = stringResource(R.string.session_delete_button),
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.padding(start = 6.dp),
-                                )
+                        EditableExercise(entry, state.weightUnit) { changed ->
+                            editing = editing.update { current ->
+                                current.copy(exercises = current.exercises.toMutableList().apply { this[index] = changed })
                             }
                         }
+                    } else {
+                        ReadOnlyExercise(entry, variant?.weightKind ?: WeightKind.absolute, state.weightUnit)
+                    }
+                }
+            }
+            if (editing.isEditing) {
+                item {
+                    TextButton(onClick = { showDeleteConfirmation = true }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Text(
+                            text = stringResource(R.string.session_delete_button),
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
                     }
                 }
             }

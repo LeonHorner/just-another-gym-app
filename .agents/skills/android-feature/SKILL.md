@@ -16,6 +16,9 @@ description: Structure and conventions for Android app and Kotlin core code in J
 - Keep 1:1 feature and visual parity with the iOS app: five bottom tabs (`Training`, `Plans`, `Statistics`, `Exercises`, `Settings`), fixed Alpha-Blue accent (`#0057D9` light / `#4DA3FF` dark) meeting WCAG 2.2 AA (`≥ 4.5:1`), solid green completed rows and amber stagnation banners.
 - Replace iOS Liquid Glass exclusively with native Material 3 tonal/elevated surfaces (`NavigationBar`, elevated floating active-workout mini-bar, modal bottom sheets, Material 3 `Surface` pills). Do not enable wallpaper dynamic color so the brand accent matches iOS.
 - Respect Android accessibility: system font scaling, TalkBack content descriptions, `48dp` minimum touch targets, Light/Dark/System themes.
+- Build full-screen content with `GymFullScreenSheet` (or `GymFullScreen`), never with a full-screen `Dialog`: dialog windows are cut off at the bottom on some devices. Use the shared rows, cards and icon badges in `ui/components/` before adding new ones.
+- Every list and dialog needs an empty state that says why it is empty and what to do next.
+- Set every color role in `Theme.kt`; Material 3 fills missing roles with purple.
 - Replace iOS Live Activity with an ongoing Foreground Service notification containing countdown/status and direct action buttons.
 
 ## Conventions

@@ -11,13 +11,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,12 +47,13 @@ import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
 import at.leonhorner.justanothergymapp.training.ActiveSetRow
+import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 
 private val MIN_TARGET = 48.dp
 private val CELL_GAP = 4.dp
 private val ROW_PADDING = 4.dp
-private val CELL_PADDING = 4.dp
-private val MIN_WEIGHT_WIDTH = 60.dp
+private val CELL_PADDING = 6.dp
+private val MIN_WEIGHT_WIDTH = 68.dp
 private val NO_VALUE = "—"
 
 private data class SetRowTexts(val label: String, val previous: String, val weight: String, val reps: String, val rir: String)
@@ -75,8 +77,9 @@ fun SetTable(
     onEditValues: (Int) -> Unit,
 ) {
     val rows = setRowTexts(item, weightKind)
-    val headerStyle = MaterialTheme.typography.labelSmall
-    val valueStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
+    val headerStyle = MaterialTheme.typography.labelMedium
+    val headerColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val valueStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
     val previousStyle = MaterialTheme.typography.bodySmall
     val previousLabel = stringResource(R.string.workout_prev)
     val repsLabel = stringResource(R.string.workout_reps)
@@ -91,7 +94,7 @@ fun SetTable(
         maxOf(min, widest(listOf(header), headerStyle), widest(values, valueStyle) + CELL_PADDING * 2)
 
     val widths = SetColumnWidths(
-        label = maxOf(28.dp, widest(rows.map { it.label }, valueStyle)),
+        label = maxOf(34.dp, widest(rows.map { it.label }, valueStyle)),
         weight = column(unitLabel, rows.map { it.weight }, MIN_WEIGHT_WIDTH),
         reps = column(repsLabel, rows.map { it.reps }, MIN_TARGET),
         rir = column("RIR", rows.map { it.rir }, MIN_TARGET),
@@ -103,7 +106,7 @@ fun SetTable(
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = stringResource(R.string.workout_sets_title),
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )
         if (item.sets.isNotEmpty()) {
@@ -122,16 +125,17 @@ fun SetTable(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_PADDING),
                     horizontalArrangement = Arrangement.spacedBy(CELL_GAP),
                 ) {
-                    Text("#", style = headerStyle, textAlign = TextAlign.Center, modifier = Modifier.width(widths.label))
+                    Text("#", style = headerStyle, color = headerColor, textAlign = TextAlign.Center, modifier = Modifier.width(widths.label))
                     Text(
                         text = if (layout == SetTableLayout.PreviousInColumn) previousLabel else "",
                         style = headerStyle,
+                        color = headerColor,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(unitLabel, style = headerStyle, textAlign = TextAlign.Center, modifier = Modifier.width(widths.weight))
-                    Text(repsLabel, style = headerStyle, textAlign = TextAlign.Center, modifier = Modifier.width(widths.reps))
+                    Text(unitLabel, style = headerStyle, color = headerColor, textAlign = TextAlign.Center, modifier = Modifier.width(widths.weight))
+                    Text(repsLabel, style = headerStyle, color = headerColor, textAlign = TextAlign.Center, modifier = Modifier.width(widths.reps))
                     if (showRir) {
-                        Text("RIR", style = headerStyle, textAlign = TextAlign.Center, modifier = Modifier.width(widths.rir))
+                        Text("RIR", style = headerStyle, color = headerColor, textAlign = TextAlign.Center, modifier = Modifier.width(widths.rir))
                     }
                     Spacer(Modifier.width(MIN_TARGET))
                 }
@@ -147,15 +151,15 @@ fun SetTable(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(if (row.isCompleted) completedBackground else Color.Transparent, RoundedCornerShape(10.dp))
+                        .background(if (row.isCompleted) completedBackground else Color.Transparent, MaterialTheme.shapes.medium)
                         .padding(ROW_PADDING),
                 ) {
                     val label = @Composable { modifier: Modifier ->
-                        Text(
+                        SetBadge(
                             text = texts.label,
-                            style = valueStyle,
-                            color = if (row.type == SetType.warmUp && !row.isCompleted) MaterialTheme.colorScheme.primary else foreground,
-                            textAlign = TextAlign.Center,
+                            isNext = !row.isCompleted && canCheckOff(index),
+                            isCompleted = row.isCompleted,
+                            completedForeground = completedForeground,
                             modifier = modifier,
                         )
                     }
@@ -164,7 +168,6 @@ fun SetTable(
                             row = row,
                             isEditing = isEditing,
                             canCheckOff = canCheckOff(index),
-                            completedForeground = completedForeground,
                             onCheckOff = { onCheckOff(index) },
                             onDelete = { onDelete(index) },
                         )
@@ -252,8 +255,8 @@ private fun ValueCell(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .heightIn(min = MIN_TARGET)
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.06f else 0f))
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.07f else 0f))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "$label: $value" },
     ) {
@@ -276,8 +279,8 @@ private fun StackedValue(
             .fillMaxWidth()
             .padding(top = CELL_GAP)
             .heightIn(min = MIN_TARGET)
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.06f else 0f))
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.07f else 0f))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
@@ -291,7 +294,6 @@ private fun SetActionButton(
     row: ActiveSetRow,
     isEditing: Boolean,
     canCheckOff: Boolean,
-    completedForeground: Color,
     onCheckOff: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -304,22 +306,59 @@ private fun SetActionButton(
             )
         }
     } else {
-        IconButton(enabled = canCheckOff, onClick = onCheckOff) {
-            Icon(
-                imageVector = if (row.isCompleted) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
-                contentDescription = stringResource(
-                    when {
-                        row.isCompleted -> R.string.workout_uncheck_set
-                        canCheckOff -> R.string.workout_log_set
-                        else -> R.string.workout_previous_set_first
-                    },
-                ),
-                tint = when {
-                    row.isCompleted -> completedForeground
-                    canCheckOff -> MaterialTheme.colorScheme.primary
-                    else -> MaterialTheme.colorScheme.outline
-                },
-            )
+        val description = stringResource(
+            when {
+                row.isCompleted -> R.string.workout_uncheck_set
+                canCheckOff -> R.string.workout_log_set
+                else -> R.string.workout_previous_set_first
+            },
+        )
+        val container = when {
+            row.isCompleted -> GymThemeTokens.FinishedBackground
+            canCheckOff -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.surfaceVariant
         }
+        val content = when {
+            row.isCompleted -> Color.White
+            canCheckOff -> MaterialTheme.colorScheme.onPrimary
+            else -> MaterialTheme.colorScheme.outline
+        }
+        // The visible square is smaller than the touch target.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(MIN_TARGET)
+                .clip(MaterialTheme.shapes.small)
+                .clickable(enabled = canCheckOff, role = Role.Button, onClick = onCheckOff)
+                .semantics { contentDescription = description },
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(40.dp).background(container, MaterialTheme.shapes.small),
+            ) {
+                Icon(Icons.Filled.Check, contentDescription = null, tint = content)
+            }
+        }
+    }
+}
+
+/** Number of the set, or "W" for a warm-up. The next set to log is highlighted. */
+@Composable
+private fun SetBadge(text: String, isNext: Boolean, isCompleted: Boolean, completedForeground: Color, modifier: Modifier) {
+    val container = when {
+        isCompleted -> completedForeground.copy(alpha = 0.16f)
+        isNext -> MaterialTheme.colorScheme.primaryContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val content = when {
+        isCompleted -> completedForeground
+        isNext -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.heightIn(min = 34.dp).background(container, RoundedCornerShape(10.dp)),
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = content)
     }
 }

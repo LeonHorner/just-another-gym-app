@@ -6,9 +6,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -29,7 +29,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -55,7 +54,8 @@ fun RestTimerBar(
                 onClick = onStart,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 16.dp)
+                    .heightIn(min = 48.dp),
             ) {
                 Icon(Icons.Filled.Timer, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
@@ -106,11 +106,10 @@ private fun TimerSurface(
     Surface(
         color = containerColor,
         contentColor = contentColor,
-        shape = RoundedCornerShape(16.dp),
-        tonalElevation = 4.dp,
+        shape = MaterialTheme.shapes.large,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
             .then(modifier),
     ) {
         FlowRow(
@@ -127,7 +126,7 @@ private fun TimerSurface(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = status,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleLarge,
                     modifier = statusModifier,
                 )
             }

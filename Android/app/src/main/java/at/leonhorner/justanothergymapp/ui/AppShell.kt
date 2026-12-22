@@ -6,7 +6,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,8 +24,8 @@ import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SportsGymnastics
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -35,12 +34,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,13 +55,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.data.AppAppearance
@@ -73,7 +72,10 @@ import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
 import at.leonhorner.justanothergymapp.training.PendingWorkoutStart
 import at.leonhorner.justanothergymapp.training.RestTimerState
+import at.leonhorner.justanothergymapp.ui.components.FullScreenHost
+import at.leonhorner.justanothergymapp.ui.components.GymFullScreen
 import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
+import at.leonhorner.justanothergymapp.ui.components.gymTopBarColors
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseLibraryScreen
 import at.leonhorner.justanothergymapp.ui.plans.PlansScreen
 import at.leonhorner.justanothergymapp.ui.settings.SettingsScreen
@@ -84,21 +86,31 @@ import at.leonhorner.justanothergymapp.ui.training.HomeScreen
 import at.leonhorner.justanothergymapp.ui.training.WorkoutCompleteScreen
 import at.leonhorner.justanothergymapp.ui.training.attentionPulse
 import at.leonhorner.justanothergymapp.ui.training.vibrateRestFinished
+import kotlinx.coroutines.launch
 
 enum class AppTab(
     @StringRes val labelRes: Int,
     val icon: ImageVector,
 ) {
-    TRAINING(R.string.tab_training, Icons.Filled.SportsGymnastics),
+    TRAINING(R.string.tab_training, Icons.Filled.PlayCircle),
     PLANS(R.string.tab_plans, Icons.AutoMirrored.Filled.ListAlt),
     STATISTICS(R.string.tab_statistics, Icons.AutoMirrored.Filled.ShowChart),
     EXERCISES(R.string.tab_exercises, Icons.Filled.FitnessCenter),
     SETTINGS(R.string.tab_settings, Icons.Filled.Settings),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppShell(
+    store: GymStore,
+    preferences: AppPreferences,
+    sessionManager: ActiveWorkoutSessionManager,
+) {
+    FullScreenHost { AppContent(store, preferences, sessionManager) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppContent(
     store: GymStore,
     preferences: AppPreferences,
     sessionManager: ActiveWorkoutSessionManager,
@@ -140,11 +152,14 @@ fun AppShell(
         modifier = Modifier.dismissesKeyboard(),
         topBar = {
             TopAppBar(
-                title = { Text(text = stringResource(selectedTab.labelRes)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                ),
+                title = {
+                    Text(
+                        text = stringResource(selectedTab.labelRes),
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
+                colors = gymTopBarColors(),
             )
         },
         bottomBar = {
@@ -160,17 +175,23 @@ fun AppShell(
                 }
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    tonalElevation = 3.dp,
+                    tonalElevation = 0.dp,
                 ) {
                     AppTab.entries.forEach { tab ->
                         val label = stringResource(tab.labelRes)
                         NavigationBarItem(
                             selected = tab == selectedTab,
                             onClick = { selectedTab = tab },
-                            icon = { Icon(imageVector = tab.icon, contentDescription = label) },
+                            icon = { Icon(imageVector = tab.icon, contentDescription = null) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                            ),
                             label = {
                                 Text(
                                     text = label,
+                                    // Without letter spacing the longest German label fits on narrow phones.
+                                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -245,13 +266,7 @@ fun AppShell(
 
     val liveController = activeController
     if (liveController != null && isWorkoutScreenOpen) {
-        Dialog(
-            onDismissRequest = { sessionManager.minimizeWorkout() },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false,
-            ),
-        ) {
+        GymFullScreen(onBack = { sessionManager.minimizeWorkout() }) {
             ActiveWorkoutScreen(
                 controller = liveController,
                 restTimer = sessionManager.restTimer,
@@ -270,13 +285,7 @@ fun AppShell(
             selectedTab = AppTab.TRAINING
             sessionManager.dismissCompletedWorkout()
         }
-        Dialog(
-            onDismissRequest = closeSummary,
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false,
-            ),
-        ) {
+        GymFullScreen(onBack = closeSummary) {
             WorkoutCompleteScreen(workout = completed, store = store, darkTheme = darkTheme, onDone = closeSummary)
         }
     }
@@ -375,15 +384,14 @@ private fun ActiveWorkoutMiniBar(
     val secondaryColor = if (isRestFinished) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
+        onClick = onOpen,
         color = if (isRestFinished) GymThemeTokens.FinishedBackground else MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 6.dp,
-        shadowElevation = 4.dp,
-        shape = RoundedCornerShape(16.dp),
+        shadowElevation = 6.dp,
+        shape = MaterialTheme.shapes.large,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp)
-            .attentionPulse(active = isRestFinished)
-            .clickable(onClick = onOpen),
+            .attentionPulse(active = isRestFinished),
     ) {
         Row(
             modifier = Modifier

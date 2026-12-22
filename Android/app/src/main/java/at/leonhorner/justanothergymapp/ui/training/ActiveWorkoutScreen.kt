@@ -1,5 +1,6 @@
 package at.leonhorner.justanothergymapp.ui.training
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -26,22 +27,28 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.UnfoldMore
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -58,21 +65,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.VariantResolver
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.data.GymStoreState
+import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.RestTimerController
+import at.leonhorner.justanothergymapp.ui.components.ExercisePickerSheet
+import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
+import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 import at.leonhorner.justanothergymapp.ui.components.UndoBanner
+import at.leonhorner.justanothergymapp.ui.components.gymTopBarColors
 import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.Duration
@@ -150,14 +169,22 @@ fun ActiveWorkoutScreen(
     val warningFg = if (darkTheme) GymThemeTokens.WarningTextDark else GymThemeTokens.WarningTextLight
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text(workout.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            text = AppFormatting.formatCountdown(elapsedSeconds),
-                            style = MaterialTheme.typography.labelSmall,
+                            text = workout.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "${AppFormatting.formatCountdown(elapsedSeconds)} · ${
+                                stringResource(R.string.notif_sets_progress, workout.completedWorkingSetCount, workout.totalWorkingSetCount)
+                            }",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -172,10 +199,11 @@ fun ActiveWorkoutScreen(
                         Icon(Icons.AutoMirrored.Filled.FormatListBulleted, contentDescription = stringResource(R.string.workout_overview_title))
                     }
                 },
+                colors = gymTopBarColors(),
             )
         },
         bottomBar = {
-            Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+            Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp)) {
                 if (workout.undoDeletedSet != null) {
                     UndoBanner(
                         message = stringResource(R.string.workout_set_deleted),
@@ -200,16 +228,32 @@ fun ActiveWorkoutScreen(
                 )
 
                 if (workout.allPlannedSetsCompleted) {
-                    Button(
+                    PrimaryWorkoutButton(
+                        icon = Icons.Filled.Flag,
+                        label = stringResource(R.string.workout_finish_button),
                         onClick = { showFinishSheet = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                            .heightIn(min = 56.dp),
-                    ) {
-                        Icon(Icons.Filled.CheckCircle, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.workout_finish_button), fontWeight = FontWeight.Bold)
+                    )
+                } else {
+                    val exerciseIndex = workout.selectedExerciseIndex
+                    val setIndex = controller.nextUnloggedSetIndex(exerciseIndex)
+                    if (setIndex != null && controller.isSetCheckOffEnabled(exerciseIndex, setIndex)) {
+                        val item = workout.exercises[exerciseIndex]
+                        val row = item.sets[setIndex]
+                        val kind = storeState.snapshot.variants.firstOrNull { it.id == item.variantId }?.weightKind
+                        if (row.weight == null && row.suggestedWeight == null && kind != WeightKind.bodyweight) {
+                            // Without a weight the set would not count for the next suggestion.
+                            PrimaryWorkoutButton(
+                                icon = Icons.Filled.Edit,
+                                label = stringResource(R.string.workout_enter_weight),
+                                onClick = { editingSetTarget = exerciseIndex to setIndex },
+                            )
+                        } else {
+                            PrimaryWorkoutButton(
+                                icon = Icons.Filled.Check,
+                                label = checkOffLabel(item, setIndex, storeState),
+                                onClick = { controller.toggleCheckOff(exerciseIndex, setIndex, store) },
+                            )
+                        }
                     }
                 }
             }
@@ -255,13 +299,27 @@ fun ActiveWorkoutScreen(
                     ) {
                         item {
                             GymSectionCard {
-                                Text(
-                                    text = exercise?.name ?: "—",
-                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { detailExerciseIndex = pageIdx },
-                                )
+                                        .clip(MaterialTheme.shapes.small)
+                                        .clickable(role = Role.Button) { detailExerciseIndex = pageIdx }
+                                        .heightIn(min = 48.dp),
+                                ) {
+                                    Text(
+                                        text = exercise?.name ?: "—",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        modifier = Modifier.weight(1f, fill = false),
+                                    )
+                                    Icon(
+                                        Icons.Outlined.Info,
+                                        contentDescription = stringResource(R.string.exercises_details_header),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
                                 if (item.isSkipped) {
                                     GymTagPill(text = stringResource(R.string.workout_skipped))
                                 }
@@ -272,10 +330,18 @@ fun ActiveWorkoutScreen(
                                         modifier = Modifier.weight(1f),
                                     ) {
                                         Box {
-                                            OutlinedButton(onClick = { showVariantMenu = true }) {
+                                            FilledTonalButton(
+                                                onClick = { showVariantMenu = true },
+                                                contentPadding = PaddingValues(start = 16.dp, end = 10.dp),
+                                            ) {
                                                 Text(
                                                     variant?.equipment?.let { AppFormatting.localizedEquipment(it, isGerman) }
                                                         ?: stringResource(R.string.workout_choose_variant),
+                                                )
+                                                Icon(
+                                                    Icons.Filled.UnfoldMore,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.padding(start = 4.dp).size(16.dp),
                                                 )
                                             }
                                             DropdownMenu(expanded = showVariantMenu, onDismissRequest = { showVariantMenu = false }) {
@@ -329,14 +395,12 @@ fun ActiveWorkoutScreen(
                                             modifier = Modifier.align(Alignment.CenterVertically),
                                         )
                                     }
-                                    if (workout.exercises.size >= 2) {
-                                        IconButton(onClick = { supersetIndex = pageIdx }) {
-                                            Icon(
-                                                Icons.Filled.Link,
-                                                contentDescription = stringResource(R.string.workout_superset_title),
-                                                tint = MaterialTheme.colorScheme.primary,
-                                            )
-                                        }
+                                    IconButton(onClick = { supersetIndex = pageIdx }) {
+                                        Icon(
+                                            Icons.Filled.Link,
+                                            contentDescription = stringResource(R.string.workout_superset_title),
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
                                     }
                                     ExerciseActionsMenu(
                                         isSkipped = item.isSkipped,
@@ -420,46 +484,41 @@ fun ActiveWorkoutScreen(
                                     onEditValues = { editingSetTarget = pageIdx to it },
                                 )
 
-                                Spacer(Modifier.height(10.dp))
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    OutlinedButton(onClick = { controller.addWarmUpSet(pageIdx, store) }) {
-                                        Text("+ ${stringResource(R.string.workout_warmup)}")
-                                    }
-                                    OutlinedButton(onClick = { controller.addWorkingSet(pageIdx) }) {
-                                        Text("+ ${stringResource(R.string.workout_add_set)}")
-                                    }
-                                    TextButton(onClick = {
+                                Spacer(Modifier.height(12.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    AddSetButton(R.string.workout_warmup, Modifier.weight(1f)) { controller.addWarmUpSet(pageIdx, store) }
+                                    AddSetButton(R.string.workout_add_set, Modifier.weight(1f)) { controller.addWorkingSet(pageIdx) }
+                                }
+                            }
+                        }
+
+                        item {
+                            GymSectionCard(contentPadding = PaddingValues(0.dp)) {
+                                GymListRow(
+                                    title = stringResource(R.string.workout_note_button),
+                                    subtitle = item.note,
+                                    onClick = {
                                         noteDraft = item.note
                                         noteEditingIndex = pageIdx
-                                    }) {
-                                        Text(stringResource(R.string.workout_note_button))
-                                    }
-                                }
+                                    },
+                                    leading = {
+                                        Icon(Icons.Filled.EditNote, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    },
+                                )
                             }
                         }
                     }
                 }
             } else {
                 // Free workout with no exercises yet
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(stringResource(R.string.workout_free_empty), style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(12.dp))
-                    Button(onClick = { showAddExerciseSheet = true }) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.plans_add_exercise))
-                    }
-                }
+                GymEmptyStateCard(
+                    icon = Icons.Filled.FitnessCenter,
+                    title = stringResource(R.string.session_free_title),
+                    subtitle = stringResource(R.string.workout_free_empty),
+                    actionLabel = stringResource(R.string.plans_add_exercise),
+                    onAction = { showAddExerciseSheet = true },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -510,10 +569,14 @@ fun ActiveWorkoutScreen(
     }
 
     if (showAddExerciseSheet) {
-        AddExerciseSheet(
-            store = store,
-            onPick = { ex ->
-                controller.addExerciseToSession(ex.id, store)
+        ExercisePickerSheet(
+            exercises = storeState.snapshot.exercises,
+            onPick = { exercise ->
+                controller.addExerciseToSession(exercise.id, store)
+                showAddExerciseSheet = false
+            },
+            onCreateNew = { name ->
+                controller.addExerciseToSession(store.saveExercise(Exercise(name = name)).id, store)
                 showAddExerciseSheet = false
             },
             onDismiss = { showAddExerciseSheet = false },
@@ -521,7 +584,16 @@ fun ActiveWorkoutScreen(
     }
 
     supersetIndex?.let { idx ->
-        LinkSupersetSheet(controller, idx, store, onDismiss = { supersetIndex = null })
+        LinkSupersetSheet(
+            controller = controller,
+            currentIndex = idx,
+            store = store,
+            onAddExercise = {
+                supersetIndex = null
+                showAddExerciseSheet = true
+            },
+            onDismiss = { supersetIndex = null },
+        )
     }
 
     noteEditingIndex?.let { idx ->
@@ -573,6 +645,51 @@ fun ActiveWorkoutScreen(
             onDismiss = { showFinishSheet = false },
         )
     }
+}
+
+/** The one action that matters now, always at the same place within reach of the thumb. */
+@Composable
+private fun PrimaryWorkoutButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .heightIn(min = 56.dp),
+    ) {
+        Icon(icon, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun AddSetButton(@StringRes label: Int, modifier: Modifier, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        modifier = modifier.heightIn(min = 48.dp),
+    ) {
+        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Names the set and its values, for example "Check off set 2 (70 kg × 8)". */
+@Composable
+private fun checkOffLabel(item: ActiveExerciseItem, setIndex: Int, state: GymStoreState): String {
+    val row = item.sets[setIndex]
+    val kind = state.snapshot.variants.firstOrNull { it.id == item.variantId }?.weightKind ?: WeightKind.absolute
+    val weight = row.weight ?: row.suggestedWeight
+    val values = listOfNotNull(
+        weight?.takeIf { kind != WeightKind.bodyweight }?.let { AppFormatting.formatWeight(it, kind, state.weightUnit) },
+        (row.reps ?: row.suggestedReps)?.toString(),
+    ).joinToString(" × ")
+    if (values.isEmpty()) return stringResource(R.string.workout_log_set)
+    if (row.type == SetType.warmUp) return stringResource(R.string.workout_check_off_warmup, values)
+    val number = item.sets.take(setIndex + 1).count { it.type == SetType.working }
+    return stringResource(R.string.workout_check_off_set, "$number", values)
 }
 
 /** Actions for the current exercise that only affect the running workout. */

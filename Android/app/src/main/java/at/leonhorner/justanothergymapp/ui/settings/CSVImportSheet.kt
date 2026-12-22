@@ -16,24 +16,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,22 +42,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.importing.AlphaProgressionImporter
 import at.leonhorner.justanothergymapp.core.importing.CSVFileKind
 import at.leonhorner.justanothergymapp.core.importing.CSVImportPreview
 import at.leonhorner.justanothergymapp.core.importing.CSVSetKey
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
-import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
-import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.ZoneId
 import java.util.UUID
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CSVImportSheet(
     store: GymStore,
@@ -148,198 +140,180 @@ fun CSVImportSheet(
         pendingFileKind = null
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize().dismissesKeyboard(),
-            color = MaterialTheme.colorScheme.background,
+    GymFullScreenSheet(
+        title = stringResource(R.string.settings_import_csv),
+        onDismiss = onDismiss,
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Scaffold(
-                topBar = {
-                    TopAppBar(
-                        title = { Text(stringResource(R.string.settings_import_csv)) },
-                        navigationIcon = {
-                            IconButton(onClick = onDismiss) {
-                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_close))
+            item {
+                GymSectionCard(header = stringResource(R.string.csv_quick_paste_header)) {
+                    OutlinedButton(
+                        onClick = {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            val clip = cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
+                            if (clip.isNullOrBlank()) {
+                                feedbackIsError = true
+                                feedbackMessage = context.getString(R.string.csv_clipboard_empty)
+                            } else {
+                                assignText(clip, null)
                             }
                         },
-                    )
-                },
-            ) { innerPadding ->
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item {
-                        GymSectionCard(header = stringResource(R.string.csv_quick_paste_header)) {
-                            OutlinedButton(
-                                onClick = {
-                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    val clip = cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
-                                    if (clip.isNullOrBlank()) {
-                                        feedbackIsError = true
-                                        feedbackMessage = context.getString(R.string.csv_clipboard_empty)
-                                    } else {
-                                        assignText(clip, null)
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Icon(Icons.Filled.ContentPaste, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.csv_paste_auto_detect))
-                            }
-                        }
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Filled.ContentPaste, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.csv_paste_auto_detect))
                     }
+                }
+            }
 
-                    feedbackMessage?.let { msg ->
-                        item {
-                            val bg = if (feedbackIsError) MaterialTheme.colorScheme.errorContainer else GymThemeTokens.CompletedRowLight
-                            val fg = if (feedbackIsError) MaterialTheme.colorScheme.onErrorContainer else GymThemeTokens.CompletedTextLight
-                            Surface(color = bg, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+            feedbackMessage?.let { msg ->
+                item {
+                    val bg = if (feedbackIsError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer
+                    val fg = if (feedbackIsError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer
+                    Surface(color = bg, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = msg,
+                            color = fg,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                }
+            }
+
+            item {
+                CSVSlotCard(
+                    title = stringResource(R.string.csv_slot_plans),
+                    loadedLines = plansCSV?.lines()?.count { it.isNotBlank() },
+                    onPickFile = {
+                        pendingFileKind = CSVFileKind.plans
+                        fileLauncher.launch(arrayOf("*/*"))
+                    },
+                    onManualPaste = {
+                        manualPasteKind = CSVFileKind.plans
+                        manualPasteText = plansCSV ?: ""
+                    },
+                )
+            }
+
+            item {
+                CSVSlotCard(
+                    title = stringResource(R.string.csv_slot_workouts),
+                    loadedLines = workoutsCSV?.lines()?.count { it.isNotBlank() },
+                    onPickFile = {
+                        pendingFileKind = CSVFileKind.workouts
+                        fileLauncher.launch(arrayOf("*/*"))
+                    },
+                    onManualPaste = {
+                        manualPasteKind = CSVFileKind.workouts
+                        manualPasteText = workoutsCSV ?: ""
+                    },
+                )
+            }
+
+            item {
+                CSVSlotCard(
+                    title = stringResource(R.string.csv_slot_custom_exercises),
+                    loadedLines = customCSV?.lines()?.count { it.isNotBlank() },
+                    onPickFile = {
+                        pendingFileKind = CSVFileKind.customExercises
+                        fileLauncher.launch(arrayOf("*/*"))
+                    },
+                    onManualPaste = {
+                        manualPasteKind = CSVFileKind.customExercises
+                        manualPasteText = customCSV ?: ""
+                    },
+                )
+            }
+
+            val activePreview = preview
+            if (activePreview != null && activePreview.proposedWarmUps.isNotEmpty()) {
+                item {
+                    GymSectionCard(header = stringResource(R.string.csv_warmups_header)) {
+                        activePreview.proposedWarmUps.forEach { proposal ->
+                            val checked = warmUpSelections[proposal.key] == true
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { warmUpSelections[proposal.key] = !checked },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { warmUpSelections[proposal.key] = it },
+                                )
                                 Text(
-                                    text = msg,
-                                    color = fg,
+                                    text = "${proposal.exerciseName}: ${proposal.firstWeight} → ${proposal.followingWeight}",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(12.dp),
                                 )
                             }
                         }
                     }
+                }
+            }
 
-                    item {
-                        CSVSlotCard(
-                            title = stringResource(R.string.csv_slot_plans),
-                            loadedLines = plansCSV?.lines()?.count { it.isNotBlank() },
-                            onPickFile = {
-                                pendingFileKind = CSVFileKind.plans
-                                fileLauncher.launch(arrayOf("*/*"))
-                            },
-                            onManualPaste = {
-                                manualPasteKind = CSVFileKind.plans
-                                manualPasteText = plansCSV ?: ""
-                            },
-                        )
-                    }
-
-                    item {
-                        CSVSlotCard(
-                            title = stringResource(R.string.csv_slot_workouts),
-                            loadedLines = workoutsCSV?.lines()?.count { it.isNotBlank() },
-                            onPickFile = {
-                                pendingFileKind = CSVFileKind.workouts
-                                fileLauncher.launch(arrayOf("*/*"))
-                            },
-                            onManualPaste = {
-                                manualPasteKind = CSVFileKind.workouts
-                                manualPasteText = workoutsCSV ?: ""
-                            },
-                        )
-                    }
-
-                    item {
-                        CSVSlotCard(
-                            title = stringResource(R.string.csv_slot_custom_exercises),
-                            loadedLines = customCSV?.lines()?.count { it.isNotBlank() },
-                            onPickFile = {
-                                pendingFileKind = CSVFileKind.customExercises
-                                fileLauncher.launch(arrayOf("*/*"))
-                            },
-                            onManualPaste = {
-                                manualPasteKind = CSVFileKind.customExercises
-                                manualPasteText = customCSV ?: ""
-                            },
-                        )
-                    }
-
-                    val activePreview = preview
-                    if (activePreview != null && activePreview.proposedWarmUps.isNotEmpty()) {
-                        item {
-                            GymSectionCard(header = stringResource(R.string.csv_warmups_header)) {
-                                activePreview.proposedWarmUps.forEach { proposal ->
-                                    val checked = warmUpSelections[proposal.key] == true
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { warmUpSelections[proposal.key] = !checked },
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Checkbox(
-                                            checked = checked,
-                                            onCheckedChange = { warmUpSelections[proposal.key] = it },
-                                        )
-                                        Text(
-                                            text = "${proposal.exerciseName}: ${proposal.firstWeight} → ${proposal.followingWeight}",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (activePreview != null && activePreview.mergeCandidates.isNotEmpty()) {
-                        item {
-                            GymSectionCard(header = stringResource(R.string.csv_merge_header)) {
-                                activePreview.mergeCandidates.forEach { candidate ->
-                                    val checked = mergeSelections.containsKey(candidate.secondaryVariantId)
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                if (checked) mergeSelections.remove(candidate.secondaryVariantId)
-                                                else mergeSelections[candidate.secondaryVariantId] = candidate.primaryVariantId
-                                            },
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Checkbox(
-                                            checked = checked,
-                                            onCheckedChange = { isChecked ->
-                                                if (isChecked) mergeSelections[candidate.secondaryVariantId] = candidate.primaryVariantId
-                                                else mergeSelections.remove(candidate.secondaryVariantId)
-                                            },
-                                        )
-                                        Text(
-                                            text = "${candidate.exerciseName}: ${candidate.secondaryEquipment} → ${candidate.primaryEquipment}",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (activePreview != null &&
-                        (activePreview.plans.isNotEmpty() || activePreview.sessions.isNotEmpty() || activePreview.exercises.isNotEmpty())
-                    ) {
-                        item {
-                            Button(
-                                onClick = {
-                                    val confirmedKeys = warmUpSelections.filterValues { it }.keys
-                                    val finalized = AlphaProgressionImporter.finalizeImport(
-                                        preview = activePreview,
-                                        confirmedWarmUpKeys = confirmedKeys,
-                                        variantMerges = mergeSelections.toMap(),
-                                        weightUnit = state.weightUnit,
-                                    )
-                                    store.mergeImportedSnapshot(finalized)
-                                    completionSummary = context.getString(
-                                        R.string.csv_import_done,
-                                        finalized.plans.size,
-                                        finalized.sessions.size,
-                                        finalized.exercises.size,
-                                    )
-                                },
-                                modifier = Modifier.fillMaxWidth(),
+            if (activePreview != null && activePreview.mergeCandidates.isNotEmpty()) {
+                item {
+                    GymSectionCard(header = stringResource(R.string.csv_merge_header)) {
+                        activePreview.mergeCandidates.forEach { candidate ->
+                            val checked = mergeSelections.containsKey(candidate.secondaryVariantId)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        if (checked) mergeSelections.remove(candidate.secondaryVariantId)
+                                        else mergeSelections[candidate.secondaryVariantId] = candidate.primaryVariantId
+                                    },
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(stringResource(R.string.csv_import_confirm))
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { isChecked ->
+                                        if (isChecked) mergeSelections[candidate.secondaryVariantId] = candidate.primaryVariantId
+                                        else mergeSelections.remove(candidate.secondaryVariantId)
+                                    },
+                                )
+                                Text(
+                                    text = "${candidate.exerciseName}: ${candidate.secondaryEquipment} → ${candidate.primaryEquipment}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
                             }
                         }
+                    }
+                }
+            }
+
+            if (activePreview != null &&
+                (activePreview.plans.isNotEmpty() || activePreview.sessions.isNotEmpty() || activePreview.exercises.isNotEmpty())
+            ) {
+                item {
+                    Button(
+                        onClick = {
+                            val confirmedKeys = warmUpSelections.filterValues { it }.keys
+                            val finalized = AlphaProgressionImporter.finalizeImport(
+                                preview = activePreview,
+                                confirmedWarmUpKeys = confirmedKeys,
+                                variantMerges = mergeSelections.toMap(),
+                                weightUnit = state.weightUnit,
+                            )
+                            store.mergeImportedSnapshot(finalized)
+                            completionSummary = context.getString(
+                                R.string.csv_import_done,
+                                finalized.plans.size,
+                                finalized.sessions.size,
+                                finalized.exercises.size,
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.csv_import_confirm))
                     }
                 }
             }
@@ -412,8 +386,8 @@ private fun CSVSlotCard(
             if (loadedLines != null) {
                 GymTagPill(
                     text = stringResource(R.string.csv_lines_loaded, loadedLines),
-                    containerColor = GymThemeTokens.CompletedRowLight,
-                    contentColor = GymThemeTokens.CompletedTextLight,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
             }
         }

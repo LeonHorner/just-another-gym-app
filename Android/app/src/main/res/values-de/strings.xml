@@ -11,6 +11,7 @@
     <string name="common_all">Alle</string>
     <string name="common_apply">Übernehmen</string>
     <string name="common_cancel">Abbrechen</string>
+    <string name="common_clear_search">Suche leeren</string>
     <string name="common_close">Schließen</string>
     <string name="common_copied">Kopiert</string>
     <string name="common_copy">Kopieren</string>
@@ -22,6 +23,7 @@
     <string name="common_move_down">Nach unten</string>
     <string name="common_move_up">Nach oben</string>
     <string name="common_ok">OK</string>
+    <string name="common_no_matches">Nichts gefunden. Prüfe die Schreibweise oder leere die Suche.</string>
     <string name="common_paste_clipboard">Aus Zwischenablage einfügen</string>
     <string name="common_save">Speichern</string>
     <string name="common_search">Suchen</string>
@@ -34,6 +36,8 @@
     <string name="plans_create_exercise_named">„%1$s“ anlegen</string>
     <string name="plans_cycle_progress">Trainingszyklus %1$d · %2$d von %3$d Tagen erledigt</string>
     <string name="plans_day_done">Erledigt</string>
+    <string name="plans_day_empty">Keine Übungen an diesem Tag.</string>
+    <string name="picker_empty_subtitle">Gib oben einen Namen ein, um deine erste Übung anzulegen.</string>
     <string name="plans_day_header">Tag %1$d</string>
     <string name="plans_day_name_label">Tagname</string>
     <string name="plans_day_next">Als Nächstes</string>
@@ -55,12 +59,19 @@
     <string name="plans_rep_min">Min. Wdh.</string>
     <string name="plans_rest_seconds">Pause (s)</string>
     <string name="plans_set_active">Aktiv setzen</string>
+    <string name="plans_fewer_sets">Weniger Sätze</string>
+    <string name="plans_more_sets">Mehr Sätze</string>
     <string name="plans_sets_count">%1$d Sätze</string>
     <string name="plans_show_days">Tage und Übungen anzeigen</string>
     <string name="plans_summary">%1$d Tage · %2$d Übungen · v%3$d</string>
     <string name="plans_superset_group">Supersatz</string>
 
     <string name="ai_apply_button">Als neue Version übernehmen</string>
+    <string name="ai_change_added">Neu</string>
+    <string name="ai_change_removed">Entfernt</string>
+    <string name="ai_change_modified">Geändert</string>
+    <string name="ai_change_reordered">Verschoben</string>
+    <string name="ai_change_unchanged">Unverändert</string>
     <string name="ai_diff_header">Vorgeschlagene Änderungen</string>
     <string name="ai_exchange_title">KI-Planprüfung</string>
     <string name="ai_history_window">Verlaufszeitraum</string>
@@ -86,7 +97,9 @@
     <string name="exercises_primary_muscles">Hauptmuskeln</string>
     <string name="exercises_secondary_muscles">Hilfsmuskeln</string>
     <string name="exercises_setup">Setup</string>
-    <string name="exercises_variant_count">%1$d Var.</string>
+    <string name="exercises_no_matches_subtitle">Versuche einen anderen Namen oder Muskel oder lege die Übung selbst an.</string>
+    <string name="exercise_no_details_title">Noch keine Details</string>
+    <string name="exercise_no_details_subtitle">Ergänze unter Übungen eine Beschreibung, Muskeln oder Geräteeinstellungen. Deine letzten Sätze erscheinen hier nach dem ersten Training.</string>
     <string name="exercises_variants_header">Übungsvarianten</string>
 
     <string name="variants_add">Variante hinzufügen</string>
@@ -206,9 +219,12 @@
     <string name="home_import_csv_sub">Pläne, Trainings und eigene Übungen aus Alpha Progression übernehmen.</string>
     <string name="home_in_progress">Läuft gerade: %1$s</string>
     <string name="home_no_gym">Kein Gym gewählt</string>
+    <string name="home_other_days">Weitere Tage</string>
     <string name="home_recent_workouts">Letzte Trainings</string>
     <string name="home_resume_workout">Training fortsetzen</string>
+    <string name="home_see_all">Alle anzeigen</string>
     <string name="home_skip_day">%1$s in diesem Trainingszyklus überspringen</string>
+    <string name="home_start_day">%1$s starten</string>
     <string name="home_start_free">Freies Training starten</string>
     <string name="home_start_free_sub">Übungen flexibel ohne festen Plan aufzeichnen.</string>
     <string name="home_start_workout">Training starten</string>
@@ -235,6 +251,8 @@
     <string name="session_discard_title">Änderungen verwerfen?</string>
     <string name="session_free_title">Freies Training</string>
     <string name="session_generic_title">Training</string>
+    <string name="history_empty_title">Noch keine Trainings</string>
+    <string name="history_empty_subtitle">Abgeschlossene Trainings erscheinen hier. Du kannst sie ansehen und bearbeiten.</string>
 
     <string name="input_confirm_check_off">Speichern &amp; abhaken</string>
     <string name="input_sheet_title">Satz eintragen</string>
@@ -243,6 +261,9 @@
     <string name="workout_adopt_variant">Hier nutzen: %1$s</string>
     <string name="workout_apply_reset">Übernehmen</string>
     <string name="workout_choose_variant">Variante wählen</string>
+    <string name="workout_enter_weight">Gewicht eintragen</string>
+    <string name="workout_check_off_set">Satz %1$s abhaken (%2$s)</string>
+    <string name="workout_check_off_warmup">Aufwärmsatz abhaken (%1$s)</string>
     <string name="workout_continue_button">Training fortsetzen</string>
     <string name="workout_create_variant_gym">Variante für %1$s anlegen</string>
     <string name="workout_delete_set">Satz löschen</string>
@@ -280,6 +301,8 @@
     <string name="workout_start_new">Neues Training starten</string>
     <string name="workout_start_rest">Pause starten · %1$s</string>
     <string name="workout_superset_split">Aus Supersatz lösen</string>
+    <string name="workout_superset_hint">Verknüpfe diese Übung mit einer anderen, um die Sätze abwechselnd zu machen.</string>
+    <string name="workout_superset_needs_two">Für einen Supersatz brauchst du eine zweite Übung. Füge sie zu diesem Training hinzu, um beide zu verknüpfen.</string>
     <string name="workout_superset_title">Supersatz</string>
     <string name="workout_target_range">Ziel: %1$s Wdh.</string>
     <string name="workout_uncheck_set">Satz zurücksetzen</string>
@@ -292,7 +315,7 @@
     <string name="notif_check_off">Abhaken</string>
     <string name="notif_perm_allow">Erlauben</string>
     <string name="notif_perm_body">Erlaube Benachrichtigungen für den Live-Pausentimer, den aktuellen Satz und direktes Abhaken am Sperrbildschirm.</string>
-    <string name="notif_perm_title">Trainings-Benachrichtigungen</string>
+    <string name="notif_perm_title">Benachrichtigungen</string>
     <string name="notif_ready_fallback">Bereit für den nächsten Satz</string>
     <string name="notif_rest_finished_body">Nächster: %1$s</string>
     <string name="notif_rest_finished_status">Pause vorbei · Nächster: %1$s</string>
@@ -344,5 +367,14 @@
     <plurals name="summary_improved_exercises">
         <item quantity="one">In %1$d Übung verbessert</item>
         <item quantity="other">In %1$d Übungen verbessert</item>
+    </plurals>
+
+    <plurals name="exercise_count">
+        <item quantity="one">%1$d Übung</item>
+        <item quantity="other">%1$d Übungen</item>
+    </plurals>
+    <plurals name="exercise_variant_count">
+        <item quantity="one">%1$d Variante</item>
+        <item quantity="other">%1$d Varianten</item>
     </plurals>
 </resources>

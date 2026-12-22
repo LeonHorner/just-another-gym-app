@@ -207,12 +207,12 @@ fun ExercisePillStrip(
                 val background = when {
                     isSelected -> MaterialTheme.colorScheme.primary
                     isDone -> completedBackground
-                    else -> MaterialTheme.colorScheme.surfaceVariant
+                    else -> MaterialTheme.colorScheme.surface
                 }
                 val foreground = when {
                     isSelected -> MaterialTheme.colorScheme.onPrimary
                     isDone -> completedForeground
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> MaterialTheme.colorScheme.onSurface
                 }
                 val isLinkedToPrevious = item.supersetGroup != null &&
                     exercises.getOrNull(index - 1)?.supersetGroup == item.supersetGroup
@@ -279,7 +279,7 @@ fun ExercisePillStrip(
                             .background(background, CircleShape)
                             .widthIn(max = pillMaxWidth)
                             .heightIn(min = 48.dp)
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                            .padding(horizontal = 18.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {

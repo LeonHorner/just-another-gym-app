@@ -1,6 +1,5 @@
 package at.leonhorner.justanothergymapp.ui.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,22 +14,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,18 +36,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
+import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
-import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GymsManagementSheet(
     store: GymStore,
@@ -67,86 +59,68 @@ fun GymsManagementSheet(
     var deletingGym by remember { mutableStateOf<Gym?>(null) }
     var detailGym by remember { mutableStateOf<Gym?>(null) }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize().dismissesKeyboard(),
-            color = MaterialTheme.colorScheme.background,
+    GymFullScreenSheet(
+        title = stringResource(R.string.settings_gyms),
+        onDismiss = onDismiss,
+        actions = {
+            IconButton(onClick = { showAddDialog = true }) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.gyms_add))
+            }
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Scaffold(
-                topBar = {
-                    TopAppBar(
-                        title = { Text(stringResource(R.string.settings_gyms)) },
-                        navigationIcon = {
-                            IconButton(onClick = onDismiss) {
-                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_close))
-                            }
-                        },
-                        actions = {
-                            IconButton(onClick = { showAddDialog = true }) {
-                                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.gyms_add))
-                            }
-                        },
-                    )
-                },
-            ) { innerPadding ->
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (state.snapshot.gyms.isEmpty()) {
-                        item {
-                            GymSectionCard {
-                                Text(
-                                    text = stringResource(R.string.gyms_empty_hint),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Spacer(Modifier.height(10.dp))
-                                Button(onClick = { showAddDialog = true }) {
-                                    Text(stringResource(R.string.gyms_add))
-                                }
-                            }
+            if (state.snapshot.gyms.isEmpty()) {
+                item {
+                    GymSectionCard {
+                        Text(
+                            text = stringResource(R.string.gyms_empty_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Button(onClick = { showAddDialog = true }) {
+                            Text(stringResource(R.string.gyms_add))
                         }
                     }
+                }
+            }
 
-                    items(state.snapshot.gyms, key = { it.id }) { gym ->
-                        val assignedCount = state.snapshot.variants.count { it.isAvailable(gym.id) }
-                        GymSectionCard(modifier = Modifier.clickable { detailGym = gym }) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = gym.name,
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.gyms_variant_count, assignedCount),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                IconButton(onClick = {
-                                    renamingGym = gym
-                                    renameText = gym.name
-                                }) {
-                                    Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.common_edit))
-                                }
-                                IconButton(onClick = { deletingGym = gym }) {
-                                    Icon(
-                                        Icons.Filled.Delete,
-                                        contentDescription = stringResource(R.string.common_delete),
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                }
-                            }
+            items(state.snapshot.gyms, key = { it.id }) { gym ->
+                val assignedCount = state.snapshot.variants.count { it.isAvailable(gym.id) }
+                GymSectionCard(onClick = { detailGym = gym }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = gym.name,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            )
+                            Text(
+                                text = stringResource(R.string.gyms_variant_count, assignedCount),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = {
+                            renamingGym = gym
+                            renameText = gym.name
+                        }) {
+                            Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.common_edit))
+                        }
+                        IconButton(onClick = { deletingGym = gym }) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = stringResource(R.string.common_delete),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
@@ -243,106 +217,88 @@ fun GymsManagementSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GymDetailSheet(
     store: GymStore,
     gym: Gym,
     onDismiss: () -> Unit,
 ) {
+    val isGerman = AppFormatting.isGermanLocale()
     val state by store.state.collectAsState()
     val exerciseNameById = state.snapshot.exercises.associate { it.id to it.name }
     val available = state.snapshot.variants.filter { it.isAvailable(gym.id) }
     val adoptable = state.snapshot.variants.filter { !it.isAvailable(gym.id) }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize().dismissesKeyboard(),
-            color = MaterialTheme.colorScheme.background,
+    GymFullScreenSheet(
+        title = gym.name,
+        onDismiss = onDismiss,
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Scaffold(
-                topBar = {
-                    TopAppBar(
-                        title = { Text(gym.name) },
-                        navigationIcon = {
-                            IconButton(onClick = onDismiss) {
-                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_close))
-                            }
-                        },
-                    )
-                },
-            ) { innerPadding ->
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item {
-                        GymSectionCard(header = stringResource(R.string.gyms_assigned_variants)) {
-                            if (available.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.gyms_no_assigned),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            } else {
-                                available.forEach { variant ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(exerciseNameById[variant.exerciseId] ?: "—", fontWeight = FontWeight.Medium)
-                                            Text(
-                                                text = variant.equipment,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                        if (variant.gymAvailability == GymAvailability.allGyms) {
-                                            GymTagPill(text = stringResource(R.string.variants_all_gyms))
-                                        } else {
-                                            TextButton(onClick = { store.removeVariantFromGym(variant.id, gym.id) }) {
-                                                Text(stringResource(R.string.gyms_remove))
-                                            }
-                                        }
+            item {
+                GymSectionCard(header = stringResource(R.string.gyms_assigned_variants)) {
+                    if (available.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.gyms_no_assigned),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        available.forEach { variant ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(exerciseNameById[variant.exerciseId] ?: "—", fontWeight = FontWeight.Medium)
+                                    Text(
+                                        text = AppFormatting.localizedEquipment(variant.equipment, isGerman),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                if (variant.gymAvailability == GymAvailability.allGyms) {
+                                    GymTagPill(text = stringResource(R.string.variants_all_gyms))
+                                } else {
+                                    TextButton(onClick = { store.removeVariantFromGym(variant.id, gym.id) }) {
+                                        Text(stringResource(R.string.gyms_remove))
                                     }
                                 }
                             }
                         }
                     }
+                }
+            }
 
-                    if (adoptable.isNotEmpty()) {
-                        item {
-                            GymSectionCard(header = stringResource(R.string.gyms_adoptable_variants)) {
-                                adoptable.forEach { variant ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(exerciseNameById[variant.exerciseId] ?: "—", fontWeight = FontWeight.Medium)
-                                            Text(
-                                                text = variant.equipment,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                        OutlinedButton(onClick = { store.adoptVariant(variant.id, gym.id) }) {
-                                            Icon(Icons.Filled.Add, contentDescription = null)
-                                            Spacer(Modifier.width(4.dp))
-                                            Text(stringResource(R.string.gyms_adopt))
-                                        }
-                                    }
+            if (adoptable.isNotEmpty()) {
+                item {
+                    GymSectionCard(header = stringResource(R.string.gyms_adoptable_variants)) {
+                        adoptable.forEach { variant ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(exerciseNameById[variant.exerciseId] ?: "—", fontWeight = FontWeight.Medium)
+                                    Text(
+                                        text = AppFormatting.localizedEquipment(variant.equipment, isGerman),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                FilledTonalButton(onClick = { store.adoptVariant(variant.id, gym.id) }) {
+                                    Icon(Icons.Filled.Add, contentDescription = null)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(stringResource(R.string.gyms_adopt))
                                 }
                             }
                         }
