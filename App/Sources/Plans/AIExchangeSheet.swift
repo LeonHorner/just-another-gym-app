@@ -112,6 +112,7 @@ struct AIExchangeSheet: View {
                     }
                 }
             }
+            .dismissibleKeyboard()
             .navigationTitle(String(localized: "AI plan exchange"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

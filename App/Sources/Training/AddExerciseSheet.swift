@@ -60,6 +60,7 @@ struct AddExerciseSheet: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
             .searchable(text: $searchText, prompt: String(localized: "Search exercises or muscles"))
             .toolbar {

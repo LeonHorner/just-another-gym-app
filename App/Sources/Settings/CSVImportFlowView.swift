@@ -226,6 +226,7 @@ struct CSVImportFlowView: View {
                     }
                 }
             }
+            .dismissibleKeyboard()
             .navigationTitle(String(localized: "Import CSV history"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

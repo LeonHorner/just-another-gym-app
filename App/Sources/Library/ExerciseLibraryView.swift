@@ -87,6 +87,7 @@ struct ExerciseLibraryView: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(String(localized: "Exercises"))
             .searchable(text: $searchText, prompt: String(localized: "Search exercises or muscles"))
             .toolbar {
@@ -171,6 +172,7 @@ struct ExerciseLibraryView: View {
                     )
                 }
             }
+            .dismissibleKeyboard()
             .navigationTitle(String(localized: "New exercise"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

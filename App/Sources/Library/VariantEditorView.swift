@@ -166,6 +166,7 @@ struct VariantEditorView: View {
                 }
             }
         }
+        .dismissibleKeyboard()
         .navigationTitle(existingVariant == nil ? String(localized: "New variant") : String(localized: "Edit variant"))
         .toolbar {
             if isPresentedModally {

@@ -45,6 +45,7 @@ struct GymDetailView: View {
                     allGymsSection
                     deleteSection
                 }
+                .dismissibleKeyboard()
                 .navigationTitle(gym.name)
                 .onAppear {
                     guard !didLoad else { return }

@@ -68,6 +68,7 @@ struct ActiveExerciseDetailSheet: View {
                             recentHistorySection(kind: activeVariant?.weightKind ?? .absolute)
                         }
                     }
+                    .dismissibleKeyboard()
                     .navigationTitle(exercise.name)
                     .navigationBarTitleDisplayMode(.inline)
                     .sheet(isPresented: $showCreateVariant) {
