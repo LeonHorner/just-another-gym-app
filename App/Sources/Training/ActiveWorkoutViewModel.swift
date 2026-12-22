@@ -3,7 +3,7 @@ import GymCore
 import Observation
 
 /// One editable set row inside an active workout exercise.
-struct ActiveSetRow: Identifiable, Equatable {
+struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
     let id: UUID
     var type: SetType
     var weight: Double?
@@ -35,7 +35,7 @@ struct ActiveSetRow: Identifiable, Equatable {
 }
 
 /// One exercise block inside an active workout session (plan-based or free).
-struct ActiveExerciseItem: Identifiable, Equatable {
+struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable {
     let id: UUID
     var exerciseId: UUID
     var variantId: UUID?
@@ -104,6 +104,46 @@ struct CompletedSetRestEvent: Equatable {
     let targetSummary: String
     let restSeconds: Int
     let suppressRest: Bool
+}
+
+/// Versioned local draft of an in-progress workout session persisted across app termination.
+struct ActiveWorkoutDraft: Codable, Equatable, Sendable {
+    static let currentVersion = 1
+
+    var version: Int
+    var sessionId: UUID
+    var title: String
+    var planVersionId: UUID?
+    var trainingDayId: UUID?
+    var gymId: UUID?
+    var startedAt: Date
+    var selectedExerciseIndex: Int
+    var exercises: [ActiveExerciseItem]
+    var restTimerState: RestTimerState
+
+    init(
+        version: Int = Self.currentVersion,
+        sessionId: UUID,
+        title: String,
+        planVersionId: UUID?,
+        trainingDayId: UUID?,
+        gymId: UUID?,
+        startedAt: Date,
+        selectedExerciseIndex: Int,
+        exercises: [ActiveExerciseItem],
+        restTimerState: RestTimerState
+    ) {
+        self.version = version
+        self.sessionId = sessionId
+        self.title = title
+        self.planVersionId = planVersionId
+        self.trainingDayId = trainingDayId
+        self.gymId = gymId
+        self.startedAt = startedAt
+        self.selectedExerciseIndex = selectedExerciseIndex
+        self.exercises = exercises
+        self.restTimerState = restTimerState
+    }
 }
 
 /// Pure display snapshot pushed to the persistent workout Live Activity.
@@ -913,5 +953,41 @@ final class ActiveWorkoutViewModel {
 
     func saveSession(to store: GymStore) {
         store.saveSession(buildSession())
+    }
+
+    func makeDraft(restTimerState: RestTimerState) -> ActiveWorkoutDraft {
+        ActiveWorkoutDraft(
+            sessionId: sessionId,
+            title: title,
+            planVersionId: planVersionId,
+            trainingDayId: trainingDayId,
+            gymId: gymId,
+            startedAt: startedAt,
+            selectedExerciseIndex: selectedExerciseIndex,
+            exercises: exercises,
+            restTimerState: restTimerState
+        )
+    }
+
+    static func restore(
+        from draft: ActiveWorkoutDraft,
+        now: @escaping @Sendable () -> Date
+    ) -> ActiveWorkoutViewModel {
+        let vm = ActiveWorkoutViewModel(
+            sessionId: draft.sessionId,
+            title: draft.title,
+            planVersionId: draft.planVersionId,
+            trainingDayId: draft.trainingDayId,
+            gymId: draft.gymId,
+            startedAt: draft.startedAt,
+            exercises: draft.exercises,
+            now: now
+        )
+        if draft.exercises.indices.contains(draft.selectedExerciseIndex) {
+            vm.selectedExerciseIndex = draft.selectedExerciseIndex
+        } else {
+            vm.selectedExerciseIndex = 0
+        }
+        return vm
     }
 }

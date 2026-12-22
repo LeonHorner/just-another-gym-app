@@ -20,6 +20,8 @@ private enum PendingWorkoutStart {
 /// and persistent `.tabViewBottomAccessory` mini-bar when minimized.
 struct RootTabView: View {
     @Environment(GymStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
+    private let draftStore = ActiveWorkoutDraftStore()
     @State private var selectedTab: AppTab = .training
     @State private var openCSVImportFromEmpty = false
     @State private var openBackupImportFromEmpty = false
@@ -30,6 +32,7 @@ struct RootTabView: View {
     @State private var showWorkoutCover = false
     @State private var pendingWorkoutStart: PendingWorkoutStart?
     @State private var editingSession: WorkoutSession?
+    @State private var didRestoreDraft = false
 
     var body: some View {
         @Bindable var bindableStore = store
@@ -103,12 +106,14 @@ struct RootTabView: View {
                     },
                     onFinished: {
                         clearLiveActivityBridge()
+                        clearActiveWorkoutPersistence()
                         restTimer.endWorkoutLiveActivity()
                         showWorkoutCover = false
                         activeWorkout = nil
                     },
                     onDiscarded: {
                         clearLiveActivityBridge()
+                        clearActiveWorkoutPersistence()
                         restTimer.endWorkoutLiveActivity()
                         showWorkoutCover = false
                         activeWorkout = nil
@@ -134,6 +139,7 @@ struct RootTabView: View {
                 if let request = pendingWorkoutStart {
                     pendingWorkoutStart = nil
                     clearLiveActivityBridge()
+                    clearActiveWorkoutPersistence()
                     restTimer.endWorkoutLiveActivity()
                     launchWorkout(request)
                 }
@@ -157,8 +163,14 @@ struct RootTabView: View {
         } message: {
             Text(store.lastError ?? "")
         }
+        .onAppear {
+            guard !didRestoreDraft else { return }
+            didRestoreDraft = true
+            restoreActiveWorkoutIfNeeded()
+        }
         .onChange(of: store.dataResetCount) { _, _ in
             clearLiveActivityBridge()
+            clearActiveWorkoutPersistence()
             restTimer.endWorkoutLiveActivity()
             showWorkoutCover = false
             activeWorkout = nil
@@ -168,6 +180,17 @@ struct RootTabView: View {
         .onChange(of: activeWorkout?.stateRevision) { _, _ in
             if let vm = activeWorkout {
                 syncLiveActivity(for: vm)
+                persistActiveDraft()
+            }
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            switch newPhase {
+            case .active:
+                restTimer.evaluateTick()
+            case .inactive, .background:
+                persistActiveDraft()
+            @unknown default:
+                break
             }
         }
     }
@@ -200,10 +223,37 @@ struct RootTabView: View {
         attachRestTimerAndLiveActivity(to: vm)
         activeWorkout = vm
         syncLiveActivity(for: vm)
+        persistActiveDraft()
         showWorkoutCover = true
     }
 
+    private func restoreActiveWorkoutIfNeeded() {
+        guard activeWorkout == nil, let draft = draftStore.load() else { return }
+        let vm = ActiveWorkoutViewModel.restore(from: draft, now: store.now)
+        restTimer.restorePersistedState(draft.restTimerState, sessionId: vm.sessionId)
+        attachRestTimerAndLiveActivity(to: vm)
+        activeWorkout = vm
+        syncLiveActivity(for: vm)
+        persistActiveDraft()
+        showWorkoutCover = true
+    }
+
+    private func persistActiveDraft() {
+        guard let vm = activeWorkout else { return }
+        draftStore.save(vm.makeDraft(restTimerState: restTimer.state))
+    }
+
+    private func clearActiveWorkoutPersistence() {
+        restTimer.onStateChanged = nil
+        draftStore.clear()
+    }
+
     private func attachRestTimerAndLiveActivity(to vm: ActiveWorkoutViewModel) {
+        restTimer.onStateChanged = { [weak vm] _ in
+            guard vm != nil else { return }
+            persistActiveDraft()
+        }
+
         vm.onWorkingSetRestEvent = { event in
             // Refresh snapshot before starting/cancelling rest so the Live Activity reflects the next set immediately.
             syncLiveActivity(for: vm)
@@ -218,16 +268,19 @@ struct RootTabView: View {
         LiveActivityActionBridge.onExtendRest = { [weak vm] seconds in
             guard let vm else { return }
             restTimer.adjust(by: seconds, sessionId: vm.sessionId)
+            persistActiveDraft()
         }
         LiveActivityActionBridge.onSkipRest = { [weak vm] in
             guard let vm else { return }
             restTimer.cancelAndDismiss()
             syncLiveActivity(for: vm)
+            persistActiveDraft()
         }
         LiveActivityActionBridge.onCheckOffCurrentSet = { [weak vm] in
             guard let vm else { return }
             _ = vm.checkOffCurrentSetFromLiveActivity(store: store)
             syncLiveActivity(for: vm)
+            persistActiveDraft()
         }
     }
 
