@@ -15,10 +15,13 @@ struct VariantEditorView: View {
     var onSaved: ((Variant) -> Void)?
 
     @State private var equipment = ""
+    @State private var addedEquipmentTypes: [String] = []
+    @State private var showNewEquipmentType = false
+    @State private var newEquipmentType = ""
     @State private var weightKind: WeightKind = .absolute
-    @State private var weightStepText = "2.5"
+    @State private var weightIncrement = WeightIncrementForm()
+    @FocusState private var focusedWeightEntry: UUID?
     @State private var baseWeightText = ""
-    @State private var availableWeightsText = ""
     @State private var settings = ""
     @State private var externalURLText = ""
     @State private var gymAvailability: GymAvailability = .selectedGyms
@@ -31,11 +34,13 @@ struct VariantEditorView: View {
     var body: some View {
         Form {
             Section {
-                LabeledTextField(
-                    title: String(localized: "Equipment"),
-                    placeholder: String(localized: "e.g., Barbell, Cable, Plate Machine"),
-                    text: $equipment
-                )
+                equipmentPicker
+                Button {
+                    newEquipmentType = ""
+                    showNewEquipmentType = true
+                } label: {
+                    Label(String(localized: "Add custom equipment type"), systemImage: "plus.circle")
+                }
                 Picker(String(localized: "Weight type"), selection: $weightKind) {
                     ForEach(WeightKind.allCases, id: \.self) { kind in
                         Text(AppFormatting.weightKindLabel(kind)).tag(kind)
@@ -43,23 +48,11 @@ struct VariantEditorView: View {
                 }
                 if weightKind != .bodyweight {
                     LabeledTextField(
-                        title: String(localized: "Weight step (\(store.weightUnit.rawValue))"),
-                        placeholder: String(localized: "e.g., 2.5"),
-                        text: $weightStepText
-                    )
-                    .keyboardType(.decimalPad)
-                    LabeledTextField(
                         title: String(localized: "Base weight (\(store.weightUnit.rawValue), optional)"),
                         placeholder: String(localized: "e.g., 35"),
                         text: $baseWeightText
                     )
                     .keyboardType(.decimalPad)
-                    LabeledTextField(
-                        title: String(localized: "Fixed stack weights (optional)"),
-                        placeholder: String(localized: "Comma separated, e.g., 20, 25, 30"),
-                        text: $availableWeightsText
-                    )
-                    .keyboardType(.numbersAndPunctuation)
                 }
             } header: {
                 Text(String(localized: "Equipment"))
@@ -67,6 +60,10 @@ struct VariantEditorView: View {
                 if weightKind != .bodyweight {
                     Text(baseWeightHelperText)
                 }
+            }
+
+            if weightKind != .bodyweight {
+                weightIncrementSection
             }
 
             Section {
@@ -180,20 +177,37 @@ struct VariantEditorView: View {
                 Button(String(localized: "Save")) {
                     saveAndClose()
                 }
-                .disabled(equipment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(equipment.isEmpty || (weightKind != .bodyweight && !weightIncrement.isValid))
+            }
+        }
+        .alert(String(localized: "New equipment type"), isPresented: $showNewEquipmentType) {
+            TextField(String(localized: "e.g., Landmine"), text: $newEquipmentType)
+            Button(String(localized: "Cancel"), role: .cancel) {}
+            Button(String(localized: "Add")) { addEquipmentType() }
+                .disabled(newEquipmentType.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        } message: {
+            Text(String(localized: "You can select it for other variants as well."))
+        }
+        .onChange(of: equipment) { oldValue, newValue in
+            // Suggests the matching weight type for new variants only; existing history keeps its type.
+            guard existingVariant == nil else { return }
+            if newValue == EquipmentCatalog.bodyweight, weightKind == .absolute {
+                weightKind = .bodyweight
+            } else if oldValue == EquipmentCatalog.bodyweight, weightKind == .bodyweight {
+                weightKind = .absolute
             }
         }
         .onAppear {
             guard !didLoad else { return }
             didLoad = true
             if let existing = existingVariant {
-                equipment = existing.equipment
+                equipment = EquipmentCatalog.resolve(existing.equipment)
                 weightKind = existing.weightKind
-                weightStepText = existing.weightStep.map { AppFormatting.formatNumber($0) } ?? ""
+                weightIncrement = WeightIncrementForm(
+                    weightStep: existing.weightStep,
+                    availableWeights: existing.availableWeights
+                )
                 baseWeightText = existing.baseWeight.map { AppFormatting.formatNumber($0) } ?? ""
-                availableWeightsText = existing.availableWeights?
-                    .map { AppFormatting.formatNumber($0) }
-                    .joined(separator: ", ") ?? ""
                 settings = existing.settings
                 externalURLText = existing.externalVideoURL?.absoluteString ?? ""
                 gymAvailability = existing.gymAvailability
@@ -211,6 +225,104 @@ struct VariantEditorView: View {
             Task {
                 await importSelectedMedia(item)
             }
+        }
+    }
+
+    // MARK: - Equipment
+
+    private var customEquipmentTypes: [String] {
+        EquipmentCatalog.customTypes(used: store.snapshot.variants.map(\.equipment) + addedEquipmentTypes)
+    }
+
+    private var equipmentPicker: some View {
+        Picker(String(localized: "Equipment"), selection: $equipment) {
+            if equipment.isEmpty {
+                Text(String(localized: "Select")).tag("")
+            }
+            ForEach(EquipmentCatalog.presets, id: \.self) { preset in
+                Text(
+                    preset == EquipmentCatalog.bodyweight
+                        ? String(localized: "None / bodyweight")
+                        : AppFormatting.localizedEquipment(preset)
+                )
+                .tag(preset)
+            }
+            if !customEquipmentTypes.isEmpty {
+                Section(String(localized: "Custom types")) {
+                    ForEach(customEquipmentTypes, id: \.self) { type in
+                        Text(type).tag(type)
+                    }
+                }
+            }
+        }
+    }
+
+    private func addEquipmentType() {
+        let type = EquipmentCatalog.resolve(newEquipmentType, existing: customEquipmentTypes)
+        guard !type.isEmpty else { return }
+        addedEquipmentTypes.append(type)
+        equipment = type
+    }
+
+    // MARK: - Weight increment
+
+    private var weightIncrementSection: some View {
+        Section {
+            Picker(String(localized: "Weight increments"), selection: $weightIncrement.mode) {
+                Text(String(localized: "Weight step")).tag(WeightIncrementForm.Mode.step)
+                Text(String(localized: "Fixed weights")).tag(WeightIncrementForm.Mode.fixedWeights)
+            }
+            .pickerStyle(.segmented)
+
+            switch weightIncrement.mode {
+            case .step:
+                LabeledTextField(
+                    title: String(localized: "Weight step (\(store.weightUnit.rawValue))"),
+                    placeholder: String(localized: "e.g., 2.5"),
+                    text: $weightIncrement.stepText
+                )
+                .keyboardType(.decimalPad)
+            case .fixedWeights:
+                ForEach($weightIncrement.entries) { $entry in
+                    fixedWeightRow($entry)
+                }
+                Button {
+                    let id = weightIncrement.addEntry()
+                    // The new row has to exist before it can receive the focus.
+                    Task { focusedWeightEntry = id }
+                } label: {
+                    Label(String(localized: "Add weight"), systemImage: "plus.circle")
+                }
+            }
+        } header: {
+            Text(String(localized: "Weight increments"))
+        } footer: {
+            switch weightIncrement.mode {
+            case .step:
+                Text(String(localized: "Suggestions go up and down by this step."))
+            case .fixedWeights:
+                Text(String(localized: "Suggestions only use the weights in this list, for example the plates of a weight stack."))
+            }
+        }
+    }
+
+    private func fixedWeightRow(_ entry: Binding<WeightIncrementForm.Entry>) -> some View {
+        let id = entry.wrappedValue.id
+        return HStack {
+            TextField(String(localized: "Weight"), text: entry.text)
+                .keyboardType(.decimalPad)
+                .focused($focusedWeightEntry, equals: id)
+            Text(store.weightUnit.rawValue)
+                .foregroundStyle(.secondary)
+            Button(role: .destructive) {
+                weightIncrement.removeEntry(id: id)
+            } label: {
+                Image(systemName: "minus.circle.fill")
+                    .foregroundStyle(.red)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(String(localized: "Remove weight \(entry.wrappedValue.text)"))
         }
     }
 
@@ -244,12 +356,8 @@ struct VariantEditorView: View {
     }
 
     private func saveAndClose() {
-        let parsedStep = weightKind == .bodyweight ? nil : AppFormatting.parseDecimalInput(weightStepText)
-        let parsedBase = weightKind == .bodyweight ? nil : AppFormatting.parseDecimalInput(baseWeightText)
-        let parsedWeights: [Double]? = availableWeightsText
-            .split(separator: ",")
-            .compactMap { AppFormatting.parseDecimalInput(String($0)) }
-            .nilIfEmpty
+        let usesWeight = weightKind != .bodyweight
+        let parsedBase = usesWeight ? AppFormatting.parseDecimalInput(baseWeightText) : nil
 
         let externalURL = URL(string: externalURLText.trimmingCharacters(in: .whitespacesAndNewlines))
             .flatMap { $0.scheme != nil ? $0 : nil }
@@ -259,22 +367,16 @@ struct VariantEditorView: View {
             exerciseId: exerciseId,
             gymAvailability: gymAvailability,
             gymIds: gymAvailability == .allGyms ? [] : Array(selectedGymIds),
-            equipment: equipment.trimmingCharacters(in: .whitespacesAndNewlines),
+            equipment: equipment,
             weightKind: weightKind,
-            weightStep: parsedStep,
+            weightStep: usesWeight ? weightIncrement.weightStep : nil,
             baseWeight: parsedBase,
-            availableWeights: parsedWeights,
+            availableWeights: usesWeight ? weightIncrement.availableWeights : nil,
             settings: settings.trimmingCharacters(in: .whitespacesAndNewlines),
             externalVideoURL: externalURL
         )
         store.saveVariant(variant, localMediaFilenames: localFilenames)
         onSaved?(variant)
         dismiss()
-    }
-}
-
-private extension Array {
-    var nilIfEmpty: [Element]? {
-        isEmpty ? nil : self
     }
 }

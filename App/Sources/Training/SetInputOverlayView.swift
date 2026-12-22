@@ -46,6 +46,33 @@ struct SetInputOverlayView: View {
         variant?.weightStep ?? 2.5
     }
 
+    /// Moves the entered number by weight steps, or along the fixed weights of the variant.
+    private func weight(movedBy steps: Int) -> Double {
+        var value = AppFormatting.parseDecimalInput(weightText) ?? 0
+        for _ in 0..<abs(steps) {
+            // `.absolute` because the buttons change the entered number, also for assisted weights.
+            let next =
+                steps > 0
+                ? WeightMath.nextLoadWeight(
+                    from: value, kind: .absolute, step: stepAmount, availableWeights: variant?.availableWeights
+                )
+                : WeightMath.previousLoadWeight(
+                    from: value, kind: .absolute, step: stepAmount, availableWeights: variant?.availableWeights
+                )
+            value = next ?? value
+        }
+        return value
+    }
+
+    /// Fixed weights are named directly because the distance between them can vary.
+    private func weightChipLabel(steps: Int) -> String {
+        if variant?.availableWeights != nil {
+            return AppFormatting.formatNumber(weight(movedBy: steps))
+        }
+        let delta = AppFormatting.formatNumber(Double(steps) * stepAmount)
+        return steps > 0 ? "+\(delta)" : delta
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
@@ -177,11 +204,9 @@ struct SetInputOverlayView: View {
                                 .controlSize(.small)
                             }
                         } else if activeField == .weight {
-                            let deltas = [-2 * stepAmount, -stepAmount, stepAmount, 2 * stepAmount]
-                            ForEach(deltas, id: \.self) { delta in
-                                Button(delta > 0 ? "+\(AppFormatting.formatNumber(delta))" : AppFormatting.formatNumber(delta)) {
-                                    let base = AppFormatting.parseDecimalInput(weightText) ?? 0
-                                    weightText = AppFormatting.formatNumber(max(0, base + delta))
+                            ForEach([-2, -1, 1, 2], id: \.self) { steps in
+                                Button(weightChipLabel(steps: steps)) {
+                                    weightText = AppFormatting.formatNumber(weight(movedBy: steps))
                                 }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
@@ -284,6 +309,9 @@ struct SetInputOverlayView: View {
     private var liveDisplayCaption: String {
         switch activeField {
         case .weight:
+            if variant?.availableWeights != nil {
+                return "\(store.weightUnit.rawValue) · \(String(localized: "Fixed weights"))"
+            }
             let stepText = AppFormatting.formatNumber(stepAmount)
             return String(localized: "\(store.weightUnit.rawValue) · Step \(stepText)")
         case .reps:
@@ -364,9 +392,7 @@ struct SetInputOverlayView: View {
     private func adjustValue(by direction: Int) {
         switch activeField {
         case .weight:
-            let current = AppFormatting.parseDecimalInput(weightText) ?? 0
-            let next = max(0, current + Double(direction) * stepAmount)
-            weightText = AppFormatting.formatNumber(next)
+            weightText = AppFormatting.formatNumber(weight(movedBy: direction))
         case .reps:
             let current = Int(repsText) ?? 0
             let next = max(0, current + direction)

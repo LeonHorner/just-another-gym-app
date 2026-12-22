@@ -543,6 +543,16 @@
         }
       }
     },
+    "Add custom equipment type": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenen Gerätetyp hinzufügen"
+          }
+        }
+      }
+    },
     "Add exercise": {
       "localizations": {
         "de": {
@@ -579,6 +589,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Variante hinzufügen"
+          }
+        }
+      }
+    },
+    "Add weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht hinzufügen"
           }
         }
       }
@@ -1495,22 +1515,6 @@
         }
       }
     },
-    "Comma separated, e.g., 20, 25, 30": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Durch Komma getrennt, z. B. 20, 25, 30"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comma separated, e.g., 20, 25, 30"
-          }
-        }
-      }
-    },
     "Complete a workout or import your history to see volume, progress, and records.": {
       "localizations": {
         "de": {
@@ -1671,6 +1675,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eigene Übungen CSV"
+          }
+        }
+      }
+    },
+    "Custom types": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Typen"
           }
         }
       }
@@ -1911,18 +1925,22 @@
         }
       }
     },
+    "Delete exercise": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übung löschen"
+          }
+        }
+      }
+    },
     "Delete gym": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Gym löschen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete gym"
           }
         }
       }
@@ -1953,18 +1971,22 @@
         }
       }
     },
+    "Delete this exercise?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Übung löschen?"
+          }
+        }
+      }
+    },
     "Delete this gym?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Dieses Gym löschen?"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete this gym?"
           }
         }
       }
@@ -1985,12 +2007,32 @@
         }
       }
     },
+    "Delete this variant?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Variante löschen?"
+          }
+        }
+      }
+    },
     "Delete this workout?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Dieses Training löschen?"
+          }
+        }
+      }
+    },
+    "Delete variant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variante löschen"
           }
         }
       }
@@ -2293,16 +2335,6 @@
         }
       }
     },
-    "Equipment variants": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gerätevarianten"
-          }
-        }
-      }
-    },
     "Est. 1RM": {
       "localizations": {
         "de": {
@@ -2391,6 +2423,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Übung entfernt"
+          }
+        }
+      }
+    },
+    "Exercise variants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übungsvarianten"
           }
         }
       }
@@ -2527,28 +2569,22 @@
         }
       }
     },
-    "Fixed stack weights (optional)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Feste Steckgewichte (optional)"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fixed stack weights (optional)"
-          }
-        }
-      }
-    },
     "Fixed stack weights (optional, comma separated)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Feste Gewichtsstufen (optional, durch Komma getrennt)"
+          }
+        }
+      }
+    },
+    "Fixed weights": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feste Gewichte"
           }
         }
       }
@@ -2954,6 +2990,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keep current"
+          }
+        }
+      }
+    },
+    "Kettlebell": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kettlebell"
           }
         }
       }
@@ -3518,6 +3564,16 @@
         }
       }
     },
+    "New equipment type": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Gerätetyp"
+          }
+        }
+      }
+    },
     "New exercise": {
       "localizations": {
         "de": {
@@ -3614,12 +3670,12 @@
         }
       }
     },
-    "No equipment variants yet. Add one to log sets and track progress.": {
+    "No exercise variants yet. Add one to log sets and track progress.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Gerätevarianten. Füge eine hinzu, um Sätze und Fortschritt zu erfassen."
+            "value": "Noch keine Übungsvarianten. Füge eine hinzu, um Sätze und Fortschritt zu erfassen."
           }
         }
       }
@@ -3888,6 +3944,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No workouts yet"
+          }
+        }
+      }
+    },
+    "None / bodyweight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keines / Körpergewicht"
           }
         }
       }
@@ -4336,6 +4402,16 @@
         }
       }
     },
+    "Plate Machine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plate-loaded-Maschine"
+          }
+        }
+      }
+    },
     "Possible warm-up sets": {
       "localizations": {
         "de": {
@@ -4644,6 +4720,16 @@
         }
       }
     },
+    "Remove weight %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht %@ entfernen"
+          }
+        }
+      }
+    },
     "Reps": {
       "localizations": {
         "de": {
@@ -4744,6 +4830,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf Vorschlag zurücksetzen"
+          }
+        }
+      }
+    },
+    "Resistance Band": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widerstandsband"
           }
         }
       }
@@ -5036,6 +5132,16 @@
         }
       }
     },
+    "Select": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswählen"
+          }
+        }
+      }
+    },
     "Selected gym": {
       "localizations": {
         "de": {
@@ -5282,6 +5388,16 @@
         }
       }
     },
+    "Smith Machine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multipresse"
+          }
+        }
+      }
+    },
     "Solo": {
       "localizations": {
         "de": {
@@ -5408,6 +5524,26 @@
         }
       }
     },
+    "Suggestions go up and down by this step.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschläge steigen und sinken um diesen Schritt."
+          }
+        }
+      }
+    },
+    "Suggestions only use the weights in this list, for example the plates of a weight stack.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschläge nutzen nur die Gewichte aus dieser Liste, zum Beispiel die Platten eines Gewichtsblocks."
+          }
+        }
+      }
+    },
     "Summary": {
       "localizations": {
         "de": {
@@ -5506,6 +5642,26 @@
         }
       }
     },
+    "The exercise and all its variants will be permanently removed. Logged sets stay in your history without the exercise name.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Übung und alle ihre Varianten werden dauerhaft entfernt. Protokollierte Sätze bleiben ohne Übungsnamen im Verlauf erhalten."
+          }
+        }
+      }
+    },
+    "The gym will be permanently removed. Workouts and exercise variants stay intact.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gym wird dauerhaft entfernt. Trainings und Übungsvarianten bleiben erhalten."
+          }
+        }
+      }
+    },
     "The selected file is empty or could not be decoded as text.": {
       "localizations": {
         "de": {
@@ -5518,6 +5674,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The selected file is empty or could not be decoded as text."
+          }
+        }
+      }
+    },
+    "The variant will be permanently removed. Its logged sets stay in your history without the exercise name.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Variante wird dauerhaft entfernt. Ihre protokollierten Sätze bleiben ohne Übungsnamen im Verlauf erhalten."
           }
         }
       }
@@ -5954,18 +6120,22 @@
         }
       }
     },
+    "Weight increments": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewichtsabstufung"
+          }
+        }
+      }
+    },
     "Weight step": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Gewichtsschritt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weight step"
           }
         }
       }
@@ -6134,6 +6304,16 @@
         }
       }
     },
+    "You can select it for other variants as well.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst ihn auch für andere Varianten auswählen."
+          }
+        }
+      }
+    },
     "Your completed workouts will appear here.": {
       "localizations": {
         "de": {
@@ -6208,16 +6388,6 @@
         }
       }
     },
-    "e.g., Barbell, Cable, Plate Machine": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "z. B. Langhantel, Kabelzug, Maschine"
-          }
-        }
-      }
-    },
     "e.g., Incline Chest Press": {
       "localizations": {
         "de": {
@@ -6230,6 +6400,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "e.g., Incline Chest Press"
+          }
+        }
+      }
+    },
+    "e.g., Landmine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "z. B. Landmine"
           }
         }
       }

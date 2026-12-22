@@ -356,12 +356,19 @@ struct ActiveWorkoutView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.caption2)
             }
-            Text(labelText)
-                .font(.caption.weight(.bold))
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(labelText)
+                    .font(.caption.weight(.bold))
+                    .lineLimit(1)
+                if let variantLabel = store.variantLabel(id: item.variantId) {
+                    Text(variantLabel)
+                        .font(.caption2)
+                        .lineLimit(1)
+                }
+            }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.vertical, 6)
         .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? 280 : 190)
         .frame(minHeight: insideGroup ? 38 : 44)
         .foregroundStyle(fgColor)
@@ -809,7 +816,7 @@ struct ActiveWorkoutView: View {
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(String(localized: "Use \(variant.equipment)"))
+                            Text(String(localized: "Use \(AppFormatting.localizedEquipment(variant.equipment))"))
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(.primary)
                             Text(String(localized: "Shares history with this gym"))
