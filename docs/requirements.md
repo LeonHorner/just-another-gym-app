@@ -91,9 +91,14 @@ cardio tracking UI, Apple Watch, sync between devices, Android, web.
   machine availability, exercises can be split or linked into a superset
   directly during the session without changing the plan.
 - Rest timer starts after each logged set (after the final exercise in a
-  superset), notifies when it ends and shows an interactive Live Activity on
-  the Lock Screen. When the timer reaches `0:00`, it stays visible as "Rest
-  finished" with quick extend buttons (`+15 s`, `+30 s`) and a dismiss control.
+  superset, and not after the last open working set of the workout), notifies
+  when it ends and shows an interactive Live Activity on the Lock Screen. There
+  is never more than one Live Activity. When the timer reaches `0:00`, it stays
+  visible as "Rest finished" with quick extend buttons (`+15 s`, `+30 s`) and a
+  dismiss control. While the app is open, the end of a rest is signaled on
+  every tab with a haptic pattern and a highlighted timer or mini-bar. Without
+  a running timer, a rest with the duration of the current exercise can be
+  started manually.
 - Sessions can be minimized to a persistent mini-bar above the tab bar,
   finished, cancelled while incomplete, and edited later; duration is recorded.
   Once all planned non-skipped working sets are completed, the finish dialog

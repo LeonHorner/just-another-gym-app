@@ -2375,6 +2375,16 @@
         }
       }
     },
+    "Extend Rest Timer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause verlängern"
+          }
+        }
+      }
+    },
     "External video URL (optional)": {
       "localizations": {
         "de": {
@@ -4934,6 +4944,22 @@
         }
       }
     },
+    "Set %lld/%lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satz %1$lld/%2$lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set %1$lld/%2$lld"
+          }
+        }
+      }
+    },
     "Set deleted": {
       "localizations": {
         "de": {
@@ -5056,6 +5082,16 @@
         }
       }
     },
+    "Skip Rest Timer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause überspringen"
+          }
+        }
+      }
+    },
     "Skips the current rest period while keeping the workout Live Activity active.": {
       "localizations": {
         "de": {
@@ -5144,6 +5180,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start new workout"
+          }
+        }
+      }
+    },
+    "Start rest · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause starten · %@"
           }
         }
       }
