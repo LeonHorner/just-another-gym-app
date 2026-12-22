@@ -85,7 +85,10 @@ cardio tracking UI, Apple Watch, sync between devices, Android, web.
   75 % × 5). Any set (warm-up or working) can be deleted with an undo banner.
 - Day overview (`List`) with all exercises in the session; reorder by drag and
   drop, choose "next" when a machine is taken, add an extra exercise, or
-  substitute/skip. The plan itself does not change.
+  substitute, skip or remove one. Exercises can also be reordered in the strip
+  (long press and drag, the others move aside) and removed from the actions
+  menu of the current exercise. Removing can be undone. The plan itself does
+  not change.
 - Supersets appear as individual, visually linked exercises in the top exercise
   strip and alternate automatically (`A1 → B1 → rest → A2 → B2`). Depending on
   machine availability, exercises can be split or linked into a superset
@@ -132,7 +135,8 @@ logs it. The normative examples are in
    more repetitions nor more weight) → the variant is flagged and a reset to
    about 90 % of the working weight, rounded to the nearest step or available
    weight, is suggested. It applies only after confirmation.
-7. No history → no suggestion; the user enters the starting weight.
+7. No history → no suggestion; the user enters the starting weight. Each
+   logged working set then pre-fills its weight in the remaining open sets.
 
 ## Statistics
 

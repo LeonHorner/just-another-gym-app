@@ -2299,6 +2299,16 @@
         }
       }
     },
+    "Exercise actions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übungsaktionen"
+          }
+        }
+      }
+    },
     "Exercise details": {
       "localizations": {
         "de": {
@@ -2331,6 +2341,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Übung nicht gefunden"
+          }
+        }
+      }
+    },
+    "Exercise removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übung entfernt"
           }
         }
       }
@@ -4438,6 +4458,16 @@
         }
       }
     },
+    "Remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        }
+      }
+    },
     "Remove day": {
       "localizations": {
         "de": {
@@ -4454,12 +4484,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Übung entfernen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove exercise"
           }
         }
       }

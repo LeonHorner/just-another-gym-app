@@ -13,10 +13,50 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    # Decides which platform jobs a pull request needs. Pushes to main always
+    # run everything, so main stays the complete reference.
+    name: Detect changes
+    runs-on: ubuntu-24.04
+    outputs:
+      core: ${{ steps.filter.outputs.core }}
+      app: ${{ steps.filter.outputs.app }}
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request checks out its merge commit; the first parent is main.
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Match changed files to jobs
+        id: filter
+        run: |
+          matches() {
+            if [ "$GITHUB_EVENT_NAME" != "pull_request" ] || grep -qE "$1" <<< "$files"; then
+              echo true
+            else
+              echo false
+            fi
+          }
+          files=""
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            echo "$files"
+          fi
+          ci='^\.github/workflows/ci\.yml$'
+          {
+            echo "core=$(matches "^(Core|spec)/|$ci")"
+            echo "app=$(matches "^(App|Core)/|$ci")"
+            # The Android core tests also read the shared fixtures in Core/Tests.
+            echo "android=$(matches "^(Android|spec|Core/Tests)/|$ci")"
+          } | tee -a "$GITHUB_OUTPUT"
+
   core:
     # Domain logic and the normative progression cases. Runs on Linux so that
     # Core stays free of Apple-only frameworks.
     name: Core tests
+    needs: changes
+    if: needs.changes.outputs.core == 'true'
     runs-on: ubuntu-24.04
     container: swift:6.4-noble
     defaults:
@@ -34,9 +74,11 @@ jobs:
         run: swift test
 
   app:
-    # Generates the Xcode project from App/project.yml and builds the app for
-    # the iOS Simulator without signing.
+    # Generates the Xcode project from App/project.yml, builds the app without
+    # signing and runs its unit tests on the iOS Simulator.
     name: App build
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,51 +86,60 @@ jobs:
           persist-credentials: false
       - name: Show toolchain
         run: xcodebuild -version
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Generate the Xcode project
-        run: xcodegen generate --spec App/project.yml
-      - name: Build for the iOS Simulator
-        run: |
-          xcodebuild \
-            -project App/JustAnotherGymApp.xcodeproj \
-            -scheme JustAnotherGymApp \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
-            build
-      - name: Run App unit tests on the iOS Simulator
+      - name: Pick an iPhone Simulator
+        # Newest runtime; an "e" model has the smallest screen and boots fastest.
         run: |
           SIM_UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
-          data = json.load(sys.stdin)["devices"]
-          candidates = []
-          for runtime, devs in data.items():
-              if "iOS" not in runtime:
-                  continue
-              for d in devs:
-                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
-                      candidates.append((runtime, d["name"], d["udid"]))
-          candidates.sort(reverse=True)
-          print(candidates[0][2] if candidates else "")
+          candidates = [
+              (runtime, device["name"].endswith("e"), device["name"], device["udid"])
+              for runtime, devices in json.load(sys.stdin)["devices"].items()
+              if "iOS" in runtime
+              for device in devices
+              if "iPhone" in device["name"]
+          ]
+          print(max(candidates)[3] if candidates else "")
           ')
           if [ -z "$SIM_UDID" ]; then
             echo "::error::No available iPhone Simulator found"
             exit 1
           fi
           echo "Using Simulator UDID: $SIM_UDID"
+          echo "SIM_UDID=$SIM_UDID" >> "$GITHUB_ENV"
+      - name: Install XcodeGen
+        run: brew install xcodegen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      - name: Generate the Xcode project
+        run: xcodegen generate --spec App/project.yml
+      - name: Build the app and its tests
+        run: |
           xcodebuild \
             -project App/JustAnotherGymApp.xcodeproj \
             -scheme JustAnotherGymApp \
             -destination "id=$SIM_UDID" \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
-            test
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            build-for-testing
+      - name: Run App unit tests on the iOS Simulator
+        run: |
+          xcodebuild \
+            -project App/JustAnotherGymApp.xcodeproj \
+            -scheme JustAnotherGymApp \
+            -destination "id=$SIM_UDID" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            test-without-building
 
   android:
     # Builds the pure Kotlin core module, runs spec/core/app unit tests, and
     # assembles the Android debug APK on Linux.
     name: Android build & tests
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -151,6 +202,7 @@ jobs:
     name: ci
     if: always()
     needs:
+      - changes
       - core
       - app
       - android
@@ -160,7 +212,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Require all jobs to succeed
-        # Jobs that only apply to pull requests are skipped on pushes to main.
+        # Jobs are skipped when a pull request does not touch their files, or on
+        # pushes to main when they only apply to pull requests. A failed change
+        # detection fails this check.
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
