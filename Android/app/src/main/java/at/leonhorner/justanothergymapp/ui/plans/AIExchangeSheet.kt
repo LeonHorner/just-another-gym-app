@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -50,7 +51,6 @@ import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
-import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 
 private enum class AIMode { EXPORT, IMPORT }
 
@@ -252,14 +252,14 @@ fun AIExchangeSheet(
                                 )
                                 day.changes.forEach { change ->
                                     val (bg, fg) = when (change.kind) {
-                                        AIPlanChangeKind.added -> GymThemeTokens.CompletedRowLight to GymThemeTokens.CompletedTextLight
-                                        AIPlanChangeKind.modified -> GymThemeTokens.WarningBgLight to GymThemeTokens.WarningTextLight
+                                        AIPlanChangeKind.added -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+                                        AIPlanChangeKind.modified -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
                                         AIPlanChangeKind.removed -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
                                         else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
                                     }
                                     Column(modifier = Modifier.padding(top = 6.dp)) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            GymTagPill(text = change.kind.rawValue.uppercase(), containerColor = bg, contentColor = fg)
+                                            GymTagPill(text = stringResource(changeLabel(change.kind)), containerColor = bg, contentColor = fg)
                                             Text(change.exerciseName, style = MaterialTheme.typography.bodyMedium)
                                         }
                                         if (!change.reason.isNullOrBlank()) {
@@ -294,4 +294,13 @@ fun AIExchangeSheet(
             }
         }
     }
+}
+
+@StringRes
+private fun changeLabel(kind: AIPlanChangeKind): Int = when (kind) {
+    AIPlanChangeKind.added -> R.string.ai_change_added
+    AIPlanChangeKind.removed -> R.string.ai_change_removed
+    AIPlanChangeKind.modified -> R.string.ai_change_modified
+    AIPlanChangeKind.reordered -> R.string.ai_change_reordered
+    AIPlanChangeKind.unchanged -> R.string.ai_change_unchanged
 }

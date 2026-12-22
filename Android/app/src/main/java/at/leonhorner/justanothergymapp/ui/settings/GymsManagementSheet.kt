@@ -18,10 +18,10 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
@@ -222,6 +223,7 @@ private fun GymDetailSheet(
     gym: Gym,
     onDismiss: () -> Unit,
 ) {
+    val isGerman = AppFormatting.isGermanLocale()
     val state by store.state.collectAsState()
     val exerciseNameById = state.snapshot.exercises.associate { it.id to it.name }
     val available = state.snapshot.variants.filter { it.isAvailable(gym.id) }
@@ -257,7 +259,7 @@ private fun GymDetailSheet(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(exerciseNameById[variant.exerciseId] ?: "—", fontWeight = FontWeight.Medium)
                                     Text(
-                                        text = variant.equipment,
+                                        text = AppFormatting.localizedEquipment(variant.equipment, isGerman),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -288,12 +290,12 @@ private fun GymDetailSheet(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(exerciseNameById[variant.exerciseId] ?: "—", fontWeight = FontWeight.Medium)
                                     Text(
-                                        text = variant.equipment,
+                                        text = AppFormatting.localizedEquipment(variant.equipment, isGerman),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                OutlinedButton(onClick = { store.adoptVariant(variant.id, gym.id) }) {
+                                FilledTonalButton(onClick = { store.adoptVariant(variant.id, gym.id) }) {
                                     Icon(Icons.Filled.Add, contentDescription = null)
                                     Spacer(Modifier.width(4.dp))
                                     Text(stringResource(R.string.gyms_adopt))

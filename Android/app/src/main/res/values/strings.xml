@@ -65,6 +65,11 @@
     <string name="plans_superset_group">Superset</string>
 
     <string name="ai_apply_button">Apply as new version</string>
+    <string name="ai_change_added">Added</string>
+    <string name="ai_change_removed">Removed</string>
+    <string name="ai_change_modified">Changed</string>
+    <string name="ai_change_reordered">Moved</string>
+    <string name="ai_change_unchanged">Unchanged</string>
     <string name="ai_diff_header">Proposed changes</string>
     <string name="ai_exchange_title">AI plan review</string>
     <string name="ai_history_window">History window</string>
@@ -90,7 +95,9 @@
     <string name="exercises_primary_muscles">Primary muscles</string>
     <string name="exercises_secondary_muscles">Secondary muscles</string>
     <string name="exercises_setup">Setup</string>
-    <string name="exercises_variant_count">%1$d var.</string>
+    <string name="exercises_no_matches_subtitle">Try another name or muscle, or create the exercise yourself.</string>
+    <string name="exercise_no_details_title">No details yet</string>
+    <string name="exercise_no_details_subtitle">Add a description, muscles or machine settings under Exercises. Your last sets appear here after the first workout.</string>
     <string name="exercises_variants_header">Exercise variants</string>
 
     <string name="variants_add">Add variant</string>

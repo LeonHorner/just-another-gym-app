@@ -74,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.VariantResolver
 import at.leonhorner.justanothergymapp.core.model.WeightKind
@@ -83,6 +84,7 @@ import at.leonhorner.justanothergymapp.data.GymStoreState
 import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.RestTimerController
+import at.leonhorner.justanothergymapp.ui.components.ExercisePickerSheet
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
 import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
@@ -554,10 +556,14 @@ fun ActiveWorkoutScreen(
     }
 
     if (showAddExerciseSheet) {
-        AddExerciseSheet(
-            store = store,
-            onPick = { ex ->
-                controller.addExerciseToSession(ex.id, store)
+        ExercisePickerSheet(
+            exercises = storeState.snapshot.exercises,
+            onPick = { exercise ->
+                controller.addExerciseToSession(exercise.id, store)
+                showAddExerciseSheet = false
+            },
+            onCreateNew = { name ->
+                controller.addExerciseToSession(store.saveExercise(Exercise(name = name)).id, store)
                 showAddExerciseSheet = false
             },
             onDismiss = { showAddExerciseSheet = false },

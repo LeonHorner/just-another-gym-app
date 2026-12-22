@@ -65,6 +65,11 @@
     <string name="plans_superset_group">Supersatz</string>
 
     <string name="ai_apply_button">Als neue Version übernehmen</string>
+    <string name="ai_change_added">Neu</string>
+    <string name="ai_change_removed">Entfernt</string>
+    <string name="ai_change_modified">Geändert</string>
+    <string name="ai_change_reordered">Verschoben</string>
+    <string name="ai_change_unchanged">Unverändert</string>
     <string name="ai_diff_header">Vorgeschlagene Änderungen</string>
     <string name="ai_exchange_title">KI-Planprüfung</string>
     <string name="ai_history_window">Verlaufszeitraum</string>
@@ -90,7 +95,9 @@
     <string name="exercises_primary_muscles">Hauptmuskeln</string>
     <string name="exercises_secondary_muscles">Hilfsmuskeln</string>
     <string name="exercises_setup">Setup</string>
-    <string name="exercises_variant_count">%1$d Var.</string>
+    <string name="exercises_no_matches_subtitle">Versuche einen anderen Namen oder Muskel oder lege die Übung selbst an.</string>
+    <string name="exercise_no_details_title">Noch keine Details</string>
+    <string name="exercise_no_details_subtitle">Ergänze unter Übungen eine Beschreibung, Muskeln oder Geräteeinstellungen. Deine letzten Sätze erscheinen hier nach dem ersten Training.</string>
     <string name="exercises_variants_header">Übungsvarianten</string>
 
     <string name="variants_add">Variante hinzufügen</string>

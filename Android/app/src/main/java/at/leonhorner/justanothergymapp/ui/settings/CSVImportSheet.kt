@@ -51,7 +51,6 @@ import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
-import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -176,8 +175,8 @@ fun CSVImportSheet(
 
             feedbackMessage?.let { msg ->
                 item {
-                    val bg = if (feedbackIsError) MaterialTheme.colorScheme.errorContainer else GymThemeTokens.CompletedRowLight
-                    val fg = if (feedbackIsError) MaterialTheme.colorScheme.onErrorContainer else GymThemeTokens.CompletedTextLight
+                    val bg = if (feedbackIsError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer
+                    val fg = if (feedbackIsError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer
                     Surface(color = bg, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = msg,
@@ -387,8 +386,8 @@ private fun CSVSlotCard(
             if (loadedLines != null) {
                 GymTagPill(
                     text = stringResource(R.string.csv_lines_loaded, loadedLines),
-                    containerColor = GymThemeTokens.CompletedRowLight,
-                    contentColor = GymThemeTokens.CompletedTextLight,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
             }
         }

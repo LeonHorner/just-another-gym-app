@@ -3,27 +3,30 @@ package at.leonhorner.justanothergymapp.ui.settings
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -44,15 +47,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.export.BackupMergePreview
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.data.AppAppearance
+import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.AppLanguage
 import at.leonhorner.justanothergymapp.data.AppPreferences
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.ui.components.GymChevron
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
+import at.leonhorner.justanothergymapp.ui.components.GymIconBadge
+import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
@@ -137,6 +146,9 @@ fun SettingsScreen(
         state.snapshot.gyms.isNotEmpty()
 
     Scaffold(
+        // The surrounding screen already keeps the content clear of the system bars.
+        contentWindowInsets = WindowInsets(0),
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         LazyColumn(
@@ -148,54 +160,49 @@ fun SettingsScreen(
         ) {
             // Training
             item {
-                GymSectionCard(header = stringResource(R.string.settings_section_training)) {
-                    Text(
-                        text = stringResource(R.string.settings_weight_unit),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    GymSegmentedSelector(
-                        options = WeightUnit.entries,
-                        selected = state.weightUnit,
-                        labelFor = { it.rawValue },
-                        onSelect = { store.setWeightUnit(it) },
-                    )
-                    GymSectionDivider()
+                GymSectionCard(
+                    header = stringResource(R.string.settings_section_training),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(stringResource(R.string.settings_weight_unit), style = MaterialTheme.typography.bodyLarge)
+                        Spacer(Modifier.height(10.dp))
+                        GymSegmentedSelector(
+                            options = WeightUnit.entries,
+                            selected = state.weightUnit,
+                            labelFor = { it.rawValue },
+                            onSelect = { store.setWeightUnit(it) },
+                        )
+                    }
+                    SettingsDivider()
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = state.showRIRColumn,
+                                role = Role.Switch,
+                                onValueChange = { store.setShowRIRColumn(it) },
+                            )
+                            .heightIn(min = 56.dp)
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
+                        GymIconBadge(Icons.Filled.Speed)
                         Text(
                             text = stringResource(R.string.settings_show_rir),
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier.weight(1f),
                         )
-                        Switch(
-                            checked = state.showRIRColumn,
-                            onCheckedChange = { store.setShowRIRColumn(it) },
-                        )
+                        Switch(checked = state.showRIRColumn, onCheckedChange = null)
                     }
-                    GymSectionDivider()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showGymsSheet = true }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_gyms),
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = "${state.snapshot.gyms.size}",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    SettingsDivider()
+                    SettingsActionRow(
+                        icon = Icons.Filled.LocationOn,
+                        label = stringResource(R.string.settings_gyms),
+                        trailing = "${state.snapshot.gyms.size}",
+                        onClick = { showGymsSheet = true },
+                    )
                 }
             }
 
@@ -204,8 +211,7 @@ fun SettingsScreen(
                 GymSectionCard(header = stringResource(R.string.settings_section_appearance_language)) {
                     Text(
                         text = stringResource(R.string.settings_appearance),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyLarge,
                     )
                     Spacer(Modifier.height(8.dp))
                     GymSegmentedSelector(
@@ -220,11 +226,10 @@ fun SettingsScreen(
                         },
                         onSelect = { preferences.setAppearance(it) },
                     )
-                    GymSectionDivider()
+                    Spacer(Modifier.height(20.dp))
                     Text(
                         text = stringResource(R.string.settings_language),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyLarge,
                     )
                     Spacer(Modifier.height(8.dp))
                     GymSegmentedSelector(
@@ -244,19 +249,23 @@ fun SettingsScreen(
 
             // Backup & Data
             item {
-                GymSectionCard(header = stringResource(R.string.settings_section_backup)) {
+                GymSectionCard(
+                    header = stringResource(R.string.settings_section_backup),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
                     SettingsActionRow(
+                        icon = Icons.Filled.History,
                         label = stringResource(R.string.settings_manage_workouts),
                         trailing = "${state.snapshot.sessions.size}",
                         onClick = { showWorkoutsSheet = true },
                     )
-                    GymSectionDivider()
+                    SettingsDivider()
                     SettingsActionRow(
                         icon = Icons.Filled.FileUpload,
                         label = stringResource(R.string.settings_export_backup),
                         onClick = { exportBackupLauncher.launch("just-another-gym-app-backup.json") },
                     )
-                    GymSectionDivider()
+                    SettingsDivider()
                     SettingsActionRow(
                         icon = Icons.Filled.Share,
                         label = stringResource(R.string.settings_share_backup),
@@ -270,13 +279,13 @@ fun SettingsScreen(
                             context.startActivity(Intent.createChooser(intent, null))
                         },
                     )
-                    GymSectionDivider()
+                    SettingsDivider()
                     SettingsActionRow(
                         icon = Icons.Filled.FileDownload,
                         label = stringResource(R.string.settings_import_backup),
                         onClick = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
                     )
-                    GymSectionDivider()
+                    SettingsDivider()
                     SettingsActionRow(
                         icon = Icons.Filled.TableChart,
                         label = stringResource(R.string.settings_import_csv),
@@ -287,7 +296,10 @@ fun SettingsScreen(
 
             // Delete data
             item {
-                GymSectionCard(header = stringResource(R.string.settings_section_delete)) {
+                GymSectionCard(
+                    header = stringResource(R.string.settings_section_delete),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
                     SettingsActionRow(
                         icon = Icons.Filled.Delete,
                         label = stringResource(R.string.settings_delete_workouts),
@@ -295,7 +307,7 @@ fun SettingsScreen(
                         enabled = state.snapshot.sessions.isNotEmpty(),
                         onClick = { showDeleteWorkoutsDialog = true },
                     )
-                    GymSectionDivider()
+                    SettingsDivider()
                     SettingsActionRow(
                         icon = Icons.Filled.Delete,
                         label = stringResource(R.string.settings_delete_plans),
@@ -303,7 +315,7 @@ fun SettingsScreen(
                         enabled = state.snapshot.plans.isNotEmpty(),
                         onClick = { showDeletePlansDialog = true },
                     )
-                    GymSectionDivider()
+                    SettingsDivider()
                     SettingsActionRow(
                         icon = Icons.Filled.Warning,
                         label = stringResource(R.string.settings_delete_all),
@@ -412,39 +424,48 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun SettingsDivider() = GymSectionDivider(inset = 64.dp, verticalPadding = 0.dp)
+
+@Composable
 private fun SettingsActionRow(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    icon: ImageVector,
     trailing: String? = null,
     isDestructive: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val contentColor = when {
-        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-        isDestructive -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, tint = contentColor)
-            Spacer(Modifier.width(12.dp))
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = contentColor,
-            modifier = Modifier.weight(1f),
-        )
-        if (trailing != null) {
-            Text(trailing, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+    val colors = MaterialTheme.colorScheme
+    val disabledColor = colors.onSurfaceVariant.copy(alpha = 0.45f)
+    GymListRow(
+        title = label,
+        titleColor = when {
+            !enabled -> disabledColor
+            isDestructive -> colors.error
+            else -> colors.onSurface
+        },
+        enabled = enabled,
+        onClick = onClick,
+        leading = {
+            GymIconBadge(
+                icon = icon,
+                containerColor = when {
+                    !enabled -> colors.surfaceVariant
+                    isDestructive -> colors.errorContainer
+                    else -> colors.primaryContainer
+                },
+                contentColor = when {
+                    !enabled -> disabledColor
+                    isDestructive -> colors.onErrorContainer
+                    else -> colors.primary
+                },
+            )
+        },
+        trailing = {
+            if (trailing != null) {
+                Text(trailing, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                GymChevron()
+            }
+        },
+    )
 }
