@@ -1,0 +1,748 @@
+package at.leonhorner.justanothergymapp.ui.statistics
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.WeightKind
+import at.leonhorner.justanothergymapp.core.statistics.StagnatingVariant
+import at.leonhorner.justanothergymapp.core.statistics.StatisticsEngine
+import at.leonhorner.justanothergymapp.core.statistics.StatisticsPeriod
+import at.leonhorner.justanothergymapp.core.statistics.VariantProgressPoint
+import at.leonhorner.justanothergymapp.data.AppFormatting
+import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
+import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
+import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
+import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
+import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.UUID
+import kotlin.math.abs
+import kotlin.math.max
+
+private enum class ProgressMetric {
+    ESTIMATED_1RM,
+    TOP_SET_WEIGHT,
+}
+
+/** Statistics tab powered exclusively by `core.statistics.StatisticsEngine` and Compose Canvas. */
+@Composable
+fun StatisticsScreen(
+    store: GymStore,
+    darkTheme: Boolean = isSystemInDarkTheme(),
+) {
+    val state by store.state.collectAsState()
+    val context = LocalContext.current
+    val isGerman = AppFormatting.isGermanLocale()
+    val zoneId = remember { ZoneId.systemDefault() }
+    val shortDateFormatter = remember {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(zoneId)
+    }
+
+    var period by remember { mutableStateOf(StatisticsPeriod.fourWeeks) }
+    var selectedVariantId by remember { mutableStateOf<UUID?>(null) }
+    var metric by remember { mutableStateOf(ProgressMetric.ESTIMATED_1RM) }
+    var showDataTable by remember { mutableStateOf(false) }
+    var showVariantMenu by remember { mutableStateOf(false) }
+    var selectedPointIndex by remember { mutableStateOf<Int?>(null) }
+    var resetCandidate by remember { mutableStateOf<StagnatingVariant?>(null) }
+    var resetConfirmationMessage by remember { mutableStateOf<String?>(null) }
+
+    val snapshot = state.snapshot
+    val warningBg = if (darkTheme) GymThemeTokens.WarningBgDark else GymThemeTokens.WarningBgLight
+    val warningFg = if (darkTheme) GymThemeTokens.WarningTextDark else GymThemeTokens.WarningTextLight
+
+    if (snapshot.sessions.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            GymEmptyStateCard(
+                icon = Icons.AutoMirrored.Filled.ShowChart,
+                title = stringResource(R.string.stats_empty_title),
+                subtitle = stringResource(R.string.stats_empty_subtitle),
+            )
+        }
+        return
+    }
+
+    val now = store.now()
+    val frequencySummary = remember(snapshot.sessions, state.activePlanId, snapshot.plans, now) {
+        StatisticsEngine.frequency(
+            sessions = snapshot.sessions,
+            activePlanVersion = state.activePlan?.latestVersion,
+            now = now,
+            zoneId = zoneId,
+            period = StatisticsPeriod.twelveWeeks,
+        )
+    }
+    val muscleVolumes = remember(snapshot.sessions, snapshot.variants, snapshot.exercises, period, now) {
+        StatisticsEngine.muscleVolume(
+            sessions = snapshot.sessions,
+            variants = snapshot.variants,
+            exercises = snapshot.exercises,
+            period = period,
+            now = now,
+            zoneId = zoneId,
+        )
+    }
+    val stagnating = remember(snapshot.variants, snapshot.sessions) {
+        StatisticsEngine.stagnatingVariants(
+            variants = snapshot.variants,
+            sessions = snapshot.sessions,
+        )
+    }
+    val variantsWithHistory = remember(snapshot.sessions, snapshot.variants) {
+        val usedIds = snapshot.sessions.flatMap { s -> s.exercises.map { it.variantId } }.toSet()
+        snapshot.variants.filter { usedIds.contains(it.id) }
+    }
+    val activeVariant = remember(selectedVariantId, variantsWithHistory) {
+        selectedVariantId?.let { id -> variantsWithHistory.firstOrNull { it.id == id } }
+            ?: variantsWithHistory.firstOrNull()
+    }
+    val progressPoints = remember(activeVariant?.id, snapshot.sessions) {
+        activeVariant?.let { StatisticsEngine.progress(it.id, snapshot.sessions) }.orEmpty()
+    }
+    val records = remember(activeVariant?.id, snapshot.sessions) {
+        activeVariant?.let { StatisticsEngine.records(it.id, snapshot.sessions) }
+    }
+
+    fun variantDisplayName(variant: Variant): String {
+        val exName = snapshot.exercises.firstOrNull { it.id == variant.exerciseId }?.name
+            ?: context.getString(R.string.stats_exercise_fallback)
+        return "$exName · ${AppFormatting.localizedEquipment(variant.equipment, isGerman)}"
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        // Period selector (1W / 4W / 12W)
+        item {
+            GymSegmentedSelector(
+                options = StatisticsPeriod.entries,
+                selected = period,
+                labelFor = { option ->
+                    when (option) {
+                        StatisticsPeriod.week -> context.getString(R.string.stats_period_week)
+                        StatisticsPeriod.fourWeeks -> context.getString(R.string.stats_period_4_weeks)
+                        StatisticsPeriod.twelveWeeks -> context.getString(R.string.stats_period_12_weeks)
+                    }
+                },
+                onSelect = { period = it },
+            )
+        }
+
+        // Frequency card (12 weeks)
+        item {
+            GymSectionCard {
+                Text(
+                    text = stringResource(R.string.stats_frequency_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Column {
+                        Text(
+                            text = AppFormatting.formatNumber(frequencySummary.sessionsPerWeek),
+                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = stringResource(R.string.stats_sessions_per_week),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = "${frequencySummary.totalSessionsInWindow}",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        )
+                        Text(
+                            text = stringResource(R.string.stats_total_sessions),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (frequencySummary.daysSinceTrainingDay.isNotEmpty()) {
+                    GymSectionDivider()
+                    frequencySummary.daysSinceTrainingDay.forEachIndexed { idx, recency ->
+                        val recencyText = recency.daysSinceLastSession?.let {
+                            stringResource(R.string.stats_days_ago, it)
+                        } ?: stringResource(R.string.stats_not_yet)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = if (idx == 0) 2.dp else 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = recency.dayName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = recencyText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Weekly muscle volume card with Alpha-Blue horizontal bars
+        item {
+            GymSectionCard {
+                Text(
+                    text = stringResource(R.string.stats_muscle_volume_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                )
+                Spacer(Modifier.height(10.dp))
+                if (muscleVolumes.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.stats_no_working_sets),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    val maxSets = max(1.0, muscleVolumes.maxOf { it.workingSets })
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        muscleVolumes.forEach { entry ->
+                            val fraction = (entry.workingSets / maxSets).toFloat().coerceIn(0f, 1f)
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = AppFormatting.localizedMuscle(entry.muscle, isGerman),
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "${stringResource(R.string.stats_sets_format, AppFormatting.formatNumber(entry.workingSets))} · ${
+                                            AppFormatting.formatNumber(entry.tonnage)
+                                        } ${state.weightUnit.rawValue}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(8.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(fraction)
+                                            .fillMaxHeight()
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(MaterialTheme.colorScheme.primary),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Progress chart / table card
+        item {
+            GymSectionCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.stats_progress_title),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                    FilterChip(
+                        selected = showDataTable,
+                        onClick = { showDataTable = !showDataTable },
+                        label = { Text(stringResource(R.string.stats_table_toggle)) },
+                    )
+                }
+
+                if (activeVariant != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Box {
+                        OutlinedButton(
+                            onClick = { showVariantMenu = true },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = variantDisplayName(activeVariant),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+                        }
+                        DropdownMenu(
+                            expanded = showVariantMenu,
+                            onDismissRequest = { showVariantMenu = false },
+                        ) {
+                            variantsWithHistory.forEach { item ->
+                                DropdownMenuItem(
+                                    text = { Text(variantDisplayName(item)) },
+                                    onClick = {
+                                        selectedVariantId = item.id
+                                        selectedPointIndex = null
+                                        showVariantMenu = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    GymSegmentedSelector(
+                        options = ProgressMetric.entries,
+                        selected = metric,
+                        labelFor = { m ->
+                            when (m) {
+                                ProgressMetric.ESTIMATED_1RM -> context.getString(R.string.stats_metric_1rm)
+                                ProgressMetric.TOP_SET_WEIGHT -> context.getString(R.string.stats_metric_top_set)
+                            }
+                        },
+                        onSelect = {
+                            metric = it
+                            selectedPointIndex = null
+                        },
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+                    if (progressPoints.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.stats_no_working_sets),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else if (showDataTable) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            progressPoints.reversed().forEach { point ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = shortDateFormatter.format(point.date),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                    Text(
+                                        text = "${AppFormatting.formatNumber(point.topSetWeight)} × ${point.topSetReps} · 1RM ${
+                                            AppFormatting.formatNumber(point.estimated1RM)
+                                        }",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        val use1RM = metric == ProgressMetric.ESTIMATED_1RM
+                        val chartDesc = stringResource(
+                            R.string.stats_chart_a11y,
+                            variantDisplayName(activeVariant),
+                            progressPoints.size,
+                        )
+                        ProgressLineChart(
+                            points = progressPoints,
+                            use1RM = use1RM,
+                            unitLabel = state.weightUnit.rawValue,
+                            selectedIndex = selectedPointIndex,
+                            onSelectIndex = { selectedPointIndex = it },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(190.dp)
+                                .semantics { contentDescription = chartDesc },
+                        )
+
+                        val highlightIndex = selectedPointIndex?.takeIf { it in progressPoints.indices }
+                            ?: progressPoints.lastIndex
+                        val pt = progressPoints[highlightIndex]
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "${shortDateFormatter.format(pt.date)}: ${AppFormatting.formatNumber(pt.topSetWeight)} × ${pt.topSetReps} (1RM ${
+                                AppFormatting.formatNumber(pt.estimated1RM)
+                            } ${state.weightUnit.rawValue})",
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Personal records card
+        item {
+            GymSectionCard {
+                Text(
+                    text = stringResource(R.string.stats_records_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                )
+                Spacer(Modifier.height(10.dp))
+                if (records != null) {
+                    val unit = state.weightUnit.rawValue
+                    RecordRow(
+                        label = stringResource(R.string.stats_record_best_weight),
+                        value = "${AppFormatting.formatNumber(records.bestWeight)} $unit × ${records.bestWeightReps}",
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    RecordRow(
+                        label = stringResource(R.string.stats_record_best_reps),
+                        value = "${records.bestRepsAtWeight.reps} × ${AppFormatting.formatNumber(records.bestRepsAtWeight.weight)} $unit",
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    RecordRow(
+                        label = stringResource(R.string.stats_record_best_1rm),
+                        value = "${AppFormatting.formatNumber(records.bestEstimated1RM)} $unit",
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.stats_records_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        // Stagnation alerts card (only shown when stagnating variants exist)
+        if (stagnating.isNotEmpty()) {
+            item {
+                GymSectionCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Warning,
+                            contentDescription = null,
+                            tint = warningFg,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.stats_stagnation_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = warningFg,
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        stagnating.forEach { item ->
+                            val variant = snapshot.variants.firstOrNull { it.id == item.variantId }
+                            val label = variant?.let(::variantDisplayName)
+                                ?: stringResource(R.string.stats_variant_fallback)
+                            val formattedLoad = AppFormatting.formatWeight(
+                                value = item.workingWeight,
+                                kind = variant?.weightKind ?: WeightKind.absolute,
+                                unit = state.weightUnit,
+                            )
+                            Surface(
+                                color = warningBg,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            color = warningFg,
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.stats_flat_sessions,
+                                                item.sessionsWithoutProgress,
+                                                formattedLoad,
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = warningFg,
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    OutlinedButton(onClick = { resetCandidate = item }) {
+                                        Text(stringResource(R.string.stats_reset_button))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    resetCandidate?.let { candidate ->
+        val variant = snapshot.variants.firstOrNull { it.id == candidate.variantId }
+        val target = AppFormatting.formatWeight(
+            value = candidate.resetWeight,
+            kind = variant?.weightKind ?: WeightKind.absolute,
+            unit = state.weightUnit,
+        )
+        AlertDialog(
+            onDismissRequest = { resetCandidate = null },
+            title = { Text(stringResource(R.string.stats_reset_dialog_title)) },
+            text = { Text(stringResource(R.string.stats_reset_dialog_message, target)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (variant != null) {
+                            val note = context.getString(R.string.stats_reset_note_text, target)
+                            val updatedSettings = if (variant.settings.contains(note)) {
+                                variant.settings
+                            } else if (variant.settings.isBlank()) {
+                                note
+                            } else {
+                                "${variant.settings}\n$note"
+                            }
+                            store.saveVariant(variant.copy(settings = updatedSettings))
+                            resetConfirmationMessage = context.getString(
+                                R.string.stats_reset_saved_message,
+                                target,
+                                variantDisplayName(variant),
+                            )
+                        }
+                        resetCandidate = null
+                    },
+                ) {
+                    Text(stringResource(R.string.stats_reset_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { resetCandidate = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
+
+    resetConfirmationMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { resetConfirmationMessage = null },
+            title = { Text(stringResource(R.string.stats_reset_saved_title)) },
+            text = { Text(msg) },
+            confirmButton = {
+                TextButton(onClick = { resetConfirmationMessage = null }) {
+                    Text(stringResource(R.string.common_ok))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun RecordRow(
+    label: String,
+    value: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+        )
+    }
+}
+
+@Composable
+private fun ProgressLineChart(
+    points: List<VariantProgressPoint>,
+    use1RM: Boolean,
+    unitLabel: String,
+    selectedIndex: Int?,
+    onSelectIndex: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val values = points.map { if (use1RM) it.estimated1RM else it.topSetWeight }
+    val rawMin = values.minOrNull() ?: 0.0
+    val rawMax = values.maxOrNull() ?: 1.0
+    val span = if (abs(rawMax - rawMin) < 0.001) max(1.0, rawMax * 0.1) else (rawMax - rawMin)
+    val minVal = rawMin - span * 0.12
+    val maxVal = rawMax + span * 0.12
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+    val surfaceColor = MaterialTheme.colorScheme.surface
+
+    Row(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(end = 6.dp, top = 4.dp, bottom = 4.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.End,
+        ) {
+            Text(
+                text = "${AppFormatting.formatNumber(rawMax)} $unitLabel",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = "${AppFormatting.formatNumber(rawMin)} $unitLabel",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Canvas(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .pointerInput(points) {
+                    detectTapGestures { offset ->
+                        if (points.isEmpty()) return@detectTapGestures
+                        val pad = 16f
+                        val usableWidth = (size.width - pad * 2f).coerceAtLeast(1f)
+                        val idx = if (points.size == 1) {
+                            0
+                        } else {
+                            points.indices.minByOrNull { i ->
+                                val x = pad + (i.toFloat() / (points.size - 1)) * usableWidth
+                                abs(offset.x - x)
+                            } ?: 0
+                        }
+                        onSelectIndex(idx)
+                    }
+                },
+        ) {
+            val padX = 16f
+            val padY = 16f
+            val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
+            val usableH = (size.height - padY * 2f).coerceAtLeast(1f)
+
+            // Horizontal reference lines
+            listOf(0f, 0.5f, 1f).forEach { frac ->
+                val y = padY + frac * usableH
+                drawLine(
+                    color = gridColor,
+                    start = Offset(padX, y),
+                    end = Offset(size.width - padX, y),
+                    strokeWidth = 1.5f,
+                )
+            }
+
+            val coords = values.mapIndexed { idx, v ->
+                val x = if (values.size == 1) {
+                    size.width / 2f
+                } else {
+                    padX + (idx.toFloat() / (values.size - 1)) * usableW
+                }
+                val normY = ((v - minVal) / (maxVal - minVal)).toFloat().coerceIn(0f, 1f)
+                val y = padY + (1f - normY) * usableH
+                Offset(x, y)
+            }
+
+            if (coords.size >= 2) {
+                val path = Path().apply {
+                    moveTo(coords.first().x, coords.first().y)
+                    for (i in 1 until coords.size) {
+                        lineTo(coords[i].x, coords[i].y)
+                    }
+                }
+                drawPath(
+                    path = path,
+                    color = primaryColor,
+                    style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+            }
+
+            coords.forEachIndexed { idx, pt ->
+                val isSelected = selectedIndex == idx || (selectedIndex == null && idx == coords.lastIndex)
+                if (isSelected) {
+                    drawCircle(color = primaryColor.copy(alpha = 0.22f), radius = 14f, center = pt)
+                    drawCircle(color = primaryColor, radius = 7.5f, center = pt)
+                } else {
+                    drawCircle(color = primaryColor, radius = 5.5f, center = pt)
+                    drawCircle(color = surfaceColor, radius = 2.5f, center = pt)
+                }
+            }
+        }
+    }
+}

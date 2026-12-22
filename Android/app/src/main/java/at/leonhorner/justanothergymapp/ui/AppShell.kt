@@ -70,6 +70,7 @@ import at.leonhorner.justanothergymapp.training.RestTimerState
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseLibraryScreen
 import at.leonhorner.justanothergymapp.ui.plans.PlansScreen
 import at.leonhorner.justanothergymapp.ui.settings.SettingsScreen
+import at.leonhorner.justanothergymapp.ui.statistics.StatisticsScreen
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import at.leonhorner.justanothergymapp.ui.training.ActiveWorkoutScreen
 import at.leonhorner.justanothergymapp.ui.training.HomeScreen
@@ -214,7 +215,10 @@ fun AppShell(
                     openBackupImportTrigger = openBackupImport,
                     onConsumeBackupImportTrigger = { openBackupImport = false },
                 )
-                AppTab.STATISTICS -> TabPlaceholder(selectedTab)
+                AppTab.STATISTICS -> StatisticsScreen(
+                    store = store,
+                    darkTheme = darkTheme,
+                )
             }
         }
     }
@@ -436,33 +440,5 @@ private fun ActiveWorkoutMiniBar(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TabPlaceholder(tab: AppTab) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            imageVector = tab.icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = stringResource(tab.labelRes),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(top = 12.dp),
-        )
-        Text(
-            text = stringResource(R.string.shell_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
-        )
     }
 }
