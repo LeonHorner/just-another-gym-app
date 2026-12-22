@@ -286,16 +286,16 @@ struct ActiveWorkoutViewModelTests {
 
     @Test("Live Activity snapshot tracks current set, blocks check-off without weight, and finishes cleanly")
     func liveActivitySnapshotAndCheckOff() throws {
-        let (store, gym, press, _, _, _) = try makeFixture()
+        let (store, gym, _, row, _, _) = try makeFixture()
         let day = TrainingDay(
-            name: "Push",
-            exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)]
+            name: "Pull",
+            exercises: [PlanExercise(exerciseId: row.id, sets: 2, repRange: .hypertrophy)]
         )
         let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
 
-        // Missing weight (no history yet) should disable direct check-off.
+        // Missing weight (no history for row yet) should disable direct check-off.
         let initial = vm.currentLiveActivitySnapshot(store: store)
-        #expect(initial.exerciseName == "Chest Press")
+        #expect(initial.exerciseName == "Cable Row")
         #expect(initial.canCheckOff == false)
         #expect(initial.isWorkoutComplete == false)
         #expect(vm.checkOffCurrentSetFromLiveActivity(store: store) == false)
