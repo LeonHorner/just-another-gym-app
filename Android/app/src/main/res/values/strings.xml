@@ -177,4 +177,82 @@
     <string name="csv_slot_workouts">Workouts CSV</string>
     <string name="csv_unrecognized_format">Could not recognize CSV format. Use Plans, Workouts, or Custom exercises export.</string>
     <string name="csv_warmups_header">Proposed warm-up sets</string>
+
+    <string name="common_done">Done</string>
+
+    <string name="home_choose_day">Choose day</string>
+    <string name="home_create_plan_sub">Build your training days, exercises, and rep ranges.</string>
+    <string name="home_exercise_count">%1$d exercises</string>
+    <string name="home_free_short">Free</string>
+    <string name="home_import_backup_sub">Restore from a Just Another Gym App JSON backup.</string>
+    <string name="home_import_csv_sub">Bring in plans, workouts, and custom exercises from Alpha Progression.</string>
+    <string name="home_no_gym">No gym selected</string>
+    <string name="home_recent_workouts">Recent workouts</string>
+    <string name="home_start_free">Start free workout</string>
+    <string name="home_start_free_sub">Record exercises as you go without a plan.</string>
+    <string name="home_start_workout">Start workout</string>
+    <string name="home_this_week">This week</string>
+    <string name="home_welcome_subtitle">Everything stays locally on your device. Choose your unit and how you want to start.</string>
+    <string name="home_welcome_title">Ready to train</string>
+
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_no_sessions">No workouts recorded on this day.</string>
+    <string name="calendar_prev_month">Previous month</string>
+    <string name="calendar_title">Training calendar</string>
+
+    <string name="session_delete_message">This workout will be permanently removed from your history.</string>
+    <string name="session_delete_title">Delete workout?</string>
+    <string name="session_edit_title">Edit workout</string>
+
+    <string name="input_confirm_check_off">Save &amp; check off</string>
+    <string name="input_sheet_title">Log set</string>
+
+    <string name="workout_add_set">Set</string>
+    <string name="workout_adopt_variant">Use here: %1$s</string>
+    <string name="workout_apply_reset">Apply</string>
+    <string name="workout_choose_variant">Choose variant</string>
+    <string name="workout_continue_button">Continue workout</string>
+    <string name="workout_create_variant_gym">Add variant for %1$s</string>
+    <string name="workout_discard_button">Discard workout</string>
+    <string name="workout_dismiss">Dismiss</string>
+    <string name="workout_finish_button">Finish</string>
+    <string name="workout_finish_duration">Duration: %1$s</string>
+    <string name="workout_finish_sets">Completed working sets: %1$d/%2$d</string>
+    <string name="workout_finish_title">Finish workout?</string>
+    <string name="workout_free_empty">Add your first exercise to start logging.</string>
+    <string name="workout_minimize">Minimize workout</string>
+    <string name="workout_move_earlier">Move earlier</string>
+    <string name="workout_move_later">Move later</string>
+    <string name="workout_note_button">Note</string>
+    <string name="workout_overview_title">Exercise overview</string>
+    <string name="workout_prev">Previous</string>
+    <string name="workout_recent_history">Recent history</string>
+    <string name="workout_replace_message">You already have an active workout (%1$s). Do you want to resume it or discard it and start a new one?</string>
+    <string name="workout_replace_title">Workout already active</string>
+    <string name="workout_reps">Reps</string>
+    <string name="workout_rest_finished">Rest finished</string>
+    <string name="workout_resume_current">Resume current workout</string>
+    <string name="workout_save_button">Save workout</string>
+    <string name="workout_set_deleted">Set deleted</string>
+    <string name="workout_skip">Skip</string>
+    <string name="workout_skipped">Skipped</string>
+    <string name="workout_stagnation_reset">No progress recently. Suggested reset: %1$s</string>
+    <string name="workout_start_new">Start new workout</string>
+    <string name="workout_superset_split">Split from superset</string>
+    <string name="workout_superset_title">Superset</string>
+    <string name="workout_target_range">Target: %1$s reps</string>
+    <string name="workout_undo">Undo</string>
+    <string name="workout_warmup">Warm-up</string>
+
+    <string name="notif_channel_alert">Rest timer alerts</string>
+    <string name="notif_channel_ongoing">Active workout</string>
+    <string name="notif_check_off">Check off</string>
+    <string name="notif_perm_allow">Allow</string>
+    <string name="notif_perm_body">Allow notifications to see your live rest timer, current set, and check off sets directly from the lock screen.</string>
+    <string name="notif_perm_title">Workout notifications</string>
+    <string name="notif_ready_fallback">Ready for next set</string>
+    <string name="notif_rest_finished_body">Next: %1$s</string>
+    <string name="notif_resting_body">Resting · Next: %1$s</string>
+    <string name="notif_resting_short">Resting</string>
+    <string name="notif_workout_complete">All planned sets complete</string>
 </resources>

@@ -24,8 +24,22 @@ class MainActivity : AppCompatActivity() {
                 AppAppearance.DARK -> true
             }
             JustAnotherGymAppTheme(darkTheme = darkTheme) {
-                AppShell(store = app.store, preferences = app.preferences)
+                AppShell(
+                    store = app.store,
+                    preferences = app.preferences,
+                    sessionManager = app.sessionManager,
+                )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (application as GymApplication).sessionManager.onAppResumed()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        (application as GymApplication).sessionManager.onAppBackgrounded()
     }
 }

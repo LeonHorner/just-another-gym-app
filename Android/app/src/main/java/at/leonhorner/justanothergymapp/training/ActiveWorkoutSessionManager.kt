@@ -1,0 +1,224 @@
+package at.leonhorner.justanothergymapp.training
+
+import android.content.Context
+import at.leonhorner.justanothergymapp.core.model.TrainingDay
+import at.leonhorner.justanothergymapp.data.GymStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+sealed class PendingWorkoutStart {
+    data class PlanDay(val planVersionId: UUID, val day: TrainingDay, val gymId: UUID?) : PendingWorkoutStart()
+    data class Free(val gymId: UUID?, val title: String) : PendingWorkoutStart()
+}
+
+/**
+ * Coordinates the single active workout controller, rest timer, draft persistence,
+ * and persistent Foreground Service notification across Activity recreations and process kills.
+ */
+class ActiveWorkoutSessionManager(
+    private val context: Context,
+    private val store: GymStore,
+    private val draftStore: ActiveWorkoutDraftStore,
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val restTimer = RestTimerController(now = store.now, scope = scope)
+
+    private val _activeController = MutableStateFlow<ActiveWorkoutController?>(null)
+    val activeController: StateFlow<ActiveWorkoutController?> = _activeController.asStateFlow()
+
+    private val _isWorkoutScreenOpen = MutableStateFlow(false)
+    val isWorkoutScreenOpen: StateFlow<Boolean> = _isWorkoutScreenOpen.asStateFlow()
+
+    private val _pendingStart = MutableStateFlow<PendingWorkoutStart?>(null)
+    val pendingStart: StateFlow<PendingWorkoutStart?> = _pendingStart.asStateFlow()
+
+    private val _showNotificationRationale = MutableStateFlow(false)
+    val showNotificationRationale: StateFlow<Boolean> = _showNotificationRationale.asStateFlow()
+
+    private var watchJob: kotlinx.coroutines.Job? = null
+    private var lastFinishedCount = 0
+
+    init {
+        restoreIfPresent()
+        scope.launch {
+            var lastReset = store.state.value.dataResetCount
+            store.state.collect { storeState ->
+                if (storeState.dataResetCount != lastReset) {
+                    lastReset = storeState.dataResetCount
+                    clearActiveSession()
+                }
+            }
+        }
+    }
+
+    fun requestStart(request: PendingWorkoutStart) {
+        if (_activeController.value != null) {
+            _pendingStart.value = request
+        } else {
+            launch(request)
+        }
+    }
+
+    fun dismissPendingStart() {
+        _pendingStart.value = null
+    }
+
+    fun resumeCurrentWorkout() {
+        _pendingStart.value = null
+        if (_activeController.value != null) {
+            _isWorkoutScreenOpen.value = true
+        }
+    }
+
+    fun replaceWithPendingStart() {
+        val request = _pendingStart.value ?: return
+        _pendingStart.value = null
+        clearActiveSession()
+        launch(request)
+    }
+
+    fun openWorkoutScreen() {
+        if (_activeController.value != null) {
+            _isWorkoutScreenOpen.value = true
+        }
+    }
+
+    fun minimizeWorkout() {
+        _isWorkoutScreenOpen.value = false
+        persistDraft()
+    }
+
+    fun finishWorkout() {
+        _activeController.value?.saveSession(store)
+        clearActiveSession()
+    }
+
+    fun discardWorkout() {
+        clearActiveSession()
+    }
+
+    fun dismissNotificationRationale() {
+        _showNotificationRationale.value = false
+    }
+
+    fun onAppResumed() {
+        restTimer.evaluateTick()
+    }
+
+    fun onAppBackgrounded() {
+        persistDraft()
+    }
+
+    fun syncNotificationNow() {
+        val controller = _activeController.value ?: return
+        val timerSnap = restTimer.snapshot.value
+        val shouldAlert = timerSnap.finishedAnnouncementCount > lastFinishedCount
+        lastFinishedCount = timerSnap.finishedAnnouncementCount
+        val notifSnap = controller.currentNotificationSnapshot(store)
+        WorkoutNotificationService.update(context, notifSnap, timerSnap.state, playFinishedAlert = shouldAlert)
+    }
+
+    private fun launch(request: PendingWorkoutStart) {
+        val controller = when (request) {
+            is PendingWorkoutStart.PlanDay ->
+                ActiveWorkoutController.startPlanDay(request.day, request.planVersionId, request.gymId, store)
+            is PendingWorkoutStart.Free ->
+                ActiveWorkoutController.startFreeWorkout(request.title, request.gymId, store)
+        }
+        attach(controller)
+        _activeController.value = controller
+        _isWorkoutScreenOpen.value = true
+        persistDraft()
+        syncNotificationNow()
+    }
+
+    private fun restoreIfPresent() {
+        if (_activeController.value != null) return
+        val draft = draftStore.load() ?: return
+        val controller = ActiveWorkoutController.restore(draft, now = store.now)
+        restTimer.restorePersistedState(draft.restTimerState)
+        attach(controller)
+        _activeController.value = controller
+        _isWorkoutScreenOpen.value = true
+        persistDraft()
+        syncNotificationNow()
+    }
+
+    private fun attach(controller: ActiveWorkoutController) {
+        watchJob?.cancel()
+        restTimer.onStateChanged = { _ ->
+            persistDraft()
+            syncNotificationNow()
+        }
+
+        controller.onWorkingSetRestEvent = { event ->
+            syncNotificationNow()
+            if (event.suppressRest) {
+                restTimer.cancelAndDismiss()
+            } else {
+                if (!store.state.value.hasRequestedNotificationPermission) {
+                    store.markNotificationPermissionRequested()
+                    _showNotificationRationale.value = true
+                }
+                restTimer.startTimer(
+                    context = RestTimerContext(
+                        exerciseName = event.exerciseName,
+                        setLabel = event.nextSetLabel,
+                        targetSummary = event.targetSummary,
+                    ),
+                    seconds = event.restSeconds,
+                )
+            }
+        }
+
+        WorkoutNotificationBridge.onExtendRest = { seconds ->
+            restTimer.adjust(seconds)
+            persistDraft()
+        }
+        WorkoutNotificationBridge.onSkipRest = {
+            restTimer.cancelAndDismiss()
+            syncNotificationNow()
+            persistDraft()
+        }
+        WorkoutNotificationBridge.onDismissRestFinished = {
+            restTimer.cancelAndDismiss()
+            syncNotificationNow()
+            persistDraft()
+        }
+        WorkoutNotificationBridge.onCheckOffCurrentSet = {
+            controller.checkOffCurrentSetFromNotification(store)
+            syncNotificationNow()
+            persistDraft()
+        }
+
+        watchJob = scope.launch {
+            controller.state.collect {
+                persistDraft()
+                syncNotificationNow()
+            }
+        }
+    }
+
+    private fun persistDraft() {
+        val controller = _activeController.value ?: return
+        draftStore.save(controller.makeDraft(restTimer.snapshot.value.state))
+    }
+
+    private fun clearActiveSession() {
+        watchJob?.cancel()
+        watchJob = null
+        restTimer.onStateChanged = null
+        WorkoutNotificationBridge.clear()
+        draftStore.clear()
+        restTimer.endWorkout()
+        WorkoutNotificationService.stop(context)
+        _activeController.value = null
+        _isWorkoutScreenOpen.value = false
+    }
+}
