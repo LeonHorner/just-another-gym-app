@@ -30,8 +30,11 @@
     <string name="plans_add_exercise">Add exercise</string>
     <string name="plans_ai_review">AI review</string>
     <string name="plans_create_exercise_named">Create \"%1$s\"</string>
+    <string name="plans_cycle_progress">Cycle %1$d · %2$d of %3$d days done</string>
+    <string name="plans_day_done">Done</string>
     <string name="plans_day_header">Day %1$d</string>
     <string name="plans_day_name_label">Day name</string>
+    <string name="plans_day_next">Next</string>
     <string name="plans_delete">Delete plan</string>
     <string name="plans_delete_message">Your logged workouts stay intact.</string>
     <string name="plans_delete_title">Delete \"%1$s\"?</string>
@@ -193,6 +196,7 @@
 
     <string name="home_choose_day">Choose day</string>
     <string name="home_create_plan_sub">Build your training days, exercises, and rep ranges.</string>
+    <string name="home_day_skipped">%1$s skipped</string>
     <string name="home_exercise_count">%1$d exercises</string>
     <string name="home_free_short">Free</string>
     <string name="home_import_backup_sub">Restore from a Just Another Gym App JSON backup.</string>
@@ -201,10 +205,12 @@
     <string name="home_no_gym">No gym selected</string>
     <string name="home_recent_workouts">Recent workouts</string>
     <string name="home_resume_workout">Resume workout</string>
+    <string name="home_skip_day">Skip %1$s in this cycle</string>
     <string name="home_start_free">Start free workout</string>
     <string name="home_start_free_sub">Record exercises as you go without a plan.</string>
     <string name="home_start_workout">Start workout</string>
     <string name="home_this_week">This week</string>
+    <string name="home_undo_skip">Undo skipping %1$s</string>
     <string name="home_welcome_subtitle">Everything stays locally on your device. Choose your unit and how you want to start.</string>
     <string name="home_welcome_title">Ready to train</string>
 

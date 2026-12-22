@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -50,6 +51,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
@@ -61,6 +66,7 @@ import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
+import at.leonhorner.justanothergymapp.ui.components.CycleProgress
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
@@ -92,7 +98,10 @@ fun HomeScreen(
     val selectedGym = state.lastSelectedGymId?.let { id -> state.snapshot.gyms.firstOrNull { it.id == id } }
     val activePlan = state.activePlan
     val latestVersion = activePlan?.latestVersion
-    val nextDay = latestVersion?.let { PlanCycle.nextTrainingDay(it, state.snapshot.sessions) }
+    val cycle = remember(activePlan, state.snapshot.sessions) {
+        activePlan?.let { PlanCycle.status(it, state.snapshot.sessions) }
+    }
+    val nextDay = cycle?.nextDay
     val dateFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
         .withZone(ZoneId.systemDefault())
 
@@ -223,7 +232,7 @@ fun HomeScreen(
             // Next training day hero card
             item {
                 GymSectionCard {
-                    if (activePlan != null && latestVersion != null && nextDay != null) {
+                    if (activePlan != null && latestVersion != null && cycle != null && nextDay != null) {
                         Text(
                             text = activePlan.name,
                             style = MaterialTheme.typography.labelMedium,
@@ -240,6 +249,8 @@ fun HomeScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Spacer(Modifier.height(4.dp))
+                        CycleProgress(cycle)
                         Spacer(Modifier.height(14.dp))
                         if (activeWorkoutTitle != null) {
                             ResumeWorkoutButton(activeWorkoutTitle, onResumeWorkout)
@@ -280,6 +291,20 @@ fun HomeScreen(
                                     Text(stringResource(R.string.home_free_short))
                                 }
                             }
+                            TextButton(
+                                onClick = { store.skipTrainingDay(nextDay.id, activePlan.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.Filled.SkipNext, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.home_skip_day, nextDay.name))
+                            }
+                        }
+                        cycle.undoableSkip?.let { skip ->
+                            SkippedDayRow(
+                                dayName = latestVersion.days.firstOrNull { it.id == skip.trainingDayId }?.name.orEmpty(),
+                                onUndo = { store.undoSkippedDay(skip.id, activePlan.id) },
+                            )
                         }
                     } else {
                         Text(
@@ -476,6 +501,32 @@ private fun HomeChoiceCard(
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Names the day left out of the cycle and offers to take the skip back. */
+@Composable
+private fun SkippedDayRow(dayName: String, onUndo: () -> Unit) {
+    val undoLabel = stringResource(R.string.home_undo_skip, dayName)
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            Icons.Filled.SkipNext,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = stringResource(R.string.home_day_skipped, dayName),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 6.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        TextButton(onClick = onUndo, modifier = Modifier.semantics { contentDescription = undoLabel }) {
+            Text(stringResource(R.string.workout_undo))
         }
     }
 }

@@ -3,6 +3,7 @@ package at.leonhorner.justanothergymapp
 import at.leonhorner.justanothergymapp.core.export.BackupCodec
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.Variant
@@ -110,5 +111,27 @@ class GymStoreTests {
         assertTrue(store.state.value.snapshot.exercises.isEmpty())
         assertEquals(1, store.state.value.dataResetCount)
         assertNull(store.mediaStorage.fileFor(mediaFile))
+    }
+
+    @Test
+    fun skippedTrainingDayIsStoredWithItsPlanAndCanBeUndone(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val days = listOf(TrainingDay(name = "Push"), TrainingDay(name = "Pull"))
+        val plan = store.createPlan("Split", PlanVersion(createdAt = fixedNow, days = days))
+        val other = store.createPlan("Other", PlanVersion(createdAt = fixedNow, days = days))
+
+        store.skipTrainingDay(days[0].id, plan.id)
+
+        val reloaded = makeStore(tempDir)
+        val (stored, untouched) = reloaded.state.value.snapshot.plans
+        val skip = stored.skippedDays.single()
+        assertEquals(days[0].id, skip.trainingDayId)
+        assertEquals(fixedNow, skip.skippedAt)
+        assertEquals("Pull", PlanCycle.status(stored, emptyList())?.nextDay?.name)
+        assertEquals(other, untouched)
+        assertTrue(reloaded.state.value.snapshot.sessions.isEmpty())
+
+        reloaded.undoSkippedDay(skip.id, plan.id)
+        assertEquals(plan, reloaded.state.value.snapshot.plans.first())
     }
 }

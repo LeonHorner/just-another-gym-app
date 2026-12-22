@@ -1,5 +1,6 @@
 package at.leonhorner.justanothergymapp.ui.plans
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
@@ -51,6 +54,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -58,9 +62,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Plan
+import at.leonhorner.justanothergymapp.core.model.PlanCycle
+import at.leonhorner.justanothergymapp.core.model.PlanCycleStatus
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.ui.components.CycleProgress
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
@@ -124,6 +131,7 @@ fun PlansScreen(
                 items(state.snapshot.plans, key = { it.id }) { plan ->
                     val isActive = state.activePlan?.id == plan.id
                     val latest = plan.latestVersion
+                    val cycle = remember(plan, state.snapshot.sessions) { PlanCycle.status(plan, state.snapshot.sessions) }
                     val dayCount = latest?.days?.size ?: 0
                     val exerciseCount = latest?.days?.sumOf { it.exercises.size } ?: 0
 
@@ -151,10 +159,13 @@ fun PlansScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
 
+                        cycle?.let { CycleProgress(it, Modifier.padding(top = 4.dp)) }
+
                         if (latest != null && latest.days.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
                             PlanDays(
                                 days = latest.days,
+                                cycle = cycle,
                                 exerciseNames = exerciseNames,
                                 initiallyExpanded = isActive,
                                 onOpenExercise = { openedExerciseId = it },
@@ -250,6 +261,7 @@ fun PlansScreen(
 @Composable
 private fun PlanDays(
     days: List<TrainingDay>,
+    cycle: PlanCycleStatus?,
     exerciseNames: Map<UUID, String>,
     initiallyExpanded: Boolean,
     onOpenExercise: (UUID) -> Unit,
@@ -262,11 +274,21 @@ private fun PlanDays(
     }
     if (!isExpanded) return
     days.forEach { day ->
-        Text(
-            text = day.name,
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(top = 8.dp).semantics { heading() },
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .semantics(mergeDescendants = true) { heading() },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(day.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            when {
+                cycle == null -> Unit
+                day.id in cycle.trainedDayIds -> DayState(Icons.Filled.CheckCircle, R.string.plans_day_done)
+                day.id in cycle.skippedDayIds -> DayState(Icons.Filled.SkipNext, R.string.workout_skipped)
+                day.id == cycle.nextDay.id -> DayState(Icons.AutoMirrored.Filled.ArrowForward, R.string.plans_day_next)
+            }
+        }
         day.exercises.forEach { exercise ->
             val name = exerciseNames[exercise.exerciseId]
             Row(
@@ -297,6 +319,14 @@ private fun PlanDays(
             }
         }
     }
+}
+
+/** State of a day in the current cycle. */
+@Composable
+private fun DayState(icon: ImageVector, @StringRes label: Int) {
+    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+    Spacer(Modifier.width(4.dp))
+    Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
