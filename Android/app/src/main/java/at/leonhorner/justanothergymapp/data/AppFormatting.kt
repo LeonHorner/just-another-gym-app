@@ -115,6 +115,11 @@ object AppFormatting {
         }
     }
 
+    fun setProgressLabel(ordinal: Int, total: Int, isGerman: Boolean): String =
+        if (isGerman) "Satz $ordinal/$total" else "Set $ordinal/$total"
+
+    fun warmUpLabel(isGerman: Boolean): String = if (isGerman) "Aufwärmsatz" else "Warm-up"
+
     fun formatRepRange(range: RepRange): String =
         if (range.min == range.max) "${range.min}" else "${range.min}–${range.max}"
 

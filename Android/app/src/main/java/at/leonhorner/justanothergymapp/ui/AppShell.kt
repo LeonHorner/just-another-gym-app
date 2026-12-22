@@ -42,16 +42,22 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,6 +80,8 @@ import at.leonhorner.justanothergymapp.ui.statistics.StatisticsScreen
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import at.leonhorner.justanothergymapp.ui.training.ActiveWorkoutScreen
 import at.leonhorner.justanothergymapp.ui.training.HomeScreen
+import at.leonhorner.justanothergymapp.ui.training.attentionPulse
+import at.leonhorner.justanothergymapp.ui.training.vibrateRestFinished
 
 enum class AppTab(
     @StringRes val labelRes: Int,
@@ -99,7 +107,14 @@ fun AppShell(
     val isWorkoutScreenOpen by sessionManager.isWorkoutScreenOpen.collectAsState()
     val pendingStart by sessionManager.pendingStart.collectAsState()
     val showNotificationRationale by sessionManager.showNotificationRationale.collectAsState()
+    val restFinishedCount by sessionManager.restFinishedInAppCount.collectAsState()
     val context = LocalContext.current
+
+    var signaledRestCount by rememberSaveable { mutableIntStateOf(restFinishedCount) }
+    LaunchedEffect(restFinishedCount) {
+        if (restFinishedCount > signaledRestCount) vibrateRestFinished(context)
+        signaledRestCount = restFinishedCount
+    }
 
     val darkTheme = when (prefState.appearance) {
         AppAppearance.SYSTEM -> isSystemInDarkTheme()
@@ -136,7 +151,6 @@ fun AppShell(
                         controller = controller,
                         sessionManager = sessionManager,
                         store = store,
-                        darkTheme = darkTheme,
                         onOpen = { sessionManager.openWorkoutScreen() },
                     )
                 }
@@ -237,6 +251,7 @@ fun AppShell(
                 restTimer = sessionManager.restTimer,
                 store = store,
                 darkTheme = darkTheme,
+                onStartRest = { sessionManager.startManualRest() },
                 onMinimize = { sessionManager.minimizeWorkout() },
                 onFinish = { sessionManager.finishWorkout() },
                 onDiscard = { sessionManager.discardWorkout() },
@@ -321,7 +336,6 @@ private fun ActiveWorkoutMiniBar(
     controller: ActiveWorkoutController,
     sessionManager: ActiveWorkoutSessionManager,
     store: GymStore,
-    darkTheme: Boolean,
     onOpen: () -> Unit,
 ) {
     val workout by controller.state.collectAsState()
@@ -333,16 +347,19 @@ private fun ActiveWorkoutMiniBar(
         storeState.snapshot.exercises.firstOrNull { it.id == item.exerciseId }?.name
     }
     val subtitle = listOfNotNull(gymName, currentExName).joinToString(" · ")
-    val completedFg = if (darkTheme) GymThemeTokens.CompletedTextDark else GymThemeTokens.CompletedTextLight
+    val isRestFinished = timerSnap.state is RestTimerState.Finished
+    val contentColor = if (isRestFinished) Color.White else MaterialTheme.colorScheme.onSurface
+    val secondaryColor = if (isRestFinished) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = if (isRestFinished) GymThemeTokens.FinishedBackground else MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 6.dp,
         shadowElevation = 4.dp,
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp)
+            .attentionPulse(active = isRestFinished)
             .clickable(onClick = onOpen),
     ) {
         Row(
@@ -352,24 +369,35 @@ private fun ActiveWorkoutMiniBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Filled.PlayArrow,
+                imageVector = if (isRestFinished) Icons.Filled.CheckCircle else Icons.Filled.PlayArrow,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = if (isRestFinished) Color.White else MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = workout.title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // "Rest finished" replaces the title so that it has the full width in every language.
+                if (isRestFinished) {
+                    Text(
+                        text = stringResource(R.string.workout_rest_finished),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = contentColor,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                    )
+                } else {
+                    Text(
+                        text = workout.title,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = contentColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (subtitle.isNotBlank()) {
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = secondaryColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -401,30 +429,7 @@ private fun ActiveWorkoutMiniBar(
                         }
                     }
                 }
-                is RestTimerState.Finished -> {
-                    Surface(
-                        color = if (darkTheme) GymThemeTokens.CompletedRowDark else GymThemeTokens.CompletedRowLight,
-                        shape = RoundedCornerShape(999.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.CheckCircle,
-                                contentDescription = null,
-                                tint = completedFg,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = stringResource(R.string.workout_rest_finished),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = completedFg,
-                            )
-                        }
-                    }
-                }
+                is RestTimerState.Finished -> Unit
                 is RestTimerState.Idle -> {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant,

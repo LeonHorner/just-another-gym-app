@@ -12,6 +12,7 @@ import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
@@ -224,5 +225,96 @@ class ActiveWorkoutControllerTests {
         assertTrue(controller.checkOffCurrentSetFromNotification(store))
         assertEquals(1, controller.state.value.completedWorkingSetCount)
         assertEquals(1, controller.buildSession().exercises.single().sets.size)
+    }
+
+    // MARK: - Rest timer events and set labels
+
+    /** Bench press with one set and row with two sets, both usable in every gym. */
+    private fun startTwoExerciseDay(store: GymStore): ActiveWorkoutController {
+        val press = store.saveExercise(Exercise(name = "Bench Press"))
+        val row = store.saveExercise(Exercise(name = "Cable Row"))
+        store.saveVariant(Variant(exerciseId = press.id, gymAvailability = GymAvailability.allGyms, equipment = "Barbell"))
+        store.saveVariant(Variant(exerciseId = row.id, gymAvailability = GymAvailability.allGyms, equipment = "Cable"))
+        val day = TrainingDay(
+            name = "Upper",
+            exercises = listOf(
+                PlanExercise(exerciseId = press.id, sets = 1, repRange = RepRange(8, 12), restSeconds = 120),
+                PlanExercise(exerciseId = row.id, sets = 2, repRange = RepRange(8, 12), restSeconds = 60),
+            ),
+        )
+        return ActiveWorkoutController.startPlanDay(day, PlanVersion(createdAt = fixedNow).id, null, store)
+    }
+
+    @Test
+    fun lastOpenWorkingSetStartsNoRestButEarlierSetsDo(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val controller = startTwoExerciseDay(store)
+        val suppressed = mutableListOf<Boolean>()
+        controller.onWorkingSetRestEvent = { suppressed.add(it.suppressRest) }
+
+        controller.toggleCheckOff(1, 0, store)
+        controller.toggleCheckOff(0, 0, store)
+        controller.toggleCheckOff(1, 1, store)
+
+        assertEquals(listOf(false, false, true), suppressed)
+    }
+
+    @Test
+    fun skippedExercisesDoNotKeepRestRunningAfterLastSet(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val controller = startTwoExerciseDay(store)
+        val suppressed = mutableListOf<Boolean>()
+        controller.onWorkingSetRestEvent = { suppressed.add(it.suppressRest) }
+        controller.toggleSkipExercise(1)
+
+        controller.toggleCheckOff(0, 0, store)
+
+        assertEquals(listOf(true), suppressed)
+    }
+
+    @Test
+    fun manualRestUsesRestDurationOfCurrentExerciseAlsoAfterLastSet(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val controller = startTwoExerciseDay(store)
+        assertFalse(controller.state.value.hasLoggedSet)
+        controller.toggleCheckOff(0, 0, store)
+        controller.toggleCheckOff(1, 0, store)
+        controller.toggleCheckOff(1, 1, store)
+        controller.selectExercise(1)
+
+        val event = controller.manualRestEvent(store)!!
+
+        assertTrue(controller.state.value.hasLoggedSet)
+        assertEquals("Cable Row", event.exerciseName)
+        assertEquals(60, event.restSeconds)
+        assertFalse(event.suppressRest)
+    }
+
+    @Test
+    fun emptyWorkoutOffersNoManualRest(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val controller = ActiveWorkoutController.startFreeWorkout("Free", null, store)
+
+        assertNull(controller.manualRestEvent(store))
+    }
+
+    @Test
+    fun notificationShowsCurrentSetWithPlannedWorkingSetCount(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val controller = startTwoExerciseDay(store)
+        controller.selectExercise(1)
+        controller.addWarmUpSet(1, store)
+        controller.toggleCheckOff(1, 0, store)
+        controller.toggleCheckOff(1, 1, store)
+
+        assertTrue(controller.currentNotificationSnapshot(store).setLabel.endsWith("2/2"))
+    }
+
+    @Test
+    fun setProgressAndWarmUpLabelsAreTranslated() {
+        assertEquals("Set 2/3", AppFormatting.setProgressLabel(2, 3, isGerman = false))
+        assertEquals("Satz 2/3", AppFormatting.setProgressLabel(2, 3, isGerman = true))
+        assertEquals("Warm-up", AppFormatting.warmUpLabel(isGerman = false))
+        assertEquals("Aufwärmsatz", AppFormatting.warmUpLabel(isGerman = true))
     }
 }

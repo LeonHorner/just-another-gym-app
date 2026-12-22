@@ -237,6 +237,7 @@
     <string name="workout_skipped">Skipped</string>
     <string name="workout_stagnation_reset">No progress recently. Suggested reset: %1$s</string>
     <string name="workout_start_new">Start new workout</string>
+    <string name="workout_start_rest">Start rest · %1$s</string>
     <string name="workout_superset_split">Split from superset</string>
     <string name="workout_superset_title">Superset</string>
     <string name="workout_target_range">Target: %1$s reps</string>
@@ -251,8 +252,10 @@
     <string name="notif_perm_title">Workout notifications</string>
     <string name="notif_ready_fallback">Ready for next set</string>
     <string name="notif_rest_finished_body">Next: %1$s</string>
+    <string name="notif_rest_finished_status">Rest finished · Next: %1$s</string>
     <string name="notif_resting_body">Resting · Next: %1$s</string>
     <string name="notif_resting_short">Resting</string>
+    <string name="notif_sets_progress">%1$d/%2$d sets</string>
     <string name="notif_workout_complete">All planned sets complete</string>
 
     <string name="stats_chart_a11y">Progress chart for %1$s with %2$d sessions</string>
