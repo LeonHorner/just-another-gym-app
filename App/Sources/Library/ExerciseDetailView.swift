@@ -150,6 +150,7 @@ struct ExerciseDetailView: View {
                     )
                 }
             }
+            .dismissibleKeyboard()
             .navigationTitle(String(localized: "Edit exercise"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -111,6 +111,7 @@ struct PlanEditorView: View {
                     }
                 }
             }
+            .dismissibleKeyboard()
             .navigationTitle(existingPlan == nil ? String(localized: "New plan") : String(localized: "Edit plan"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

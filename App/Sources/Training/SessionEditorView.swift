@@ -33,7 +33,7 @@ struct SessionEditorView: View {
                     }
                 }
             }
-            .scrollDismissesKeyboard(.interactively)
+            .dismissibleKeyboard()
             .navigationTitle(
                 editing.isEditing ? String(localized: "Edit workout") : store.workoutTitle(for: editing.session)
             )

@@ -19,6 +19,7 @@ struct JustAnotherGymApp: App {
     var body: some Scene {
         WindowGroup {
             RootTabView()
+                .dismissesKeyboardOnOutsideTap()
                 .environment(store)
                 .environment(preferences)
                 .preferredColorScheme(preferences.appearance.colorScheme)
