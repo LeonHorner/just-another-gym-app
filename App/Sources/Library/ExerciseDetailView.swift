@@ -66,6 +66,12 @@ struct ExerciseDetailView: View {
                                     }
                                     .tint(.red)
                                 }
+                                if let instructions = store.instructions(for: variant) {
+                                    DisclosureGroup(String(localized: "Instructions")) {
+                                        ExerciseInstructionsView(instructions: instructions)
+                                    }
+                                    .accessibilityHint(AppFormatting.localizedEquipment(variant.equipment))
+                                }
                             }
                         }
                         Button {

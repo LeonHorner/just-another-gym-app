@@ -175,7 +175,7 @@ logs it. The normative examples are in
 
 ## Exercise library
 
-- Exercises and variants are user data. An optional starter library provides
+- Exercises and variants are user data. STDEX
   common exercises with original descriptions and muscle groups.
 - Own photos and short videos per variant are recorded with the camera or
   picked from the photo library and stored locally. External videos are only

@@ -46,7 +46,7 @@ jobs:
           ci='^\.github/workflows/ci\.yml$'
           {
             echo "core=$(matches "^(Core|spec)/|$ci")"
-            echo "app=$(matches "^(App|Core)/|$ci")"
+            echo "app=$(matches "^(App|Core)/|^spec/standard-exercises\.json$|$ci")"
             # The Android core tests also read the shared fixtures in Core/Tests.
             echo "android=$(matches "^(Android|spec|Core/Tests)/|$ci")"
           } | tee -a "$GITHUB_OUTPUT"

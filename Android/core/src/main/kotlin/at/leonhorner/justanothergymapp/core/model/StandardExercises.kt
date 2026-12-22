@@ -1,0 +1,194 @@
+@file:UseSerializers(UuidSerializer::class)
+
+package at.leonhorner.justanothergymapp.core.model
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import kotlinx.serialization.json.Json
+import java.util.UUID
+
+/** Text available in both app languages. */
+@Serializable
+data class LocalizedCopy(val en: String, val de: String) {
+    fun text(german: Boolean): String = if (german) de else en
+}
+
+/** How to set up and perform one variant of a standard exercise. */
+data class ExerciseInstructions(val setup: LocalizedCopy, val execution: LocalizedCopy)
+
+/**
+ * Built-in exercises defined by `spec/standard-exercises.json`.
+ *
+ * They become normal user data once added. Their ids are fixed, so backups, updates and both
+ * platforms recognize them. Instructions are looked up here and never stored with the user data.
+ */
+@Serializable
+data class StandardExerciseCatalog(val exercises: List<Entry>) {
+    @Serializable
+    data class Entry(
+        val id: UUID,
+        val name: LocalizedCopy,
+        /** Other common names, used to recognize the same exercise in existing data. */
+        val aliases: List<String>,
+        val primaryMuscles: List<String>,
+        val secondaryMuscles: List<String>,
+        val description: LocalizedCopy,
+        val variants: List<VariantEntry>,
+    ) {
+        val allNames: List<String>
+            get() = listOf(name.en, name.de) + aliases
+
+        fun exercise(german: Boolean): Exercise = Exercise(
+            id = id,
+            name = name.text(german),
+            primaryMuscles = primaryMuscles,
+            secondaryMuscles = secondaryMuscles,
+            description = description.text(german),
+        )
+    }
+
+    @Serializable
+    data class VariantEntry(
+        val id: UUID,
+        val equipment: String,
+        val gymAvailability: GymAvailability,
+        val weightKind: WeightKind,
+        val weightStep: Double? = null,
+        val setup: LocalizedCopy,
+        val execution: LocalizedCopy,
+    ) {
+        fun variant(exerciseId: UUID): Variant = Variant(
+            id = id,
+            exerciseId = exerciseId,
+            gymAvailability = gymAvailability,
+            equipment = equipment,
+            weightKind = weightKind,
+            weightStep = weightStep,
+        )
+    }
+
+    // MARK: - Adding
+
+    /**
+     * Entries to add to [snapshot]: never one that was offered before (the user may have deleted it)
+     * and never one that already exists under its id, name or another common name.
+     */
+    fun missingEntries(snapshot: GymDataSnapshot, offeredIds: Set<UUID> = emptySet()): List<Entry> {
+        val existingIds = snapshot.exercises.map { it.id }.toSet()
+        val existingNames = snapshot.exercises.flatMap { nameKeys(it.name) }.toSet()
+        return exercises.filter { entry ->
+            entry.id !in offeredIds &&
+                entry.id !in existingIds &&
+                entry.allNames.none { nameKey(it) in existingNames }
+        }
+    }
+
+    // MARK: - Instructions
+
+    /**
+     * Instructions for [variant], matched by id or, for the user's own exercises, by [exerciseName].
+     * [equipment] is the canonical English type; instructions for other equipment are never returned.
+     */
+    fun instructions(variant: Variant, exerciseName: String, equipment: String): ExerciseInstructions? {
+        val keys = nameKeys(exerciseName)
+        val entry = exercises.firstOrNull { entry -> entry.variants.any { it.id == variant.id } }
+            ?: exercises.firstOrNull { it.id == variant.exerciseId }
+            ?: exercises.firstOrNull { entry -> entry.allNames.any { nameKey(it) in keys } }
+        return entry?.variants?.firstOrNull {
+            it.equipment == equipment &&
+                (it.weightKind == WeightKind.assisted) == (variant.weightKind == WeightKind.assisted)
+        }?.let { ExerciseInstructions(it.setup, it.execution) }
+    }
+
+    // MARK: - Import
+
+    /**
+     * The part of [existing] that an import of [incoming] must keep.
+     *
+     * Standard exercises are present on every device before a backup is restored. Untouched ones give
+     * way to the version in the backup and to an own exercise with the same name. Everything the user
+     * changed, uses in a plan or session, or lists in [keepingVariantIds] stays.
+     */
+    fun importBase(
+        existing: GymDataSnapshot,
+        incoming: GymDataSnapshot,
+        keepingVariantIds: Set<UUID> = emptySet(),
+    ): GymDataSnapshot {
+        val incomingExercises = incoming.exercises.associateBy { it.id }
+        val incomingVariants = incoming.variants.associateBy { it.id }
+        val supersededIds = supersededExerciseIds(existing, incoming, keepingVariantIds)
+
+        return existing.copy(
+            exercises = existing.exercises.filterNot { exercise ->
+                val replacement = incomingExercises[exercise.id]
+                exercise.id in supersededIds ||
+                    (replacement != null && replacement != exercise && isUnchanged(exercise))
+            },
+            variants = existing.variants.filterNot { variant ->
+                val replacement = incomingVariants[variant.id]
+                variant.exerciseId in supersededIds ||
+                    (
+                        replacement != null && replacement != variant && isUnchanged(variant) &&
+                            variant.id !in keepingVariantIds
+                        )
+            },
+        )
+    }
+
+    private fun supersededExerciseIds(
+        existing: GymDataSnapshot,
+        incoming: GymDataSnapshot,
+        keepingVariantIds: Set<UUID>,
+    ): Set<UUID> {
+        val existingById = existing.exercises.associateBy { it.id }
+        val incomingIds = incoming.exercises.map { it.id }.toSet()
+        val incomingNames = incoming.exercises.flatMap { nameKeys(it.name) }.toSet()
+        val plannedIds = (existing.plans + incoming.plans)
+            .flatMap { it.versions }.flatMap { it.days }.flatMap { it.exercises }.map { it.exerciseId }.toSet()
+        val loggedIds = (existing.sessions + incoming.sessions).flatMap { it.exercises }.map { it.variantId }.toSet()
+
+        return exercises.filter { entry ->
+            val exercise = existingById[entry.id]
+            exercise != null && isUnchanged(exercise) &&
+                entry.id !in incomingIds &&
+                entry.id !in plannedIds &&
+                entry.allNames.any { nameKey(it) in incomingNames } &&
+                existing.variants.filter { it.exerciseId == entry.id }.all {
+                    isUnchanged(it) && it.id !in loggedIds && it.id !in keepingVariantIds
+                }
+        }.map { it.id }.toSet()
+    }
+
+    private fun isUnchanged(exercise: Exercise): Boolean {
+        val entry = exercises.firstOrNull { it.id == exercise.id } ?: return false
+        return exercise == entry.exercise(german = false) || exercise == entry.exercise(german = true)
+    }
+
+    private fun isUnchanged(variant: Variant): Boolean {
+        val entry = exercises.firstOrNull { it.id == variant.exerciseId } ?: return false
+        return entry.variants.firstOrNull { it.id == variant.id }?.variant(entry.id) == variant
+    }
+
+    companion object {
+        private const val RESOURCE = "standard-exercises.json"
+        private val json = Json { ignoreUnknownKeys = true }
+
+        /** The catalog that ships with the app. */
+        val bundled: StandardExerciseCatalog by lazy {
+            val stream = checkNotNull(StandardExerciseCatalog::class.java.classLoader?.getResourceAsStream(RESOURCE)) {
+                "$RESOURCE is missing from the build"
+            }
+            json.decodeFromString(serializer(), stream.use { it.readBytes().toString(Charsets.UTF_8) })
+        }
+
+        private fun nameKey(name: String): String = name.trim().lowercase()
+
+        /** The full name and the name without a trailing addition such as "(Barbell)". */
+        private fun nameKeys(name: String): List<String> {
+            val key = nameKey(name)
+            val open = key.lastIndexOf('(')
+            if (!key.endsWith(")") || open <= 0) return listOf(key)
+            return listOf(key, nameKey(key.substring(0, open)))
+        }
+    }
+}

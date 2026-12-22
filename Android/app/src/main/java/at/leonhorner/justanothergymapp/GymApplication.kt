@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import at.leonhorner.justanothergymapp.data.AppFormatting
+import at.leonhorner.justanothergymapp.data.AppLanguage
 import at.leonhorner.justanothergymapp.data.AppPreferences
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
@@ -40,11 +42,20 @@ class GymApplication : Application() {
             },
         )
 
+        store.addStandardExercises(useGerman = usesGerman())
+
         val draftStore = ActiveWorkoutDraftStore(File(filesDir, "active-workout-draft.json"))
         sessionManager = ActiveWorkoutSessionManager(
             context = this,
             store = store,
             draftStore = draftStore,
         )
+    }
+
+    /** The app language chosen in Settings. It may not be applied to the default locale this early. */
+    private fun usesGerman(): Boolean = when (preferences.state.value.language) {
+        AppLanguage.GERMAN -> true
+        AppLanguage.ENGLISH -> false
+        AppLanguage.SYSTEM -> AppFormatting.isGermanLocale()
     }
 }

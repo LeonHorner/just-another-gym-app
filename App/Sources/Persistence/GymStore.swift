@@ -9,6 +9,7 @@ import SwiftData
 final class GymStore {
     let modelContainer: ModelContainer
     let now: @Sendable () -> Date
+    private let offeredStandardExercises: OfferedStandardExercises
 
     private(set) var snapshot = GymDataSnapshot()
     private(set) var localMediaByVariant: [UUID: VariantLocalMedia] = [:]
@@ -21,10 +22,12 @@ final class GymStore {
 
     init(
         modelContainer: ModelContainer,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        userDefaults: UserDefaults = .standard
     ) {
         self.modelContainer = modelContainer
         self.now = now
+        offeredStandardExercises = OfferedStandardExercises(userDefaults: userDefaults)
         reload()
     }
 
@@ -282,39 +285,38 @@ final class GymStore {
         }
     }
 
-    func importStarterExercises(useGerman: Bool) -> Int {
-        let seed = StarterExerciseLibrary.makeSeedData(useGerman: useGerman)
-        let existingNames = Set(snapshot.exercises.map { $0.name.lowercased() })
-        var addedCount = 0
+    /// Adds the standard exercises that this library has never been offered. Exercises the user deleted
+    /// do not come back, and own exercises with the same name are not duplicated. Returns the added count.
+    @discardableResult
+    func addStandardExercises(useGerman: Bool) -> Int {
+        // After a failed load the snapshot is empty and cannot tell what already exists.
+        guard lastError == nil else { return 0 }
+        let catalogIds = Set(StandardExerciseCatalog.bundled.exercises.map(\.id))
+        let offeredIds = offeredStandardExercises.ids
+        guard !catalogIds.isSubset(of: offeredIds) else { return 0 }
+
+        let missing = StandardExerciseCatalog.bundled.missingEntries(in: snapshot, offeredIds: offeredIds)
         perform { context in
-            for ex in seed.exercises where !existingNames.contains(ex.name.lowercased()) {
-                context.insert(
-                    SchemaV1.SDExercise(
-                        id: ex.id,
-                        name: ex.name,
-                        primaryMuscles: ex.primaryMuscles,
-                        secondaryMuscles: ex.secondaryMuscles,
-                        exerciseDescription: ex.description
-                    )
-                )
-                if let variant = seed.variants.first(where: { $0.exerciseId == ex.id }) {
-                    context.insert(
-                        SchemaV1.SDVariant(
-                            id: variant.id,
-                            exerciseId: variant.exerciseId,
-                            gymAvailabilityRaw: variant.gymAvailability.rawValue,
-                            gymIds: variant.gymIds,
-                            equipment: variant.equipment,
-                            weightKindRaw: variant.weightKind.rawValue,
-                            weightStep: variant.weightStep
-                        )
-                    )
+            for entry in missing {
+                context.insert(GymCoreMapper.makeExerciseModel(entry.exercise(german: useGerman)))
+                for variant in entry.variants {
+                    context.insert(GymCoreMapper.makeVariantModel(variant.variant(exerciseId: entry.id)))
                 }
-                addedCount += 1
             }
             try context.save()
         }
-        return addedCount
+        guard lastError == nil else { return 0 }
+        offeredStandardExercises.insert(catalogIds)
+        return missing.count
+    }
+
+    /// Setup and execution of `variant` when it is, or matches, a standard exercise.
+    func instructions(for variant: Variant) -> ExerciseInstructions? {
+        StandardExerciseCatalog.bundled.instructions(
+            for: variant,
+            exerciseName: snapshot.exercises.first { $0.id == variant.exerciseId }?.name ?? "",
+            equipment: EquipmentCatalog.resolve(variant.equipment)
+        )
     }
 
     // MARK: - Plans & Versions
@@ -478,14 +480,32 @@ final class GymStore {
             settings.lastSelectedGymId = nil
             LocalMediaStorage.deleteAll()
             try context.save()
+            offeredStandardExercises.reset()
             dataResetCount += 1
         }
     }
 
     // MARK: - Imports & Exports
 
+    /// Previews what importing the backup `data` would add.
+    func previewBackup(_ data: Data) throws -> BackupMergePreview {
+        try BackupCodec.previewImport(
+            data: data,
+            existing: snapshot,
+            standardExercises: .bundled,
+            keepingVariantIds: Set(localMediaByVariant.keys)
+        )
+    }
+
+    /// Merges strictly by id. Only standard exercises the user never touched give way to the incoming version.
     func mergeImportedSnapshot(_ imported: GymDataSnapshot) {
+        let base = StandardExerciseCatalog.bundled.importBase(
+            existing: snapshot,
+            incoming: imported,
+            keepingVariantIds: Set(localMediaByVariant.keys)
+        )
         perform { context in
+            try GymCoreMapper.removeExercisesAndVariants(missingIn: base, comparedTo: self.snapshot, from: context)
             try GymCoreMapper.mergeSnapshot(imported, into: context, now: self.now())
         }
     }

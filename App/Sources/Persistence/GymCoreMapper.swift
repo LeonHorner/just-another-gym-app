@@ -168,6 +168,32 @@ enum GymCoreMapper {
         )
     }
 
+    static func makeExerciseModel(_ exercise: Exercise) -> SchemaV1.SDExercise {
+        SchemaV1.SDExercise(
+            id: exercise.id,
+            name: exercise.name,
+            primaryMuscles: exercise.primaryMuscles,
+            secondaryMuscles: exercise.secondaryMuscles,
+            exerciseDescription: exercise.description
+        )
+    }
+
+    static func makeVariantModel(_ variant: Variant) -> SchemaV1.SDVariant {
+        SchemaV1.SDVariant(
+            id: variant.id,
+            exerciseId: variant.exerciseId,
+            gymAvailabilityRaw: variant.gymAvailability.rawValue,
+            gymIds: variant.gymIds,
+            equipment: variant.equipment,
+            weightKindRaw: variant.weightKind.rawValue,
+            weightStep: variant.weightStep,
+            baseWeight: variant.baseWeight,
+            availableWeights: variant.availableWeights,
+            settings: variant.settings,
+            externalVideoURLString: variant.externalVideoURL?.absoluteString
+        )
+    }
+
     static func makePlanModel(_ plan: Plan) -> SchemaV1.SDPlan {
         let versions = plan.versions.enumerated().map { vIndex, version in
             makePlanVersionModel(version, orderIndex: vIndex)
@@ -232,6 +258,22 @@ enum GymCoreMapper {
         )
     }
 
+    /// Deletes the exercises and variants of `current` that `base` no longer contains. The caller saves.
+    static func removeExercisesAndVariants(
+        missingIn base: GymDataSnapshot,
+        comparedTo current: GymDataSnapshot,
+        from context: ModelContext
+    ) throws {
+        let exerciseIds = Set(current.exercises.map(\.id)).subtracting(base.exercises.map(\.id))
+        for model in try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()) where exerciseIds.contains(model.id) {
+            context.delete(model)
+        }
+        let variantIds = Set(current.variants.map(\.id)).subtracting(base.variants.map(\.id))
+        for model in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()) where variantIds.contains(model.id) {
+            context.delete(model)
+        }
+    }
+
     /// Merges a `GymDataSnapshot` into the context strictly by UUID (never overwriting existing records by name).
     static func mergeSnapshot(
         _ snapshot: GymDataSnapshot,
@@ -245,34 +287,12 @@ enum GymCoreMapper {
 
         let existingExerciseIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()).map(\.id))
         for ex in snapshot.exercises where !existingExerciseIds.contains(ex.id) {
-            context.insert(
-                SchemaV1.SDExercise(
-                    id: ex.id,
-                    name: ex.name,
-                    primaryMuscles: ex.primaryMuscles,
-                    secondaryMuscles: ex.secondaryMuscles,
-                    exerciseDescription: ex.description
-                )
-            )
+            context.insert(makeExerciseModel(ex))
         }
 
         let existingVariantIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()).map(\.id))
         for variant in snapshot.variants where !existingVariantIds.contains(variant.id) {
-            context.insert(
-                SchemaV1.SDVariant(
-                    id: variant.id,
-                    exerciseId: variant.exerciseId,
-                    gymAvailabilityRaw: variant.gymAvailability.rawValue,
-                    gymIds: variant.gymIds,
-                    equipment: variant.equipment,
-                    weightKindRaw: variant.weightKind.rawValue,
-                    weightStep: variant.weightStep,
-                    baseWeight: variant.baseWeight,
-                    availableWeights: variant.availableWeights,
-                    settings: variant.settings,
-                    externalVideoURLString: variant.externalVideoURL?.absoluteString
-                )
-            )
+            context.insert(makeVariantModel(variant))
         }
 
         let existingPlanIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDPlan>()).map(\.id))

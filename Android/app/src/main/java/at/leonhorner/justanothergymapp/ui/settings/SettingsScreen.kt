@@ -55,7 +55,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import at.leonhorner.justanothergymapp.R
-import at.leonhorner.justanothergymapp.core.export.BackupCodec
 import at.leonhorner.justanothergymapp.core.export.BackupMergePreview
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
@@ -123,7 +122,7 @@ fun SettingsScreen(
             runCatching {
                 val raw = context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
                     ?: error("Could not read file.")
-                BackupCodec.previewImport(raw, state.snapshot)
+                store.previewBackup(raw)
             }.onSuccess { preview ->
                 backupPreview = preview
             }.onFailure { err ->
@@ -418,6 +417,7 @@ fun SettingsScreen(
             cancelLabel = stringResource(R.string.common_cancel),
             onConfirm = {
                 store.deleteAllData()
+                store.addStandardExercises(useGerman = AppFormatting.isGermanLocale())
                 showDeleteAllDialog = false
                 scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_deleted_all)) }
             },

@@ -15,6 +15,7 @@ data class GymLocalMeta(
     val activePlanId: String? = null,
     val hasRequestedNotificationPermission: Boolean = false,
     val localMediaByVariant: Map<String, List<String>> = emptyMap(),
+    val offeredStandardExerciseIds: List<String> = emptyList(),
 ) {
     companion object {
         const val CURRENT_VERSION = 1
