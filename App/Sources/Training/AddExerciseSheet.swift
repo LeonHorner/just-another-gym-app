@@ -28,12 +28,7 @@ struct AddExerciseSheet: View {
                     ContentUnavailableView {
                         Label(String(localized: "No exercises yet"), systemImage: "dumbbell")
                     } description: {
-                        Text(String(localized: "Load the optional starter library to pick exercises right away."))
-                    } actions: {
-                        Button(String(localized: "Load starter exercises")) {
-                            _ = store.importStarterExercises(useGerman: AppFormatting.currentLanguageIsGerman())
-                        }
-                        .buttonStyle(.borderedProminent)
+                        Text(String(localized: "Add your own exercises in the Exercises tab."))
                     }
                 } else {
                     List(filtered) { ex in

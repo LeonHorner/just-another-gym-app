@@ -112,15 +112,56 @@ struct PersistenceTests {
         #expect(updated.gymIds.contains(gymB.id))
     }
 
-    @Test("starter exercise library seeds unique EN/DE entries")
-    func starterLibrarySeedsOnce() throws {
+    private func makeStoreWithOwnDefaults() throws -> (store: GymStore, defaults: UserDefaults) {
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
         let container = try ModelContainerFactory.makeContainer(inMemory: true)
-        let store = GymStore(modelContainer: container, now: { fixedNow })
+        return (GymStore(modelContainer: container, now: { fixedNow }, userDefaults: defaults), defaults)
+    }
 
-        let first = store.importStarterExercises(useGerman: true)
-        let second = store.importStarterExercises(useGerman: true)
-        #expect(first == StarterExerciseLibrary.entries.count)
-        #expect(second == 0)
+    @Test("standard exercises are added once, deleted ones stay deleted until all data is deleted")
+    func standardExercisesAreAddedOnce() throws {
+        let catalog = StandardExerciseCatalog.bundled
+        let (store, defaults) = try makeStoreWithOwnDefaults()
+        store.saveExercise(Exercise(name: "Bankdrücken"))
+
+        #expect(store.addStandardExercises(useGerman: true) == catalog.exercises.count - 1)
+        let squat = try #require(store.snapshot.exercises.first { $0.name == "Kniebeuge" })
+        store.deleteExercise(id: squat.id)
+
+        let restarted = GymStore(modelContainer: store.modelContainer, now: { fixedNow }, userDefaults: defaults)
+        #expect(restarted.addStandardExercises(useGerman: true) == 0)
+        #expect(!restarted.snapshot.exercises.contains { $0.id == squat.id })
+
+        restarted.deleteAllData()
+        #expect(restarted.addStandardExercises(useGerman: false) == catalog.exercises.count)
+    }
+
+    @Test("restoring a backup keeps its changes to standard exercises without duplicates")
+    func backupRestoresChangedStandardExercises() throws {
+        let old = try makeStoreWithOwnDefaults().store
+        old.addStandardExercises(useGerman: true)
+        var changed = try #require(old.snapshot.variants.first)
+        changed.settings = "Sitz 4"
+        old.saveVariant(changed)
+
+        let new = try makeStoreWithOwnDefaults().store
+        new.addStandardExercises(useGerman: true)
+        let preview = try new.previewBackup(old.exportBackupJSON())
+        #expect(preview.addedVariants == [changed])
+        new.mergeImportedSnapshot(preview.document.snapshot)
+
+        #expect(new.snapshot.exercises.count == old.snapshot.exercises.count)
+        #expect(new.snapshot.variants.count == old.snapshot.variants.count)
+        #expect(new.snapshot.variants.first { $0.id == changed.id }?.settings == "Sitz 4")
+    }
+
+    @Test("own exercises with localized equipment get the instructions of the standard exercise")
+    func instructionsForOwnExercise() throws {
+        let store = try makeStoreWithOwnDefaults().store
+        let exercise = store.saveExercise(Exercise(name: "Bankdrücken (Langhantel)"))
+        let variant = store.saveVariant(Variant(exerciseId: exercise.id, equipment: "Barbell"))
+
+        #expect(store.instructions(for: variant)?.setup.de.isEmpty == false)
     }
 
     @Test("assisted variant baseWeight persists cleanly in SwiftData")
@@ -200,6 +241,20 @@ struct PersistenceTests {
         store.deletePlan(id: plan.id)
         let skips = try store.modelContainer.mainContext.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>())
         #expect(skips.isEmpty)
+    }
+
+    @Test("An import without existing plans activates the newest plan, later imports keep the active one")
+    func importActivatesNewestPlan() throws {
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let old = Plan(name: "A", versions: [PlanVersion(createdAt: fixedNow.addingTimeInterval(-60))])
+        let new = Plan(name: "B", versions: [PlanVersion(createdAt: fixedNow)])
+        let later = Plan(name: "C", versions: [PlanVersion(createdAt: fixedNow.addingTimeInterval(60))])
+
+        store.mergeImportedSnapshot(GymDataSnapshot(plans: [old, new]))
+        #expect(store.activePlan?.id == new.id)
+
+        store.mergeImportedSnapshot(GymDataSnapshot(plans: [later]))
+        #expect(store.activePlan?.id == new.id)
     }
 
     private func makePlan() -> Plan {

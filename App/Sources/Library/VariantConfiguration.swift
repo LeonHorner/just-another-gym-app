@@ -7,7 +7,7 @@ enum EquipmentCatalog {
     /// Stored values. They stay English in every app language and are localized for display only.
     static let presets = [
         "Barbell", "Dumbbell", "Kettlebell", "Smith Machine", "Machine", "Plate Machine", "Cable",
-        "Pull-Up Bar", "Dip Station", "Resistance Band", bodyweight,
+        "Pull-Up Bar", "Dip Station", "Dip Belt", "Resistance Band", bodyweight,
     ]
 
     /// Custom types from `used` that no preset covers, without duplicates, sorted by name.

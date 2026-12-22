@@ -3,9 +3,12 @@ package at.leonhorner.justanothergymapp
 import at.leonhorner.justanothergymapp.core.export.BackupCodec
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
+import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
+import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
@@ -73,12 +76,62 @@ class GymStoreTests {
     }
 
     @Test
-    fun starterLibraryDeduplicatesAndPlansFallbackOnDelete(@TempDir tempDir: File) {
+    fun standardExercisesAreAddedOnceAndDeletedOnesStayDeleted(@TempDir tempDir: File) {
+        val catalog = StandardExerciseCatalog.bundled
         val store = makeStore(tempDir)
-        val addedFirst = store.importStarterExercises(useGerman = true)
-        assertEquals(24, addedFirst)
-        assertEquals(0, store.importStarterExercises(useGerman = true))
+        store.saveExercise(Exercise(name = "Bankdrücken"))
+        assertEquals(catalog.exercises.size - 1, store.addStandardExercises(useGerman = true))
+        val squat = store.state.value.snapshot.exercises.single { it.name == "Kniebeuge" }
+        store.deleteExercise(squat.id)
 
+        val restarted = makeStore(tempDir)
+        assertEquals(0, restarted.addStandardExercises(useGerman = true))
+        assertTrue(restarted.state.value.snapshot.exercises.none { it.id == squat.id })
+
+        restarted.deleteAllData()
+        assertEquals(catalog.exercises.size, restarted.addStandardExercises(useGerman = false))
+    }
+
+    @Test
+    fun standardExercisesNeverOverwriteUnreadableData(@TempDir tempDir: File) {
+        val dataFile = File(tempDir, "gym-data-v1.json")
+        dataFile.writeText("not a backup")
+
+        assertEquals(0, makeStore(tempDir).addStandardExercises(useGerman = true))
+        assertEquals("not a backup", dataFile.readText())
+    }
+
+    @Test
+    fun restoringABackupKeepsItsChangesToStandardExercises(@TempDir oldDir: File, @TempDir newDir: File) {
+        val old = makeStore(oldDir)
+        old.addStandardExercises(useGerman = true)
+        val changed = old.state.value.snapshot.variants.first().copy(settings = "Sitz 4")
+        old.saveVariant(changed)
+        val backup = old.exportBackupJson()
+
+        val new = makeStore(newDir)
+        new.addStandardExercises(useGerman = true)
+        val preview = new.previewBackup(backup)
+        assertEquals(listOf(changed), preview.addedVariants)
+        new.mergeImportedSnapshot(preview.document.snapshot)
+
+        val snapshot = new.state.value.snapshot
+        assertEquals(old.state.value.snapshot.variants.size, snapshot.variants.size)
+        assertEquals("Sitz 4", snapshot.variants.single { it.id == changed.id }.settings)
+    }
+
+    @Test
+    fun instructionsAreFoundForOwnExercisesWithLocalizedEquipment(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val exercise = store.saveExercise(Exercise(name = "Bankdrücken (Langhantel)"))
+        val variant = store.saveVariant(Variant(exerciseId = exercise.id, equipment = "Langhantel"))
+
+        assertTrue(store.instructions(variant)!!.setup.de.isNotBlank())
+    }
+
+    @Test
+    fun activePlanFallsBackOnDelete(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
         val p1 = store.createPlan("Plan A", PlanVersion(createdAt = fixedNow))
         val p2 = store.createPlan("Plan B", PlanVersion(createdAt = fixedNow.plusSeconds(60)))
         assertEquals(p1.id, store.state.value.activePlanId)
@@ -111,6 +164,20 @@ class GymStoreTests {
         assertTrue(store.state.value.snapshot.exercises.isEmpty())
         assertEquals(1, store.state.value.dataResetCount)
         assertNull(store.mediaStorage.fileFor(mediaFile))
+    }
+
+    @Test
+    fun importWithoutActivePlanActivatesTheNewestPlanAndKeepsAnExistingChoice(@TempDir tempDir: File) {
+        val old = Plan(name = "Old", versions = listOf(PlanVersion(createdAt = fixedNow.minusSeconds(60))))
+        val new = Plan(name = "Upper", versions = listOf(PlanVersion(createdAt = fixedNow)))
+        val store = makeStore(tempDir)
+
+        store.mergeImportedSnapshot(GymDataSnapshot(plans = listOf(old, new)))
+        assertEquals(new, store.state.value.activePlan)
+
+        store.setActivePlan(old.id)
+        store.mergeImportedSnapshot(GymDataSnapshot(plans = listOf(Plan(name = "Newer", versions = listOf(PlanVersion(createdAt = fixedNow.plusSeconds(60)))))))
+        assertEquals(old, store.state.value.activePlan)
     }
 
     @Test

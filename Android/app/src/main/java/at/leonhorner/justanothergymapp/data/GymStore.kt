@@ -1,15 +1,19 @@
 package at.leonhorner.justanothergymapp.data
 
 import at.leonhorner.justanothergymapp.core.export.BackupCodec
+import at.leonhorner.justanothergymapp.core.export.BackupMergePreview
 import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.model.ExerciseInstructions
 import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.SkippedTrainingDay
+import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.newest
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import java.time.Instant
 import java.util.UUID
@@ -25,6 +29,7 @@ data class GymStoreState(
     val activePlanId: UUID? = null,
     val hasRequestedNotificationPermission: Boolean = false,
     val dataResetCount: Int = 0,
+    val offeredStandardExerciseIds: Set<UUID> = emptySet(),
     val lastError: String? = null,
 ) {
     val activePlan: Plan?
@@ -52,6 +57,7 @@ class GymStore(
     private val storage: GymLocalStorage,
     val mediaStorage: LocalMediaStorage,
     val now: () -> Instant = { Instant.now() },
+    private val standardExercises: StandardExerciseCatalog = StandardExerciseCatalog.bundled,
 ) {
     private val _state = MutableStateFlow(GymStoreState())
     val state: StateFlow<GymStoreState> = _state.asStateFlow()
@@ -78,6 +84,7 @@ class GymStore(
                 lastSelectedGymId = meta.lastSelectedGymId?.let(::parseUuidOrNull),
                 activePlanId = meta.activePlanId?.let(::parseUuidOrNull),
                 hasRequestedNotificationPermission = meta.hasRequestedNotificationPermission,
+                offeredStandardExerciseIds = meta.offeredStandardExerciseIds.mapNotNull(::parseUuidOrNull).toSet(),
                 lastError = null,
             )
         } catch (e: Exception) {
@@ -242,24 +249,37 @@ class GymStore(
         }
     }
 
-    fun importStarterExercises(useGerman: Boolean): Int {
-        val (seedExercises, seedVariants) = StarterExerciseLibrary.makeSeedData(useGerman)
-        val existingNames = _state.value.snapshot.exercises.map { it.name.lowercase() }.toSet()
-        val addedExercises = seedExercises.filter { it.name.lowercase() !in existingNames }
-        if (addedExercises.isEmpty()) return 0
-        val addedIds = addedExercises.map { it.id }.toSet()
-        val addedVariants = seedVariants.filter { it.exerciseId in addedIds }
+    /**
+     * Adds the standard exercises that this library has never been offered. Exercises the user deleted
+     * do not come back, and own exercises with the same name are not duplicated. Returns the added count.
+     */
+    fun addStandardExercises(useGerman: Boolean): Int {
+        val current = _state.value
+        // After a failed load the snapshot is empty, and saving it would overwrite the stored data.
+        if (current.lastError != null) return 0
+        val offeredIds = standardExercises.exercises.map { it.id }.toSet()
+        if (current.offeredStandardExerciseIds.containsAll(offeredIds)) return 0
 
-        updateState { current ->
-            current.copy(
-                snapshot = current.snapshot.copy(
-                    exercises = current.snapshot.exercises + addedExercises,
-                    variants = current.snapshot.variants + addedVariants,
+        val missing = standardExercises.missingEntries(current.snapshot, current.offeredStandardExerciseIds)
+        updateState { state ->
+            state.copy(
+                snapshot = state.snapshot.copy(
+                    exercises = state.snapshot.exercises + missing.map { it.exercise(useGerman) },
+                    variants = state.snapshot.variants +
+                        missing.flatMap { entry -> entry.variants.map { it.variant(entry.id) } },
                 ),
+                offeredStandardExerciseIds = state.offeredStandardExerciseIds + offeredIds,
             )
         }
-        return addedExercises.size
+        return missing.size
     }
+
+    /** Setup and execution of [variant] when it is, or matches, a standard exercise. */
+    fun instructions(variant: Variant): ExerciseInstructions? = standardExercises.instructions(
+        variant = variant,
+        exerciseName = _state.value.snapshot.exercises.firstOrNull { it.id == variant.exerciseId }?.name.orEmpty(),
+        equipment = EquipmentCatalog.resolve(variant.equipment),
+    )
 
     // MARK: - Plans & Versions
 
@@ -365,10 +385,28 @@ class GymStore(
 
     fun exportBackupJson(): String = BackupCodec.export(_state.value.snapshot, exportedAt = now(), prettyPrinted = true)
 
-    /** Merges incoming data strictly by UUID, never overwriting existing entries by name. */
+    /** Previews what importing the backup [rawJson] would add. */
+    fun previewBackup(rawJson: String): BackupMergePreview = BackupCodec.previewImport(
+        rawJson,
+        _state.value.snapshot,
+        standardExercises,
+        keepingVariantIds = variantIdsWithMedia(_state.value),
+    )
+
+    private fun variantIdsWithMedia(state: GymStoreState): Set<UUID> =
+        state.localMediaByVariant.filterValues { it.isNotEmpty() }.keys
+
+    /**
+     * Merges incoming data strictly by UUID. Only standard exercises the user never touched give way
+     * to the incoming version.
+     */
     fun mergeImportedSnapshot(incoming: GymDataSnapshot) {
         updateState { current ->
-            val existing = current.snapshot
+            val existing = standardExercises.importBase(
+                existing = current.snapshot,
+                incoming = incoming,
+                keepingVariantIds = variantIdsWithMedia(current),
+            )
             val gymIds = existing.gyms.map { it.id }.toSet()
             val exIds = existing.exercises.map { it.id }.toSet()
             val varIds = existing.variants.map { it.id }.toSet()
@@ -385,7 +423,7 @@ class GymStore(
             )
             current.copy(
                 snapshot = merged,
-                activePlanId = current.activePlanId ?: mergedPlans.firstOrNull()?.id,
+                activePlanId = current.activePlanId ?: mergedPlans.newest?.id,
             )
         }
     }
@@ -401,6 +439,7 @@ class GymStore(
                     activePlanId = next.activePlanId?.toString(),
                     hasRequestedNotificationPermission = next.hasRequestedNotificationPermission,
                     localMediaByVariant = next.localMediaByVariant.mapKeys { it.key.toString() },
+                    offeredStandardExerciseIds = next.offeredStandardExerciseIds.map { it.toString() },
                 ),
             )
             _state.value = next.copy(lastError = null)

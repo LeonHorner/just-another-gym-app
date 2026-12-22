@@ -1,7 +1,7 @@
 import GymCore
 import SwiftUI
 
-/// Searchable list of exercises with optional starter-library import and exercise creation.
+/// Searchable list of exercises and exercise creation.
 struct ExerciseLibraryView: View {
     @Environment(GymStore.self) private var store
     @State private var searchText = ""
@@ -10,7 +10,6 @@ struct ExerciseLibraryView: View {
     @State private var newPrimaryMuscles = ""
     @State private var newSecondaryMuscles = ""
     @State private var newDescription = ""
-    @State private var starterImportMessage: String?
     @State private var exerciseToDelete: Exercise?
 
     private var filteredExercises: [Exercise] {
@@ -31,17 +30,12 @@ struct ExerciseLibraryView: View {
                     ContentUnavailableView {
                         Label(String(localized: "No exercises yet"), systemImage: "dumbbell")
                     } description: {
-                        Text(String(localized: "Add your own exercises or load the optional starter library."))
+                        Text(String(localized: "Add your own exercises."))
                     } actions: {
-                        Button(String(localized: "Load starter exercises")) {
-                            let added = store.importStarterExercises(useGerman: AppFormatting.currentLanguageIsGerman())
-                            starterImportMessage = String(localized: "Added \(added) exercises.")
-                        }
-                        .buttonStyle(.borderedProminent)
                         Button(String(localized: "New exercise")) {
                             showAddExercise = true
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.borderedProminent)
                     }
                 } else {
                     List {
@@ -98,14 +92,6 @@ struct ExerciseLibraryView: View {
                         Label(String(localized: "New exercise"), systemImage: "plus")
                     }
                 }
-                if !store.snapshot.exercises.isEmpty {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(String(localized: "Starter library")) {
-                            let added = store.importStarterExercises(useGerman: AppFormatting.currentLanguageIsGerman())
-                            starterImportMessage = String(localized: "Added \(added) exercises.")
-                        }
-                    }
-                }
             }
             .confirmationDialog(
                 String(localized: "Delete this exercise?"),
@@ -125,19 +111,6 @@ struct ExerciseLibraryView: View {
             }
             .sheet(isPresented: $showAddExercise) {
                 addExerciseSheet
-            }
-            .alert(
-                String(localized: "Starter library"),
-                isPresented: Binding(
-                    get: { starterImportMessage != nil },
-                    set: { if !$0 { starterImportMessage = nil } }
-                )
-            ) {
-                Button(String(localized: "OK"), role: .cancel) {
-                    starterImportMessage = nil
-                }
-            } message: {
-                Text(starterImportMessage ?? "")
             }
         }
     }

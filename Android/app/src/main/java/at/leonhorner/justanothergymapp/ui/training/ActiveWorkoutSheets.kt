@@ -82,6 +82,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 import at.leonhorner.justanothergymapp.ui.components.UndoBanner
 import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
+import at.leonhorner.justanothergymapp.ui.exercises.ExerciseInstructionsText
 import java.time.Duration
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -128,6 +129,13 @@ fun ActiveExerciseDetailSheet(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    variant?.let(store::instructions)?.let { instructions ->
+                        item {
+                            GymSectionCard(header = stringResource(R.string.exercises_instructions)) {
+                                ExerciseInstructionsText(instructions)
+                            }
+                        }
+                    }
                     if (exercise.primaryMuscles.isNotEmpty() || exercise.secondaryMuscles.isNotEmpty()) {
                         item {
                             GymSectionCard(header = stringResource(R.string.exercises_primary_muscles)) {
@@ -435,7 +443,6 @@ fun AddExerciseSheet(
     onDismiss: () -> Unit,
 ) {
     val state by store.state.collectAsState()
-    val isGerman = AppFormatting.isGermanLocale()
     var query by remember { mutableStateOf("") }
     val filtered = remember(state.snapshot.exercises, query) {
         val q = query.trim().lowercase()
@@ -456,12 +463,6 @@ fun AddExerciseSheet(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (state.snapshot.exercises.isEmpty()) {
-                    OutlinedButton(
-                        onClick = { store.importStarterExercises(isGerman) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(R.string.exercises_import_starter)) }
-                }
                 if (query.trim().isNotEmpty() && filtered.none { it.name.equals(query.trim(), ignoreCase = true) }) {
                     Button(
                         onClick = {

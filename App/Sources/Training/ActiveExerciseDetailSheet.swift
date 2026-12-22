@@ -58,6 +58,11 @@ struct ActiveExerciseDetailSheet: View {
                     Form {
                         if let variant = activeVariant {
                             activeVariantSection(variant: variant)
+                            if let instructions = store.instructions(for: variant) {
+                                Section(String(localized: "Instructions")) {
+                                    ExerciseInstructionsView(instructions: instructions)
+                                }
+                            }
                         }
 
                         switchVariantSection(item: item, exercise: exercise)

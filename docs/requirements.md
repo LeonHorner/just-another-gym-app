@@ -59,6 +59,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   gyms.
 - Starting a session optionally selects a gym (preselected: the last one).
   "No gym" offers all variants.
+- The preselected variant of an exercise is the one last trained on the same
+  training day, otherwise the last one trained at all, otherwise a variant
+  assigned to the selected gym.
 - If the selected gym has no variant for a plan exercise, the user can resolve
   it directly in the active session: adopt an existing variant for this gym
   (sharing its history), create a new variant for this gym, pick a substitute
@@ -175,8 +178,19 @@ logs it. The normative examples are in
 
 ## Exercise library
 
-- Exercises and variants are user data. An optional starter library provides
-  common exercises with original descriptions and muscle groups.
+- Common exercises are present from the first start, each with variants for the
+  usual equipment, muscle groups and a short description. They are defined in
+  [`spec/standard-exercises.json`](../spec/standard-exercises.json) with fixed
+  ids and original texts in English and German.
+- Once added, they are user data like own exercises: they can be edited and
+  deleted, and a deleted one does not come back. An exercise that already exists
+  under the same or another common name is not added again.
+- Every standard variant has instructions with **Setup** (machine settings,
+  stance, grip) and **Execution**. The exercise details and the active workout
+  show them. Own exercises with the same name and equipment show them too.
+- Importing a backup replaces standard exercises and variants the user has not
+  changed with the version in the backup. An unused standard exercise gives way
+  to an imported own exercise with the same name.
 - Own photos and short videos per variant are recorded with the camera or
   picked from the photo library and stored locally. External videos are only
   linked, never copied into the app.
@@ -220,8 +234,8 @@ The export consists of three semicolon-separated files with decimal commas.
   confirms in the preview.
 - Exercise identity is name + equipment. The preview allows merging variants.
 - The export has no gym; imported sessions and variants have no gym and can be
-  assigned later. Muscle groups of standard exercises come from the starter
-  library.
+  assigned later. Muscle groups of standard exercises come from the standard
+  exercises.
 - Parser details: optional quotes, HTML `<br>` in notes, empty exercise blocks,
   hours without leading zero, an optional `Uhr` after the time, durations such as `1:46 Std.`, `59 Min.`,
   `1 Std.`, header lines with and without quotes.

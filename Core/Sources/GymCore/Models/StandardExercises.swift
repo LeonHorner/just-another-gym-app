@@ -1,0 +1,214 @@
+import Foundation
+
+/// Text available in both app languages.
+public struct LocalizedCopy: Decodable, Sendable, Equatable {
+    public let en: String
+    public let de: String
+
+    public init(en: String, de: String) {
+        self.en = en
+        self.de = de
+    }
+
+    public func text(german: Bool) -> String {
+        german ? de : en
+    }
+}
+
+/// How to set up and perform one variant of a standard exercise.
+public struct ExerciseInstructions: Sendable, Equatable {
+    public let setup: LocalizedCopy
+    public let execution: LocalizedCopy
+
+    public init(setup: LocalizedCopy, execution: LocalizedCopy) {
+        self.setup = setup
+        self.execution = execution
+    }
+}
+
+/// Built-in exercises defined by `spec/standard-exercises.json`.
+///
+/// They become normal user data once added. Their ids are fixed, so backups, updates and both
+/// platforms recognize them. Instructions are looked up here and never stored with the user data.
+public struct StandardExerciseCatalog: Decodable, Sendable {
+    public struct Entry: Decodable, Sendable, Identifiable {
+        public let id: UUID
+        public let name: LocalizedCopy
+        /// Other common names, used to recognize the same exercise in existing data.
+        public let aliases: [String]
+        public let primaryMuscles: [String]
+        public let secondaryMuscles: [String]
+        public let description: LocalizedCopy
+        public let variants: [VariantEntry]
+
+        public func exercise(german: Bool) -> Exercise {
+            Exercise(
+                id: id,
+                name: name.text(german: german),
+                primaryMuscles: primaryMuscles,
+                secondaryMuscles: secondaryMuscles,
+                description: description.text(german: german)
+            )
+        }
+
+        var allNames: [String] {
+            [name.en, name.de] + aliases
+        }
+    }
+
+    public struct VariantEntry: Decodable, Sendable, Identifiable {
+        public let id: UUID
+        public let equipment: String
+        public let gymAvailability: GymAvailability
+        public let weightKind: WeightKind
+        public let weightStep: Double?
+        public let setup: LocalizedCopy
+        public let execution: LocalizedCopy
+
+        public func variant(exerciseId: UUID) -> Variant {
+            Variant(
+                id: id,
+                exerciseId: exerciseId,
+                gymAvailability: gymAvailability,
+                equipment: equipment,
+                weightKind: weightKind,
+                weightStep: weightStep
+            )
+        }
+
+        var instructions: ExerciseInstructions {
+            ExerciseInstructions(setup: setup, execution: execution)
+        }
+    }
+
+    public let exercises: [Entry]
+
+    public init(exercises: [Entry]) {
+        self.exercises = exercises
+    }
+
+    public init(jsonData: Data) throws {
+        self = try JSONDecoder().decode(Self.self, from: jsonData)
+    }
+
+    // MARK: - Adding
+
+    /// Entries to add to `snapshot`: never one that was offered before (the user may have deleted it)
+    /// and never one that already exists under its id, name or another common name.
+    public func missingEntries(in snapshot: GymDataSnapshot, offeredIds: Set<UUID> = []) -> [Entry] {
+        let existingIds = Set(snapshot.exercises.map(\.id))
+        let existingNames = Set(snapshot.exercises.flatMap { Self.nameKeys($0.name) })
+        return exercises.filter { entry in
+            !offeredIds.contains(entry.id)
+                && !existingIds.contains(entry.id)
+                && !entry.allNames.contains { existingNames.contains(Self.nameKey($0)) }
+        }
+    }
+
+    // MARK: - Instructions
+
+    /// Instructions for `variant`, matched by id or, for the user's own exercises, by exercise name.
+    /// `equipment` is the canonical English type; instructions for other equipment are never returned.
+    public func instructions(
+        for variant: Variant,
+        exerciseName: String,
+        equipment: String
+    ) -> ExerciseInstructions? {
+        let keys = Self.nameKeys(exerciseName)
+        let entry = exercises.first { $0.variants.contains { $0.id == variant.id } }
+            ?? exercises.first { $0.id == variant.exerciseId }
+            ?? exercises.first { entry in entry.allNames.contains { keys.contains(Self.nameKey($0)) } }
+        return entry?.variants.first { candidate in
+            candidate.equipment == equipment
+                && (candidate.weightKind == .assisted) == (variant.weightKind == .assisted)
+        }?.instructions
+    }
+
+    // MARK: - Import
+
+    /// The part of `existing` that an import of `incoming` must keep.
+    ///
+    /// Standard exercises are present on every device before a backup is restored. Untouched ones give
+    /// way to the version in the backup and to an own exercise with the same name. Everything the user
+    /// changed, uses in a plan or session, or lists in `keepingVariantIds` stays.
+    public func importBase(
+        existing: GymDataSnapshot,
+        incoming: GymDataSnapshot,
+        keepingVariantIds: Set<UUID> = []
+    ) -> GymDataSnapshot {
+        let incomingExercises = Dictionary(incoming.exercises.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let incomingVariants = Dictionary(incoming.variants.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let supersededIds = supersededExerciseIds(
+            existing: existing,
+            incoming: incoming,
+            keepingVariantIds: keepingVariantIds
+        )
+
+        var base = existing
+        base.exercises.removeAll { exercise in
+            if supersededIds.contains(exercise.id) { return true }
+            guard let replacement = incomingExercises[exercise.id] else { return false }
+            return replacement != exercise && isUnchanged(exercise)
+        }
+        base.variants.removeAll { variant in
+            if supersededIds.contains(variant.exerciseId) { return true }
+            guard let replacement = incomingVariants[variant.id] else { return false }
+            return replacement != variant && isUnchanged(variant) && !keepingVariantIds.contains(variant.id)
+        }
+        return base
+    }
+
+    private func supersededExerciseIds(
+        existing: GymDataSnapshot,
+        incoming: GymDataSnapshot,
+        keepingVariantIds: Set<UUID>
+    ) -> Set<UUID> {
+        let incomingIds = Set(incoming.exercises.map(\.id))
+        let incomingNames = Set(incoming.exercises.flatMap { Self.nameKeys($0.name) })
+        let plans = existing.plans + incoming.plans
+        let plannedIds = Set(plans.flatMap(\.versions).flatMap(\.days).flatMap(\.exercises).map(\.exerciseId))
+        let loggedIds = Set((existing.sessions + incoming.sessions).flatMap(\.exercises).map(\.variantId))
+        let variantsByExercise = Dictionary(grouping: existing.variants, by: \.exerciseId)
+
+        let superseded = exercises.filter { entry in
+            guard
+                let exercise = existing.exercises.first(where: { $0.id == entry.id }),
+                isUnchanged(exercise),
+                !incomingIds.contains(entry.id),
+                !plannedIds.contains(entry.id),
+                entry.allNames.contains(where: { incomingNames.contains(Self.nameKey($0)) })
+            else { return false }
+            return (variantsByExercise[entry.id] ?? []).allSatisfy {
+                isUnchanged($0) && !loggedIds.contains($0.id) && !keepingVariantIds.contains($0.id)
+            }
+        }
+        return Set(superseded.map(\.id))
+    }
+
+    private func isUnchanged(_ exercise: Exercise) -> Bool {
+        guard let entry = exercises.first(where: { $0.id == exercise.id }) else { return false }
+        return exercise == entry.exercise(german: false) || exercise == entry.exercise(german: true)
+    }
+
+    private func isUnchanged(_ variant: Variant) -> Bool {
+        guard
+            let entry = exercises.first(where: { $0.id == variant.exerciseId }),
+            let original = entry.variants.first(where: { $0.id == variant.id })
+        else { return false }
+        return variant == original.variant(exerciseId: entry.id)
+    }
+
+    // MARK: - Names
+
+    private static func nameKey(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    /// The full name and the name without a trailing addition such as "(Barbell)".
+    private static func nameKeys(_ name: String) -> [String] {
+        let key = nameKey(name)
+        guard key.hasSuffix(")"), let open = key.lastIndex(of: "(") else { return [key] }
+        let base = nameKey(String(key[..<open]))
+        return base.isEmpty ? [key] : [key, base]
+    }
+}

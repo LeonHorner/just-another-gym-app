@@ -9,7 +9,7 @@ object EquipmentCatalog {
     /** Stored values. They stay English in every app language and are localized for display only. */
     val presets = listOf(
         "Barbell", "Dumbbell", "Kettlebell", "Smith Machine", "Machine", "Plate Machine", "Cable",
-        "Pull-Up Bar", "Dip Station", "Resistance Band", BODYWEIGHT,
+        "Pull-Up Bar", "Dip Station", "Dip Belt", "Resistance Band", BODYWEIGHT,
     )
 
     /** Custom types from [used] that no preset covers, without duplicates, sorted by name. */

@@ -55,7 +55,7 @@ import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
-import at.leonhorner.justanothergymapp.data.StarterExerciseLibrary
+import at.leonhorner.justanothergymapp.data.MuscleCatalog
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
@@ -163,7 +163,7 @@ fun ExerciseDetailSheet(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                StarterExerciseLibrary.allMuscles.forEach { muscle ->
+                                MuscleCatalog.all.forEach { muscle ->
                                     val selected = muscle in primaryMuscles
                                     FilterChip(
                                         selected = selected,
@@ -184,7 +184,7 @@ fun ExerciseDetailSheet(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                StarterExerciseLibrary.allMuscles
+                                MuscleCatalog.all
                                     .filter { it !in primaryMuscles }
                                     .forEach { muscle ->
                                         val selected = muscle in secondaryMuscles
@@ -278,6 +278,9 @@ fun ExerciseDetailSheet(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                            }
+                            store.instructions(variant)?.let { instructions ->
+                                ExpandableExerciseInstructions(instructions)
                             }
                             Spacer(Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

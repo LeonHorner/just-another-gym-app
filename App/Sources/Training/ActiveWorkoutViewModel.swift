@@ -278,6 +278,7 @@ final class ActiveWorkoutViewModel {
                 note: planEx.note,
                 isPlanned: true,
                 gymId: gymId,
+                trainingDayId: day.id,
                 store: store
             )
         }
@@ -318,15 +319,16 @@ final class ActiveWorkoutViewModel {
         note: String? = nil,
         isPlanned: Bool,
         gymId: UUID?,
+        trainingDayId: UUID?,
         store: GymStore
     ) -> ActiveExerciseItem {
-        let matching = VariantResolver.matchingVariants(
+        let variant = VariantResolver.preferredVariant(
             for: exerciseId,
             in: gymId,
-            from: store.snapshot.variants
+            trainingDayId: trainingDayId,
+            from: store.snapshot.variants,
+            sessions: store.snapshot.sessions
         )
-        let variant = (gymId != nil ? matching.first(where: { $0.gymAvailability == .selectedGyms }) : nil)
-            ?? matching.first
         return populateItem(
             exerciseId: exerciseId,
             variant: variant,
@@ -859,9 +861,13 @@ final class ActiveWorkoutViewModel {
     }
 
     func addExercise(exerciseId: UUID, variantId: UUID? = nil, store: GymStore) {
-        let matching = VariantResolver.matchingVariants(for: exerciseId, in: gymId, from: store.snapshot.variants)
-        let preferred = (gymId != nil ? matching.first(where: { $0.gymAvailability == .selectedGyms }) : nil)
-            ?? matching.first
+        let preferred = VariantResolver.preferredVariant(
+            for: exerciseId,
+            in: gymId,
+            trainingDayId: trainingDayId,
+            from: store.snapshot.variants,
+            sessions: store.snapshot.sessions
+        )
         let variant = variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
             ?? preferred
         let item = Self.populateItem(
@@ -891,6 +897,7 @@ final class ActiveWorkoutViewModel {
             note: current.note,
             isPlanned: current.isPlanned,
             gymId: gymId,
+            trainingDayId: trainingDayId,
             store: store
         )
         exercises[index] = newItem

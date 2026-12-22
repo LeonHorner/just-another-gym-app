@@ -193,7 +193,8 @@ struct ActiveWorkoutViewModelTests {
         )
         store.saveSession(
             WorkoutSession(
-                startedAt: fixedNow.addingTimeInterval(-2 * 86_400),
+                // Older than the session with pressVar, so pressVar is preselected.
+                startedAt: fixedNow.addingTimeInterval(-4 * 86_400),
                 exercises: [
                     SessionExercise(
                         variantId: altVar.id,
@@ -385,6 +386,25 @@ struct ActiveWorkoutViewModelTests {
         vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
 
         #expect(suppressed == [true])
+    }
+
+    @Test("a plan day starts with the variant last used on that day")
+    func planDayPreselectsLastUsedVariant() throws {
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let press = Exercise(name: "Bench Press")
+        let barbell = Variant(exerciseId: press.id, gymAvailability: .allGyms, equipment: "Barbell")
+        let machine = Variant(exerciseId: press.id, gymAvailability: .allGyms, equipment: "Machine")
+        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 1, repRange: .hypertrophy)])
+        let session = WorkoutSession(
+            trainingDayId: day.id,
+            startedAt: fixedNow.addingTimeInterval(-86_400),
+            exercises: [SessionExercise(variantId: machine.id, sets: [WorkoutSet(type: .working, weight: 50, reps: 8)])]
+        )
+        store.mergeImportedSnapshot(GymDataSnapshot(exercises: [press], variants: [barbell, machine], sessions: [session]))
+
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: nil, store: store)
+
+        #expect(vm.exercises.first?.variantId == machine.id)
     }
 
     @Test("a manual rest uses the rest duration of the current exercise, also after the last set")

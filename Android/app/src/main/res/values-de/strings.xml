@@ -15,6 +15,8 @@
     <string name="common_close">Schließen</string>
     <string name="common_copied">Kopiert</string>
     <string name="common_copy">Kopieren</string>
+    <string name="common_collapse">Einklappen</string>
+    <string name="common_expand">Ausklappen</string>
     <string name="common_delete">Löschen</string>
     <string name="common_edit">Bearbeiten</string>
     <string name="common_error_title">Etwas ist schiefgelaufen</string>
@@ -79,14 +81,15 @@
     <string name="exercises_delete_title">„%1$s“ löschen?</string>
     <string name="exercises_description_label">Beschreibung</string>
     <string name="exercises_details_header">Details</string>
-    <string name="exercises_empty_subtitle">Lege eigene Übungen an oder importiere die integrierte Starter-Bibliothek.</string>
+    <string name="exercises_empty_subtitle">Lege eigene Übungen an.</string>
     <string name="exercises_empty_title">Noch keine Übungen</string>
-    <string name="exercises_import_starter">Starter-Bibliothek importieren</string>
+    <string name="exercises_execution">Ausführung</string>
+    <string name="exercises_instructions">Anleitung</string>
     <string name="exercises_name_label">Übungsname</string>
     <string name="exercises_new">Neue Übung</string>
     <string name="exercises_primary_muscles">Hauptmuskeln</string>
     <string name="exercises_secondary_muscles">Hilfsmuskeln</string>
-    <string name="exercises_starter_added">%1$d Starter-Übungen hinzugefügt.</string>
+    <string name="exercises_setup">Setup</string>
     <string name="exercises_variant_count">%1$d Var.</string>
     <string name="exercises_variants_header">Übungsvarianten</string>
 
@@ -129,7 +132,7 @@
     <string name="settings_backup_imported">JSON-Backup importiert.</string>
     <string name="settings_dark">Dunkel</string>
     <string name="settings_delete_all">Alle Daten löschen</string>
-    <string name="settings_delete_all_confirm_msg">Löscht dauerhaft alle Trainings, Pläne, Übungen, Varianten, Gyms und lokalen Medien auf diesem Gerät.</string>
+    <string name="settings_delete_all_confirm_msg">Löscht dauerhaft alle Trainings, Pläne, Übungen, Varianten, Gyms und lokalen Medien auf diesem Gerät. Die Standardübungen werden neu angelegt.</string>
     <string name="settings_delete_all_confirm_title">Alle Daten löschen?</string>
     <string name="settings_delete_plans">Alle Pläne löschen</string>
     <string name="settings_delete_plans_confirm_msg">Gespeicherte Trainings, Übungen und Gyms bleiben erhalten.</string>

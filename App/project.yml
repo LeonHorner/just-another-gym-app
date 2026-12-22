@@ -29,6 +29,8 @@ targets:
       - path: Sources
       - path: SharedLiveActivity
       - path: Resources
+      - path: ../spec/standard-exercises.json
+        buildPhase: resources
     dependencies:
       - package: GymCore
       - target: RestTimerLiveActivityExtension

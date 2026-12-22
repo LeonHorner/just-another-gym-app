@@ -173,12 +173,20 @@ public enum BackupCodec {
     }
 
     /// Parses `data` and builds a pure preview comparing incoming UUIDs against `existing`.
-    /// Objects are matched strictly by `id` (UUID), never by name.
+    /// Objects are matched strictly by `id` (UUID), never by name. Untouched standard exercises that
+    /// `standardExercises` replaces with the version in the backup count as added.
     public static func previewImport(
         data: Data,
-        existing: GymDataSnapshot
+        existing current: GymDataSnapshot,
+        standardExercises: StandardExerciseCatalog? = nil,
+        keepingVariantIds: Set<UUID> = []
     ) throws -> BackupMergePreview {
         let document = try decode(data)
+        let existing = standardExercises?.importBase(
+            existing: current,
+            incoming: document.snapshot,
+            keepingVariantIds: keepingVariantIds
+        ) ?? current
 
         let existingGymIDs = Set(existing.gyms.map(\.id))
         let existingExerciseIDs = Set(existing.exercises.map(\.id))

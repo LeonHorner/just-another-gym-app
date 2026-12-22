@@ -219,6 +219,7 @@ object AppFormatting {
             "Machine" -> "Maschine"
             "Pull-Up Bar" -> "Klimmzugstange"
             "Dip Station" -> "Dip-Station"
+            "Dip Belt" -> "Dip-Gürtel"
             else -> raw
         }
     }

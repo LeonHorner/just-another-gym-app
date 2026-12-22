@@ -71,6 +71,36 @@ struct DomainAndProgressionTests {
         #expect(Set(VariantResolver.adoptableVariants(for: exerciseID, forGym: gymB, from: all).map(\.id)) == Set([machineA.id, unassigned.id]))
     }
 
+    @Test("preselects the variant last trained on the same day, then the last one trained at all")
+    func preferredVariantFollowsHistory() {
+        let exerciseID = UUID()
+        let gym = UUID()
+        let push = UUID()
+        let barbell = Variant(exerciseId: exerciseID, gymAvailability: .allGyms, equipment: "Barbell")
+        let dumbbell = Variant(exerciseId: exerciseID, gymAvailability: .allGyms, equipment: "Dumbbell")
+        let machine = Variant(exerciseId: exerciseID, gymAvailability: .selectedGyms, gymIds: [gym], equipment: "Machine")
+        let all = [barbell, dumbbell, machine]
+        func session(_ variant: Variant, day: UUID?, at seconds: Double, sets: [WorkoutSet] = [WorkoutSet(type: .working, reps: 8)]) -> WorkoutSession {
+            WorkoutSession(
+                trainingDayId: day,
+                startedAt: Date(timeIntervalSince1970: seconds),
+                exercises: [SessionExercise(variantId: variant.id, sets: sets)]
+            )
+        }
+        func preferred(gym: UUID?, day: UUID?, _ sessions: [WorkoutSession]) -> UUID? {
+            VariantResolver.preferredVariant(for: exerciseID, in: gym, trainingDayId: day, from: all, sessions: sessions)?.id
+        }
+        let history = [session(barbell, day: nil, at: 300), session(dumbbell, day: push, at: 200), session(machine, day: push, at: 100)]
+
+        #expect(preferred(gym: gym, day: push, history) == dumbbell.id)
+        #expect(preferred(gym: gym, day: UUID(), history) == barbell.id)
+        #expect(preferred(gym: gym, day: nil, history) == barbell.id)
+        #expect(preferred(gym: UUID(), day: nil, [session(machine, day: nil, at: 1)]) == barbell.id)
+        #expect(preferred(gym: gym, day: nil, [session(dumbbell, day: nil, at: 1, sets: [])]) == machine.id)
+        #expect(preferred(gym: gym, day: nil, []) == machine.id)
+        #expect(preferred(gym: nil, day: nil, []) == barbell.id)
+    }
+
     @Test("RepRange presets map Alpha Progression target reps cleanly")
     func repRangePresetMapping() {
         #expect(RepRange.preset(forTargetReps: 8) == .strength)
