@@ -71,6 +71,34 @@ class DomainAndStatisticsTests {
     }
 
     @Test
+    fun preferredVariantIsTheLastOneTrainedOnTheSameDayThenTheLastOneTrainedAtAll() {
+        val exId = UUID.randomUUID()
+        val gym = UUID.randomUUID()
+        val push = UUID.randomUUID()
+        val barbell = Variant(exerciseId = exId, gymAvailability = GymAvailability.allGyms, equipment = "Barbell")
+        val dumbbell = Variant(exerciseId = exId, gymAvailability = GymAvailability.allGyms, equipment = "Dumbbell")
+        val machine = Variant(exerciseId = exId, gymAvailability = GymAvailability.selectedGyms, gymIds = listOf(gym), equipment = "Machine")
+        val all = listOf(barbell, dumbbell, machine)
+        fun session(variant: Variant, day: UUID?, at: Long, sets: List<WorkoutSet> = listOf(WorkoutSet(SetType.working, reps = 8))) =
+            WorkoutSession(
+                trainingDayId = day,
+                startedAt = Instant.ofEpochSecond(at),
+                exercises = listOf(SessionExercise(variantId = variant.id, sets = sets)),
+            )
+        fun preferred(inGym: UUID?, day: UUID?, sessions: List<WorkoutSession>) =
+            VariantResolver.preferredVariant(exId, inGym, day, all, sessions)
+        val history = listOf(session(barbell, null, 300), session(dumbbell, push, 200), session(machine, push, 100))
+
+        assertEquals(dumbbell, preferred(gym, push, history))
+        assertEquals(barbell, preferred(gym, UUID.randomUUID(), history))
+        assertEquals(barbell, preferred(gym, null, history))
+        assertEquals(barbell, preferred(UUID.randomUUID(), null, listOf(session(machine, null, 1))))
+        assertEquals(machine, preferred(gym, null, listOf(session(dumbbell, null, 1, emptyList()))))
+        assertEquals(machine, preferred(gym, null, emptyList()))
+        assertEquals(barbell, preferred(null, null, emptyList()))
+    }
+
+    @Test
     fun repRangePresetsAndWarmUpSuggestion() {
         assertEquals(RepRange.STRENGTH, RepRange.preset(8))
         assertEquals(RepRange.HYPERTROPHY, RepRange.preset(10))

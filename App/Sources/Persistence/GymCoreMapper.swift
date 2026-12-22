@@ -290,6 +290,9 @@ enum GymCoreMapper {
 
         let settings = try fetchOrCreateSettings(in: context)
         settings.weightUnitRaw = snapshot.weightUnit.rawValue
+        if existingPlanIds.isEmpty {
+            settings.activePlanId = snapshot.plans.newest?.id
+        }
 
         try context.save()
     }

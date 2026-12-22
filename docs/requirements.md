@@ -59,6 +59,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   gyms.
 - Starting a session optionally selects a gym (preselected: the last one).
   "No gym" offers all variants.
+- The preselected variant of an exercise is the one last trained on the same
+  training day, otherwise the last one trained at all, otherwise a variant
+  assigned to the selected gym.
 - If the selected gym has no variant for a plan exercise, the user can resolve
   it directly in the active session: adopt an existing variant for this gym
   (sharing its history), create a new variant for this gym, pick a substitute

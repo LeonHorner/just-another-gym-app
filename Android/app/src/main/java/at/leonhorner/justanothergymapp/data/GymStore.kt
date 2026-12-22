@@ -10,6 +10,7 @@ import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.SkippedTrainingDay
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.newest
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import java.time.Instant
 import java.util.UUID
@@ -385,7 +386,7 @@ class GymStore(
             )
             current.copy(
                 snapshot = merged,
-                activePlanId = current.activePlanId ?: mergedPlans.firstOrNull()?.id,
+                activePlanId = current.activePlanId ?: mergedPlans.newest?.id,
             )
         }
     }

@@ -85,3 +85,7 @@ data class Plan(
     val latestVersion: PlanVersion?
         get() = versions.maxByOrNull { it.createdAt } ?: versions.lastOrNull()
 }
+
+/** Plan whose latest version was created last; the first one wins a tie. */
+val List<Plan>.newest: Plan?
+    get() = maxByOrNull { it.latestVersion?.createdAt ?: Instant.MIN }
