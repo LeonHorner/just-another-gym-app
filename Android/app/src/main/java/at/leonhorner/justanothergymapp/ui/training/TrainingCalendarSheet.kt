@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -208,22 +207,15 @@ fun TrainingCalendarSheet(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = timeFormatter.format(session.startedAt),
+                                            text = workoutTitle(session, state.snapshot),
                                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                         )
                                         Text(
-                                            text = "${stringResource(R.string.home_exercise_count, session.exercises.size)} · ${
+                                            text = "${timeFormatter.format(session.startedAt)} · ${stringResource(R.string.home_exercise_count, session.exercises.size)} · ${
                                                 AppFormatting.formatDuration(session.durationSeconds)
                                             }",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    IconButton(onClick = { store.deleteSession(session.id) }) {
-                                        Icon(
-                                            Icons.Filled.Delete,
-                                            contentDescription = stringResource(R.string.common_delete),
-                                            tint = MaterialTheme.colorScheme.error,
                                         )
                                     }
                                 }

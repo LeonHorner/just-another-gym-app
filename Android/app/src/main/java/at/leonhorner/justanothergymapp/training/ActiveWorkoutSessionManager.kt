@@ -3,6 +3,7 @@ package at.leonhorner.justanothergymapp.training
 import android.content.Context
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.data.GymStore
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -10,7 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 sealed class PendingWorkoutStart {
     data class PlanDay(val planVersionId: UUID, val day: TrainingDay, val gymId: UUID?) : PendingWorkoutStart()
@@ -40,6 +40,11 @@ class ActiveWorkoutSessionManager(
 
     private val _showNotificationRationale = MutableStateFlow(false)
     val showNotificationRationale: StateFlow<Boolean> = _showNotificationRationale.asStateFlow()
+
+    private val _completedWorkout = MutableStateFlow<CompletedWorkout?>(null)
+
+    /** The workout that was just saved, until its summary is closed. */
+    val completedWorkout: StateFlow<CompletedWorkout?> = _completedWorkout.asStateFlow()
 
     private val _restFinishedInAppCount = MutableStateFlow(0)
 
@@ -101,8 +106,14 @@ class ActiveWorkoutSessionManager(
     }
 
     fun finishWorkout() {
-        _activeController.value?.saveSession(store)
+        val controller = _activeController.value ?: return
+        val session = controller.saveSession(store)
         clearActiveSession()
+        _completedWorkout.value = CompletedWorkout.from(session, controller.state.value.title, store.state.value.snapshot)
+    }
+
+    fun dismissCompletedWorkout() {
+        _completedWorkout.value = null
     }
 
     fun discardWorkout() {

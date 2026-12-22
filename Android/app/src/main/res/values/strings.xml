@@ -185,8 +185,10 @@
     <string name="home_free_short">Free</string>
     <string name="home_import_backup_sub">Restore from a Just Another Gym App JSON backup.</string>
     <string name="home_import_csv_sub">Bring in plans, workouts, and custom exercises from Alpha Progression.</string>
+    <string name="home_in_progress">In progress: %1$s</string>
     <string name="home_no_gym">No gym selected</string>
     <string name="home_recent_workouts">Recent workouts</string>
+    <string name="home_resume_workout">Resume workout</string>
     <string name="home_start_free">Start free workout</string>
     <string name="home_start_free_sub">Record exercises as you go without a plan.</string>
     <string name="home_start_workout">Start workout</string>
@@ -199,9 +201,15 @@
     <string name="calendar_prev_month">Previous month</string>
     <string name="calendar_title">Training calendar</string>
 
+    <string name="session_delete_button">Delete workout</string>
     <string name="session_delete_message">This workout will be permanently removed from your history.</string>
     <string name="session_delete_title">Delete workout?</string>
-    <string name="session_edit_title">Edit workout</string>
+    <string name="session_discard_confirm">Discard</string>
+    <string name="session_discard_keep">Keep editing</string>
+    <string name="session_discard_message">Your changes to this workout have not been saved.</string>
+    <string name="session_discard_title">Discard changes?</string>
+    <string name="session_free_title">Free workout</string>
+    <string name="session_generic_title">Workout</string>
 
     <string name="input_confirm_check_off">Save &amp; check off</string>
     <string name="input_sheet_title">Log set</string>
@@ -302,4 +310,14 @@
     <string name="stats_table_toggle">Table</string>
     <string name="stats_total_sessions">total sessions</string>
     <string name="stats_variant_fallback">Variant</string>
+
+    <string name="summary_duration">Duration</string>
+    <string name="summary_first_time">Logged for the first time</string>
+    <string name="summary_title">Workout complete</string>
+    <string name="summary_volume">Volume</string>
+    <string name="summary_working_sets">Working sets</string>
+    <plurals name="summary_improved_exercises">
+        <item quantity="one">Improved in %1$d exercise</item>
+        <item quantity="other">Improved in %1$d exercises</item>
+    </plurals>
 </resources>
