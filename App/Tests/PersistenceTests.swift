@@ -202,6 +202,20 @@ struct PersistenceTests {
         #expect(skips.isEmpty)
     }
 
+    @Test("An import without existing plans activates the newest plan, later imports keep the active one")
+    func importActivatesNewestPlan() throws {
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let old = Plan(name: "A", versions: [PlanVersion(createdAt: fixedNow.addingTimeInterval(-60))])
+        let new = Plan(name: "B", versions: [PlanVersion(createdAt: fixedNow)])
+        let later = Plan(name: "C", versions: [PlanVersion(createdAt: fixedNow.addingTimeInterval(60))])
+
+        store.mergeImportedSnapshot(GymDataSnapshot(plans: [old, new]))
+        #expect(store.activePlan?.id == new.id)
+
+        store.mergeImportedSnapshot(GymDataSnapshot(plans: [later]))
+        #expect(store.activePlan?.id == new.id)
+    }
+
     private func makePlan() -> Plan {
         let version = PlanVersion(createdAt: fixedNow, days: [TrainingDay(name: "Push"), TrainingDay(name: "Pull")])
         return Plan(name: "Push / Pull", versions: [version])

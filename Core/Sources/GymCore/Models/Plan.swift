@@ -147,3 +147,11 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable, Hashable {
     }
 }
 
+extension Collection where Element == Plan {
+    /// Plan whose latest version was created last; the first one wins a tie.
+    public var newest: Plan? {
+        self.max {
+            ($0.latestVersion?.createdAt ?? .distantPast) < ($1.latestVersion?.createdAt ?? .distantPast)
+        }
+    }
+}

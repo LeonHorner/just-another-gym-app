@@ -3,6 +3,8 @@ package at.leonhorner.justanothergymapp
 import at.leonhorner.justanothergymapp.core.export.BackupCodec
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
+import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
@@ -111,6 +113,20 @@ class GymStoreTests {
         assertTrue(store.state.value.snapshot.exercises.isEmpty())
         assertEquals(1, store.state.value.dataResetCount)
         assertNull(store.mediaStorage.fileFor(mediaFile))
+    }
+
+    @Test
+    fun importWithoutActivePlanActivatesTheNewestPlanAndKeepsAnExistingChoice(@TempDir tempDir: File) {
+        val old = Plan(name = "Old", versions = listOf(PlanVersion(createdAt = fixedNow.minusSeconds(60))))
+        val new = Plan(name = "Upper", versions = listOf(PlanVersion(createdAt = fixedNow)))
+        val store = makeStore(tempDir)
+
+        store.mergeImportedSnapshot(GymDataSnapshot(plans = listOf(old, new)))
+        assertEquals(new, store.state.value.activePlan)
+
+        store.setActivePlan(old.id)
+        store.mergeImportedSnapshot(GymDataSnapshot(plans = listOf(Plan(name = "Newer", versions = listOf(PlanVersion(createdAt = fixedNow.plusSeconds(60)))))))
+        assertEquals(old, store.state.value.activePlan)
     }
 
     @Test

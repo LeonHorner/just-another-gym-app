@@ -194,6 +194,31 @@ public enum VariantResolver {
         variants.filter { $0.exerciseId == exerciseId && $0.isAvailable(in: gymId) }
     }
 
+    /// Variant to preselect for `exerciseId`: the last one trained on `trainingDayId`, otherwise the last one
+    /// trained at all, otherwise a variant assigned to `gymId`, otherwise the first match.
+    public static func preferredVariant(
+        for exerciseId: UUID,
+        in gymId: UUID?,
+        trainingDayId: UUID? = nil,
+        from variants: [Variant],
+        sessions: [WorkoutSession]
+    ) -> Variant? {
+        let matching = matchingVariants(for: exerciseId, in: gymId, from: variants)
+        guard matching.count > 1 else { return matching.first }
+
+        let matchingIds = Set(matching.map(\.id))
+        let uses = sessions.compactMap { session in
+            session.exercises
+                .last { matchingIds.contains($0.variantId) && !$0.sets.isEmpty }
+                .map { (variantId: $0.variantId, dayId: session.trainingDayId, date: session.startedAt) }
+        }
+        let sameDayUses = uses.filter { $0.dayId != nil && $0.dayId == trainingDayId }
+        if let lastUse = (sameDayUses.isEmpty ? uses : sameDayUses).max(by: { $0.date < $1.date }) {
+            return matching.first { $0.id == lastUse.variantId }
+        }
+        return matching.first { gymId != nil && $0.gymAvailability == .selectedGyms } ?? matching.first
+    }
+
     /// Returns variants of `exerciseId` that are *not* yet available in `gymId`, so the UI can offer adoption.
     public static func adoptableVariants(
         for exerciseId: UUID,

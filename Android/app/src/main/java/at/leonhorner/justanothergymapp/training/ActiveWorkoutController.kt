@@ -374,6 +374,7 @@ class ActiveWorkoutController(
             note = "",
             isPlanned = false,
             gymId = current.gymId,
+            trainingDayId = current.trainingDayId,
             store = store,
         )
         val updated = current.exercises + item
@@ -681,6 +682,7 @@ class ActiveWorkoutController(
                     note = ex.note ?: "",
                     isPlanned = true,
                     gymId = gymId,
+                    trainingDayId = day.id,
                     store = store,
                 )
             }
@@ -739,11 +741,11 @@ class ActiveWorkoutController(
             note: String,
             isPlanned: Boolean,
             gymId: UUID?,
+            trainingDayId: UUID?,
             store: GymStore,
         ): ActiveExerciseItem {
             val snapshot = store.state.value.snapshot
-            val matching = VariantResolver.matchingVariants(exerciseId, gymId, snapshot.variants)
-            val chosen = matching.firstOrNull()
+            val chosen = VariantResolver.preferredVariant(exerciseId, gymId, trainingDayId, snapshot.variants, snapshot.sessions)
             val history = chosen?.let { variantHistory(it.id, snapshot.sessions) }.orEmpty()
             val suggestion = if (chosen != null) {
                 ProgressionEngine.suggestNextSession(chosen, repRange, setsCount, history)

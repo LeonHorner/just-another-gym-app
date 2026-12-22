@@ -131,6 +131,30 @@ object VariantResolver {
         variants: List<Variant>,
     ): List<Variant> = variants.filter { it.exerciseId == exerciseId && it.isAvailable(gymId) }
 
+    /**
+     * Variant to preselect for [exerciseId]: the last one trained on [trainingDayId], otherwise the last one
+     * trained at all, otherwise a variant assigned to [gymId], otherwise the first match.
+     */
+    fun preferredVariant(
+        exerciseId: UUID,
+        gymId: UUID?,
+        trainingDayId: UUID?,
+        variants: List<Variant>,
+        sessions: List<WorkoutSession>,
+    ): Variant? {
+        val matching = matchingVariants(exerciseId, gymId, variants)
+        if (matching.size <= 1) return matching.firstOrNull()
+
+        val matchingIds = matching.map { it.id }.toSet()
+        val uses = sessions.mapNotNull { session ->
+            session.exercises.lastOrNull { it.variantId in matchingIds && it.sets.isNotEmpty() }?.let { session to it.variantId }
+        }
+        val sameDayUses = uses.filter { (session, _) -> trainingDayId != null && session.trainingDayId == trainingDayId }
+        val lastUse = sameDayUses.ifEmpty { uses }.maxByOrNull { (session, _) -> session.startedAt }
+        if (lastUse != null) return matching.first { it.id == lastUse.second }
+        return matching.firstOrNull { gymId != null && it.gymAvailability == GymAvailability.selectedGyms } ?: matching.first()
+    }
+
     /** Returns variants of [exerciseId] that are *not* yet available in [gymId], so the UI can offer adoption. */
     fun adoptableVariants(
         exerciseId: UUID,
