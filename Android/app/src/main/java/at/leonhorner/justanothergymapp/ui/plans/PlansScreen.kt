@@ -255,7 +255,7 @@ private fun PlanDays(
     onOpenExercise: (UUID) -> Unit,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
-    TextButton(onClick = { isExpanded = !isExpanded }) {
+    TextButton(onClick = { isExpanded = !isExpanded }, contentPadding = PaddingValues(vertical = 8.dp)) {
         Icon(if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
         Spacer(Modifier.width(4.dp))
         Text(stringResource(if (isExpanded) R.string.plans_hide_days else R.string.plans_show_days))
