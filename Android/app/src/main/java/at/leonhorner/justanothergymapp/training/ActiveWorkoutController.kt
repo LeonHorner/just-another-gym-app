@@ -49,6 +49,13 @@ data class ActiveWorkoutState(
             .flatMap { it.sets }
             .count { it.type == SetType.working }
 
+    /** After the last open working set no rest is needed. */
+    val hasOpenWorkingSet: Boolean
+        get() = completedWorkingSetCount < totalWorkingSetCount
+
+    val hasLoggedSet: Boolean
+        get() = exercises.any { item -> item.sets.any { it.isCompleted } }
+
     val allPlannedSetsCompleted: Boolean
         get() = totalWorkingSetCount > 0 && completedWorkingSetCount >= totalWorkingSetCount
 }
@@ -401,10 +408,9 @@ class ActiveWorkoutController(
         }
         val hasVariant = variant != null || current.gymId == null
         val canCheckOff = hasVariant && (kind == WeightKind.bodyweight || weight != null) && reps != null
-        val setLabel = if (row.type == SetType.warmUp) "W" else "Set ${setIdx + 1}"
         return WorkoutNotificationSnapshot(
             exerciseName = exName,
-            setLabel = setLabel,
+            setLabel = setLabel(item.sets, setIdx),
             targetSummary = summary,
             completedSets = current.completedWorkingSetCount,
             totalSets = current.totalWorkingSetCount,
@@ -508,7 +514,7 @@ class ActiveWorkoutController(
                     nextSetLabel = setProgressLabel(nextPartner),
                     targetSummary = nextTargetSummary(nextPartner, store),
                     restSeconds = _state.value.exercises[exerciseIndex].restSeconds,
-                    suppressRest = !isLastInRound,
+                    suppressRest = !isLastInRound || !_state.value.hasOpenWorkingSet,
                 ),
             )
         } else {
@@ -518,16 +524,40 @@ class ActiveWorkoutController(
                     nextSetLabel = setProgressLabel(exerciseIndex),
                     targetSummary = nextTargetSummary(exerciseIndex, store),
                     restSeconds = _state.value.exercises[exerciseIndex].restSeconds,
-                    suppressRest = false,
+                    suppressRest = !_state.value.hasOpenWorkingSet,
                 ),
             )
         }
     }
 
+    /** Rest to start on request with the current exercise's rest duration, for example after skipping a rest. */
+    fun manualRestEvent(store: GymStore): CompletedSetRestEvent? {
+        val current = _state.value
+        val item = current.currentExercise ?: return null
+        return CompletedSetRestEvent(
+            exerciseName = store.state.value.snapshot.exercises.firstOrNull { it.id == item.exerciseId }?.name ?: "",
+            nextSetLabel = setProgressLabel(current.selectedExerciseIndex),
+            targetSummary = nextTargetSummary(current.selectedExerciseIndex, store),
+            restSeconds = item.restSeconds,
+            suppressRest = false,
+        )
+    }
+
     private fun setProgressLabel(index: Int): String {
-        val item = _state.value.exercises.getOrNull(index) ?: return ""
-        val nextIdx = nextUnloggedSetIndex(index) ?: max(0, item.sets.size - 1)
-        return "Set ${nextIdx + 1}"
+        val sets = _state.value.exercises.getOrNull(index)?.sets.orEmpty()
+        if (sets.isEmpty()) return ""
+        return setLabel(sets, nextUnloggedSetIndex(index) ?: sets.lastIndex)
+    }
+
+    /** "Warm-up" or the position among the planned working sets, for example "Set 3/4". */
+    private fun setLabel(sets: List<ActiveSetRow>, index: Int): String {
+        val isGerman = AppFormatting.isGermanLocale()
+        if (sets[index].type == SetType.warmUp) return AppFormatting.warmUpLabel(isGerman)
+        return AppFormatting.setProgressLabel(
+            ordinal = sets.take(index + 1).count { it.type == SetType.working },
+            total = sets.count { it.type == SetType.working },
+            isGerman = isGerman,
+        )
     }
 
     private fun nextTargetSummary(index: Int, store: GymStore): String {

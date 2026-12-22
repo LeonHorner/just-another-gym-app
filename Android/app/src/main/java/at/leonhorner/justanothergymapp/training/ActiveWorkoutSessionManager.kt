@@ -41,6 +41,12 @@ class ActiveWorkoutSessionManager(
     private val _showNotificationRationale = MutableStateFlow(false)
     val showNotificationRationale: StateFlow<Boolean> = _showNotificationRationale.asStateFlow()
 
+    private val _restFinishedInAppCount = MutableStateFlow(0)
+
+    /** Counts rests that ended while the app was open. Those are signaled in the app instead of by an alert. */
+    val restFinishedInAppCount: StateFlow<Int> = _restFinishedInAppCount.asStateFlow()
+
+    private var isAppInForeground = false
     private var watchJob: kotlinx.coroutines.Job? = null
     private var lastFinishedCount = 0
 
@@ -108,20 +114,43 @@ class ActiveWorkoutSessionManager(
     }
 
     fun onAppResumed() {
+        isAppInForeground = true
         restTimer.evaluateTick()
     }
 
     fun onAppBackgrounded() {
+        isAppInForeground = false
         persistDraft()
     }
 
     fun syncNotificationNow() {
         val controller = _activeController.value ?: return
         val timerSnap = restTimer.snapshot.value
-        val shouldAlert = timerSnap.finishedAnnouncementCount > lastFinishedCount
+        val hasNewlyFinished = timerSnap.finishedAnnouncementCount > lastFinishedCount
         lastFinishedCount = timerSnap.finishedAnnouncementCount
+        if (hasNewlyFinished && isAppInForeground) _restFinishedInAppCount.value += 1
         val notifSnap = controller.currentNotificationSnapshot(store)
-        WorkoutNotificationService.update(context, notifSnap, timerSnap.state, playFinishedAlert = shouldAlert)
+        WorkoutNotificationService.update(context, notifSnap, timerSnap.state, playFinishedAlert = hasNewlyFinished && !isAppInForeground)
+    }
+
+    /** Starts a rest with the duration of the current exercise, for example after one was skipped. */
+    fun startManualRest() {
+        _activeController.value?.manualRestEvent(store)?.let(::startRest)
+    }
+
+    private fun startRest(event: CompletedSetRestEvent) {
+        if (!store.state.value.hasRequestedNotificationPermission) {
+            store.markNotificationPermissionRequested()
+            _showNotificationRationale.value = true
+        }
+        restTimer.startTimer(
+            context = RestTimerContext(
+                exerciseName = event.exerciseName,
+                setLabel = event.nextSetLabel,
+                targetSummary = event.targetSummary,
+            ),
+            seconds = event.restSeconds,
+        )
     }
 
     private fun launch(request: PendingWorkoutStart) {
@@ -162,18 +191,7 @@ class ActiveWorkoutSessionManager(
             if (event.suppressRest) {
                 restTimer.cancelAndDismiss()
             } else {
-                if (!store.state.value.hasRequestedNotificationPermission) {
-                    store.markNotificationPermissionRequested()
-                    _showNotificationRationale.value = true
-                }
-                restTimer.startTimer(
-                    context = RestTimerContext(
-                        exerciseName = event.exerciseName,
-                        setLabel = event.nextSetLabel,
-                        targetSummary = event.targetSummary,
-                    ),
-                    seconds = event.restSeconds,
-                )
+                startRest(event)
             }
         }
 
@@ -217,6 +235,7 @@ class ActiveWorkoutSessionManager(
         WorkoutNotificationBridge.clear()
         draftStore.clear()
         restTimer.endWorkout()
+        lastFinishedCount = 0
         WorkoutNotificationService.stop(context)
         _activeController.value = null
         _isWorkoutScreenOpen.value = false

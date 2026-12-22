@@ -125,6 +125,24 @@ class ActiveWorkoutPersistenceAndTimerTests {
     }
 
     @Test
+    fun restTimerCanBeStartedAgainAfterItWasSkipped() {
+        var clock = Instant.parse("2026-12-22T10:00:00Z")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val timer = RestTimerController(now = { clock }, scope = scope)
+        val context = RestTimerContext("Squat", "Set 2/3", "100 kg × 8")
+        timer.startTimer(context, 90)
+        clock = clock.plusSeconds(10)
+        timer.cancelAndDismiss()
+
+        timer.startTimer(context, 90)
+
+        assertTrue(timer.snapshot.value.state is RestTimerState.Running)
+        assertEquals(90, timer.snapshot.value.remainingSeconds)
+        assertEquals(0, timer.snapshot.value.finishedAnnouncementCount)
+        timer.cancelAndDismiss()
+    }
+
+    @Test
     fun trainingCalendarMarksSessionDaysInWeekAndMonth() {
         val zone = ZoneId.of("UTC")
         val today = LocalDate.of(2026, 12, 22) // Tuesday

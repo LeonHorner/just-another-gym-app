@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -81,7 +80,6 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.RestTimerController
-import at.leonhorner.justanothergymapp.training.RestTimerState
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
@@ -98,6 +96,7 @@ fun ActiveWorkoutScreen(
     restTimer: RestTimerController,
     store: GymStore,
     darkTheme: Boolean = isSystemInDarkTheme(),
+    onStartRest: () -> Unit,
     onMinimize: () -> Unit,
     onFinish: () -> Unit,
     onDiscard: () -> Unit,
@@ -212,68 +211,14 @@ fun ActiveWorkoutScreen(
                     }
                 }
 
-                when (val ts = timerSnap.state) {
-                    is RestTimerState.Idle -> Unit
-                    is RestTimerState.Running -> {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            tonalElevation = 4.dp,
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Icon(Icons.Filled.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text(
-                                    text = AppFormatting.formatCountdown(timerSnap.remainingSeconds),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                )
-                                Spacer(Modifier.weight(1f))
-                                TextButton(onClick = { restTimer.adjust(-15) }) { Text("−15s") }
-                                TextButton(onClick = { restTimer.adjust(15) }) { Text("+15s") }
-                                TextButton(onClick = { restTimer.adjust(30) }) { Text("+30s") }
-                                TextButton(onClick = { restTimer.cancelAndDismiss() }) { Text(stringResource(R.string.workout_skip)) }
-                            }
-                        }
-                    }
-                    is RestTimerState.Finished -> {
-                        Surface(
-                            color = completedBg,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            tonalElevation = 4.dp,
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = completedFg)
-                                Text(
-                                    text = stringResource(R.string.workout_rest_finished),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = completedFg,
-                                )
-                                Spacer(Modifier.weight(1f))
-                                TextButton(onClick = { restTimer.adjust(15) }) { Text("+15s") }
-                                TextButton(onClick = { restTimer.adjust(30) }) { Text("+30s") }
-                                TextButton(onClick = { restTimer.cancelAndDismiss() }) { Text(stringResource(R.string.workout_dismiss)) }
-                            }
-                        }
-                    }
-                }
+                RestTimerBar(
+                    snapshot = timerSnap,
+                    // Offered after the first logged set so that a skipped rest can be started again.
+                    manualRestSeconds = workout.currentExercise?.restSeconds?.takeIf { workout.hasLoggedSet },
+                    onStart = onStartRest,
+                    onAdjust = restTimer::adjust,
+                    onDismiss = restTimer::cancelAndDismiss,
+                )
             }
         },
     ) { innerPadding ->

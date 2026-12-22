@@ -10,9 +10,11 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import at.leonhorner.justanothergymapp.MainActivity
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 
 /** In-process callback bridge connecting notification action buttons to the active workout manager. */
 object WorkoutNotificationBridge {
@@ -32,7 +34,7 @@ object WorkoutNotificationBridge {
 /**
  * Persistent ongoing Foreground Service notification serving as the Android counterpart
  * to the iOS Live Activity: shows active exercise, set progress, live countdown chronometer,
- * and direct action buttons (+15 s, +30 s, Skip / Dismiss / Check off).
+ * and direct action buttons (extend, skip or dismiss the rest, check off the next set).
  */
 class WorkoutNotificationService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
@@ -108,7 +110,7 @@ class WorkoutNotificationService : Service() {
         )
 
         val title = if (setLabel.isNotBlank()) "$exerciseName · $setLabel" else exerciseName
-        val progressText = if (totalSets > 0) "$completedSets/$totalSets" else ""
+        val progressText = if (totalSets > 0) getString(R.string.notif_sets_progress, completedSets, totalSets) else ""
 
         val body = when (phase) {
             PHASE_RESTING -> if (targetSummary.isNotBlank()) {
@@ -117,7 +119,7 @@ class WorkoutNotificationService : Service() {
                 getString(R.string.notif_resting_short)
             }
             PHASE_REST_FINISHED -> if (targetSummary.isNotBlank()) {
-                getString(R.string.notif_rest_finished_body, targetSummary)
+                getString(R.string.notif_rest_finished_status, targetSummary)
             } else {
                 getString(R.string.workout_rest_finished)
             }
@@ -145,22 +147,28 @@ class WorkoutNotificationService : Service() {
             builder.setShowWhen(false)
         }
 
+        if (phase == PHASE_REST_FINISHED || phase == PHASE_WORKOUT_COMPLETE) {
+            // The system picks a readable text color for the solid background.
+            builder.setColor(GymThemeTokens.FinishedBackground.toArgb()).setColorized(true)
+        }
+
+        // Android shows at most three actions.
         when (phase) {
             PHASE_RESTING -> {
                 builder.addAction(0, "+15 s", serviceActionPending(1, ACTION_EXTEND_15))
-                builder.addAction(0, "+30 s", serviceActionPending(2, ACTION_EXTEND_30))
+                if (!canCheckOff) builder.addAction(0, "+30 s", serviceActionPending(2, ACTION_EXTEND_30))
                 builder.addAction(0, getString(R.string.workout_skip), serviceActionPending(3, ACTION_SKIP_REST))
             }
             PHASE_REST_FINISHED -> {
                 builder.addAction(0, "+15 s", serviceActionPending(1, ACTION_EXTEND_15))
                 builder.addAction(0, "+30 s", serviceActionPending(2, ACTION_EXTEND_30))
-                builder.addAction(0, getString(R.string.workout_dismiss), serviceActionPending(4, ACTION_DISMISS_FINISHED))
-            }
-            PHASE_READY -> {
-                if (canCheckOff) {
-                    builder.addAction(0, getString(R.string.notif_check_off), serviceActionPending(5, ACTION_CHECK_OFF))
+                if (!canCheckOff) {
+                    builder.addAction(0, getString(R.string.workout_dismiss), serviceActionPending(4, ACTION_DISMISS_FINISHED))
                 }
             }
+        }
+        if (canCheckOff && phase != PHASE_WORKOUT_COMPLETE) {
+            builder.addAction(0, getString(R.string.notif_check_off), serviceActionPending(5, ACTION_CHECK_OFF))
         }
 
         return builder.build()

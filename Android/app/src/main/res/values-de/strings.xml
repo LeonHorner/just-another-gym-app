@@ -229,7 +229,7 @@
     <string name="workout_replace_message">Es läuft bereits ein Training (%1$s). Möchtest du es fortsetzen oder verwerfen und ein neues starten?</string>
     <string name="workout_replace_title">Training bereits aktiv</string>
     <string name="workout_reps">Wdh.</string>
-    <string name="workout_rest_finished">Pause beendet</string>
+    <string name="workout_rest_finished">Pause vorbei</string>
     <string name="workout_resume_current">Aktuelles Training fortsetzen</string>
     <string name="workout_save_button">Training speichern</string>
     <string name="workout_set_deleted">Satz gelöscht</string>
@@ -237,6 +237,7 @@
     <string name="workout_skipped">Übersprungen</string>
     <string name="workout_stagnation_reset">Zuletzt kein Fortschritt. Empfohlener Reset: %1$s</string>
     <string name="workout_start_new">Neues Training starten</string>
+    <string name="workout_start_rest">Pause starten · %1$s</string>
     <string name="workout_superset_split">Aus Supersatz lösen</string>
     <string name="workout_superset_title">Supersatz</string>
     <string name="workout_target_range">Ziel: %1$s Wdh.</string>
@@ -251,8 +252,10 @@
     <string name="notif_perm_title">Trainings-Benachrichtigungen</string>
     <string name="notif_ready_fallback">Bereit für den nächsten Satz</string>
     <string name="notif_rest_finished_body">Nächster: %1$s</string>
+    <string name="notif_rest_finished_status">Pause vorbei · Nächster: %1$s</string>
     <string name="notif_resting_body">Pause · Nächster: %1$s</string>
     <string name="notif_resting_short">Pause</string>
+    <string name="notif_sets_progress">%1$d/%2$d Sätze</string>
     <string name="notif_workout_complete">Alle geplanten Sätze erledigt</string>
 
     <string name="stats_chart_a11y">Fortschrittsdiagramm für %1$s mit %2$d Einheiten</string>
