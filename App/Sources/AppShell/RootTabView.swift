@@ -183,6 +183,11 @@ struct RootTabView: View {
                 persistActiveDraft()
             }
         }
+        .onChange(of: restTimer.finishedAnnouncementCount) { _, _ in
+            guard scenePhase == .active else { return }
+            RestFinishedHaptics.play()
+            AccessibilityNotification.Announcement(String(localized: "Rest finished")).post()
+        }
         .onChange(of: scenePhase) { _, newPhase in
             switch newPhase {
             case .active:
@@ -228,7 +233,12 @@ struct RootTabView: View {
     }
 
     private func restoreActiveWorkoutIfNeeded() {
-        guard activeWorkout == nil, let draft = draftStore.load() else { return }
+        guard activeWorkout == nil else { return }
+        guard let draft = draftStore.load() else {
+            // Removes a Live Activity left over from a session that no longer exists.
+            restTimer.endWorkoutLiveActivity()
+            return
+        }
         let vm = ActiveWorkoutViewModel.restore(from: draft, now: store.now)
         restTimer.restorePersistedState(draft.restTimerState, sessionId: vm.sessionId)
         attachRestTimerAndLiveActivity(to: vm)
@@ -318,10 +328,17 @@ private struct MinimizedWorkoutAccessoryView: View {
     let subtitle: String
     let onOpen: () -> Void
 
+    private var isRestFinished: Bool {
+        if case .finished = restTimer.state { return true }
+        return false
+    }
+
     var body: some View {
         Button(action: onOpen) {
             Group {
-                if placement == .inline {
+                if isRestFinished {
+                    restFinishedContent
+                } else if placement == .inline {
                     inlineContent
                 } else {
                     expandedContent
@@ -335,8 +352,34 @@ private struct MinimizedWorkoutAccessoryView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(String(localized: "Resume \(vm.title)"))
+        .accessibilityValue(isRestFinished ? String(localized: "Rest finished") : "")
         .accessibilityHint(String(localized: "Opens the active workout"))
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// Replaces title and badge so that "Rest finished" has the full width in every language.
+    private var restFinishedContent: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.subheadline.weight(.bold))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(String(localized: "Rest finished"))
+                    .font((placement == .inline ? Font.caption : Font.subheadline).weight(.bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if placement != .inline {
+                    Text(subtitle.isEmpty ? vm.title : subtitle)
+                        .font(.caption2)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(AppTheme.restFinishedBackground))
+        .attentionPulse()
     }
 
     private var inlineContent: some View {
@@ -392,11 +435,7 @@ private struct MinimizedWorkoutAccessoryView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .foregroundStyle(.tint)
-        case .finished:
-            Image(systemName: "checkmark.circle.fill")
-                .font(.caption)
-                .foregroundStyle(.green)
-        case .idle:
+        case .idle, .finished:
             Text("\(vm.completedWorkingSetCount)/\(vm.totalWorkingSetCount)")
                 .font(.caption2.weight(.bold))
                 .monospacedDigit()
@@ -419,13 +458,7 @@ private struct MinimizedWorkoutAccessoryView: View {
             }
             .font(.caption.weight(.bold))
             .foregroundStyle(.tint)
-        case .finished:
-            Text(String(localized: "Rest finished"))
-                .font(.caption.weight(.bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                .foregroundStyle(.green)
-        case .idle:
+        case .idle, .finished:
             HStack(spacing: 4) {
                 Image(systemName: "play.fill")
                     .font(.caption2)

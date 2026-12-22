@@ -343,4 +343,91 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.exercises.map(\.exerciseId) == [press.id, row.id, curl.id])
         #expect(vm.exercises[vm.selectedExerciseIndex].id == pressItemId)
     }
+
+    // MARK: - Rest timer events and set labels
+
+    @Test("the last open working set of the workout starts no rest, earlier sets do")
+    func finalSetSuppressesRest() throws {
+        let (store, gym, press, row, _, _) = try makeFixture()
+        let day = TrainingDay(
+            name: "Upper",
+            exercises: [
+                PlanExercise(exerciseId: press.id, sets: 1, repRange: .hypertrophy),
+                PlanExercise(exerciseId: row.id, sets: 2, repRange: .hypertrophy),
+            ]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        var suppressed: [Bool] = []
+        vm.onWorkingSetRestEvent = { suppressed.append($0.suppressRest) }
+
+        vm.toggleCheckOff(exerciseIndex: 1, setIndex: 0, store: store)
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+        vm.toggleCheckOff(exerciseIndex: 1, setIndex: 1, store: store)
+
+        #expect(suppressed == [false, false, true])
+    }
+
+    @Test("skipped exercises do not keep the rest timer running after the last set")
+    func finalSetIgnoresSkippedExercises() throws {
+        let (store, gym, press, row, _, _) = try makeFixture()
+        let day = TrainingDay(
+            name: "Upper",
+            exercises: [
+                PlanExercise(exerciseId: press.id, sets: 1, repRange: .hypertrophy),
+                PlanExercise(exerciseId: row.id, sets: 2, repRange: .hypertrophy),
+            ]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        var suppressed: [Bool] = []
+        vm.onWorkingSetRestEvent = { suppressed.append($0.suppressRest) }
+        vm.toggleSkip(exerciseIndex: 1)
+
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+
+        #expect(suppressed == [true])
+    }
+
+    @Test("a manual rest uses the rest duration of the current exercise, also after the last set")
+    func manualRestUsesCurrentExercise() throws {
+        let (store, gym, press, row, _, _) = try makeFixture()
+        let day = TrainingDay(
+            name: "Upper",
+            exercises: [
+                PlanExercise(exerciseId: press.id, sets: 1, repRange: .hypertrophy, restSeconds: 120),
+                PlanExercise(exerciseId: row.id, sets: 1, repRange: .hypertrophy, restSeconds: 60),
+            ]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+        vm.toggleCheckOff(exerciseIndex: 1, setIndex: 0, store: store)
+
+        vm.selectedExerciseIndex = 1
+        let event = try #require(vm.manualRestEvent(store: store))
+
+        #expect(event.exerciseName == "Cable Row")
+        #expect(event.restSeconds == 60)
+        #expect(event.suppressRest == false)
+    }
+
+    @Test("an empty workout offers no manual rest")
+    func manualRestNeedsAnExercise() throws {
+        let (store, gym, _, _, _, _) = try makeFixture()
+        let vm = ActiveWorkoutViewModel.startFreeWorkout(title: "Free", gymId: gym.id, store: store)
+
+        #expect(vm.manualRestEvent(store: store) == nil)
+    }
+
+    @Test("the Live Activity shows the current set with the planned number of working sets")
+    func liveActivityShowsPlannedSetCount() throws {
+        let (store, gym, press, _, _, _) = try makeFixture()
+        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 4, repRange: .hypertrophy)])
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        vm.addWarmUpSet(exerciseIndex: 0, store: store)
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 1, store: store)
+
+        let snapshot = vm.currentLiveActivitySnapshot(store: store)
+
+        #expect(snapshot.setLabel.hasSuffix("2/4"))
+    }
 }

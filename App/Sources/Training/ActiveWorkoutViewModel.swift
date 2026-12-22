@@ -628,7 +628,7 @@ final class ActiveWorkoutViewModel {
                 nextSetLabel: setProgressLabel(for: nextPartner),
                 targetSummary: nextTargetSummary(for: nextPartner, store: store),
                 restSeconds: exercises[exerciseIndex].restSeconds,
-                suppressRest: !isLastInRound
+                suppressRest: !isLastInRound || !hasOpenWorkingSet
             )
             onWorkingSetRestEvent?(event)
         } else {
@@ -637,16 +637,45 @@ final class ActiveWorkoutViewModel {
                 nextSetLabel: setProgressLabel(for: exerciseIndex),
                 targetSummary: nextTargetSummary(for: exerciseIndex, store: store),
                 restSeconds: exercises[exerciseIndex].restSeconds,
-                suppressRest: false
+                suppressRest: !hasOpenWorkingSet
             )
             onWorkingSetRestEvent?(event)
         }
     }
 
+    /// Whether any non-skipped exercise still has a working set to log. After the last one no rest is needed.
+    private var hasOpenWorkingSet: Bool {
+        exercises.contains { item in
+            !item.isSkipped && item.sets.contains { $0.type == .working && !$0.isCompleted }
+        }
+    }
+
+    /// Rest to start on request with the current exercise's rest duration, for example after skipping a rest.
+    func manualRestEvent(store: GymStore) -> CompletedSetRestEvent? {
+        guard let item = currentExercise else { return nil }
+        return CompletedSetRestEvent(
+            exerciseName: store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name ?? "",
+            nextSetLabel: setProgressLabel(for: selectedExerciseIndex),
+            targetSummary: nextTargetSummary(for: selectedExerciseIndex, store: store),
+            restSeconds: item.restSeconds,
+            suppressRest: false
+        )
+    }
+
     private func setProgressLabel(for index: Int) -> String {
-        guard exercises.indices.contains(index) else { return "" }
-        let nextIdx = nextUnloggedSetIndex(for: index) ?? max(0, exercises[index].sets.count - 1)
-        return String(localized: "Set \(nextIdx + 1)")
+        guard exercises.indices.contains(index), !exercises[index].sets.isEmpty else { return "" }
+        let sets = exercises[index].sets
+        return setLabel(in: sets, at: nextUnloggedSetIndex(for: index) ?? sets.count - 1)
+    }
+
+    /// "Warm-up" or the position among the planned working sets, for example "Set 3/4".
+    private func setLabel(in sets: [ActiveSetRow], at index: Int) -> String {
+        if sets[index].type == .warmUp {
+            return String(localized: "Warm-up")
+        }
+        let ordinal = sets[...index].filter { $0.type == .working }.count
+        let total = sets.filter { $0.type == .working }.count
+        return String(localized: "Set \(ordinal)/\(total)")
     }
 
     /// Returns the index of another non-skipped exercise that still has an unlogged working set,
@@ -862,14 +891,6 @@ final class ActiveWorkoutViewModel {
         let variant = item.variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
         let kind = variant?.weightKind ?? .absolute
 
-        let setLabel: String
-        if row.type == .warmUp {
-            setLabel = String(localized: "Warm-up")
-        } else {
-            let workingOrdinal = item.sets[...target.setIndex].filter { $0.type == .working }.count
-            setLabel = String(localized: "Set \(workingOrdinal)")
-        }
-
         let hasVariant = (variant != nil || gymId == nil)
         let hasValidWeight = (kind == .bodyweight || row.weight != nil)
         let hasValidReps = ((row.reps ?? 0) > 0)
@@ -892,7 +913,7 @@ final class ActiveWorkoutViewModel {
 
         return LiveActivityWorkoutSnapshot(
             exerciseName: exName,
-            setLabel: setLabel,
+            setLabel: setLabel(in: item.sets, at: target.setIndex),
             targetSummary: targetSummary,
             completedSets: completedWorkingSetCount,
             totalSets: totalWorkingSetCount,
