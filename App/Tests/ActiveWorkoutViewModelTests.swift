@@ -430,4 +430,194 @@ struct ActiveWorkoutViewModelTests {
 
         #expect(snapshot.setLabel.hasSuffix("2/4"))
     }
+
+    // MARK: - Weight carried over without history
+
+    private func startRowWorkout(sets: Int) throws -> (GymStore, ActiveWorkoutViewModel) {
+        let (store, gym, _, row, _, _) = try makeFixture()
+        let day = TrainingDay(name: "Pull", exercises: [PlanExercise(exerciseId: row.id, sets: sets, repRange: .hypertrophy)])
+        return (store, ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store))
+    }
+
+    @Test("without history the first set is empty and each logged weight pre-fills the open sets")
+    func carriesWeightForwardWithoutHistory() throws {
+        let (store, vm) = try startRowWorkout(sets: 3)
+        #expect(vm.exercises[0].sets.map(\.weight) == [nil, nil, nil])
+
+        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 40, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        #expect(vm.exercises[0].sets.map(\.weight) == [40, 40, 40])
+
+        vm.updateSet(exerciseIndex: 0, setIndex: 1, weight: 45, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        #expect(vm.exercises[0].sets.map(\.weight) == [40, 45, 45])
+    }
+
+    @Test("a weight entered but not logged is not carried over")
+    func doesNotCarryUnloggedWeight() throws {
+        let (store, vm) = try startRowWorkout(sets: 2)
+
+        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 40, reps: 10, rir: nil, confirmCheckOff: false, store: store)
+
+        #expect(vm.exercises[0].sets.map(\.weight) == [40, nil])
+    }
+
+    @Test("a weight the user already entered for a later set is kept")
+    func keepsManuallyEnteredLaterWeight() throws {
+        let (store, vm) = try startRowWorkout(sets: 3)
+        vm.updateSet(exerciseIndex: 0, setIndex: 2, weight: 50, reps: 8, rir: nil, confirmCheckOff: false, store: store)
+
+        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 40, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+
+        #expect(vm.exercises[0].sets.map(\.weight) == [40, 40, 50])
+    }
+
+    @Test("with history the suggested weight stays when an earlier set is logged with another weight")
+    func keepsSuggestionWithHistory() throws {
+        let (store, gym, press, _, _, _) = try makeFixture()
+        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+
+        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 65, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+
+        #expect(vm.exercises[0].sets.map(\.weight) == [65, 60])
+    }
+
+    // MARK: - Removing exercises
+
+    /// Press, row and curl with two sets each; `supersetGroups` links them in order.
+    private func startThreeExercises(supersetGroups: [Int?] = [nil, nil, nil]) throws -> (GymStore, ActiveWorkoutViewModel) {
+        let (store, gym, press, row, _, _) = try makeFixture()
+        let curl = store.saveExercise(Exercise(name: "Curl", primaryMuscles: ["Biceps"]))
+        let day = TrainingDay(
+            name: "Upper",
+            exercises: zip([press.id, row.id, curl.id], supersetGroups).map { id, group in
+                PlanExercise(exerciseId: id, sets: 2, repRange: .hypertrophy, supersetGroup: group)
+            }
+        )
+        return (store, ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store))
+    }
+
+    @Test(
+        "removing an exercise keeps the selection or focuses a remaining neighbor",
+        arguments: [
+            (selected: 1, removed: 0, expectedOriginalIndex: 1),
+            (selected: 1, removed: 2, expectedOriginalIndex: 1),
+            (selected: 1, removed: 1, expectedOriginalIndex: 2),
+            (selected: 2, removed: 2, expectedOriginalIndex: 1),
+        ]
+    )
+    func removalSelection(selected: Int, removed: Int, expectedOriginalIndex: Int) throws {
+        let (_, vm) = try startThreeExercises()
+        let ids = vm.exercises.map(\.id)
+        vm.selectedExerciseIndex = selected
+
+        vm.removeExercise(at: removed)
+
+        #expect(vm.exercises.count == 2)
+        #expect(vm.currentExercise?.id == ids[expectedOriginalIndex])
+    }
+
+    @Test("removing the only exercise leaves an empty workout that can be restored")
+    func removingLastExercise() throws {
+        let (_, vm) = try startRowWorkout(sets: 2)
+
+        vm.removeExercise(at: 0)
+        #expect(vm.exercises.isEmpty)
+        #expect(vm.currentExercise == nil)
+
+        vm.restoreRemovedExercise()
+        #expect(vm.exercises.count == 1)
+        #expect(vm.undoRemovedExercise == nil)
+    }
+
+    @Test("undo restores a removed exercise with its logged sets at its position")
+    func undoRestoresLoggedSets() throws {
+        let (store, vm) = try startThreeExercises()
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+        let before = vm.exercises
+
+        vm.removeExercise(at: 0)
+        #expect(vm.completedWorkingSetCount == 0)
+        vm.restoreRemovedExercise()
+
+        #expect(vm.exercises == before)
+        #expect(vm.selectedExerciseIndex == 0)
+    }
+
+    @Test("removing one of two superset exercises unlinks the other and undo links them again")
+    func removalFromPair() throws {
+        let (_, vm) = try startThreeExercises(supersetGroups: [1, 1, nil])
+
+        vm.removeExercise(at: 0)
+        #expect(vm.exercises.map(\.supersetGroup) == [nil, nil])
+
+        vm.restoreRemovedExercise()
+        #expect(vm.exercises.map(\.supersetGroup) == [1, 1, nil])
+    }
+
+    @Test("removing one of three superset exercises keeps the other two linked")
+    func removalFromTriple() throws {
+        let (_, vm) = try startThreeExercises(supersetGroups: [1, 1, 1])
+
+        vm.removeExercise(at: 1)
+
+        #expect(vm.exercises.map(\.supersetGroup) == [1, 1])
+    }
+
+    @Test("undoing a deleted set after reordering restores it in the same exercise")
+    func undoSetAfterReorder() throws {
+        let (store, vm) = try startThreeExercises()
+        let itemId = vm.exercises[0].id
+        vm.deleteSet(exerciseIndex: 0, setIndex: 1, store: store)
+        vm.moveExercise(from: 0, to: 2)
+
+        vm.restoreDeletedSet(store: store)
+
+        #expect(vm.exercises.first { $0.id == itemId }?.sets.count == 2)
+        #expect(vm.exercises.map(\.sets.count) == [2, 2, 2])
+    }
+
+    @Test("reordering keeps superset links and the selected exercise")
+    func reorderKeepsSuperset() throws {
+        let (_, vm) = try startThreeExercises(supersetGroups: [1, 1, nil])
+        vm.selectedExerciseIndex = 1
+        let selectedId = vm.exercises[1].id
+
+        vm.moveExercise(from: 2, to: 0)
+
+        #expect(vm.exercises.map(\.supersetGroup) == [nil, 1, 1])
+        #expect(vm.currentExercise?.id == selectedId)
+    }
+}
+
+@Suite("ExerciseReorderLayout")
+struct ExerciseReorderLayoutTests {
+    /// Three pills of width 100 with a gap of 8: centers at 50, 158 and 266.
+    private let frames = [0, 108, 216].map { CGRect(x: $0, y: 0, width: 100, height: 44) }
+
+    @Test(
+        "the dragged pill takes a slot once its leading edge passes the center of the neighbor",
+        arguments: [
+            (source: 0, translation: 0.0, target: 0),
+            (source: 0, translation: 58.0, target: 0),
+            (source: 0, translation: 59.0, target: 1),
+            (source: 0, translation: 167.0, target: 2),
+            (source: 2, translation: -58.0, target: 2),
+            (source: 2, translation: -59.0, target: 1),
+            (source: 2, translation: -400.0, target: 0),
+        ]
+    )
+    func targetIndex(source: Int, translation: Double, target: Int) {
+        #expect(
+            ExerciseReorderLayout.targetIndex(source: source, translation: translation, frames: frames) == target
+        )
+    }
+
+    @Test("only the pills between source and target move aside")
+    func displacement() {
+        let right = (0..<4).map { ExerciseReorderLayout.displacement(of: $0, source: 0, target: 2, draggedWidth: 100) }
+        let left = (0..<4).map { ExerciseReorderLayout.displacement(of: $0, source: 3, target: 2, draggedWidth: 100) }
+
+        #expect(right == [0, -108, -108, 0])
+        #expect(left == [0, 0, 108, 0])
+    }
 }

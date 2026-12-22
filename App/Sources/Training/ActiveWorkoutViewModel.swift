@@ -11,6 +11,8 @@ struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
     var rir: Int?
     var suggestedWeight: Double?
     var suggestedReps: Int?
+    /// Weight carried over from the previous logged set because no suggestion exists (first time with this variant).
+    var prefilledWeight: Double?
     var isCompleted: Bool
 
     init(
@@ -21,6 +23,7 @@ struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
         rir: Int? = nil,
         suggestedWeight: Double? = nil,
         suggestedReps: Int? = nil,
+        prefilledWeight: Double? = nil,
         isCompleted: Bool = false
     ) {
         self.id = id
@@ -30,6 +33,7 @@ struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
         self.rir = rir
         self.suggestedWeight = suggestedWeight
         self.suggestedReps = suggestedReps
+        self.prefilledWeight = prefilledWeight
         self.isCompleted = isCompleted
     }
 }
@@ -92,9 +96,17 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable {
 
 /// Snapshot kept for one-tap undo after deleting any set row.
 struct DeletedSetUndo: Equatable {
-    let exerciseIndex: Int
+    let exerciseItemId: UUID
     let setIndex: Int
     let row: ActiveSetRow
+}
+
+/// Snapshot kept for one-tap undo after removing an exercise from the running workout.
+struct RemovedExerciseUndo: Equatable {
+    let index: Int
+    let item: ActiveExerciseItem
+    /// Superset partner that was left alone and therefore lost its group.
+    let unlinkedPartnerId: UUID?
 }
 
 /// Describes what the rest timer should start after a working set is checked off.
@@ -178,6 +190,7 @@ final class ActiveWorkoutViewModel {
     }
     private(set) var stateRevision: Int = 0
     var undoDeletedSet: DeletedSetUndo?
+    private(set) var undoRemovedExercise: RemovedExerciseUndo?
     var lastAnnouncement: String = ""
 
     /// Callback fired when a working set is checked off (used by Issue #11 rest timer).
@@ -433,6 +446,7 @@ final class ActiveWorkoutViewModel {
 
         guard nextUnloggedSetIndex(for: exerciseIndex) == setIndex else { return }
         exercises[exerciseIndex].sets[setIndex].isCompleted = true
+        carryLoggedWeightForward(exerciseIndex: exerciseIndex)
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
 
         let row = exercises[exerciseIndex].sets[setIndex]
@@ -460,12 +474,30 @@ final class ActiveWorkoutViewModel {
         exercises[exerciseIndex].sets[setIndex].weight = weight
         exercises[exerciseIndex].sets[setIndex].reps = reps
         exercises[exerciseIndex].sets[setIndex].rir = rir
+        carryLoggedWeightForward(exerciseIndex: exerciseIndex)
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
 
         if confirmCheckOff && !exercises[exerciseIndex].sets[setIndex].isCompleted
             && nextUnloggedSetIndex(for: exerciseIndex) == setIndex
         {
             toggleCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
+        }
+    }
+
+    /// Without a suggestion, open working sets start with the weight of the last logged working set.
+    /// Weights the user already entered for a later set stay untouched.
+    private func carryLoggedWeightForward(exerciseIndex: Int) {
+        let sets = exercises[exerciseIndex].sets
+        guard let lastLogged = sets.lastIndex(where: { $0.type == .working && $0.isCompleted }),
+            let weight = sets[lastLogged].weight
+        else { return }
+        for index in sets.indices.dropFirst(lastLogged + 1) {
+            let row = sets[index]
+            guard row.type == .working, row.suggestedWeight == nil,
+                row.weight == nil || row.weight == row.prefilledWeight
+            else { continue }
+            exercises[exerciseIndex].sets[index].weight = weight
+            exercises[exerciseIndex].sets[index].prefilledWeight = weight
         }
     }
 
@@ -537,7 +569,8 @@ final class ActiveWorkoutViewModel {
             weight: lastWorking?.weight ?? lastWorking?.suggestedWeight,
             reps: lastWorking?.reps ?? exercises[exerciseIndex].repRange.min,
             suggestedWeight: lastWorking?.suggestedWeight,
-            suggestedReps: lastWorking?.suggestedReps
+            suggestedReps: lastWorking?.suggestedReps,
+            prefilledWeight: lastWorking?.suggestedWeight == nil ? lastWorking?.weight : nil
         )
         exercises[exerciseIndex].sets.append(row)
         exercises[exerciseIndex].plannedSets += 1
@@ -548,22 +581,70 @@ final class ActiveWorkoutViewModel {
             exercises[exerciseIndex].sets.indices.contains(setIndex)
         else { return }
         let removed = exercises[exerciseIndex].sets.remove(at: setIndex)
-        undoDeletedSet = DeletedSetUndo(exerciseIndex: exerciseIndex, setIndex: setIndex, row: removed)
+        undoRemovedExercise = nil
+        undoDeletedSet = DeletedSetUndo(exerciseItemId: exercises[exerciseIndex].id, setIndex: setIndex, row: removed)
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
     }
 
     func restoreDeletedSet(store: GymStore) {
         guard let undo = undoDeletedSet,
-            exercises.indices.contains(undo.exerciseIndex)
+            let exerciseIndex = exercises.firstIndex(where: { $0.id == undo.exerciseItemId })
         else { return }
-        let targetIndex = min(undo.setIndex, exercises[undo.exerciseIndex].sets.count)
-        exercises[undo.exerciseIndex].sets.insert(undo.row, at: targetIndex)
+        let targetIndex = min(undo.setIndex, exercises[exerciseIndex].sets.count)
+        exercises[exerciseIndex].sets.insert(undo.row, at: targetIndex)
         undoDeletedSet = nil
-        recomputeRule4Reduction(exerciseIndex: undo.exerciseIndex, store: store)
+        recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
     }
 
     func dismissUndo() {
         undoDeletedSet = nil
+        undoRemovedExercise = nil
+    }
+
+    // MARK: - Remove exercise & undo (session only, never mutates the plan)
+
+    /// Removes an exercise including its logged sets from the session. `restoreRemovedExercise` brings it back.
+    func removeExercise(at index: Int) {
+        guard exercises.indices.contains(index) else { return }
+        let selectedId = currentExercise?.id
+        let removed = exercises.remove(at: index)
+
+        var unlinkedPartnerId: UUID?
+        if let group = removed.supersetGroup {
+            let partners = exercises.indices.filter { exercises[$0].supersetGroup == group }
+            if partners.count == 1 {
+                exercises[partners[0]].supersetGroup = nil
+                unlinkedPartnerId = exercises[partners[0]].id
+            }
+        }
+
+        if let selectedId, let newIndex = exercises.firstIndex(where: { $0.id == selectedId }) {
+            selectedExerciseIndex = newIndex
+        } else {
+            // The selected exercise is gone: focus the one that moved into its place, or the new last one.
+            selectedExerciseIndex = max(0, min(index, exercises.count - 1))
+        }
+        undoDeletedSet = nil
+        undoRemovedExercise = RemovedExerciseUndo(index: index, item: removed, unlinkedPartnerId: unlinkedPartnerId)
+    }
+
+    func restoreRemovedExercise() {
+        guard let undo = undoRemovedExercise else { return }
+        var item = undo.item
+        if let group = item.supersetGroup {
+            if let partnerId = undo.unlinkedPartnerId,
+                let partner = exercises.firstIndex(where: { $0.id == partnerId && $0.supersetGroup == nil }),
+                !exercises.contains(where: { $0.supersetGroup == group })
+            {
+                exercises[partner].supersetGroup = group
+            } else if !exercises.contains(where: { $0.supersetGroup == group }) {
+                item.supersetGroup = nil
+            }
+        }
+        let index = min(undo.index, exercises.count)
+        exercises.insert(item, at: index)
+        selectedExerciseIndex = index
+        undoRemovedExercise = nil
     }
 
     // MARK: - Session-level supersets (never mutates saved plan)
