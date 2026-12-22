@@ -30,8 +30,11 @@
     <string name="plans_add_exercise">Übung hinzufügen</string>
     <string name="plans_ai_review">KI-Review</string>
     <string name="plans_create_exercise_named">„%1$s“ anlegen</string>
+    <string name="plans_cycle_progress">Trainingszyklus %1$d · %2$d von %3$d Tagen erledigt</string>
+    <string name="plans_day_done">Erledigt</string>
     <string name="plans_day_header">Tag %1$d</string>
     <string name="plans_day_name_label">Tagname</string>
+    <string name="plans_day_next">Als Nächstes</string>
     <string name="plans_delete">Plan löschen</string>
     <string name="plans_delete_message">Deine gespeicherten Trainings bleiben erhalten.</string>
     <string name="plans_delete_title">„%1$s“ löschen?</string>
@@ -193,6 +196,7 @@
 
     <string name="home_choose_day">Tag wählen</string>
     <string name="home_create_plan_sub">Erstelle Trainingstage, Übungen und Wiederholungsbereiche.</string>
+    <string name="home_day_skipped">%1$s übersprungen</string>
     <string name="home_exercise_count">%1$d Übungen</string>
     <string name="home_free_short">Frei</string>
     <string name="home_import_backup_sub">Aus einem Just-Another-Gym-App-JSON-Backup wiederherstellen.</string>
@@ -201,10 +205,12 @@
     <string name="home_no_gym">Kein Gym gewählt</string>
     <string name="home_recent_workouts">Letzte Trainings</string>
     <string name="home_resume_workout">Training fortsetzen</string>
+    <string name="home_skip_day">%1$s in diesem Trainingszyklus überspringen</string>
     <string name="home_start_free">Freies Training starten</string>
     <string name="home_start_free_sub">Übungen flexibel ohne festen Plan aufzeichnen.</string>
     <string name="home_start_workout">Training starten</string>
     <string name="home_this_week">Diese Woche</string>
+    <string name="home_undo_skip">Überspringen von %1$s rückgängig machen</string>
     <string name="home_welcome_subtitle">Alle Daten bleiben lokal auf deinem Gerät. Wähle Einheit und Startoption.</string>
     <string name="home_welcome_title">Bereit fürs Training</string>
 

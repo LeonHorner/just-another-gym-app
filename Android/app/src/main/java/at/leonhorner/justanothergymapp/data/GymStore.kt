@@ -7,6 +7,7 @@ import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
+import at.leonhorner.justanothergymapp.core.model.SkippedTrainingDay
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
@@ -284,6 +285,23 @@ class GymStore(
                 }
             }
             current.copy(snapshot = current.snapshot.copy(plans = updatedPlans))
+        }
+    }
+
+    /** Leaves the day out of the current cycle without logging a session. */
+    fun skipTrainingDay(dayId: UUID, planId: UUID) {
+        val skip = SkippedTrainingDay(trainingDayId = dayId, skippedAt = now())
+        updatePlan(planId) { it.copy(skippedDays = it.skippedDays + skip) }
+    }
+
+    fun undoSkippedDay(skipId: UUID, planId: UUID) {
+        updatePlan(planId) { plan -> plan.copy(skippedDays = plan.skippedDays.filterNot { it.id == skipId }) }
+    }
+
+    private fun updatePlan(id: UUID, change: (Plan) -> Plan) {
+        updateState { current ->
+            val plans = current.snapshot.plans.map { if (it.id == id) change(it) else it }
+            current.copy(snapshot = current.snapshot.copy(plans = plans))
         }
     }
 
