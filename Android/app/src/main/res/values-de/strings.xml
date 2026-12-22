@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Just Another Gym App</string>
+    <string name="tab_training">Training</string>
+    <string name="tab_plans">Pläne</string>
+    <string name="tab_statistics">Statistiken</string>
+    <string name="tab_exercises">Übungen</string>
+    <string name="tab_settings">Einstellungen</string>
+    <string name="shell_subtitle">Alle Trainingsdaten bleiben ausschließlich auf deinem Gerät.</string>
+</resources>

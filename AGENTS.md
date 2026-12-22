@@ -25,6 +25,9 @@ and statistics, with no account and no server. Read
 - `App/`: iOS app (SwiftUI, SwiftData, ActivityKit). `App/project.yml` is the
   source of truth for the Xcode project; the `.xcodeproj` is generated and never
   committed.
+- `Android/`: Native Android app (`Android/app`, Kotlin + Jetpack Compose +
+  Material 3) and pure Kotlin JVM domain engine (`Android/core`) verified
+  against `spec/`.
 - `spec/`: `export.schema.json` (export and backup format) and
   `progression/cases.json` (normative progression test cases).
 - `docs/`: requirements, architecture and decisions, development, releasing,
@@ -44,6 +47,7 @@ Use the skills that match the work. Start every issue with
 | [data-migration](.agents/skills/data-migration/SKILL.md) | changing the SwiftData schema or stored data |
 | [export-format](.agents/skills/export-format/SKILL.md) | changing the export, backup or AI exchange format, or an importer |
 | [ios-feature](.agents/skills/ios-feature/SKILL.md) | adding or changing app code (structure, SwiftUI, SwiftData, translations, Live Activity) |
+| [android-feature](.agents/skills/android-feature/SKILL.md) | adding or changing Android code (`Android/core` or `Android/app`) |
 | [ux-design](.agents/skills/ux-design/SKILL.md) | building or changing anything users see or interact with |
 | [usability-review](.agents/skills/usability-review/SKILL.md) | reviewing usability and accessibility, before releases or after larger UI changes |
 
@@ -55,8 +59,10 @@ convention changes, update its skill in the same pull request.
 - Core: `swift build` and `swift test` in `Core/`.
 - App (macOS only): `xcodegen generate --spec App/project.yml`, then build with
   `xcodebuild` as described in the [quality-check skill](.agents/skills/quality-check/SKILL.md).
+- Android: `./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleDebug`
+  in `Android/`.
 - Spec: every file in `spec/` is valid JSON; progression cases run in the Core
-  tests.
+  and Android core tests.
 - Never claim that a check passed without running it. Report checks that could
   not run and why (for example app builds without macOS: CI runs them).
 

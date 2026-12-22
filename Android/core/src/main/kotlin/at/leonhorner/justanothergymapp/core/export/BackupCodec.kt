@@ -1,0 +1,210 @@
+@file:UseSerializers(InstantIso8601Serializer::class)
+
+package at.leonhorner.justanothergymapp.core.export
+
+import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.model.Gym
+import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
+import at.leonhorner.justanothergymapp.core.model.InstantIso8601Serializer
+import at.leonhorner.justanothergymapp.core.model.Plan
+import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import java.time.Instant
+
+/** Errors raised when decoding or validating a versioned JSON backup file. */
+sealed class BackupException(message: String) : Exception(message) {
+    class InvalidJson(detail: String) : BackupException("Invalid JSON: $detail")
+    class UnsupportedVersion(val version: Int) : BackupException("Unsupported backup formatVersion: $version")
+    data object MissingFormatVersion : BackupException("Missing required field 'formatVersion'.")
+}
+
+/** Top-level payload defined by `spec/export.schema.json` (`formatVersion: 1`). */
+@Serializable
+data class BackupDocument(
+    val formatVersion: Int = ExportFormat.CURRENT_VERSION,
+    val exportedAt: Instant,
+    val weightUnit: WeightUnit,
+    val gyms: List<Gym> = emptyList(),
+    val exercises: List<Exercise> = emptyList(),
+    val variants: List<Variant> = emptyList(),
+    val plans: List<Plan> = emptyList(),
+    val sessions: List<WorkoutSession> = emptyList(),
+) {
+    /** Converts this document into a [GymDataSnapshot]. */
+    val snapshot: GymDataSnapshot
+        get() = GymDataSnapshot(
+            weightUnit = weightUnit,
+            gyms = gyms,
+            exercises = exercises,
+            variants = variants.map { it.normalized() },
+            plans = plans,
+            sessions = sessions,
+        )
+}
+
+/** Pure preview describing what importing a backup would add versus skip by UUID. */
+data class BackupMergePreview(
+    val document: BackupDocument,
+    val addedGyms: List<Gym>,
+    val skippedGymCount: Int,
+    val addedExercises: List<Exercise>,
+    val skippedExerciseCount: Int,
+    val addedVariants: List<Variant>,
+    val skippedVariantCount: Int,
+    val addedPlans: List<Plan>,
+    val skippedPlanCount: Int,
+    val addedSessions: List<WorkoutSession>,
+    val skippedSessionCount: Int,
+    val warnings: List<String>,
+) {
+    val totalAdditions: Int
+        get() = addedGyms.size + addedExercises.size + addedVariants.size + addedPlans.size + addedSessions.size
+
+    val totalSkipped: Int
+        get() = skippedGymCount + skippedExerciseCount + skippedVariantCount + skippedPlanCount + skippedSessionCount
+}
+
+/** Encodes, decodes, validates, and previews UUID-based merges for versioned JSON backups. */
+object BackupCodec {
+    private val prettyJson = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        explicitNulls = false
+    }
+
+    private val compactJson = Json {
+        prettyPrint = false
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        explicitNulls = false
+    }
+
+    /** Encodes a [GymDataSnapshot] as UTF-8 JSON matching `spec/export.schema.json`. */
+    fun export(
+        snapshot: GymDataSnapshot,
+        exportedAt: Instant,
+        prettyPrinted: Boolean = true,
+    ): String {
+        val document = BackupDocument(
+            formatVersion = ExportFormat.CURRENT_VERSION,
+            exportedAt = exportedAt,
+            weightUnit = snapshot.weightUnit,
+            gyms = snapshot.gyms,
+            exercises = snapshot.exercises,
+            variants = snapshot.variants.map { it.normalized() },
+            plans = snapshot.plans,
+            sessions = snapshot.sessions,
+        )
+        return encode(document, prettyPrinted)
+    }
+
+    /** Encodes a [BackupDocument] with UTC ISO-8601 dates. */
+    fun encode(document: BackupDocument, prettyPrinted: Boolean = true): String {
+        val formatter = if (prettyPrinted) prettyJson else compactJson
+        return formatter.encodeToString(BackupDocument.serializer(), document)
+    }
+
+    /** Decodes and validates a backup payload. Unknown properties are ignored by design. */
+    fun decode(rawJson: String): BackupDocument {
+        val element = try {
+            compactJson.parseToJsonElement(rawJson)
+        } catch (e: Exception) {
+            throw BackupException.InvalidJson(e.message ?: "Malformed JSON")
+        }
+
+        val obj = element as? JsonObject
+            ?: throw BackupException.InvalidJson("Top-level JSON value must be an object.")
+
+        val versionElement = obj["formatVersion"] ?: throw BackupException.MissingFormatVersion
+        val version = try {
+            val primitive = versionElement.jsonPrimitive
+            if (primitive.isString) throw BackupException.InvalidJson("formatVersion must be an integer.")
+            primitive.intOrNull ?: throw BackupException.InvalidJson("formatVersion must be an integer.")
+        } catch (e: BackupException) {
+            throw e
+        } catch (_: Exception) {
+            throw BackupException.InvalidJson("formatVersion must be an integer.")
+        }
+
+        if (version != ExportFormat.CURRENT_VERSION) {
+            throw BackupException.UnsupportedVersion(version)
+        }
+
+        return try {
+            compactJson.decodeFromString(BackupDocument.serializer(), rawJson)
+        } catch (e: Exception) {
+            throw BackupException.InvalidJson(e.message ?: "Failed to decode BackupDocument")
+        }
+    }
+
+    /**
+     * Parses [rawJson] and builds a pure preview comparing incoming UUIDs against [existing].
+     * Objects are matched strictly by `id` (UUID), never by name.
+     */
+    fun previewImport(
+        rawJson: String,
+        existing: GymDataSnapshot,
+    ): BackupMergePreview {
+        val document = decode(rawJson)
+
+        val existingGymIds = existing.gyms.map { it.id }.toSet()
+        val existingExerciseIds = existing.exercises.map { it.id }.toSet()
+        val existingVariantIds = existing.variants.map { it.id }.toSet()
+        val existingPlanIds = existing.plans.map { it.id }.toSet()
+        val existingSessionIds = existing.sessions.map { it.id }.toSet()
+
+        val addedGyms = document.gyms.filter { it.id !in existingGymIds }
+        val addedExercises = document.exercises.filter { it.id !in existingExerciseIds }
+        val addedVariants = document.variants.filter { it.id !in existingVariantIds }.map { it.normalized() }
+        val addedPlans = document.plans.filter { it.id !in existingPlanIds }
+        val addedSessions = document.sessions.filter { it.id !in existingSessionIds }
+
+        val warnings = mutableListOf<String>()
+        if (document.weightUnit != existing.weightUnit && existing.sessions.isNotEmpty()) {
+            warnings.add(
+                "Backup uses ${document.weightUnit.rawValue} while current settings use ${existing.weightUnit.rawValue}.",
+            )
+        }
+
+        return BackupMergePreview(
+            document = document,
+            addedGyms = addedGyms,
+            skippedGymCount = document.gyms.size - addedGyms.size,
+            addedExercises = addedExercises,
+            skippedExerciseCount = document.exercises.size - addedExercises.size,
+            addedVariants = addedVariants,
+            skippedVariantCount = document.variants.size - addedVariants.size,
+            addedPlans = addedPlans,
+            skippedPlanCount = document.plans.size - addedPlans.size,
+            addedSessions = addedSessions,
+            skippedSessionCount = document.sessions.size - addedSessions.size,
+            warnings = warnings,
+        )
+    }
+
+    /** Applies a confirmed [BackupMergePreview] to [existing], returning a new pure snapshot. */
+    fun applyImport(
+        preview: BackupMergePreview,
+        existing: GymDataSnapshot,
+    ): GymDataSnapshot = existing.copy(
+        gyms = existing.gyms + preview.addedGyms,
+        exercises = existing.exercises + preview.addedExercises,
+        variants = existing.variants + preview.addedVariants,
+        plans = existing.plans + preview.addedPlans,
+        sessions = existing.sessions + preview.addedSessions,
+    )
+
+    /** Formats an [Instant] as a UTC ISO-8601 string without fractional seconds. */
+    fun formatISO8601UTC(instant: Instant): String = InstantIso8601Serializer.formatUtc(instant)
+
+    /** Parses ISO-8601 timestamps with or without fractional seconds. */
+    fun parseISO8601(raw: String): Instant? = InstantIso8601Serializer.parse(raw)
+}

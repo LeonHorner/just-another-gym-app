@@ -1,0 +1,62 @@
+@file:UseSerializers(UuidSerializer::class, InstantIso8601Serializer::class)
+
+package at.leonhorner.justanothergymapp.core.model
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import java.time.Instant
+import java.util.UUID
+
+/** Distinguishes warm-up sets (excluded from progression and statistics) from working sets. */
+@Serializable
+enum class SetType(val rawValue: String) {
+    warmUp("warmUp"),
+    working("working"),
+}
+
+/** A single logged or planned set within a session exercise. */
+@Serializable
+data class WorkoutSet(
+    val type: SetType,
+    val weight: Double? = null,
+    val reps: Int? = null,
+    val distanceMeters: Double? = null,
+    val durationSeconds: Int? = null,
+    val rir: Int? = null,
+)
+
+/** Execution of one exercise variant inside a workout session. */
+@Serializable
+data class SessionExercise(
+    val variantId: UUID,
+    /** Optional session-level superset group (allows ad-hoc pairing/splitting without changing the plan). */
+    val supersetGroup: Int? = null,
+    val note: String? = null,
+    val sets: List<WorkoutSet> = emptyList(),
+)
+
+/** A recorded workout session. `planVersionId` and `trainingDayId` are `null` for free workouts. */
+@Serializable
+data class WorkoutSession(
+    val id: UUID = UUID.randomUUID(),
+    val planVersionId: UUID? = null,
+    val trainingDayId: UUID? = null,
+    val gymId: UUID? = null,
+    val startedAt: Instant,
+    val durationSeconds: Int? = null,
+    val exercises: List<SessionExercise> = emptyList(),
+) {
+    /** True when the session was logged freely without selecting a plan day. */
+    val isFreeWorkout: Boolean
+        get() = planVersionId == null && trainingDayId == null
+}
+
+/** Platform-neutral snapshot of all user training data. */
+data class GymDataSnapshot(
+    val weightUnit: WeightUnit = WeightUnit.kg,
+    val gyms: List<Gym> = emptyList(),
+    val exercises: List<Exercise> = emptyList(),
+    val variants: List<Variant> = emptyList(),
+    val plans: List<Plan> = emptyList(),
+    val sessions: List<WorkoutSession> = emptyList(),
+)

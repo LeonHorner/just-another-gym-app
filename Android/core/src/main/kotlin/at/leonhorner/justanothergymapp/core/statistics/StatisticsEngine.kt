@@ -1,0 +1,311 @@
+package at.leonhorner.justanothergymapp.core.statistics
+
+import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.model.PlanVersion
+import at.leonhorner.justanothergymapp.core.model.SetType
+import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.WeightMath
+import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
+import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+import kotlin.math.max
+
+/** Rolling window used for muscle-group volume statistics. */
+enum class StatisticsPeriod(val dayCount: Int) {
+    week(7),
+    fourWeeks(28),
+    twelveWeeks(84),
+    ;
+
+    val weekCount: Double
+        get() = dayCount / 7.0
+}
+
+/** Aggregated working sets and tonnage for one muscle group within a period. */
+data class MuscleVolume(
+    val muscle: String,
+    /** Effective weekly working sets (primary counts `1.0`, secondary counts `0.5`). */
+    val workingSets: Double,
+    /** Effective weekly tonnage in the session unit (primary counts `1.0`, secondary counts `0.5`). */
+    val tonnage: Double,
+)
+
+/** One historical data point for a variant's progress chart. */
+data class VariantProgressPoint(
+    val sessionId: UUID,
+    val date: Instant,
+    val topSetWeight: Double,
+    val topSetReps: Int,
+    val estimated1RM: Double,
+)
+
+/** A weight-and-repetition pair used in personal record summaries. */
+data class WeightRepsRecord(
+    val weight: Double,
+    val reps: Int,
+)
+
+/** All-time personal records for a single exercise variant. */
+data class VariantRecords(
+    val bestWeight: Double,
+    val bestWeightReps: Int,
+    val bestRepsAtWeight: WeightRepsRecord,
+    val bestEstimated1RM: Double,
+)
+
+/** Days elapsed since a specific plan training day was last performed. */
+data class DayRecency(
+    val dayId: UUID,
+    val dayName: String,
+    val daysSinceLastSession: Int?,
+)
+
+/** Training frequency summary over a rolling window (defaults to 12 weeks). */
+data class FrequencySummary(
+    val sessionsPerWeek: Double,
+    val totalSessionsInWindow: Int,
+    val daysSinceTrainingDay: List<DayRecency>,
+)
+
+/** Summary of a variant currently flagged for stagnation. */
+data class StagnatingVariant(
+    val variantId: UUID,
+    val workingWeight: Double,
+    val resetWeight: Double?,
+    val sessionsWithoutProgress: Int,
+)
+
+/** Pure, clock-injected statistical calculations over training history. */
+object StatisticsEngine {
+    /** Estimates 1-repetition maximum using the Epley formula. */
+    fun estimated1RM(weight: Double, reps: Int): Double {
+        if (weight <= 0.0 || reps <= 0) return 0.0
+        if (reps == 1) return WeightMath.normalized(weight)
+        return WeightMath.normalized(weight * (1.0 + reps / 30.0))
+    }
+
+    /**
+     * Computes weekly-averaged effective working sets and tonnage per muscle group for [period].
+     * Primary muscles count `1.0`; secondary muscles count `0.5`. Warm-up sets are excluded.
+     */
+    fun muscleVolume(
+        sessions: List<WorkoutSession>,
+        variants: List<Variant>,
+        exercises: List<Exercise>,
+        period: StatisticsPeriod,
+        now: Instant,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+    ): List<MuscleVolume> {
+        val windowStart = now.atZone(zoneId).minusDays(period.dayCount.toLong()).toInstant()
+        val variantById = variants.associateBy { it.id }
+        val exerciseById = exercises.associateBy { it.id }
+        val totalsByMuscle = HashMap<String, Pair<Double, Double>>()
+
+        for (session in sessions) {
+            if (session.startedAt.isBefore(windowStart) || session.startedAt.isAfter(now)) continue
+            for (sessionExercise in session.exercises) {
+                val variant = variantById[sessionExercise.variantId] ?: continue
+                val exercise = exerciseById[variant.exerciseId] ?: continue
+                val workingSets = sessionExercise.sets.filter { it.type == SetType.working }
+                if (workingSets.isEmpty()) continue
+
+                val setCount = workingSets.size.toDouble()
+                val setTonnage = workingSets.sumOf { set ->
+                    max(0.0, set.weight ?: 0.0) * max(0.0, (set.reps ?: 0).toDouble())
+                }
+
+                for (muscle in exercise.primaryMuscles) {
+                    val current = totalsByMuscle[muscle] ?: (0.0 to 0.0)
+                    totalsByMuscle[muscle] = (current.first + setCount) to (current.second + setTonnage)
+                }
+                for (muscle in exercise.secondaryMuscles) {
+                    if (exercise.primaryMuscles.contains(muscle)) continue
+                    val current = totalsByMuscle[muscle] ?: (0.0 to 0.0)
+                    totalsByMuscle[muscle] = (current.first + setCount * 0.5) to (current.second + setTonnage * 0.5)
+                }
+            }
+        }
+
+        val weeks = period.weekCount
+        return totalsByMuscle.entries
+            .map { (muscle, totals) ->
+                MuscleVolume(
+                    muscle = muscle,
+                    workingSets = WeightMath.normalized(totals.first / weeks),
+                    tonnage = WeightMath.normalized(totals.second / weeks),
+                )
+            }
+            .sortedWith { lhs, rhs ->
+                if (!WeightMath.areEqual(lhs.workingSets, rhs.workingSets)) {
+                    rhs.workingSets.compareTo(lhs.workingSets)
+                } else {
+                    lhs.muscle.compareTo(rhs.muscle)
+                }
+            }
+    }
+
+    /** Returns chronological progress points (top set & Epley 1RM) for one variant across all history. */
+    fun progress(
+        variantId: UUID,
+        sessions: List<WorkoutSession>,
+    ): List<VariantProgressPoint> {
+        val sorted = sessions.sortedBy { it.startedAt }
+        val points = ArrayList<VariantProgressPoint>()
+
+        for (session in sorted) {
+            val workingSets = session.exercises
+                .filter { it.variantId == variantId }
+                .flatMap { ex -> ex.sets.filter { it.type == SetType.working } }
+            val topSet = bestSetByEstimated1RM(workingSets) ?: continue
+            points.add(
+                VariantProgressPoint(
+                    sessionId = session.id,
+                    date = session.startedAt,
+                    topSetWeight = WeightMath.normalized(topSet.first),
+                    topSetReps = topSet.second,
+                    estimated1RM = estimated1RM(topSet.first, topSet.second),
+                ),
+            )
+        }
+        return points
+    }
+
+    /** Computes all-time personal records for a single variant. */
+    fun records(
+        variantId: UUID,
+        sessions: List<WorkoutSession>,
+    ): VariantRecords? {
+        var bestWeight = -1.0
+        var bestWeightReps = 0
+        var bestReps = -1
+        var bestRepsWeight = 0.0
+        var best1RM = -1.0
+
+        for (session in sessions) {
+            for (sessionExercise in session.exercises) {
+                if (sessionExercise.variantId != variantId) continue
+                for (set in sessionExercise.sets) {
+                    if (set.type != SetType.working) continue
+                    val reps = set.reps ?: continue
+                    if (reps <= 0) continue
+                    val weight = max(0.0, set.weight ?: 0.0)
+                    val e1rm = estimated1RM(weight, reps)
+
+                    if (weight > bestWeight + WeightMath.EPSILON ||
+                        (WeightMath.areEqual(weight, bestWeight) && reps > bestWeightReps)
+                    ) {
+                        bestWeight = weight
+                        bestWeightReps = reps
+                    }
+                    if (reps > bestReps ||
+                        (reps == bestReps && weight > bestRepsWeight + WeightMath.EPSILON)
+                    ) {
+                        bestReps = reps
+                        bestRepsWeight = weight
+                    }
+                    if (e1rm > best1RM + WeightMath.EPSILON) {
+                        best1RM = e1rm
+                    }
+                }
+            }
+        }
+
+        if (bestWeight < 0.0 || bestReps < 0 || best1RM < 0.0) return null
+        return VariantRecords(
+            bestWeight = WeightMath.normalized(bestWeight),
+            bestWeightReps = bestWeightReps,
+            bestRepsAtWeight = WeightRepsRecord(
+                weight = WeightMath.normalized(bestRepsWeight),
+                reps = bestReps,
+            ),
+            bestEstimated1RM = WeightMath.normalized(best1RM),
+        )
+    }
+
+    /** Computes 12-week session frequency (including free workouts) and days since each plan day. */
+    fun frequency(
+        sessions: List<WorkoutSession>,
+        activePlanVersion: PlanVersion?,
+        now: Instant,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        period: StatisticsPeriod = StatisticsPeriod.twelveWeeks,
+    ): FrequencySummary {
+        val windowStart = now.atZone(zoneId).minusDays(period.dayCount.toLong()).toInstant()
+        val countInWindow = sessions.count {
+            !it.startedAt.isBefore(windowStart) && !it.startedAt.isAfter(now)
+        }
+        val perWeek = WeightMath.normalized(countInWindow / period.weekCount)
+
+        val today = now.atZone(zoneId).toLocalDate()
+        val recencies = (activePlanVersion?.days ?: emptyList()).map { day ->
+            val lastSession = sessions
+                .filter { it.trainingDayId == day.id && !it.startedAt.isAfter(now) }
+                .maxByOrNull { it.startedAt }
+            val daysSince = lastSession?.let { session ->
+                val sessionDay = session.startedAt.atZone(zoneId).toLocalDate()
+                max(0L, ChronoUnit.DAYS.between(sessionDay, today)).toInt()
+            }
+            DayRecency(
+                dayId = day.id,
+                dayName = day.name,
+                daysSinceLastSession = daysSince,
+            )
+        }
+
+        return FrequencySummary(
+            sessionsPerWeek = perWeek,
+            totalSessionsInWindow = countInWindow,
+            daysSinceTrainingDay = recencies,
+        )
+    }
+
+    /** Lists all variants that currently meet the stagnation rule (three sessions without progress). */
+    fun stagnatingVariants(
+        variants: List<Variant>,
+        sessions: List<WorkoutSession>,
+    ): List<StagnatingVariant> {
+        val sortedSessions = sessions.sortedBy { it.startedAt }
+        val result = ArrayList<StagnatingVariant>()
+
+        for (variant in variants) {
+            val history = sortedSessions.mapNotNull { session ->
+                val working = session.exercises
+                    .filter { it.variantId == variant.id }
+                    .flatMap { ex -> ex.sets.filter { it.type == SetType.working } }
+                working.ifEmpty { null }
+            }
+            if (!ProgressionEngine.detectStagnation(history)) continue
+            val lastWeight = history.lastOrNull()?.firstOrNull()?.weight ?: continue
+            result.add(
+                StagnatingVariant(
+                    variantId = variant.id,
+                    workingWeight = WeightMath.normalized(lastWeight),
+                    resetWeight = ProgressionEngine.computeResetWeight(lastWeight, variant),
+                    sessionsWithoutProgress = ProgressionEngine.STAGNATION_SESSION_COUNT,
+                ),
+            )
+        }
+        return result
+    }
+
+    private fun bestSetByEstimated1RM(sets: List<WorkoutSet>): Pair<Double, Int>? {
+        var best: Triple<Double, Int, Double>? = null
+        for (set in sets) {
+            val reps = set.reps ?: continue
+            if (reps <= 0) continue
+            val weight = max(0.0, set.weight ?: 0.0)
+            val score = estimated1RM(weight, reps)
+            if (best == null ||
+                score > best.third + WeightMath.EPSILON ||
+                (WeightMath.areEqual(score, best.third) && weight > best.first + WeightMath.EPSILON)
+            ) {
+                best = Triple(weight, reps, score)
+            }
+        }
+        return best?.let { it.first to it.second }
+    }
+}
