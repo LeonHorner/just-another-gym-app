@@ -1,69 +1,67 @@
 # Just Another Gym App
 
-A local-first strength training app for iPhone. It guides you through a planned
-training day set by set, suggests weights with double progression, adapts
-exercises to the machines of each gym and shows statistics, without an account,
-a server or a subscription.
+A strength training app for iPhone and Android that tells you what to lift next.
+It guides you through your training day set by set, suggests your weights and
+remembers how every machine in every gym is set up. No account, no server, no
+subscription: your data stays on your phone.
 
-Part of the "Just Another" family of apps, next to JustAnotherBudgetPlanner.
+## Download
 
-> **Status:** `v1.0.0` prepared on `main` (pre-App Store release). All core
-> features and automated tests pass; final on-device verification and App Store
-> Connect setup are pending.
+| | Download | Requires |
+|---|---|---|
+| **Android** | [**JustAnotherGymApp.apk**](https://github.com/LeonHorner/just-another-gym-app/releases/latest/download/JustAnotherGymApp.apk) | Android 10 or later |
+| **iPhone** | [**JustAnotherGymApp.ipa**](https://github.com/LeonHorner/just-another-gym-app/releases/latest/download/JustAnotherGymApp.ipa) | iOS 26 or later and a sideloading tool |
 
-## Features (1.0)
+Release notes and older versions are on the
+[releases page](https://github.com/LeonHorner/just-another-gym-app/releases/latest).
 
-- Five-tab iOS 26 interface with selective Liquid Glass on floating chrome and
-  WCAG 2.2 AA Alpha-Blue contrast in Light and Dark modes.
-- Training days that rotate in a fixed cycle (for example Push → Legs → Pull),
-  independent of the weekday, plus **free workouts** without a plan.
-- Guided training: tabular set logging with slide-up numeric overlay, sequential
-  check-off, live in-session reduction notice, warm-up helper, one-tap delete
-  mode with undo, opt-in RIR column (off by default), exercise reordering,
-  session-level supersets (split or link on the fly), and a persistent rest
-  timer with interactive Live Activity.
-- Gyms and exercise variants: `All gyms` or `Selected gyms` sharing one history;
-  name-only gym creation and inline variant assignment directly in a workout;
-  local photo/video attachments and external links.
-- Deterministic weight suggestions based on double progression
-  ([rules](docs/requirements.md#weight-suggestions)).
-- Versioned training plans with custom or preset rep ranges and change reasons.
-- Statistics: frequency, muscle-group volume, Swift Charts progress with
-  VoiceOver Audio Graph and data table, records, and manual stagnation reset.
-- Plan suggestions from an AI assistant of your choice through export and
-  import; the app never calls an AI service itself.
-- One-time CSV history import compatible with Alpha Progression's export; full
-  versioned JSON backup and restore.
-- German and English.
+The app is not in the app stores, so you install it yourself (sideloading):
 
-## Repository layout
+- **Android:** open the APK on your phone and allow the installation from your
+  browser or file manager when asked. Install updates the same way; your data is
+  kept.
+- **iPhone:** the IPA is **unsigned**. Sign and install it with a tool such as
+  [Sideloadly](https://sideloadly.io/) or [SideStore](https://sidestore.io/).
+  Keep app extensions enabled so that the rest timer appears on the Lock Screen.
+  With a free Apple Account, the app has to be signed again every 7 days.
 
-- `Core/`: Swift package with all domain logic (progression, statistics,
-  import and export). No UI frameworks; builds and tests on macOS, Linux and
-  Windows.
-- `App/`: the iOS app (SwiftUI, SwiftData, ActivityKit):
-  - `App/Sources/`: feature views, persistence (`SchemaV1`), view models and
-    optional EN/DE starter exercise library.
-  - `App/SharedLiveActivity/`: ActivityKit attributes and `LiveActivityIntent`
-    actions shared by app and extension.
-  - `App/LiveActivity/`: interactive Lock Screen and Dynamic Island widget
-    extension.
-  - `App/Tests/`: Swift Testing unit tests run on the iOS Simulator in CI.
-  The Xcode project is generated from `App/project.yml` with
-  [XcodeGen](https://github.com/yonaskolb/XcodeGen).
-- `spec/`: platform-neutral contracts: the export schema, AI plan proposal
-  schema and normative progression test cases.
-- `docs/`: requirements, architecture and decisions, development, releasing and
-  privacy policy.
+## What it does
 
-## Documentation
+- **Guided workouts.** Your training days rotate in a fixed order, for example
+  Push → Legs → Pull, whatever the weekday. Log sets with one hand, reorder
+  exercises, link supersets or start a free workout without a plan.
+- **Weight suggestions you can follow.** Suggestions use double progression with
+  [fixed rules](docs/requirements.md#weight-suggestions) and a short reason. The
+  same history always leads to the same suggestion.
+- **Made for real gyms.** Save each machine with its settings, weight steps,
+  photo or video. Variants can belong to one gym, several gyms or all of them,
+  and each keeps its own history.
+- **Rest timer.** It keeps running on the Lock Screen and in the Dynamic Island
+  (iPhone) or in a notification (Android), with buttons to adjust it.
+- **Statistics.** Training frequency, volume per muscle group, progress charts
+  and personal records, plus a notice when an exercise stagnates.
+- **Plans with history.** Every change creates a new version with a date and
+  reason.
+- **AI if you want it.** Export your training as text to an assistant of your
+  choice and import its plan suggestion. You review every change; the app itself
+  never contacts an AI service.
+- **Your data is yours.** Full backup and restore as JSON, also between iPhone and
+  Android, and a CSV import compatible with Alpha Progression's export. See the
+  [privacy policy](docs/privacy.md).
+- **German and English**, light and dark, kilograms and pounds.
 
-- [Requirements](docs/requirements.md)
-- [Architecture and decisions](docs/architecture.md)
-- [Development](docs/development.md)
-- [Releasing](docs/releasing.md)
-- [Privacy policy](docs/privacy.md)
-- [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
+## For developers
+
+| Path | Content |
+|---|---|
+| `Core/` | Swift package with the domain logic: progression, statistics, import and export |
+| `App/` | iOS app (SwiftUI, SwiftData, ActivityKit) |
+| `Android/` | Android app (Kotlin, Jetpack Compose) and its Kotlin domain logic |
+| `spec/` | shared contracts: export schema, AI plan proposal schema and progression test cases |
+| `docs/` | [requirements](docs/requirements.md), [architecture and decisions](docs/architecture.md), [development](docs/development.md), [releasing](docs/releasing.md) |
+
+Contributions are welcome, see [contributing](CONTRIBUTING.md). Report
+vulnerabilities as described in the [security policy](SECURITY.md).
 
 ## License
 

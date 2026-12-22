@@ -18,14 +18,70 @@ cannot read, or a behavior change users must adapt to. Use it intentionally.
 
 ## Creating a release
 
-The owner starts the **Release** workflow manually on `main`. It creates the
-tag `vX.Y.Z` and a GitHub Release with generated notes; it never commits to
-`main`. Only the repository owner can run it.
+The owner starts the **Release** workflow manually on `main`. Only the
+repository owner can run it. It
 
-## App Store and TestFlight
+1. checks that CI succeeded for the commit and that the Android release key is
+   available, and determines the next version `X.Y.Z`,
+2. builds the unsigned iOS IPA and the signed Android APK with that version,
+3. creates the tag `vX.Y.Z` and a GitHub Release with generated notes and both
+   files.
 
-Not set up yet. Uploading builds requires an Apple Developer Program
-membership of the publisher, an App Store Connect API key and signing assets as
-secrets of a protected environment. The upload workflow will run only from
-`main` or manually by the owner, never on pull requests. The marketing version
-in `App/project.yml` matches the release tag.
+If a check or build fails, nothing is published. The workflow never commits to
+`main`. Do not merge pull requests while it runs: if `main` moves on, it stops
+before publishing and has to be started again.
+
+The version comes from the release, not from the source: the values in
+`App/project.yml` and `Android/app/build.gradle.kts` apply to local builds
+only. The build number is the number of commits on `main`.
+
+## Release assets
+
+The file names stay the same in every release, so these links always lead to
+the latest version:
+
+- <https://github.com/LeonHorner/just-another-gym-app/releases/latest/download/JustAnotherGymApp.ipa>
+- <https://github.com/LeonHorner/just-another-gym-app/releases/latest/download/JustAnotherGymApp.apk>
+
+The IPA is unsigned; users sign it themselves when sideloading (see
+[development](development.md#building-an-unsigned-ipa-for-sideloading)).
+
+## Android release key
+
+Android installs an update only if it is signed with the same key as the
+installed app. The key is created once and never replaced. If it is lost, users
+have to uninstall the app, which deletes its data, before they can install a new
+version.
+
+Create the key once, in Git Bash on Windows. The password is generated:
+
+```sh
+mkdir -p ~/gym-key && cd ~/gym-key
+export PW=$(openssl rand -hex 24)
+MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:4096 -sha256 -days 10000 -nodes \
+  -subj "/CN=Just Another Gym App" -keyout key.pem -out cert.pem
+openssl pkcs12 -export -name justanothergymapp -inkey key.pem -in cert.pem \
+  -out release.p12 -passout env:PW
+openssl base64 -A -in release.p12 -out release.txt
+echo -n "$PW" > password.txt
+rm key.pem cert.pem
+```
+
+Add two repository secrets under Settings → Secrets and variables → Actions:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | content of `release.txt` |
+| `ANDROID_KEYSTORE_PASSWORD` | content of `password.txt` |
+
+Keep `release.p12` and the password in a safe place outside the repository and
+delete the directory. APK builds of `main` use the same key, so they can be
+updated to a release. Pull request builds never receive it and are signed with a
+temporary debug key.
+
+## App stores
+
+Not planned for now. Uploading to the App Store or TestFlight would require an
+Apple Developer Program membership of the publisher, an App Store Connect API key
+and signing assets as secrets of a protected environment, used only by a workflow
+that runs from `main` or manually by the owner, never on pull requests.
