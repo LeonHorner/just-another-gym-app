@@ -37,7 +37,7 @@ struct RestTimerLiveActivity: Widget {
                             .foregroundStyle(islandAccent(for: context.state.phase))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                        Text(context.state.exerciseName)
+                        Text(context.state.exerciseTitle)
                             .font(.subheadline.weight(.bold))
                             .lineLimit(2)
                         Text(nextSetDetailLine(state: context.state))
@@ -95,7 +95,7 @@ struct RestTimerLiveActivity: Widget {
 
             // Full-width exercise title and next-set prescription
             VStack(alignment: .leading, spacing: 2) {
-                Text(state.exerciseName)
+                Text(state.exerciseTitle)
                     .font(.headline)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)

@@ -6,6 +6,7 @@ struct GymsManagementView: View {
     @Environment(GymStore.self) private var store
     @State private var showAddAlert = false
     @State private var gymName = ""
+    @State private var gymToDelete: Gym?
 
     var body: some View {
         List {
@@ -38,10 +39,14 @@ struct GymsManagementView: View {
                         }
                         .frame(minHeight: 44)
                     }
-                }
-                .onDelete { offsets in
-                    for index in offsets {
-                        store.deleteGym(id: store.snapshot.gyms[index].id)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        // Without the destructive role the row stays in place until the deletion is confirmed.
+                        Button {
+                            gymToDelete = gym
+                        } label: {
+                            Label(String(localized: "Delete"), systemImage: "trash")
+                        }
+                        .tint(.red)
                     }
                 }
             }
@@ -56,6 +61,22 @@ struct GymsManagementView: View {
                     Label(String(localized: "New gym"), systemImage: "plus")
                 }
             }
+        }
+        .confirmationDialog(
+            String(localized: "Delete this gym?"),
+            isPresented: Binding(
+                get: { gymToDelete != nil },
+                set: { if !$0 { gymToDelete = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: gymToDelete
+        ) { target in
+            Button(String(localized: "Delete gym"), role: .destructive) {
+                store.deleteGym(id: target.id)
+            }
+            Button(String(localized: "Cancel"), role: .cancel) {}
+        } message: { _ in
+            Text(String(localized: "The gym will be permanently removed. Workouts and exercise variants stay intact."))
         }
         .alert(String(localized: "New gym"), isPresented: $showAddAlert) {
             TextField(String(localized: "Gym name"), text: $gymName)

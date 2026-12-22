@@ -34,10 +34,15 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 |---|---|
 | Gym | Name |
 | Exercise | Name, primary and secondary muscle groups, description (movement, focus, common mistakes) |
-| Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, weight kind, weight step or list of available weights, machine settings (free text), optional photo, video and external link |
+| Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, weight kind, either a weight step or a list of fixed weights, machine settings (free text), optional photo, video and external link |
 
 - A plan refers to exercises; a session uses a variant of each exercise.
 - History and progression belong to the variant, not to the gym.
+- Equipment is selected from common types (including none / body weight) or from
+  custom types, which become selectable for all variants once added.
+- The active workout, its overview, the mini-bar and the Live Activity show the
+  used variant next to the exercise name.
+- Deleting a plan, exercise, variant or gym asks for confirmation.
 - Adding a new gym requires only its name; no upfront exercise assignment is
   needed. Variants marked `allGyms` (for example free weights or body weight)
   are available automatically in every gym. Variants marked `selectedGyms` can

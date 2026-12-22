@@ -195,6 +195,14 @@ final class GymStore {
         }
     }
 
+    /// Localized equipment that tells the variants of an exercise apart, or nil without a variant.
+    func variantLabel(id: UUID?) -> String? {
+        guard let equipment = snapshot.variants.first(where: { $0.id == id })?.equipment, !equipment.isEmpty else {
+            return nil
+        }
+        return AppFormatting.localizedEquipment(equipment)
+    }
+
     @discardableResult
     func saveVariant(_ variant: Variant, localMediaFilenames: [String]? = nil) -> Variant {
         perform { context in
