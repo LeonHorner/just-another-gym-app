@@ -29,6 +29,10 @@ The app is not in the app stores, so you install it yourself (sideloading):
 - **Android:** open the APK on your phone and allow the installation from your
   browser or file manager when asked. Install updates the same way; your data is
   kept.
+  - **Automatic update checks:** install
+    [Obtainium](https://github.com/ImranR98/Obtainium), tap **Add App** and enter
+    `https://github.com/LeonHorner/just-another-gym-app` as the source. Obtainium
+    then installs the app from the GitHub releases and tells you about updates.
 - **iPhone:** the IPA is **unsigned**. Sign and install it with a tool such as
   [Sideloadly](https://sideloadly.io/) or [SideStore](https://sidestore.io/).
   Keep app extensions enabled so that the rest timer appears on the Lock Screen.
