@@ -34,4 +34,13 @@ enum LocalMediaStorage {
         guard let url = url(for: filename) else { return }
         try? FileManager.default.removeItem(at: url)
     }
+
+    static func deleteAll() {
+        guard let dir = try? mediaDirectory() else { return }
+        if let contents = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
+            for item in contents {
+                try? FileManager.default.removeItem(at: item)
+            }
+        }
+    }
 }

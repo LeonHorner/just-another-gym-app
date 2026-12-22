@@ -16,6 +16,7 @@ struct PlanEditorView: View {
     @State private var addExerciseForDayIndex: Int?
     @State private var newDayName = ""
     @State private var showAddDayAlert = false
+    @State private var confirmDeletePlan = false
     @State private var didLoad = false
 
     var body: some View {
@@ -99,6 +100,16 @@ struct PlanEditorView: View {
                         Label(String(localized: "Add training day"), systemImage: "calendar.badge.plus")
                     }
                 }
+
+                if existingPlan != nil {
+                    Section {
+                        Button(role: .destructive) {
+                            confirmDeletePlan = true
+                        } label: {
+                            Label(String(localized: "Delete plan"), systemImage: "trash")
+                        }
+                    }
+                }
             }
             .navigationTitle(existingPlan == nil ? String(localized: "New plan") : String(localized: "Edit plan"))
             .toolbar {
@@ -122,6 +133,21 @@ struct PlanEditorView: View {
                     }
                     newDayName = ""
                 }
+            }
+            .confirmationDialog(
+                String(localized: "Delete this plan?"),
+                isPresented: $confirmDeletePlan,
+                titleVisibility: .visible
+            ) {
+                Button(String(localized: "Delete plan"), role: .destructive) {
+                    if let existingPlan {
+                        store.deletePlan(id: existingPlan.id)
+                    }
+                    dismiss()
+                }
+                Button(String(localized: "Cancel"), role: .cancel) {}
+            } message: {
+                Text(String(localized: "Logged workouts and exercises stay intact."))
             }
             .sheet(item: Binding(
                 get: { addExerciseForDayIndex.map(DayIndexWrapper.init) },

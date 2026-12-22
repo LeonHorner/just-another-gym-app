@@ -8,6 +8,7 @@ struct PlansView: View {
     @State private var showCreatePlan = false
     @State private var showEditPlan = false
     @State private var showAIExchange = false
+    @State private var planToDelete: Plan?
 
     init(openCreatePlanTrigger: Binding<Bool> = .constant(false)) {
         _openCreatePlanTrigger = openCreatePlanTrigger
@@ -48,11 +49,17 @@ struct PlansView: View {
                         } label: {
                             Label(String(localized: "New plan"), systemImage: "plus")
                         }
-                        if activePlan != nil {
+                        if let plan = activePlan {
                             Button {
                                 showEditPlan = true
                             } label: {
                                 Label(String(localized: "Edit active plan"), systemImage: "pencil")
+                            }
+                            Divider()
+                            Button(role: .destructive) {
+                                planToDelete = plan
+                            } label: {
+                                Label(String(localized: "Delete plan"), systemImage: "trash")
                             }
                         }
                         Divider()
@@ -76,6 +83,26 @@ struct PlansView: View {
             }
             .sheet(isPresented: $showAIExchange) {
                 AIExchangeSheet(activePlan: activePlan)
+            }
+            .confirmationDialog(
+                String(localized: "Delete this plan?"),
+                isPresented: Binding(
+                    get: { planToDelete != nil },
+                    set: { if !$0 { planToDelete = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button(String(localized: "Delete plan"), role: .destructive) {
+                    if let target = planToDelete {
+                        store.deletePlan(id: target.id)
+                    }
+                    planToDelete = nil
+                }
+                Button(String(localized: "Cancel"), role: .cancel) {
+                    planToDelete = nil
+                }
+            } message: {
+                Text(String(localized: "Logged workouts and exercises stay intact."))
             }
             .onAppear {
                 if openCreatePlanTrigger {
@@ -149,6 +176,12 @@ struct PlansView: View {
                         showAIExchange = true
                     } label: {
                         Label(String(localized: "Export for AI / Import proposal"), systemImage: "sparkles")
+                    }
+
+                    Button(role: .destructive) {
+                        planToDelete = plan
+                    } label: {
+                        Label(String(localized: "Delete plan"), systemImage: "trash")
                     }
                 }
 

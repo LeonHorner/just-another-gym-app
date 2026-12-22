@@ -73,6 +73,7 @@ struct TrainingCalendarSheet: View {
     @State private var displayedMonth: Date = .distantPast
     @State private var selectedDate: Date = .distantPast
     @State private var didInitialize = false
+    @State private var sessionToDelete: WorkoutSession?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
 
@@ -333,11 +334,38 @@ struct TrainingCalendarSheet: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                sessionToDelete = session
+                            } label: {
+                                Label(String(localized: "Delete workout"), systemImage: "trash")
+                            }
+                        }
                     }
                 }
             }
         }
         .solidCardStyle()
+        .confirmationDialog(
+            String(localized: "Delete this workout?"),
+            isPresented: Binding(
+                get: { sessionToDelete != nil },
+                set: { if !$0 { sessionToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(String(localized: "Delete workout"), role: .destructive) {
+                if let target = sessionToDelete {
+                    store.deleteSession(id: target.id)
+                }
+                sessionToDelete = nil
+            }
+            Button(String(localized: "Cancel"), role: .cancel) {
+                sessionToDelete = nil
+            }
+        } message: {
+            Text(String(localized: "This workout will be permanently removed."))
+        }
     }
 
     private func shiftMonth(by value: Int) {

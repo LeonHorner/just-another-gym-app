@@ -82,4 +82,64 @@ struct StoreAndLibraryTests {
         #expect(afterRemove.gymIds.isEmpty)
         #expect(afterRemove.equipment == "Machine")
     }
+
+    @Test("deletePlan falls back to remaining plan and bulk delete actions clear targeted data cleanly")
+    func planSessionAndFullDataDeletion() throws {
+        let container = try ModelContainerFactory.makeContainer(inMemory: true)
+        let store = GymStore(modelContainer: container, now: { fixedNow })
+
+        let gym = try #require(store.addGym(name: "Main Gym"))
+        let ex = store.saveExercise(Exercise(name: "Squat"))
+        let variant = store.saveVariant(
+            Variant(exerciseId: ex.id, gymAvailability: .selectedGyms, gymIds: [gym.id], equipment: "Barbell")
+        )
+        let v1 = PlanVersion(createdAt: fixedNow, days: [TrainingDay(name: "Day A")])
+        let planA = store.createPlan(name: "Plan A", initialVersion: v1)
+        let planB = store.createPlan(name: "Plan B", initialVersion: PlanVersion(createdAt: fixedNow, days: [TrainingDay(name: "Day B")]))
+        store.setActivePlan(planA.id)
+
+        store.saveSession(
+            WorkoutSession(
+                startedAt: fixedNow,
+                exercises: [SessionExercise(variantId: variant.id, sets: [WorkoutSet(type: .working, weight: 100, reps: 5)])]
+            )
+        )
+
+        // Deleting active plan falls back to the remaining plan.
+        store.deletePlan(id: planA.id)
+        #expect(store.snapshot.plans.count == 1)
+        #expect(store.activePlanId == planB.id)
+        #expect(store.snapshot.sessions.count == 1)
+
+        // deleteAllSessions keeps plans, exercises, variants, and gyms intact.
+        store.deleteAllSessions()
+        #expect(store.snapshot.sessions.isEmpty)
+        #expect(store.snapshot.plans.count == 1)
+        #expect(store.snapshot.exercises.count == 1)
+        #expect(store.snapshot.gyms.count == 1)
+
+        // Re-add a session, then deleteAllPlans keeps sessions intact.
+        store.saveSession(
+            WorkoutSession(
+                startedAt: fixedNow,
+                exercises: [SessionExercise(variantId: variant.id, sets: [WorkoutSet(type: .working, weight: 102.5, reps: 5)])]
+            )
+        )
+        store.deleteAllPlans()
+        #expect(store.snapshot.plans.isEmpty)
+        #expect(store.activePlanId == nil)
+        #expect(store.snapshot.sessions.count == 1)
+
+        // deleteAllData wipes everything and increments dataResetCount.
+        let beforeResetCount = store.dataResetCount
+        store.deleteAllData()
+        #expect(store.snapshot.sessions.isEmpty)
+        #expect(store.snapshot.plans.isEmpty)
+        #expect(store.snapshot.exercises.isEmpty)
+        #expect(store.snapshot.variants.isEmpty)
+        #expect(store.snapshot.gyms.isEmpty)
+        #expect(store.activePlanId == nil)
+        #expect(store.lastSelectedGymId == nil)
+        #expect(store.dataResetCount == beforeResetCount + 1)
+    }
 }

@@ -72,8 +72,11 @@ final class RestTimerController {
     private let scheduler: any RestNotificationScheduling
     private var tickTask: Task<Void, Never>?
     private var currentActivityId: String?
+    private var activeSessionId: UUID?
 
     private(set) var state: RestTimerState = .idle
+    private(set) var remainingSeconds: Int = 0
+    private(set) var lastWorkoutSnapshot: LiveActivityWorkoutSnapshot?
     private(set) var finishedAnnouncementCount: Int = 0
     var showNotificationExplanation = false
 
@@ -87,12 +90,21 @@ final class RestTimerController {
         self.scheduler = scheduler
     }
 
-    var remainingSeconds: Int {
-        switch state {
-        case .idle, .finished:
-            return 0
-        case .running(_, let endDate, _):
-            return max(0, Int(ceil(endDate.timeIntervalSince(now()))))
+    /// Creates or updates the single persistent workout Live Activity for the active session.
+    func syncWorkoutLiveActivity(sessionId: UUID, snapshot: LiveActivityWorkoutSnapshot) {
+        activeSessionId = sessionId
+        lastWorkoutSnapshot = snapshot
+        let payload = makeContentState(for: snapshot)
+        let staleDate = payload.phase == .resting ? payload.endDate.addingTimeInterval(60) : nil
+        let existingId = currentActivityId
+        Task {
+            let activityId = await Self.upsertLiveActivity(
+                existingId: existingId,
+                sessionId: sessionId,
+                contentState: payload,
+                staleDate: staleDate
+            )
+            currentActivityId = activityId
         }
     }
 
@@ -154,10 +166,14 @@ final class RestTimerController {
         requestPermission: Bool = false
     ) {
         tickTask?.cancel()
+        activeSessionId = sessionId
         let clamped = max(5, seconds)
         let endDate = now().addingTimeInterval(TimeInterval(clamped))
         state = .running(context: context, endDate: endDate, totalSeconds: clamped)
+        remainingSeconds = clamped
 
+        let contentState = makeContentState(for: lastWorkoutSnapshot, fallbackContext: context)
+        let existingId = currentActivityId
         Task {
             if requestPermission {
                 _ = await scheduler.requestAuthorizationIfNeeded()
@@ -168,12 +184,10 @@ final class RestTimerController {
                 fireIn: TimeInterval(clamped)
             )
             let activityId = await Self.upsertLiveActivity(
-                existingId: currentActivityId,
+                existingId: existingId,
                 sessionId: sessionId,
-                context: context,
-                endDate: endDate,
-                totalSeconds: clamped,
-                isFinished: false
+                contentState: contentState,
+                staleDate: endDate.addingTimeInterval(60)
             )
             currentActivityId = activityId
         }
@@ -195,8 +209,12 @@ final class RestTimerController {
             if remaining <= 0 {
                 transitionToFinished(context: context)
             } else {
-                let newTotal = max(totalSeconds + delta, Int(ceil(remaining)))
+                let updatedRemaining = max(0, Int(ceil(remaining)))
+                let newTotal = max(totalSeconds + delta, updatedRemaining)
                 state = .running(context: context, endDate: newEnd, totalSeconds: newTotal)
+                remainingSeconds = updatedRemaining
+                let contentState = makeContentState(for: lastWorkoutSnapshot, fallbackContext: context)
+                let existingId = currentActivityId
                 Task {
                     await scheduler.scheduleRestFinished(
                         id: Self.notificationID,
@@ -204,12 +222,10 @@ final class RestTimerController {
                         fireIn: remaining
                     )
                     let activityId = await Self.upsertLiveActivity(
-                        existingId: currentActivityId,
+                        existingId: existingId,
                         sessionId: sessionId,
-                        context: context,
-                        endDate: newEnd,
-                        totalSeconds: newTotal,
-                        isFinished: false
+                        contentState: contentState,
+                        staleDate: newEnd.addingTimeInterval(60)
                     )
                     currentActivityId = activityId
                 }
@@ -220,15 +236,54 @@ final class RestTimerController {
     /// Deterministic evaluation hook used by both the tick task and unit tests.
     func evaluateTick() {
         guard case .running(let context, let endDate, _) = state else { return }
+        let updated = max(0, Int(ceil(endDate.timeIntervalSince(now()))))
+        if updated != remainingSeconds {
+            remainingSeconds = updated
+        }
         if endDate <= now() {
             transitionToFinished(context: context)
         }
     }
 
+    /// Cancels/skips the active rest timer. When a workout session is still active,
+    /// keeps the Live Activity visible in `.ready` / `.workoutComplete` instead of dismissing it.
     func cancelAndDismiss() {
         tickTask?.cancel()
         tickTask = nil
         state = .idle
+        remainingSeconds = 0
+
+        if let sessionId = activeSessionId, let snapshot = lastWorkoutSnapshot {
+            let contentState = makeContentState(for: snapshot)
+            let existingId = currentActivityId
+            Task {
+                await scheduler.cancelRestNotification(id: Self.notificationID)
+                let activityId = await Self.upsertLiveActivity(
+                    existingId: existingId,
+                    sessionId: sessionId,
+                    contentState: contentState,
+                    staleDate: nil
+                )
+                currentActivityId = activityId
+            }
+        } else {
+            let targetId = currentActivityId
+            currentActivityId = nil
+            Task {
+                await scheduler.cancelRestNotification(id: Self.notificationID)
+                await Self.endLiveActivity(id: targetId)
+            }
+        }
+    }
+
+    /// Ends both the rest timer and the persistent workout Live Activity (on workout finish/discard/reset).
+    func endWorkoutLiveActivity() {
+        tickTask?.cancel()
+        tickTask = nil
+        state = .idle
+        remainingSeconds = 0
+        activeSessionId = nil
+        lastWorkoutSnapshot = nil
         let targetId = currentActivityId
         currentActivityId = nil
         Task {
@@ -241,19 +296,86 @@ final class RestTimerController {
         tickTask?.cancel()
         tickTask = nil
         state = .finished(context: context)
+        remainingSeconds = 0
         finishedAnnouncementCount += 1
         let nowDate = now()
         let targetId = currentActivityId
+        let contentState = makeContentState(for: lastWorkoutSnapshot, fallbackContext: context, overrideEndDate: nowDate)
+        let sessionId = activeSessionId
         Task {
             await scheduler.cancelRestNotification(id: Self.notificationID)
-            await Self.markLiveActivityFinished(id: targetId, context: context, nowDate: nowDate)
+            if let sessionId {
+                let activityId = await Self.upsertLiveActivity(
+                    existingId: targetId,
+                    sessionId: sessionId,
+                    contentState: contentState,
+                    staleDate: nil
+                )
+                currentActivityId = activityId
+            } else {
+                await Self.endLiveActivity(id: targetId)
+            }
+        }
+    }
+
+    private func makeContentState(
+        for snapshot: LiveActivityWorkoutSnapshot?,
+        fallbackContext: RestTimerContext? = nil,
+        overrideEndDate: Date? = nil
+    ) -> RestTimerAttributes.ContentState {
+        let nowDate = overrideEndDate ?? now()
+        let exerciseName = snapshot?.exerciseName ?? fallbackContext?.exerciseName ?? ""
+        let setLabel = snapshot?.setLabel ?? fallbackContext?.setLabel ?? ""
+        let targetSummary = snapshot?.targetSummary ?? fallbackContext?.targetSummary ?? ""
+        let completedSets = snapshot?.completedSets ?? 0
+        let totalSets = snapshot?.totalSets ?? 0
+        let canCheckOff = snapshot?.canCheckOff ?? false
+        let isWorkoutComplete = snapshot?.isWorkoutComplete ?? false
+
+        switch state {
+        case .idle:
+            return RestTimerAttributes.ContentState(
+                exerciseName: exerciseName,
+                setLabel: setLabel,
+                targetSummary: targetSummary,
+                completedSets: completedSets,
+                totalSets: totalSets,
+                canCheckOff: canCheckOff,
+                phase: isWorkoutComplete ? .workoutComplete : .ready,
+                endDate: nowDate,
+                totalSeconds: 1
+            )
+        case .running(_, let endDate, let totalSeconds):
+            return RestTimerAttributes.ContentState(
+                exerciseName: exerciseName,
+                setLabel: setLabel,
+                targetSummary: targetSummary,
+                completedSets: completedSets,
+                totalSets: totalSets,
+                canCheckOff: canCheckOff,
+                phase: .resting,
+                endDate: endDate,
+                totalSeconds: max(1, totalSeconds)
+            )
+        case .finished:
+            return RestTimerAttributes.ContentState(
+                exerciseName: exerciseName,
+                setLabel: setLabel,
+                targetSummary: targetSummary,
+                completedSets: completedSets,
+                totalSets: totalSets,
+                canCheckOff: canCheckOff,
+                phase: .restFinished,
+                endDate: nowDate,
+                totalSeconds: 1
+            )
         }
     }
 
     private func startTickLoop() {
         tickTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.sleep(for: .milliseconds(250))
                 guard let self else { return }
                 self.evaluateTick()
                 if case .running = self.state {
@@ -268,55 +390,35 @@ final class RestTimerController {
     private nonisolated static func upsertLiveActivity(
         existingId: String?,
         sessionId: UUID,
-        context: RestTimerContext,
-        endDate: Date,
-        totalSeconds: Int,
-        isFinished: Bool
+        contentState: RestTimerAttributes.ContentState,
+        staleDate: Date?
     ) async -> String? {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return nil }
-        let contentState = RestTimerAttributes.ContentState(
-            exerciseName: context.exerciseName,
-            setLabel: context.setLabel,
-            targetSummary: context.targetSummary,
-            endDate: endDate,
-            totalSeconds: totalSeconds,
-            isFinished: isFinished
-        )
-        let content = ActivityContent(state: contentState, staleDate: endDate.addingTimeInterval(60))
+        let content = ActivityContent(state: contentState, staleDate: staleDate)
         if let existingId,
             let existing = Activity<RestTimerAttributes>.activities.first(where: { $0.id == existingId })
         {
             await existing.update(content)
             return existingId
         }
+        if let matching = Activity<RestTimerAttributes>.activities.first(where: { $0.attributes.sessionId == sessionId.uuidString }) {
+            await matching.update(content)
+            return matching.id
+        }
         let attributes = RestTimerAttributes(sessionId: sessionId.uuidString)
         let requested = try? Activity.request(attributes: attributes, content: content, pushType: nil)
         return requested?.id
     }
 
-    private nonisolated static func markLiveActivityFinished(
-        id: String?,
-        context: RestTimerContext,
-        nowDate: Date
-    ) async {
-        guard let id,
-            let activity = Activity<RestTimerAttributes>.activities.first(where: { $0.id == id })
-        else { return }
-        let finishedState = RestTimerAttributes.ContentState(
-            exerciseName: context.exerciseName,
-            setLabel: context.setLabel,
-            targetSummary: context.targetSummary,
-            endDate: nowDate,
-            totalSeconds: 1,
-            isFinished: true
-        )
-        await activity.update(ActivityContent(state: finishedState, staleDate: nil))
-    }
-
     private nonisolated static func endLiveActivity(id: String?) async {
-        guard let id,
+        if let id,
             let activity = Activity<RestTimerAttributes>.activities.first(where: { $0.id == id })
-        else { return }
-        await activity.end(nil, dismissalPolicy: .immediate)
+        {
+            await activity.end(nil, dismissalPolicy: .immediate)
+            return
+        }
+        for activity in Activity<RestTimerAttributes>.activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
     }
 }

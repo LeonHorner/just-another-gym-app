@@ -9,6 +9,14 @@ enum RestTimerCommandKeys {
     static let lastCommandTimestamp = "restTimer.lastCommand.timestamp"
 }
 
+/// Main-actor hook bridging `LiveActivityIntent` actions directly into the live app session.
+@MainActor
+enum LiveActivityActionBridge {
+    static var onExtendRest: ((Int) -> Void)?
+    static var onSkipRest: (() -> Void)?
+    static var onCheckOffCurrentSet: (() -> Void)?
+}
+
 /// Interactive Lock Screen / Dynamic Island intent to extend the rest timer by `+15 s` or `+30 s`.
 struct ExtendRestTimerIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Extend Rest Timer"
@@ -27,15 +35,24 @@ struct ExtendRestTimerIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         let delta = max(5, seconds)
+        let handled = await MainActor.run {
+            if let handler = LiveActivityActionBridge.onExtendRest {
+                handler(delta)
+                return true
+            }
+            return false
+        }
         let now = Date()
-        for activity in Activity<RestTimerAttributes>.activities {
-            var state = activity.content.state
-            let baseDate = state.isFinished || state.endDate < now ? now : state.endDate
-            let newEnd = baseDate.addingTimeInterval(TimeInterval(delta))
-            state.endDate = newEnd
-            state.totalSeconds = max(state.totalSeconds + delta, Int(newEnd.timeIntervalSince(now)))
-            state.isFinished = false
-            await activity.update(ActivityContent(state: state, staleDate: newEnd.addingTimeInterval(60)))
+        if !handled {
+            for activity in Activity<RestTimerAttributes>.activities {
+                var state = activity.content.state
+                let baseDate = state.phase != .resting || state.endDate < now ? now : state.endDate
+                let newEnd = baseDate.addingTimeInterval(TimeInterval(delta))
+                state.endDate = newEnd
+                state.totalSeconds = max(state.totalSeconds + delta, Int(ceil(newEnd.timeIntervalSince(now))))
+                state.phase = .resting
+                await activity.update(ActivityContent(state: state, staleDate: newEnd.addingTimeInterval(60)))
+            }
         }
         UserDefaults.standard.set("extend", forKey: RestTimerCommandKeys.lastCommandType)
         UserDefaults.standard.set(delta, forKey: RestTimerCommandKeys.lastCommandSeconds)
@@ -44,18 +61,46 @@ struct ExtendRestTimerIntent: LiveActivityIntent {
     }
 }
 
-/// Interactive Lock Screen / Dynamic Island intent to dismiss/skip the rest timer.
+/// Interactive Lock Screen / Dynamic Island intent to skip the rest timer while keeping the workout Live Activity visible.
 struct SkipRestTimerIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Skip Rest Timer"
-    static let description = IntentDescription("Dismisses the active rest timer.")
+    static let description = IntentDescription("Skips the current rest period while keeping the workout Live Activity active.")
 
     init() {}
 
     func perform() async throws -> some IntentResult {
-        for activity in Activity<RestTimerAttributes>.activities {
-            await activity.end(nil, dismissalPolicy: .immediate)
+        let handled = await MainActor.run {
+            if let handler = LiveActivityActionBridge.onSkipRest {
+                handler()
+                return true
+            }
+            return false
+        }
+        if !handled {
+            for activity in Activity<RestTimerAttributes>.activities {
+                var state = activity.content.state
+                state.phase = .ready
+                await activity.update(ActivityContent(state: state, staleDate: nil))
+            }
         }
         UserDefaults.standard.set("skip", forKey: RestTimerCommandKeys.lastCommandType)
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: RestTimerCommandKeys.lastCommandTimestamp)
+        return .result()
+    }
+}
+
+/// Interactive Lock Screen / Dynamic Island intent to check off the current set using its suggested or selected values.
+struct CheckOffCurrentSetIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Check Off Set"
+    static let description = IntentDescription("Logs the current set with its suggested or selected weight and reps.")
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        await MainActor.run {
+            LiveActivityActionBridge.onCheckOffCurrentSet?()
+        }
+        UserDefaults.standard.set("checkOff", forKey: RestTimerCommandKeys.lastCommandType)
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: RestTimerCommandKeys.lastCommandTimestamp)
         return .result()
     }

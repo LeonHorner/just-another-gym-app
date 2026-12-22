@@ -105,8 +105,107 @@ public struct CSVImportPreview: Sendable, Equatable {
     }
 }
 
+/// Identifies which of the three Alpha Progression CSV export files is being imported.
+public enum CSVFileKind: String, Sendable, Equatable, CaseIterable, Identifiable {
+    case plans
+    case workouts
+    case customExercises
+
+    public var id: Self { self }
+}
+
 /// Pure parser and preview builder for Alpha Progression's three semicolon-separated CSV exports.
 public enum AlphaProgressionImporter {
+    /// Decodes raw CSV bytes across common encodings (UTF-8 with optional BOM, BOM-tagged UTF-16, Windows-1252, ISO-Latin-1).
+    public static func decodeCSVData(_ data: Data) -> String? {
+        guard !data.isEmpty else { return nil }
+        let bytes = [UInt8](data.prefix(3))
+
+        // Only try UTF-16 when an explicit UTF-16 BOM is present; otherwise even-length Latin-1 bytes decode as garbage CJK text.
+        let candidates: [String.Encoding]
+        if bytes.count >= 2 && ((bytes[0] == 0xFF && bytes[1] == 0xFE) || (bytes[0] == 0xFE && bytes[1] == 0xFF)) {
+            candidates = [.utf16]
+        } else {
+            candidates = [.utf8, .windowsCP1252, .isoLatin1]
+        }
+
+        for encoding in candidates {
+            if var decoded = String(data: data, encoding: encoding) {
+                if decoded.hasPrefix("\u{FEFF}") {
+                    decoded.removeFirst()
+                }
+                let trimmed = decoded.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    return decoded
+                }
+                return nil
+            }
+        }
+        return nil
+    }
+
+    /// Best-effort detection of which Alpha Progression CSV export `csv` represents.
+    public static func detectFileKind(_ csv: String) -> CSVFileKind? {
+        let nonEmptyLines = normalizedLines(from: csv)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        guard let firstLine = nonEmptyLines.first else { return nil }
+        let firstCols = splitSemicolonRow(firstLine)
+
+        // 1. Custom exercises table header (NAME;EQUIPMENT;MUSKEL;...)
+        if firstCols.count >= 2 && firstCols[0].uppercased() == "NAME" {
+            let upperJoined = firstCols.map { $0.uppercased() }.joined(separator: ";")
+            if firstCols[1].uppercased().contains("EQUIP")
+                || upperJoined.contains("MUSKEL")
+                || upperJoined.contains("MUSCLE")
+            {
+                return .customExercises
+            }
+        }
+
+        // 2. Workouts export markers
+        for (idx, line) in nonEmptyLines.enumerated() {
+            let cols = splitSemicolonRow(line)
+            let first = cols[0]
+            if first == "#" && cols.count >= 3 {
+                return .workouts
+            }
+            if first.hasPrefix("Day ·") || first.hasPrefix("Tag ·") {
+                return .workouts
+            }
+            if !isNumberedExerciseLine(first)
+                && first.contains(" · ")
+                && (first.localizedCaseInsensitiveContains("Woche ") || first.localizedCaseInsensitiveContains("Week "))
+            {
+                return .workouts
+            }
+            if isWorkoutTitleLookahead(lineIndex: idx, lines: nonEmptyLines, first: first, cols: cols) {
+                return .workouts
+            }
+        }
+
+        // 3. Plans export markers
+        var hasNumberedExercise = false
+        for line in nonEmptyLines {
+            let cols = splitSemicolonRow(line)
+            let first = cols[0]
+            if parsePlanDayHeader(first) != nil {
+                return .plans
+            }
+            if parseLeadingCount(first, matchingAny: ["sätze", "satz", "sets", "set"]) != nil {
+                return .plans
+            }
+            if isNumberedExerciseLine(first) {
+                hasNumberedExercise = true
+            }
+        }
+        if firstCols.count >= 2 && parseFlexibleDate(firstCols[1]) != nil && hasNumberedExercise {
+            return .plans
+        }
+
+        return nil
+    }
+
     /// Parses any combination of the three optional CSV files and builds a preview model.
     /// Imported variants default to `gymAvailability: .selectedGyms` with empty `gymIds` (unassigned).
     public static func preview(
@@ -473,12 +572,10 @@ public enum AlphaProgressionImporter {
             let cols = splitSemicolonRow(trimmed)
             let unquoted = cols[0].trimmingCharacters(in: .whitespaces)
 
-            // Day line: "Day 1 · Push" or "Tag 1 · Push"
-            if (unquoted.hasPrefix("Day ") || unquoted.hasPrefix("Tag ")) && unquoted.contains("·") {
+            // Day line: "Day 1 · Push", "Tag 1 · Push", "Day 1", or "Tag 1"
+            if let dayName = parsePlanDayHeader(unquoted) {
                 flushDay()
-                let parts = unquoted.components(separatedBy: "·").map { $0.trimmingCharacters(in: .whitespaces) }
-                let dayName = parts.dropFirst().joined(separator: " · ")
-                currentDay = TrainingDay(name: dayName.isEmpty ? unquoted : dayName)
+                currentDay = TrainingDay(name: dayName)
                 continue
             }
 
@@ -499,14 +596,14 @@ public enum AlphaProgressionImporter {
                 continue
             }
 
-            // Reps line: "10 Wdh" / "10 reps"
-            if let reps = parseLeadingCount(unquoted, matchingAny: ["wdh", "rep"]) {
+            // Reps line: "10 Wdh", "10 Wdh.", "10 reps", "8-12 Wdh", or "8–12 reps"
+            if let repRange = parsePlanRepRange(unquoted) {
                 if let exId = pendingExerciseId, var day = currentDay {
                     day.exercises.append(
                         PlanExercise(
                             exerciseId: exId,
                             sets: max(1, pendingSets),
-                            repRange: RepRange.preset(forTargetReps: reps),
+                            repRange: repRange,
                             supersetGroup: pendingSuperset
                         )
                     )
@@ -550,6 +647,8 @@ public enum AlphaProgressionImporter {
         var currentExercises: [PendingExercise] = []
         var activeSessionId: UUID?
         var inSetTable = false
+        var activeTableIsCardio = false
+        var activeTableHasRIR = false
 
         func flushSession() {
             guard let sessionId = activeSessionId else { return }
@@ -595,6 +694,8 @@ public enum AlphaProgressionImporter {
             currentExercises = []
             currentDuration = nil
             inSetTable = false
+            activeTableIsCardio = false
+            activeTableHasRIR = false
         }
 
         for (offset, rawLine) in lines.enumerated() {
@@ -604,30 +705,55 @@ public enum AlphaProgressionImporter {
             let cols = splitSemicolonRow(trimmed)
             let first = cols[0]
 
-            // Session header: "Day · Day 1 · Week 1 · Plan" or "Tag · Tag 1 · Woche 1 · Plan"
-            if (first.hasPrefix("Day ·") || first.hasPrefix("Tag ·")) {
+            // Session header: "Day · Day 1 · Week 1 · Plan", "Push · Tag 1 · Woche 4 · PPL",
+            // or any standalone session title immediately followed by a date line.
+            if isWorkoutSessionHeader(lineIndex: offset, lines: lines, first: first, cols: cols) {
                 flushSession()
                 activeSessionId = UUID()
                 currentDate = fallbackDate
                 currentDuration = nil
                 inSetTable = false
+                activeTableIsCardio = false
+                activeTableHasRIR = false
                 continue
             }
 
-            // Skip table column headers (#;KG;WDH or #;KM;MIN.)
+            // Table column headers (#;KG;WDH, #;KG;WDH;RIR, #;KM;MIN., etc.)
             if first == "#" {
                 inSetTable = true
+                let upperCols = cols.map { $0.uppercased() }
+                activeTableIsCardio = upperCols.contains { $0 == "KM" || $0 == "MI" || $0.hasPrefix("MIN") }
+                activeTableHasRIR = cols.count >= 4 && upperCols[3] == "RIR"
                 continue
             }
 
-            // Set row: "1;60,5;10" or "1;2,5;15"
+            // Set row: "1;60,5;10", "1;;10" (bodyweight), "1;60,5;10;2" (with RIR), or cardio "1;2,5;15"
             if let _ = Int(first), cols.count >= 3, activeSessionId != nil, !currentExercises.isEmpty {
                 let lastIdx = currentExercises.count - 1
-                if let parsedWeight = parseWeight(cols[1]), let reps = Int(cols[2]) {
+                let parsedRIR: Int? = {
+                    guard activeTableHasRIR, cols.count >= 4, let value = Int(cols[3]), (0...10).contains(value) else {
+                        return nil
+                    }
+                    return value
+                }()
+                if activeTableIsCardio, let distance = parseDecimal(cols[1]), let minutes = parseDecimal(cols[2]) {
+                    currentExercises[lastIdx].sets.append(
+                        WorkoutSet(
+                            type: .working,
+                            distanceMeters: WeightMath.normalized(distance * 1000.0),
+                            durationSeconds: Int((minutes * 60.0).rounded())
+                        )
+                    )
+                } else if !activeTableIsCardio, (cols[1].isEmpty || cols[1] == "-"), let reps = Int(cols[2]) {
+                    builder.setWeightKind(.bodyweight, forVariant: currentExercises[lastIdx].variantId)
+                    currentExercises[lastIdx].sets.append(
+                        WorkoutSet(type: .working, weight: nil, reps: reps, rir: parsedRIR)
+                    )
+                } else if let parsedWeight = parseWeight(cols[1]), let reps = Int(cols[2]) {
                     builder.setWeightKind(parsedWeight.kind, forVariant: currentExercises[lastIdx].variantId)
                     let weightValue: Double? = parsedWeight.kind == .bodyweight ? nil : parsedWeight.value
                     currentExercises[lastIdx].sets.append(
-                        WorkoutSet(type: .working, weight: weightValue, reps: reps)
+                        WorkoutSet(type: .working, weight: weightValue, reps: reps, rir: parsedRIR)
                     )
                 } else if let distance = parseDecimal(cols[1]), let minutes = parseDecimal(cols[2]) {
                     currentExercises[lastIdx].sets.append(
@@ -676,6 +802,8 @@ public enum AlphaProgressionImporter {
                     )
                 )
                 inSetTable = false
+                activeTableIsCardio = false
+                activeTableHasRIR = false
                 continue
             }
 
@@ -696,6 +824,92 @@ public enum AlphaProgressionImporter {
         }
 
         flushSession()
+    }
+
+    private static func isWorkoutSessionHeader(
+        lineIndex: Int,
+        lines: [String],
+        first: String,
+        cols: [String]
+    ) -> Bool {
+        if first.hasPrefix("Day ·") || first.hasPrefix("Tag ·") {
+            return true
+        }
+        if !isNumberedExerciseLine(first)
+            && first.contains(" · ")
+            && (first.localizedCaseInsensitiveContains("Woche ")
+                || first.localizedCaseInsensitiveContains("Week ")
+                || first.localizedCaseInsensitiveContains("Tag ")
+                || first.localizedCaseInsensitiveContains("Day "))
+        {
+            return true
+        }
+        return isWorkoutTitleLookahead(lineIndex: lineIndex, lines: lines, first: first, cols: cols)
+    }
+
+    private static func isWorkoutTitleLookahead(
+        lineIndex: Int,
+        lines: [String],
+        first: String,
+        cols: [String]
+    ) -> Bool {
+        guard cols.count == 1,
+            !first.isEmpty,
+            first != "#",
+            !isNumberedExerciseLine(first),
+            Int(first) == nil,
+            parseFlexibleDate(first) == nil,
+            parseDurationSeconds(first) == nil
+        else { return false }
+
+        var nextIdx = lineIndex + 1
+        while nextIdx < lines.count {
+            let candidate = lines[nextIdx].trimmingCharacters(in: .whitespaces)
+            if candidate.isEmpty {
+                nextIdx += 1
+                continue
+            }
+            let nextCols = splitSemicolonRow(candidate)
+            guard let nextFirst = nextCols.first else { return false }
+            return parseFlexibleDate(nextFirst) != nil
+        }
+        return false
+    }
+
+    private static func parsePlanDayHeader(_ line: String) -> String? {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        guard trimmed.hasPrefix("Day ") || trimmed.hasPrefix("Tag ") else { return nil }
+        if trimmed.contains("·") {
+            let parts = trimmed.components(separatedBy: "·").map { $0.trimmingCharacters(in: .whitespaces) }
+            let dayName = parts.dropFirst().joined(separator: " · ")
+            return dayName.isEmpty ? trimmed : dayName
+        }
+        let remainder = trimmed
+            .dropFirst(4)
+            .trimmingCharacters(in: .whitespaces)
+        if !remainder.isEmpty && remainder.allSatisfy(\.isNumber) {
+            return trimmed
+        }
+        return nil
+    }
+
+    private static func parsePlanRepRange(_ line: String) -> RepRange? {
+        let lower = line.lowercased().trimmingCharacters(in: .whitespaces)
+        guard lower.contains("wdh") || lower.contains("rep") else { return nil }
+        guard let firstToken = lower.split(separator: " ").first else { return nil }
+        let token = String(firstToken)
+            .replacingOccurrences(of: "–", with: "-")
+            .replacingOccurrences(of: "—", with: "-")
+        if token.contains("-") {
+            let bounds = token.split(separator: "-").compactMap { Int($0) }
+            if bounds.count == 2, bounds[0] > 0, bounds[1] >= bounds[0] {
+                return RepRange(min: bounds[0], max: bounds[1])
+            }
+        }
+        if let reps = Int(token), reps > 0 {
+            return RepRange.preset(forTargetReps: reps)
+        }
+        return nil
     }
 
     private static func isNumberedExerciseLine(_ line: String) -> Bool {
@@ -746,12 +960,22 @@ public enum AlphaProgressionImporter {
             .replacingOccurrences(of: "\"", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let patterns = [
+            "yyyy-MM-dd, H:mm",
+            "yyyy-MM-dd, HH:mm",
             "yyyy-MM-dd H:mm",
             "yyyy-MM-dd HH:mm",
             "yyyy-MM-dd",
+            "dd.MM.yyyy, H:mm",
+            "dd.MM.yyyy, HH:mm",
             "dd.MM.yyyy H:mm",
             "dd.MM.yyyy HH:mm",
             "dd.MM.yyyy",
+            "dd.MM.yy H:mm",
+            "dd.MM.yy HH:mm",
+            "dd.MM.yy",
+            "MM/dd/yyyy H:mm",
+            "MM/dd/yyyy HH:mm",
+            "MM/dd/yyyy",
         ]
         for pattern in patterns {
             let formatter = DateFormatter()
