@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -322,10 +323,12 @@ private fun CalendarDay(
 
 @Composable
 private fun TrainingDot(visible: Boolean) {
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val color = if (darkTheme) GymThemeTokens.CompletedTextDark else GymThemeTokens.CompletedTextLight
     Box(
         modifier = Modifier
             .size(5.dp)
             .clip(CircleShape)
-            .background(if (visible) GymThemeTokens.CompletedTextLight else Color.Transparent),
+            .background(if (visible) color else Color.Transparent),
     )
 }
