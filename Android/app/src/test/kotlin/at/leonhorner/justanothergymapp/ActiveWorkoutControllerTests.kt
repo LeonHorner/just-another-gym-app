@@ -12,6 +12,7 @@ import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
@@ -307,5 +308,13 @@ class ActiveWorkoutControllerTests {
         controller.toggleCheckOff(1, 1, store)
 
         assertTrue(controller.currentNotificationSnapshot(store).setLabel.endsWith("2/2"))
+    }
+
+    @Test
+    fun setProgressAndWarmUpLabelsAreTranslated() {
+        assertEquals("Set 2/3", AppFormatting.setProgressLabel(2, 3, isGerman = false))
+        assertEquals("Satz 2/3", AppFormatting.setProgressLabel(2, 3, isGerman = true))
+        assertEquals("Warm-up", AppFormatting.warmUpLabel(isGerman = false))
+        assertEquals("Aufwärmsatz", AppFormatting.warmUpLabel(isGerman = true))
     }
 }

@@ -235,7 +235,6 @@ class ActiveWorkoutSessionManager(
         WorkoutNotificationBridge.clear()
         draftStore.clear()
         restTimer.endWorkout()
-        lastFinishedCount = 0
         WorkoutNotificationService.stop(context)
         _activeController.value = null
         _isWorkoutScreenOpen.value = false
