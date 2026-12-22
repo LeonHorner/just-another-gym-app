@@ -193,7 +193,8 @@ struct ActiveWorkoutViewModelTests {
         )
         store.saveSession(
             WorkoutSession(
-                startedAt: fixedNow.addingTimeInterval(-2 * 86_400),
+                // Older than the session with pressVar, so pressVar is preselected.
+                startedAt: fixedNow.addingTimeInterval(-4 * 86_400),
                 exercises: [
                     SessionExercise(
                         variantId: altVar.id,
