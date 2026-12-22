@@ -327,6 +327,9 @@ struct RootTabView: View {
             let ex = store.snapshot.exercises.first(where: { $0.id == current.exerciseId })
         {
             parts.append(ex.name)
+            if let variantLabel = store.variantLabel(id: current.variantId) {
+                parts.append(variantLabel)
+            }
         }
         return parts.joined(separator: " · ")
     }

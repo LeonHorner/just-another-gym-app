@@ -11,6 +11,7 @@ struct ExerciseLibraryView: View {
     @State private var newSecondaryMuscles = ""
     @State private var newDescription = ""
     @State private var starterImportMessage: String?
+    @State private var exerciseToDelete: Exercise?
 
     private var filteredExercises: [Exercise] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -68,10 +69,14 @@ struct ExerciseLibraryView: View {
                                 }
                                 .padding(.vertical, 2)
                             }
-                        }
-                        .onDelete { offsets in
-                            for index in offsets {
-                                store.deleteExercise(id: filteredExercises[index].id)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                // Without the destructive role the row stays in place until the deletion is confirmed.
+                                Button {
+                                    exerciseToDelete = exercise
+                                } label: {
+                                    Label(String(localized: "Delete"), systemImage: "trash")
+                                }
+                                .tint(.red)
                             }
                         }
                     }
@@ -100,6 +105,22 @@ struct ExerciseLibraryView: View {
                         }
                     }
                 }
+            }
+            .confirmationDialog(
+                String(localized: "Delete this exercise?"),
+                isPresented: Binding(
+                    get: { exerciseToDelete != nil },
+                    set: { if !$0 { exerciseToDelete = nil } }
+                ),
+                titleVisibility: .visible,
+                presenting: exerciseToDelete
+            ) { target in
+                Button(String(localized: "Delete exercise"), role: .destructive) {
+                    store.deleteExercise(id: target.id)
+                }
+                Button(String(localized: "Cancel"), role: .cancel) {}
+            } message: { _ in
+                Text(String(localized: "The exercise and all its variants will be permanently removed. Logged sets stay in your history without the exercise name."))
             }
             .sheet(isPresented: $showAddExercise) {
                 addExerciseSheet

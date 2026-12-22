@@ -161,6 +161,7 @@ struct ActiveWorkoutDraft: Codable, Equatable, Sendable {
 /// Pure display snapshot pushed to the persistent workout Live Activity.
 struct LiveActivityWorkoutSnapshot: Equatable, Sendable {
     var exerciseName: String
+    var variantName: String? = nil
     var setLabel: String
     var targetSummary: String
     var completedSets: Int
@@ -994,6 +995,7 @@ final class ActiveWorkoutViewModel {
 
         return LiveActivityWorkoutSnapshot(
             exerciseName: exName,
+            variantName: store.variantLabel(id: item.variantId),
             setLabel: setLabel(in: item.sets, at: target.setIndex),
             targetSummary: targetSummary,
             completedSets: completedWorkingSetCount,
