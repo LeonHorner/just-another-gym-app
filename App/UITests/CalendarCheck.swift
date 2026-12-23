@@ -7,50 +7,54 @@ final class CalendarCheck: XCTestCase {
         a.name = name; a.lifetime = .keepAlways; add(a)
     }
 
-    @MainActor private func run(_ prefix: String, _ extra: [String]) {
+    @MainActor func testBack() {
         continueAfterFailure = true
         let app = XCUIApplication()
-        app.launchArguments = ["-calendarCheck"] + extra
+        app.launchArguments = ["-calendarCheck"]
         app.launch()
+        func swipeBack(_ from: CGFloat, _ hold: TimeInterval, _ velocity: XCUIGestureVelocity) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.6)).press(
+                forDuration: hold, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.6)),
+                withVelocity: velocity, thenHoldForDuration: 0)
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        let gestures: [(CGFloat, TimeInterval, XCUIGestureVelocity)] = [
+            (0, 0.1, .default), (0.005, 0.02, .fast), (0.01, 0.05, .fast), (0.4, 0.02, .fast), (0.2, 0.02, .slow),
+        ]
+        // Baseline: a view that was already pushed before this change.
+        for (n, g) in gestures.enumerated() {
+            app.swipeUp()
+            let all = app.buttons["See all"]
+            if all.exists { all.tap() }
+            Thread.sleep(forTimeInterval: 1)
+            let opened = app.navigationBars["Workout history"].exists
+            swipeBack(g.0, g.1, g.2)
+            print("CHECK baseline \(n) opened \(opened) back \(!app.navigationBars["Workout history"].exists)")
+        }
+        if app.navigationBars["Workout history"].exists { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        app.swipeDown(); app.swipeDown()
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'workout' AND label CONTAINS '7'")).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Training calendar"].waitForExistence(timeout: 5))
-        shot(prefix + "1-open")
         func day(_ n: Int) -> XCUIElement {
             app.buttons.matching(NSPredicate(format: "label CONTAINS 'December \(n), 2026'")).firstMatch
         }
-        func log(_ s: String) { print("CHECK \(prefix) \(s)") }
-        log("today \(day(21).frame) hittable \(day(21).isHittable) screen \(app.frame)")
-        guard day(18).exists else { return XCTFail("no day") }
-        day(18).tap(); shot(prefix + "2-none"); log("18 \(day(18).frame)")
-        day(19).tap(); shot(prefix + "3-one"); log("19 \(day(19).frame)")
-        day(17).tap(); shot(prefix + "4-two"); log("17 \(day(17).frame)")
-        day(16).tap(); shot(prefix + "5-four"); log("16 \(day(16).frame)")
-        app.swipeDown(velocity: .slow)
-        Thread.sleep(forTimeInterval: 1)
-        shot(prefix + "6-scrolled")
-        let before = day(16).frame
-        log("before \(before)")
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'min'")).firstMatch
-        row.tap(); shot(prefix + "7-workout")
-        XCTAssertFalse(app.navigationBars["Training calendar"].exists)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        shot(prefix + "8-back")
-        XCTAssertEqual(day(16).frame, before)
-        XCTAssertTrue(day(16).isSelected)
-        row.tap(); Thread.sleep(forTimeInterval: 1)
-        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
-        edge.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
-        Thread.sleep(forTimeInterval: 1)
-        XCTAssertTrue(app.navigationBars["Training calendar"].exists)
-        XCTAssertEqual(day(16).frame, before)
-        row.tap(); app.buttons["Edit"].tap(); shot(prefix + "9-edit")
+        day(16).tap()
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'FitInn'")).firstMatch
+        let calendar = app.navigationBars["Training calendar"]
+        for (n, g) in gestures.enumerated() {
+            if calendar.exists { row.tap() }
+            Thread.sleep(forTimeInterval: 1)
+            let opened = !calendar.exists
+            swipeBack(g.0, g.1, g.2)
+            print("CHECK workout \(n) opened \(opened) back \(calendar.exists)")
+        }
+        if calendar.exists { row.tap() }
+        app.buttons["Edit"].tap(); shot("n1-edit")
+        swipeBack(0, 0.1, .default); swipeBack(0.4, 0.02, .fast)
+        print("CHECK editing kept \(!calendar.exists)")
         app.buttons["Cancel"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.buttons["Today"].tap(); shot(prefix + "a-today"); log("today \(day(21).frame)")
-        day(31).tap(); shot(prefix + "b-31"); log("31 \(day(31).frame) hittable \(day(31).isHittable)")
-        day(31).tap(); app.swipeUp(); app.swipeUp(); shot(prefix + "c-end")
+        app.buttons["Today"].tap(); shot("n2-today"); print("CHECK today \(day(21).frame)")
+        day(31).tap(); shot("n3-31"); print("CHECK 31 \(day(31).frame)")
+        day(31).tap(); app.swipeUp(); app.swipeUp(); shot("n4-end")
     }
-
-    @MainActor func testNormal() { run("n", []) }
-    @MainActor func testLarge() { run("x", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]) }
 }

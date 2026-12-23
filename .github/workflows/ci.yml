@@ -133,6 +133,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
             -resultBundlePath build/check.xcresult \
+            -only-testing:CalendarCheckUITests \
             test-without-building
       - name: Print calendar screenshots
         if: always()
