@@ -185,7 +185,7 @@ object AppFormatting {
 
     fun rationaleText(rationale: ProgressionRationale, isGerman: Boolean): String = when (rationale) {
         is ProgressionRationale.NoHistory ->
-            if (isGerman) "Noch keine vorherige Einheit — Startgewicht eintragen." else "No previous session yet — log your starting weight."
+            if (isGerman) "Noch kein vorheriges Training — Startgewicht eintragen." else "No previous session yet — log your starting weight."
         is ProgressionRationale.AllWorkingSetsReachedMax ->
             if (isGerman) "Alle Arbeitssätze am oberen Ende — jetzt steigern." else "All working sets hit the top of the range — move up next."
         is ProgressionRationale.HoldAndAddRep ->
@@ -194,7 +194,7 @@ object AppFormatting {
             if (isGerman) "Erster Arbeitssatz unter Ziel — eine Stufe leichter." else "First working set was below target — step down one increment."
         is ProgressionRationale.StagnationDetected ->
             if (isGerman) {
-                "Seit ${rationale.sessionsWithoutProgress} Einheiten kein Fortschritt — manueller Reset möglich."
+                "Seit ${rationale.sessionsWithoutProgress} Trainings kein Fortschritt — manueller Reset möglich."
             } else {
                 "No progress for ${rationale.sessionsWithoutProgress} sessions — consider a manual reset."
             }

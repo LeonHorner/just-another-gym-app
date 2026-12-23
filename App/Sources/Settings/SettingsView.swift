@@ -32,13 +32,15 @@ struct SettingsView: View {
     @State private var showBackupImporter = false
     @State private var showCSVImportSheet = false
     @State private var backupExportDoc: JSONBackupDocument?
-    @State private var shareBackupText: String?
+    @State private var sharedBackup: SharedBackup?
+    @State private var pendingWeightUnit: WeightUnit?
     @State private var backupPreview: BackupMergePreview?
     @State private var backupError: String?
     @State private var showDeleteWorkoutsDialog = false
     @State private var showDeletePlansDialog = false
     @State private var showDeleteAllAlert = false
-    @State private var deletionMessage: String?
+    @State private var doneMessage: String?
+    @State private var importMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -48,7 +50,14 @@ struct SettingsView: View {
                         String(localized: "Weight unit"),
                         selection: Binding(
                             get: { store.weightUnit },
-                            set: { store.setWeightUnit($0) }
+                            set: { unit in
+                                guard unit != store.weightUnit else { return }
+                                if store.snapshot.sessions.isEmpty {
+                                    store.setWeightUnit(unit)
+                                } else {
+                                    pendingWeightUnit = unit
+                                }
+                            }
                         )
                     ) {
                         Text("kg").tag(WeightUnit.kg)
@@ -159,17 +168,22 @@ struct SettingsView: View {
                     Button {
                         prepareBackupExport()
                     } label: {
-                        Label(String(localized: "Export JSON backup"), systemImage: "square.and.arrow.up")
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(String(localized: "Export JSON backup"))
+                                Text(lastBackupText)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "square.and.arrow.up")
+                        }
                     }
 
-                    if let text = shareBackupText {
-                        ShareLink(
-                            item: text,
-                            subject: Text(String(localized: "Just Another Gym App backup")),
-                            message: Text(String(localized: "Versioned JSON backup"))
-                        ) {
-                            Label(String(localized: "Share JSON backup"), systemImage: "square.and.arrow.up.on.square")
-                        }
+                    Button {
+                        shareBackup()
+                    } label: {
+                        Label(String(localized: "Share JSON backup"), systemImage: "square.and.arrow.up.on.square")
                     }
 
                     Button {
@@ -221,16 +235,42 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle(String(localized: "Settings"))
-            .task(id: store.snapshot) {
-                refreshShareBackupText()
+            .sheet(item: $sharedBackup) { backup in
+                FileShareSheet(url: backup.url) { completed in
+                    if completed {
+                        preferences.lastBackupAt = store.now()
+                    }
+                    sharedBackup = nil
+                }
+                .presentationDetents([.medium, .large])
+            }
+            .alert(
+                String(localized: "Switch to \(pendingWeightUnit?.rawValue ?? "")?"),
+                isPresented: Binding(
+                    get: { pendingWeightUnit != nil },
+                    set: { if !$0 { pendingWeightUnit = nil } }
+                ),
+                presenting: pendingWeightUnit
+            ) { unit in
+                Button(String(localized: "Switch")) { store.setWeightUnit(unit) }
+                Button(String(localized: "Cancel"), role: .cancel) {}
+            } message: { unit in
+                Text(
+                    String(
+                        localized: "Saved weights are not converted. 80 \(store.weightUnit.rawValue) becomes 80 \(unit.rawValue), also in your history and suggestions."
+                    )
+                )
             }
             .fileExporter(
                 isPresented: $showBackupExporter,
                 document: backupExportDoc,
                 contentType: .json,
-                defaultFilename: "just-another-gym-app-backup.json"
+                defaultFilename: BackupFile.name(at: store.now())
             ) { result in
-                if case .failure(let error) = result {
+                switch result {
+                case .success:
+                    preferences.lastBackupAt = store.now()
+                case .failure(let error):
                     backupError = error.localizedDescription
                 }
             }
@@ -240,13 +280,24 @@ struct SettingsView: View {
             ) { result in
                 handleBackupFileSelection(result)
             }
-            .sheet(item: Binding(
-                get: { backupPreview.map { IdentifiableBackupPreview(preview: $0) } },
-                set: { if $0 == nil { backupPreview = nil } }
-            )) { wrapper in
+            .sheet(
+                item: Binding(
+                    get: { backupPreview.map { IdentifiableBackupPreview(preview: $0) } },
+                    set: { if $0 == nil { backupPreview = nil } }
+                ),
+                onDismiss: {
+                    // An alert can only appear once the sheet is gone.
+                    doneMessage = importMessage
+                    importMessage = nil
+                }
+            ) { wrapper in
                 BackupImportPreviewSheet(preview: wrapper.preview) {
                     store.mergeImportedSnapshot(wrapper.preview.document.snapshot)
                     backupPreview = nil
+                    // A failed import is reported by the store.
+                    if store.lastError == nil {
+                        importMessage = String(localized: "Backup imported. New entries: \(wrapper.preview.totalAdditions).")
+                    }
                 }
             }
             .sheet(isPresented: $showCSVImportSheet) {
@@ -259,7 +310,7 @@ struct SettingsView: View {
             ) {
                 Button(String(localized: "Delete all workouts"), role: .destructive) {
                     store.deleteAllSessions()
-                    deletionMessage = String(localized: "All workouts have been deleted.")
+                    doneMessage = String(localized: "All workouts have been deleted.")
                 }
                 Button(String(localized: "Cancel"), role: .cancel) {}
             } message: {
@@ -272,7 +323,7 @@ struct SettingsView: View {
             ) {
                 Button(String(localized: "Delete all plans"), role: .destructive) {
                     store.deleteAllPlans()
-                    deletionMessage = String(localized: "All plans have been deleted.")
+                    doneMessage = String(localized: "All plans have been deleted.")
                 }
                 Button(String(localized: "Cancel"), role: .cancel) {}
             } message: {
@@ -285,7 +336,7 @@ struct SettingsView: View {
                 Button(String(localized: "Delete all data"), role: .destructive) {
                     store.deleteAllData()
                     store.addStandardExercises(useGerman: AppFormatting.currentLanguageIsGerman())
-                    deletionMessage = String(localized: "All local app data has been deleted.")
+                    doneMessage = String(localized: "All local app data has been deleted.")
                 }
                 Button(String(localized: "Cancel"), role: .cancel) {}
             } message: {
@@ -294,13 +345,13 @@ struct SettingsView: View {
             .alert(
                 String(localized: "Done"),
                 isPresented: Binding(
-                    get: { deletionMessage != nil },
-                    set: { if !$0 { deletionMessage = nil } }
+                    get: { doneMessage != nil },
+                    set: { if !$0 { doneMessage = nil } }
                 )
             ) {
-                Button(String(localized: "OK"), role: .cancel) { deletionMessage = nil }
+                Button(String(localized: "OK"), role: .cancel) { doneMessage = nil }
             } message: {
-                Text(deletionMessage ?? "")
+                Text(doneMessage ?? "")
             }
             .alert(
                 String(localized: "Backup error"),
@@ -328,11 +379,16 @@ struct SettingsView: View {
         }
     }
 
-    private func refreshShareBackupText() {
-        if let data = try? store.exportBackupJSON() {
-            shareBackupText = String(data: data, encoding: .utf8)
-        } else {
-            shareBackupText = nil
+    private var lastBackupText: String {
+        guard let date = preferences.lastBackupAt else { return String(localized: "No backup yet") }
+        return String(localized: "Last backup: \(date.formatted(date: .abbreviated, time: .shortened))")
+    }
+
+    private func shareBackup() {
+        do {
+            sharedBackup = SharedBackup(url: try BackupFile.writeTemporary(store.exportBackupJSON(), at: store.now()))
+        } catch {
+            backupError = error.localizedDescription
         }
     }
 
@@ -357,6 +413,11 @@ struct SettingsView: View {
             backupError = error.localizedDescription
         }
     }
+}
+
+private struct SharedBackup: Identifiable {
+    let id = UUID()
+    let url: URL
 }
 
 private struct IdentifiableBackupPreview: Identifiable {

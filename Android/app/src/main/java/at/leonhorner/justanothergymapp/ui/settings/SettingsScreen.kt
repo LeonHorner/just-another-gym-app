@@ -1,6 +1,5 @@
 package at.leonhorner.justanothergymapp.ui.settings
 
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +56,7 @@ import at.leonhorner.justanothergymapp.data.AppAppearance
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.AppLanguage
 import at.leonhorner.justanothergymapp.data.AppPreferences
+import at.leonhorner.justanothergymapp.data.BackupSharing
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymChevron
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
@@ -67,6 +67,9 @@ import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import at.leonhorner.justanothergymapp.ui.training.WorkoutHistorySheet
 import kotlinx.coroutines.launch
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 fun SettingsScreen(
@@ -90,6 +93,10 @@ fun SettingsScreen(
     var backupError by remember { mutableStateOf<String?>(null) }
     var showDeleteWorkoutsDialog by remember { mutableStateOf(false) }
     var showDeletePlansDialog by remember { mutableStateOf(false) }
+    var pendingWeightUnit by remember { mutableStateOf<WeightUnit?>(null) }
+    val backupDateFormatter = remember {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+    }
     var showDeleteAllDialog by remember { mutableStateOf(false) }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
@@ -98,10 +105,10 @@ fun SettingsScreen(
         if (uri != null) {
             runCatching {
                 val json = store.exportBackupJson()
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(json.toByteArray(Charsets.UTF_8))
-                }
+                val output = context.contentResolver.openOutputStream(uri) ?: error("Could not write file.")
+                output.use { it.write(json.toByteArray(Charsets.UTF_8)) }
             }.onSuccess {
+                preferences.setLastBackup(store.now())
                 scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_backup_exported)) }
             }.onFailure { err ->
                 backupError = err.message ?: context.getString(R.string.settings_backup_error)
@@ -171,7 +178,11 @@ fun SettingsScreen(
                             options = WeightUnit.entries,
                             selected = state.weightUnit,
                             labelFor = { it.rawValue },
-                            onSelect = { store.setWeightUnit(it) },
+                            onSelect = { unit ->
+                                if (unit != state.weightUnit) {
+                                    if (state.snapshot.sessions.isEmpty()) store.setWeightUnit(unit) else pendingWeightUnit = unit
+                                }
+                            },
                         )
                     }
                     SettingsDivider()
@@ -263,20 +274,21 @@ fun SettingsScreen(
                     SettingsActionRow(
                         icon = Icons.Filled.FileUpload,
                         label = stringResource(R.string.settings_export_backup),
-                        onClick = { exportBackupLauncher.launch("just-another-gym-app-backup.json") },
+                        subtitle = prefState.lastBackupAt?.let {
+                            stringResource(R.string.settings_last_backup, backupDateFormatter.format(it))
+                        } ?: stringResource(R.string.settings_last_backup_none),
+                        onClick = { exportBackupLauncher.launch(BackupSharing.fileName(store.now())) },
                     )
                     SettingsDivider()
                     SettingsActionRow(
                         icon = Icons.Filled.Share,
                         label = stringResource(R.string.settings_share_backup),
                         onClick = {
-                            val json = store.exportBackupJson()
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "application/json"
-                                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.app_name))
-                                putExtra(Intent.EXTRA_TEXT, json)
+                            runCatching {
+                                context.startActivity(BackupSharing.chooser(context, store.exportBackupJson(), store.now()))
+                            }.onFailure { err ->
+                                backupError = err.message ?: context.getString(R.string.settings_backup_error)
                             }
-                            context.startActivity(Intent.createChooser(intent, null))
                         },
                     )
                     SettingsDivider()
@@ -363,6 +375,21 @@ fun SettingsScreen(
         )
     }
 
+    pendingWeightUnit?.let { unit ->
+        GymConfirmDialog(
+            title = stringResource(R.string.settings_unit_change_title, unit.rawValue),
+            message = stringResource(R.string.settings_unit_change_message, state.weightUnit.rawValue, unit.rawValue),
+            confirmLabel = stringResource(R.string.settings_unit_change_confirm),
+            cancelLabel = stringResource(R.string.common_cancel),
+            isDestructive = false,
+            onConfirm = {
+                store.setWeightUnit(unit)
+                pendingWeightUnit = null
+            },
+            onDismiss = { pendingWeightUnit = null },
+        )
+    }
+
     backupError?.let { msg ->
         AlertDialog(
             onDismissRequest = { backupError = null },
@@ -430,6 +457,7 @@ private fun SettingsDivider() = GymSectionDivider(inset = 64.dp, verticalPadding
 private fun SettingsActionRow(
     label: String,
     icon: ImageVector,
+    subtitle: String? = null,
     trailing: String? = null,
     isDestructive: Boolean = false,
     enabled: Boolean = true,
@@ -439,6 +467,7 @@ private fun SettingsActionRow(
     val disabledColor = colors.onSurfaceVariant.copy(alpha = 0.45f)
     GymListRow(
         title = label,
+        subtitle = subtitle,
         titleColor = when {
             !enabled -> disabledColor
             isDestructive -> colors.error

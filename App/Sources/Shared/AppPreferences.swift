@@ -72,6 +72,7 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 @Observable
 final class AppPreferences {
     nonisolated static let appearanceKey = "app.appearance"
+    nonisolated static let lastBackupKey = "backup.last"
     nonisolated static let languageKey = "app.language"
     nonisolated static let appleLanguagesKey = "AppleLanguages"
 
@@ -96,6 +97,13 @@ final class AppPreferences {
         }
     }
 
+    /// When a backup was last saved or shared.
+    var lastBackupAt: Date? {
+        didSet {
+            userDefaults.set(lastBackupAt, forKey: Self.lastBackupKey)
+        }
+    }
+
     init(
         userDefaults: UserDefaults = .standard,
         launchLanguageCode: String = AppPreferences.defaultLaunchLanguageCode()
@@ -111,6 +119,7 @@ final class AppPreferences {
         self.appearance = storedAppearance
         self.language = storedLanguage
         self.launchLanguage = storedLanguage
+        self.lastBackupAt = userDefaults.object(forKey: Self.lastBackupKey) as? Date
     }
 
     var effectiveLocale: Locale {
