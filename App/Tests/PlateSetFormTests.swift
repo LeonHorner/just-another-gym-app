@@ -7,7 +7,10 @@ import Testing
 @Suite("Plate set form")
 @MainActor
 struct PlateSetFormTests {
-    @Test("A new plate set starts with the usual plates of the unit", arguments: [(WeightUnit.kg, "25"), (.lb, "45")])
+    @Test(
+        "A new plate set starts with the usual plates of the unit",
+        arguments: [(WeightUnit.kg, "25"), (.lb, "45")]
+    )
     func newPlateSet(unit: WeightUnit, heaviest: String) {
         let form = PlateSetForm(plateSet: nil, suggestedName: "Free weights", unit: unit)
 
@@ -18,7 +21,10 @@ struct PlateSetFormTests {
 
     @Test("Changed plates are stored in kilograms and unchanged ones keep their exact weight")
     func editing() {
-        let original = PlateSet(name: "Rack", plates: [Plate(weight: 20, count: 4), Plate(weight: 5)])
+        let original = PlateSet(
+            name: "Rack",
+            plates: [Plate(weight: 20, count: 4), Plate(weight: 5)]
+        )
         var form = PlateSetForm(plateSet: original, suggestedName: "", unit: .lb)
 
         form.entries[0].countText = ""
@@ -26,7 +32,9 @@ struct PlateSetFormTests {
 
         #expect(form.plateSet?.id == original.id)
         #expect(
-            form.plateSet?.plates == [Plate(weight: 20), Plate(weight: WeightUnit.lb.kilograms(fromValue: 10))]
+            form.plateSet?.plates == [
+                Plate(weight: 20), Plate(weight: WeightUnit.lb.kilograms(fromValue: 10)),
+            ]
         )
     }
 
@@ -54,7 +62,12 @@ struct PlateSetFormTests {
 struct PlateTextTests {
     @Test("Repeated plates are counted and the nearest weight names its difference")
     func texts() throws {
-        let variant = Variant(exerciseId: UUID(), equipment: "Barbell", baseWeight: 20, plateLoading: .perSide)
+        let variant = Variant(
+            exerciseId: UUID(),
+            equipment: "Barbell",
+            baseWeight: 20,
+            plateLoading: .perSide
+        )
         let set = PlateSet(name: "Rack", plates: [Plate(weight: 20), Plate(weight: 5)])
 
         let exact = try #require(variant.plateBreakdown(forLoggedWeight: 110, plateSet: set))

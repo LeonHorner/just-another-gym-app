@@ -57,11 +57,14 @@ struct PlateCalculatorTests {
         )
         let set = PlateSet(
             name: "Rack",
-            plates: plateCase.plates.map { Plate(weight: unit.kilograms(fromValue: $0.weight), count: $0.count) }
+            plates: plateCase.plates.map {
+                Plate(weight: unit.kilograms(fromValue: $0.weight), count: $0.count)
+            }
         )
 
         let result = variant.plateBreakdown(
-            forLoggedWeight: unit.kilograms(fromValue: plateCase.weight), plateSet: set
+            forLoggedWeight: unit.kilograms(fromValue: plateCase.weight),
+            plateSet: set
         )
 
         let breakdown = try #require(result)
@@ -70,15 +73,24 @@ struct PlateCalculatorTests {
         }
         #expect(plates == plateCase.expected.plates)
         #expect(
-            unit.value(fromKilograms: breakdown.achievableWeight) == plateCase.expected.achievableWeight
+            unit.value(fromKilograms: breakdown.achievableWeight)
+                == plateCase.expected.achievableWeight
         )
         #expect(breakdown.isExact == plateCase.expected.isExact)
     }
 
     @Test("a weight in kilograms loaded with plates in pounds names the difference")
     func mixedUnits() throws {
-        let variant = Variant(exerciseId: UUID(), equipment: "Barbell", baseWeight: 20, plateLoading: .perSide)
-        let set = PlateSet(name: "Rack", plates: PlateSet.usualPlates(in: .lb) + [Plate(weight: 1, count: 4)])
+        let variant = Variant(
+            exerciseId: UUID(),
+            equipment: "Barbell",
+            baseWeight: 20,
+            plateLoading: .perSide
+        )
+        let set = PlateSet(
+            name: "Rack",
+            plates: PlateSet.usualPlates(in: .lb) + [Plate(weight: 1, count: 4)]
+        )
 
         let breakdown = try #require(variant.plateBreakdown(forLoggedWeight: 62.7, plateSet: set))
 
@@ -99,7 +111,12 @@ struct PlateCalculatorTests {
         ]
     )
     func calculatesNothing(kind: WeightKind, loading: PlateLoading?, weight: Double?) {
-        let variant = Variant(exerciseId: UUID(), equipment: "Machine", weightKind: kind, plateLoading: loading)
+        let variant = Variant(
+            exerciseId: UUID(),
+            equipment: "Machine",
+            weightKind: kind,
+            plateLoading: loading
+        )
         let set = PlateSet(name: "Rack", plates: PlateSet.usualPlates(in: .kg))
 
         #expect(variant.plateBreakdown(forLoggedWeight: weight, plateSet: set) == nil)
@@ -110,7 +127,9 @@ struct PlateCalculatorTests {
         let variant = Variant(exerciseId: UUID(), equipment: "Barbell", plateLoading: .total)
         let set = PlateSet(name: "Rack", plates: [Plate(weight: 20.001), Plate(weight: 0.013)])
 
-        let breakdown = try #require(variant.plateBreakdown(forLoggedWeight: 1_000_000, plateSet: set))
+        let breakdown = try #require(
+            variant.plateBreakdown(forLoggedWeight: 1_000_000, plateSet: set)
+        )
 
         #expect(abs(breakdown.difference) < 20)
     }
@@ -125,8 +144,11 @@ struct PlateSetTests {
     func normalizesPlates() {
         let set = PlateSet(
             name: "Rack",
-            plates: [Plate(weight: 5), Plate(weight: 20, count: 4), Plate(weight: 0), Plate(weight: 10, count: 0),
-                Plate(weight: 20), Plate(weight: -5)]
+            plates: [
+                Plate(weight: 5), Plate(weight: 20, count: 4), Plate(weight: 0),
+                Plate(weight: 10, count: 0),
+                Plate(weight: 20), Plate(weight: -5),
+            ]
         )
 
         #expect(set.plates == [Plate(weight: 20, count: 4), Plate(weight: 5)])
@@ -189,7 +211,10 @@ struct PlateSetTests {
         gym.assignPlateSet(rack.id, toVariant: variant.id)
         let snapshot = GymDataSnapshot(weightUnit: .kg, gyms: [gym], variants: [variant])
 
-        let data = try BackupCodec.export(snapshot: snapshot, exportedAt: Date(timeIntervalSince1970: 0))
+        let data = try BackupCodec.export(
+            snapshot: snapshot,
+            exportedAt: Date(timeIntervalSince1970: 0)
+        )
 
         #expect(try BackupCodec.decode(data).snapshot == snapshot)
     }
@@ -205,6 +230,10 @@ struct PlateSetTests {
 
         let gym = try #require(BackupCodec.decode(Data(json.utf8)).gyms.first)
 
-        #expect(gym.defaultPlateSet?.plates == [Plate(weight: WeightUnit.lb.kilograms(fromValue: 45), count: 4)])
+        #expect(
+            gym.defaultPlateSet?.plates == [
+                Plate(weight: WeightUnit.lb.kilograms(fromValue: 45), count: 4)
+            ]
+        )
     }
 }
