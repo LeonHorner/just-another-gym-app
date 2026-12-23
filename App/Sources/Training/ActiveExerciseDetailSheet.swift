@@ -13,6 +13,10 @@ struct ActiveExerciseDetailSheet: View {
     let exerciseIndex: Int
 
     @State private var showCreateVariant = false
+    /// Applied once the editor is gone, because an alert cannot appear while a sheet is closing.
+    @State private var createdVariant: Variant?
+    /// Waits for the decision about the sets already logged.
+    @State private var pendingVariant: Variant?
 
     private var item: ActiveExerciseItem? {
         guard viewModel.exercises.indices.contains(exerciseIndex) else { return nil }
@@ -77,14 +81,39 @@ struct ActiveExerciseDetailSheet: View {
                     .dismissibleKeyboard()
                     .navigationTitle(exercise.name)
                     .navigationBarTitleDisplayMode(.inline)
-                    .sheet(isPresented: $showCreateVariant) {
+                    .alert(
+                        String(localized: "Switch the logged sets too?"),
+                        isPresented: Binding(
+                            get: { pendingVariant != nil },
+                            set: { if !$0 { pendingVariant = nil } }
+                        ),
+                        presenting: pendingVariant
+                    ) { variant in
+                        Button(String(localized: "Only the next sets")) {
+                            viewModel.continueWithVariant(variant, forExerciseAt: exerciseIndex, store: store)
+                        }
+                        Button(String(localized: "Logged sets too")) {
+                            viewModel.refreshVariant(variant, forExerciseAt: exerciseIndex, store: store)
+                        }
+                        Button(String(localized: "Cancel"), role: .cancel) {}
+                    } message: { _ in
+                        let equipment = activeVariant.map { AppFormatting.localizedEquipment($0.equipment) } ?? ""
+                        Text(String(localized: "The sets you logged so far belong to “\(equipment)”."))
+                    }
+                    .sheet(
+                        isPresented: $showCreateVariant,
+                        onDismiss: {
+                            createdVariant.map(switchVariant(to:))
+                            createdVariant = nil
+                        }
+                    ) {
                         NavigationStack {
                             VariantEditorView(
                                 exerciseId: exercise.id,
                                 existingVariant: nil,
                                 isPresentedModally: true
                             ) { saved in
-                                viewModel.refreshVariant(saved, forExerciseAt: exerciseIndex, store: store)
+                                createdVariant = saved
                             }
                         }
                     }
@@ -208,6 +237,14 @@ struct ActiveExerciseDetailSheet: View {
         }
     }
 
+    private func switchVariant(to variant: Variant) {
+        if activeVariant != nil, viewModel.hasLoggedSets(exerciseIndex: exerciseIndex) {
+            pendingVariant = variant
+        } else {
+            viewModel.refreshVariant(variant, forExerciseAt: exerciseIndex, store: store)
+        }
+    }
+
     private func mediaStrip(filenames: [String]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
@@ -240,7 +277,7 @@ struct ActiveExerciseDetailSheet: View {
         Section(String(localized: "Switch variant")) {
             ForEach(otherVariants) { variant in
                 Button {
-                    viewModel.refreshVariant(variant, forExerciseAt: exerciseIndex, store: store)
+                    switchVariant(to: variant)
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {

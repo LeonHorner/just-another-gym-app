@@ -2,6 +2,12 @@ import Foundation
 import GymCore
 import Observation
 
+/// Values of an open set before an earlier set with too few reps lowered them.
+struct WeightBeforeReduction: Codable, Equatable, Sendable {
+    let weight: Double?
+    let suggestedWeight: Double?
+}
+
 /// One editable set row inside an active workout exercise.
 struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
     let id: UUID
@@ -13,6 +19,8 @@ struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
     var suggestedReps: Int?
     /// Weight carried over from the previous logged set because no suggestion exists (first time with this variant).
     var prefilledWeight: Double?
+    /// Set while the weight is lowered by an earlier set, so that correcting that set brings it back.
+    var beforeReduction: WeightBeforeReduction?
     var isCompleted: Bool
 
     init(
@@ -24,6 +32,7 @@ struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
         suggestedWeight: Double? = nil,
         suggestedReps: Int? = nil,
         prefilledWeight: Double? = nil,
+        beforeReduction: WeightBeforeReduction? = nil,
         isCompleted: Bool = false
     ) {
         self.id = id
@@ -34,6 +43,7 @@ struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
         self.suggestedWeight = suggestedWeight
         self.suggestedReps = suggestedReps
         self.prefilledWeight = prefilledWeight
+        self.beforeReduction = beforeReduction
         self.isCompleted = isCompleted
     }
 }
@@ -459,8 +469,8 @@ final class ActiveWorkoutViewModel {
         guard canCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex) else { return }
         exercises[exerciseIndex].sets[setIndex].isCompleted = true
         dismissUndo()
-        carryLoggedWeightForward(exerciseIndex: exerciseIndex)
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
+        carryLoggedWeightForward(exerciseIndex: exerciseIndex)
 
         let row = exercises[exerciseIndex].sets[setIndex]
         let exName = store.snapshot.exercises.first(where: { $0.id == exercises[exerciseIndex].exerciseId })?.name ?? ""
@@ -487,8 +497,8 @@ final class ActiveWorkoutViewModel {
         exercises[exerciseIndex].sets[setIndex].weight = weight
         exercises[exerciseIndex].sets[setIndex].reps = reps
         exercises[exerciseIndex].sets[setIndex].rir = rir
-        carryLoggedWeightForward(exerciseIndex: exerciseIndex)
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
+        carryLoggedWeightForward(exerciseIndex: exerciseIndex)
 
         if confirmCheckOff && !exercises[exerciseIndex].sets[setIndex].isCompleted
             && canCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex)
@@ -514,7 +524,8 @@ final class ActiveWorkoutViewModel {
         }
     }
 
-    /// Rule 4: updates remaining unlogged working sets when a completed working set falls below `repMin`.
+    /// Rule 4: lowers the open working sets while a completed working set is below `repMin`.
+    /// Once that set was corrected they get their former weight back. Weights the user entered stay untouched.
     private func recomputeRule4Reduction(exerciseIndex: Int, store: GymStore) {
         guard exercises.indices.contains(exerciseIndex),
             let variantId = exercises[exerciseIndex].variantId,
@@ -531,14 +542,21 @@ final class ActiveWorkoutViewModel {
             currentSessionSets: completedSets
         )
         exercises[exerciseIndex].reductionWeight = reduced
-        if let reduced {
-            for idx in exercises[exerciseIndex].sets.indices
-                where !exercises[exerciseIndex].sets[idx].isCompleted
-                && exercises[exerciseIndex].sets[idx].type == .working
-            {
-                exercises[exerciseIndex].sets[idx].weight = reduced
-                exercises[exerciseIndex].sets[idx].suggestedWeight = reduced
+        for index in exercises[exerciseIndex].sets.indices {
+            var row = exercises[exerciseIndex].sets[index]
+            guard row.type == .working, !row.isCompleted else { continue }
+            let isUntouched = row.weight == nil || row.weight == row.suggestedWeight || row.weight == row.prefilledWeight
+            if let former = row.beforeReduction {
+                if isUntouched { row.weight = former.weight }
+                row.suggestedWeight = former.suggestedWeight
+                row.beforeReduction = nil
             }
+            if let reduced {
+                row.beforeReduction = WeightBeforeReduction(weight: row.weight, suggestedWeight: row.suggestedWeight)
+                if isUntouched { row.weight = reduced }
+                row.suggestedWeight = reduced
+            }
+            exercises[exerciseIndex].sets[index] = row
         }
     }
 
@@ -583,7 +601,8 @@ final class ActiveWorkoutViewModel {
             reps: lastWorking?.reps ?? exercises[exerciseIndex].repRange.min,
             suggestedWeight: lastWorking?.suggestedWeight,
             suggestedReps: lastWorking?.suggestedReps,
-            prefilledWeight: lastWorking?.suggestedWeight == nil ? lastWorking?.weight : nil
+            prefilledWeight: lastWorking?.suggestedWeight == nil ? lastWorking?.weight : nil,
+            beforeReduction: lastWorking?.beforeReduction
         )
         exercises[exerciseIndex].sets.append(row)
         exercises[exerciseIndex].plannedSets += 1
@@ -824,23 +843,60 @@ final class ActiveWorkoutViewModel {
         )
     }
 
-    /// Updates the exercise's variant after mid-workout editing or switching.
-    /// Preserves already-logged sets if any set is completed; otherwise reloads suggestions when switching variants.
+    /// Whether switching the variant has to be clear about the sets that were already logged with the current one.
+    func hasLoggedSets(exerciseIndex: Int) -> Bool {
+        exercises.indices.contains(exerciseIndex) && exercises[exerciseIndex].sets.contains(where: \.isCompleted)
+    }
+
+    /// Uses another variant from now on. Sets already logged stay with the variant they were done with.
+    func continueWithVariant(_ variant: Variant, forExerciseAt index: Int, store: GymStore) {
+        guard exercises.indices.contains(index) else { return }
+        let current = exercises[index]
+        let loggedWorkingCount = current.sets.filter { $0.isCompleted && $0.type == .working }.count
+        let newItem = Self.populateItem(
+            exerciseId: current.exerciseId,
+            variant: variant,
+            repRange: current.repRange,
+            plannedSets: max(1, current.plannedSets - loggedWorkingCount),
+            restSeconds: current.restSeconds,
+            supersetGroup: current.supersetGroup,
+            note: hasLoggedSets(exerciseIndex: index) ? nil : current.note,
+            isPlanned: current.isPlanned,
+            store: store
+        )
+        replaceOpenSets(ofExerciseAt: index, with: newItem)
+    }
+
+    /// Updates the exercise's variant after mid-workout editing or switching, including the sets already logged.
+    /// Open sets get the suggestion of the new variant.
     func refreshVariant(_ variant: Variant, forExerciseAt index: Int, store: GymStore) {
         guard exercises.indices.contains(index) else { return }
         let current = exercises[index]
-        let hasCompletedSet = current.sets.contains(where: \.isCompleted)
-        let variantChanged = current.variantId != variant.id
-
-        if hasCompletedSet {
-            exercises[index].variantId = variant.id
+        guard current.variantId != variant.id else {
             recomputeRule4Reduction(exerciseIndex: index, store: store)
-        } else if variantChanged {
-            assignVariant(variant, toExerciseAt: index, store: store)
-        } else {
-            exercises[index].variantId = variant.id
-            recomputeRule4Reduction(exerciseIndex: index, store: store)
+            return
         }
+        assignVariant(variant, toExerciseAt: index, store: store)
+        guard current.sets.contains(where: \.isCompleted) else { return }
+
+        let suggestions = exercises[index].sets
+        var workingOrdinal = 0
+        exercises[index].sets = current.sets.map { row in
+            guard row.type == .working else { return row }
+            let suggestion = suggestions[min(workingOrdinal, suggestions.count - 1)]
+            workingOrdinal += 1
+            guard !row.isCompleted else { return row }
+            return ActiveSetRow(
+                id: row.id,
+                type: .working,
+                weight: suggestion.weight,
+                reps: suggestion.reps,
+                suggestedWeight: suggestion.suggestedWeight,
+                suggestedReps: suggestion.suggestedReps
+            )
+        }
+        recomputeRule4Reduction(exerciseIndex: index, store: store)
+        carryLoggedWeightForward(exerciseIndex: index)
     }
 
     /// Changes target and rest for this session only. Open sets that were not edited get the new suggestion.
@@ -877,6 +933,7 @@ final class ActiveWorkoutViewModel {
             }
             updated.sets[index].suggestedWeight = suggestion.suggestedWeight
             updated.sets[index].suggestedReps = suggestion.suggestedReps
+            updated.sets[index].beforeReduction = nil
         }
         exercises[exerciseIndex] = updated
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
@@ -892,6 +949,7 @@ final class ActiveWorkoutViewModel {
         {
             exercises[exerciseIndex].sets[idx].weight = resetWeight
             exercises[exerciseIndex].sets[idx].suggestedWeight = resetWeight
+            exercises[exerciseIndex].sets[idx].beforeReduction = nil
         }
         exercises[exerciseIndex].stagnationHandled = true
     }
@@ -938,26 +996,31 @@ final class ActiveWorkoutViewModel {
     func substituteExercise(at index: Int, with newExerciseId: UUID, store: GymStore) {
         guard exercises.indices.contains(index) else { return }
         let current = exercises[index]
-        let logged = current.sets.filter(\.isCompleted)
-        let loggedWorkingCount = logged.filter { $0.type == .working }.count
+        let loggedWorkingCount = current.sets.filter { $0.isCompleted && $0.type == .working }.count
         let newItem = Self.buildExerciseItem(
             exerciseId: newExerciseId,
             repRange: current.repRange,
             plannedSets: max(1, current.plannedSets - loggedWorkingCount),
             restSeconds: current.restSeconds,
             supersetGroup: current.supersetGroup,
-            note: logged.isEmpty ? current.note : nil,
+            note: hasLoggedSets(exerciseIndex: index) ? nil : current.note,
             isPlanned: current.isPlanned,
             gymId: gymId,
             trainingDayId: trainingDayId,
             store: store
         )
+        replaceOpenSets(ofExerciseAt: index, with: newItem)
+    }
+
+    /// Without logged sets the new item takes the place of the exercise, otherwise it follows the logged ones.
+    private func replaceOpenSets(ofExerciseAt index: Int, with newItem: ActiveExerciseItem) {
+        let logged = exercises[index].sets.filter(\.isCompleted)
         guard !logged.isEmpty else {
             exercises[index] = newItem
             return
         }
         exercises[index].sets = logged
-        exercises[index].plannedSets = loggedWorkingCount
+        exercises[index].plannedSets = logged.filter { $0.type == .working }.count
         exercises[index].supersetGroup = nil
         exercises.insert(newItem, at: index + 1)
         if selectedExerciseIndex >= index {
