@@ -42,7 +42,8 @@ object WeightMath {
 
     /** Cleans tiny IEEE-754 representation noise (e.g. `57.50000000000001` -> `57.5`). */
     fun normalized(value: Double): Double {
-        val scale = 10_000.0
+        // Ten decimals keep the exact equivalent of weights in pounds.
+        val scale = 10_000_000_000.0
         val rounded = round(value * scale) / scale
         return if (rounded == -0.0) 0.0 else rounded
     }

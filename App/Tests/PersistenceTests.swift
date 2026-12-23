@@ -304,7 +304,7 @@ struct PersistenceTests {
             #expect(store.weightUnit == unit)
             #expect(store.snapshot.sessions.first?.exercises.first?.sets.first?.weight == weight)
             #expect(store.snapshot.variants.first?.weightStep == step)
-            #expect(store.snapshot.variants.first?.baseWeight == base)
+            #expect(WeightMath.areEqual(store.snapshot.variants.first?.baseWeight ?? 0, base))
         }
     }
 

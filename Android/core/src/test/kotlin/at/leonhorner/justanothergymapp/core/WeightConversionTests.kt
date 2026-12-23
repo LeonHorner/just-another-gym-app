@@ -247,4 +247,14 @@ class WeightConversionTests {
         assertTrue("base 44.1" in text)
         assertTrue("\"weight\":175" in text)
     }
+
+    @Test
+    fun variantsKeepFixedWeightsAndBaseWeightsInPounds() {
+        val pounds = (1..1000).map { it / 2.0 }
+        val stored = pounds.map { WeightUnit.lb.toKilograms(it) }
+        val variant = Variant(exerciseId = UUID.randomUUID(), equipment = "Stack", baseWeight = stored[88], availableWeights = stored).normalized()
+        assertTrue(variant.availableWeights!!.all { WeightUnit.entryUnit(it) == WeightUnit.lb })
+        assertEquals(pounds, variant.expressedIn(WeightUnit.lb).availableWeights)
+        assertEquals(stored[88], variant.baseWeight!!, 1e-9)
+    }
 }

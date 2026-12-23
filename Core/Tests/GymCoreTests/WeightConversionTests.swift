@@ -326,4 +326,14 @@ struct WeightConversionTests {
         #expect(text.contains("base 44.1"))
         #expect(text.contains("\"weight\":175"))
     }
+
+    @Test("Fixed weights and base weights in pounds keep their unit and precision in a variant")
+    func variantKeepsPounds() {
+        let pounds = (1...1000).map { Double($0) / 2 }
+        let stored = pounds.map { WeightUnit.lb.kilograms(fromValue: $0) }
+        let variant = Variant(exerciseId: UUID(), equipment: "Stack", baseWeight: stored[88], availableWeights: stored)
+        #expect(variant.availableWeights?.allSatisfy { WeightUnit.entryUnit(ofKilograms: $0) == .lb } == true)
+        #expect(variant.expressed(in: .lb).availableWeights == pounds)
+        #expect(abs((variant.baseWeight ?? 0) - stored[88]) < 1e-9)
+    }
 }

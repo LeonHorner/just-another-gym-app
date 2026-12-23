@@ -30,7 +30,8 @@ public enum WeightMath {
 
     /// Cleans tiny IEEE-754 representation noise (e.g. `57.50000000000001` -> `57.5`).
     public static func normalized(_ value: Double) -> Double {
-        let scale = 10_000.0
+        // Ten decimals keep the exact equivalent of weights in pounds.
+        let scale = 10_000_000_000.0
         let rounded = (value * scale).rounded() / scale
         return rounded == -0.0 ? 0.0 : rounded
     }
