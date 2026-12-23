@@ -50,7 +50,12 @@
         "baseWeight": { "type": "number", "minimum": 0 },
         "availableWeights": { "type": "array", "items": { "type": "number", "minimum": 0 } },
         "settings": { "type": "string" },
-        "externalVideoURL": { "type": "string", "format": "uri" }
+        "externalVideoURL": { "type": "string", "format": "uri" },
+        "setup": {
+          "description": "The user's own setup text. Absent if the variant shows the text of the matching standard exercise or none. Absent in older exports.",
+          "type": "string"
+        },
+        "execution": { "description": "The user's own execution text. Same rules as setup.", "type": "string" }
       }
     },
     "plan": {

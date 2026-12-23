@@ -191,7 +191,9 @@ final class GymStore {
                 context.delete(target)
             }
             let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
-            for variant in variants where variant.exerciseId == id {
+            let removed = variants.filter { $0.exerciseId == id }
+            try GymCoreMapper.deleteInstructions(ofVariants: Set(removed.map(\.id)), from: context)
+            for variant in removed {
                 context.delete(variant)
             }
             try context.save()
@@ -243,6 +245,7 @@ final class GymStore {
                     )
                 )
             }
+            try GymCoreMapper.saveInstructions(of: variant, in: context)
             try context.save()
         }
         return variant
@@ -280,6 +283,7 @@ final class GymStore {
                 .first(where: { $0.id == id })
             {
                 context.delete(target)
+                try GymCoreMapper.deleteInstructions(ofVariants: [id], from: context)
                 try context.save()
             }
         }
@@ -310,13 +314,26 @@ final class GymStore {
         return missing.count
     }
 
-    /// Setup and execution of `variant` when it is, or matches, a standard exercise.
+    /// Setup and execution to show for `variant`: the user's own texts, completed by the standard ones.
     func instructions(for variant: Variant) -> ExerciseInstructions? {
         StandardExerciseCatalog.bundled.instructions(
             for: variant,
-            exerciseName: snapshot.exercises.first { $0.id == variant.exerciseId }?.name ?? "",
+            exerciseName: exerciseName(of: variant),
             equipment: EquipmentCatalog.baseType(variant.equipment)
         )
+    }
+
+    /// Standard setup and execution of `variant` when it is, or matches, a standard exercise.
+    func standardInstructions(for variant: Variant) -> ExerciseInstructions? {
+        StandardExerciseCatalog.bundled.standardInstructions(
+            for: variant,
+            exerciseName: exerciseName(of: variant),
+            equipment: EquipmentCatalog.baseType(variant.equipment)
+        )
+    }
+
+    private func exerciseName(of variant: Variant) -> String {
+        snapshot.exercises.first { $0.id == variant.exerciseId }?.name ?? ""
     }
 
     // MARK: - Plans & Versions
@@ -468,6 +485,9 @@ final class GymStore {
             }
             for variant in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()) {
                 context.delete(variant)
+            }
+            for instructions in try context.fetch(FetchDescriptor<SchemaV3.SDVariantInstructions>()) {
+                context.delete(instructions)
             }
             for exercise in try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()) {
                 context.delete(exercise)

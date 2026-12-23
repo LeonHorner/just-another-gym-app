@@ -130,6 +130,22 @@ class GymStoreTests {
     }
 
     @Test
+    fun ownInstructionsAreKeptAfterARestartAndCanBeReset(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        store.addStandardExercises(useGerman = true)
+        val standard = store.state.value.snapshot.variants.first()
+        store.saveVariant(standard.copy(setup = "Sitz 4"))
+
+        val reloaded = makeStore(tempDir)
+        val edited = reloaded.state.value.snapshot.variants.single { it.id == standard.id }
+        assertEquals("Sitz 4", reloaded.instructions(edited)?.setup?.de)
+        assertEquals(store.instructions(standard)?.execution, reloaded.instructions(edited)?.execution)
+
+        reloaded.saveVariant(edited.copy(setup = null))
+        assertEquals(reloaded.standardInstructions(standard), reloaded.instructions(reloaded.state.value.snapshot.variants.single { it.id == standard.id }))
+    }
+
+    @Test
     fun activePlanFallsBackOnDelete(@TempDir tempDir: File) {
         val store = makeStore(tempDir)
         val p1 = store.createPlan("Plan A", PlanVersion(createdAt = fixedNow))

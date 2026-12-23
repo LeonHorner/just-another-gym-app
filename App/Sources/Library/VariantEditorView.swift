@@ -23,6 +23,9 @@ struct VariantEditorView: View {
     @FocusState private var focusedWeightEntry: UUID?
     @State private var baseWeightText = ""
     @State private var settings = ""
+    /// Own instruction texts; nil stands for the standard text, which is shown until it is changed.
+    @State private var ownSetup: String?
+    @State private var ownExecution: String?
     @State private var externalURLText = ""
     @State private var gymAvailability: GymAvailability = .selectedGyms
     @State private var selectedGymIds: Set<UUID> = []
@@ -126,6 +129,8 @@ struct VariantEditorView: View {
                 Text(String(localized: "Machine settings"))
             }
 
+            instructionsSection
+
             Section(String(localized: "Media & reference")) {
                 PhotosPicker(
                     selection: $selectedPhotoItem,
@@ -210,6 +215,8 @@ struct VariantEditorView: View {
                 )
                 baseWeightText = existing.baseWeight.map { AppFormatting.formatNumber($0) } ?? ""
                 settings = existing.settings
+                ownSetup = existing.setup
+                ownExecution = existing.execution
                 externalURLText = existing.externalVideoURL?.absoluteString ?? ""
                 gymAvailability = existing.gymAvailability
                 selectedGymIds = Set(existing.gymIds)
@@ -263,6 +270,66 @@ struct VariantEditorView: View {
         guard !type.isEmpty else { return }
         addedEquipmentTypes.append(type)
         equipment = type
+    }
+
+    // MARK: - Instructions
+
+    /// Follows the selected equipment, so a new variant shows the matching text right away.
+    private var standardInstructions: ExerciseInstructions? {
+        store.standardInstructions(
+            for: Variant(
+                id: existingVariant?.id ?? UUID(),
+                exerciseId: exerciseId,
+                equipment: equipment,
+                weightKind: weightKind
+            )
+        )
+    }
+
+    private var instructionsSection: some View {
+        let standard = standardInstructions
+        return Section {
+            LabeledTextField(
+                title: String(localized: "Setup"),
+                placeholder: String(localized: "Seat, stance, grip"),
+                text: instructionBinding($ownSetup, standard: standard?.setup),
+                axis: .vertical,
+                lineLimit: 2...10
+            )
+            LabeledTextField(
+                title: String(localized: "Execution"),
+                placeholder: String(localized: "How to perform the exercise"),
+                text: instructionBinding($ownExecution, standard: standard?.execution),
+                axis: .vertical,
+                lineLimit: 2...10
+            )
+            if standard != nil, ownSetup != nil || ownExecution != nil {
+                Button(String(localized: "Reset to default")) {
+                    ownSetup = nil
+                    ownExecution = nil
+                }
+            }
+        } header: {
+            Text(String(localized: "Instructions"))
+        } footer: {
+            if standard == nil {
+                Text(String(localized: "Optional. Shown with the exercise and during the workout."))
+            } else {
+                Text(String(localized: "An empty field shows the default text."))
+            }
+        }
+    }
+
+    private func instructionBinding(_ own: Binding<String?>, standard: LocalizedCopy?) -> Binding<String> {
+        let standardText = standard?.text(german: AppFormatting.currentLanguageIsGerman()) ?? ""
+        return Binding(
+            get: { own.wrappedValue ?? standardText },
+            set: { newValue in
+                // Text fields also write their unchanged value back, for example when they lose the focus.
+                guard newValue != own.wrappedValue ?? standardText else { return }
+                own.wrappedValue = newValue
+            }
+        )
     }
 
     // MARK: - Weight increment
@@ -363,6 +430,7 @@ struct VariantEditorView: View {
         let externalURL = URL(string: externalURLText.trimmingCharacters(in: .whitespacesAndNewlines))
             .flatMap { $0.scheme != nil ? $0 : nil }
 
+        let standard = standardInstructions
         let variant = Variant(
             id: existingVariant?.id ?? UUID(),
             exerciseId: exerciseId,
@@ -374,7 +442,9 @@ struct VariantEditorView: View {
             baseWeight: parsedBase,
             availableWeights: usesWeight ? weightIncrement.availableWeights : nil,
             settings: settings.trimmingCharacters(in: .whitespacesAndNewlines),
-            externalVideoURL: externalURL
+            externalVideoURL: externalURL,
+            setup: ExerciseInstructions.ownText(ownSetup, standard: standard?.setup),
+            execution: ExerciseInstructions.ownText(ownExecution, standard: standard?.execution)
         )
         store.saveVariant(variant, localMediaFilenames: localFilenames)
         onSaved?(variant)

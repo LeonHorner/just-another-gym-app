@@ -15,7 +15,7 @@ public struct LocalizedCopy: Decodable, Sendable, Equatable {
     }
 }
 
-/// How to set up and perform one variant of a standard exercise.
+/// How to set up and perform one variant. A text the user did not provide is empty.
 public struct ExerciseInstructions: Sendable, Equatable {
     public let setup: LocalizedCopy
     public let execution: LocalizedCopy
@@ -23,6 +23,14 @@ public struct ExerciseInstructions: Sendable, Equatable {
     public init(setup: LocalizedCopy, execution: LocalizedCopy) {
         self.setup = setup
         self.execution = execution
+    }
+
+    /// The own text to store for an edited `text`: nil if it is empty or still the standard text,
+    /// so that the variant keeps following the standard text in every language.
+    public static func ownText(_ text: String?, standard: LocalizedCopy?) -> String? {
+        let trimmed = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != standard?.en, trimmed != standard?.de else { return nil }
+        return trimmed
     }
 }
 
@@ -107,9 +115,27 @@ public struct StandardExerciseCatalog: Decodable, Sendable {
 
     // MARK: - Instructions
 
-    /// Instructions for `variant`, matched by id or, for the user's own exercises, by exercise name.
-    /// `equipment` is the canonical English type; instructions for other equipment are never returned.
+    /// Instructions to show for `variant`: the user's own texts, completed by the standard ones.
     public func instructions(
+        for variant: Variant,
+        exerciseName: String,
+        equipment: String
+    ) -> ExerciseInstructions? {
+        let standard = standardInstructions(for: variant, exerciseName: exerciseName, equipment: equipment)
+        let setup = Self.ownCopy(variant.setup) ?? standard?.setup
+        let execution = Self.ownCopy(variant.execution) ?? standard?.execution
+        guard setup != nil || execution != nil else { return nil }
+        let empty = LocalizedCopy(en: "", de: "")
+        return ExerciseInstructions(setup: setup ?? empty, execution: execution ?? empty)
+    }
+
+    private static func ownCopy(_ text: String?) -> LocalizedCopy? {
+        ExerciseInstructions.ownText(text, standard: nil).map { LocalizedCopy(en: $0, de: $0) }
+    }
+
+    /// Standard texts for `variant`, matched by id or, for the user's own exercises, by exercise name.
+    /// `equipment` is the canonical English type; instructions for other equipment are never returned.
+    public func standardInstructions(
         for variant: Variant,
         exerciseName: String,
         equipment: String

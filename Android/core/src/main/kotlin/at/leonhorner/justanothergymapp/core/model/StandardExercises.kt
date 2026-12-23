@@ -13,8 +13,17 @@ data class LocalizedCopy(val en: String, val de: String) {
     fun text(german: Boolean): String = if (german) de else en
 }
 
-/** How to set up and perform one variant of a standard exercise. */
-data class ExerciseInstructions(val setup: LocalizedCopy, val execution: LocalizedCopy)
+/** How to set up and perform one variant. A text the user did not provide is empty. */
+data class ExerciseInstructions(val setup: LocalizedCopy, val execution: LocalizedCopy) {
+    companion object {
+        /**
+         * The own text to store for an edited [text]: `null` if it is empty or still the [standard] text,
+         * so that the variant keeps following the standard text in every language.
+         */
+        fun ownText(text: String?, standard: LocalizedCopy?): String? =
+            text?.trim()?.takeIf { it.isNotEmpty() && it != standard?.en && it != standard?.de }
+    }
+}
 
 /**
  * Built-in exercises defined by `spec/standard-exercises.json`.
@@ -85,11 +94,24 @@ data class StandardExerciseCatalog(val exercises: List<Entry>) {
 
     // MARK: - Instructions
 
+    /** Instructions to show for [variant]: the user's own texts, completed by the standard ones. */
+    fun instructions(variant: Variant, exerciseName: String, equipment: String): ExerciseInstructions? {
+        val standard = standardInstructions(variant, exerciseName, equipment)
+        val setup = ownCopy(variant.setup) ?: standard?.setup
+        val execution = ownCopy(variant.execution) ?: standard?.execution
+        if (setup == null && execution == null) return null
+        val empty = LocalizedCopy(en = "", de = "")
+        return ExerciseInstructions(setup ?: empty, execution ?: empty)
+    }
+
+    private fun ownCopy(text: String?): LocalizedCopy? =
+        ExerciseInstructions.ownText(text, standard = null)?.let { LocalizedCopy(en = it, de = it) }
+
     /**
-     * Instructions for [variant], matched by id or, for the user's own exercises, by [exerciseName].
+     * Standard texts for [variant], matched by id or, for the user's own exercises, by [exerciseName].
      * [equipment] is the canonical English type; instructions for other equipment are never returned.
      */
-    fun instructions(variant: Variant, exerciseName: String, equipment: String): ExerciseInstructions? {
+    fun standardInstructions(variant: Variant, exerciseName: String, equipment: String): ExerciseInstructions? {
         val keys = nameKeys(exerciseName)
         val entry = exercises.firstOrNull { entry -> entry.variants.any { it.id == variant.id } }
             ?: exercises.firstOrNull { it.id == variant.exerciseId }

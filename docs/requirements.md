@@ -43,7 +43,7 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 |---|---|
 | Gym | Name |
 | Exercise | Name, primary and secondary muscle groups, description (movement, focus, common mistakes) |
-| Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, weight kind, either a weight step or a list of fixed weights, machine settings (free text), optional photo, video and external link |
+| Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, weight kind, either a weight step or a list of fixed weights, machine settings (free text), optional own setup and execution text, optional photo, video and external link |
 
 - A plan refers to exercises; a session uses a variant of each exercise.
 - History and progression belong to the variant, not to the gym.
@@ -189,6 +189,9 @@ logs it. The normative examples are in
   stance, grip) and **Execution**. The exercise details and the active workout
   show them. Own exercises with the same name and equipment show them too, also
   when the equipment has an addition in parentheses such as "Machine (Hall 2)".
+- Setup and execution can be changed per variant, also for own exercises without
+  a standard text. "Reset to default" returns to the standard text. Own texts
+  are part of the backup.
 - Importing a backup replaces standard exercises and variants the user has not
   changed with the version in the backup. An unused standard exercise gives way
   to an imported own exercise with the same name.

@@ -48,6 +48,10 @@ data class Variant(
     val availableWeights: List<Double>? = null,
     val settings: String = "",
     val externalVideoURL: String? = null,
+    /** The user's own setup text, or `null` to show the text of the matching standard exercise. */
+    val setup: String? = null,
+    /** The user's own execution text, or `null` to show the text of the matching standard exercise. */
+    val execution: String? = null,
 ) {
     data class MachineLoadBreakdown(
         val kind: Kind,

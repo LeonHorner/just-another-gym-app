@@ -2,7 +2,9 @@ package at.leonhorner.justanothergymapp.core
 
 import at.leonhorner.justanothergymapp.core.export.BackupCodec
 import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.model.ExerciseInstructions
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
+import at.leonhorner.justanothergymapp.core.model.LocalizedCopy
 import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
@@ -85,6 +87,47 @@ class StandardExercisesTests {
         assertEquals(assisted.setup, catalog.instructions(own, "Dips", "Machine")?.setup)
         assertNull(catalog.instructions(own.copy(weightKind = WeightKind.absolute), "Dips", "Machine"))
         assertNull(catalog.instructions(own, "Something else", "Machine"))
+    }
+
+    @Test
+    fun ownTextsReplaceTheStandardOnesOneByOne() {
+        val bench = entry("Bench Press")
+        val barbell = bench.variants.single { it.equipment == "Barbell" }
+        val variant = barbell.variant(bench.id).copy(setup = "Haken 7")
+
+        val shown = catalog.instructions(variant, "", "Barbell")
+        assertEquals(LocalizedCopy("Haken 7", "Haken 7"), shown?.setup)
+        assertEquals(barbell.execution, shown?.execution)
+        assertEquals(barbell.setup, catalog.standardInstructions(variant, "", "Barbell")?.setup)
+    }
+
+    @Test
+    fun variantsWithoutAStandardTextCanHaveOwnInstructions() {
+        val own = Variant(exerciseId = UUID.randomUUID(), equipment = "Sled", setup = " ", execution = "Push")
+        val shown = catalog.instructions(own, "Sled Push", "Sled")
+        assertEquals("", shown?.setup?.en)
+        assertEquals("Push", shown?.execution?.en)
+    }
+
+    @Test
+    fun emptyOrUnchangedTextIsNotStoredAsAnOwnText() {
+        val standard = LocalizedCopy(en = "Set the seat.", de = "Stell den Sitz ein.")
+        assertNull(ExerciseInstructions.ownText(" \n", standard))
+        assertNull(ExerciseInstructions.ownText("Set the seat.", standard))
+        assertNull(ExerciseInstructions.ownText("Stell den Sitz ein.\n", standard))
+        assertEquals("Seat 4", ExerciseInstructions.ownText(" Seat 4 ", standard))
+    }
+
+    @Test
+    fun ownInstructionsSurviveABackupAndProtectTheVariantFromBeingReplaced() {
+        val original = seeded(entry("Bench Press"), german = true)
+        val edited = original.copy(
+            variants = original.variants.mapIndexed { index, it -> if (index == 0) it.copy(setup = "Haken 7") else it },
+        )
+
+        val json = BackupCodec.export(edited, Instant.EPOCH)
+        assertEquals(edited.variants, BackupCodec.decode(json).variants)
+        assertEquals(edited, catalog.importBase(edited, original))
     }
 
     @Test

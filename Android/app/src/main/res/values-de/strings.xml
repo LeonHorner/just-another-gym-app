@@ -127,6 +127,9 @@
     <string name="variants_open_video">Video</string>
     <string name="variants_selected_gyms">Ausgewählte Gyms</string>
     <string name="variants_settings_label">Geräteeinstellungen (Sitz, Pin, Griff)</string>
+    <string name="variants_instructions_hint">Optional. Erscheint bei der Übung und im Training.</string>
+    <string name="variants_instructions_standard_hint">Ein leeres Feld zeigt den Standardtext.</string>
+    <string name="variants_instructions_reset">Auf Standard zurücksetzen</string>
     <string name="variants_settings_media_header">Einstellungen &amp; Medien</string>
     <string name="variants_step_hint">Vorschläge steigen und sinken um diesen Schritt.</string>
     <string name="variants_step_label">Gewichtsschritt (%1$s)</string>

@@ -274,12 +274,22 @@ class GymStore(
         return missing.size
     }
 
-    /** Setup and execution of [variant] when it is, or matches, a standard exercise. */
+    /** Setup and execution to show for [variant]: the user's own texts, completed by the standard ones. */
     fun instructions(variant: Variant): ExerciseInstructions? = standardExercises.instructions(
         variant = variant,
-        exerciseName = _state.value.snapshot.exercises.firstOrNull { it.id == variant.exerciseId }?.name.orEmpty(),
+        exerciseName = exerciseName(variant),
         equipment = EquipmentCatalog.baseType(variant.equipment),
     )
+
+    /** Standard setup and execution of [variant] when it is, or matches, a standard exercise. */
+    fun standardInstructions(variant: Variant): ExerciseInstructions? = standardExercises.standardInstructions(
+        variant = variant,
+        exerciseName = exerciseName(variant),
+        equipment = EquipmentCatalog.baseType(variant.equipment),
+    )
+
+    private fun exerciseName(variant: Variant): String =
+        _state.value.snapshot.exercises.firstOrNull { it.id == variant.exerciseId }?.name.orEmpty()
 
     // MARK: - Plans & Versions
 

@@ -187,3 +187,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   small dialogs and bottom sheets still use their own windows. The active
   workout has one main button at the bottom, as on iOS: check off the next set,
   enter a missing weight or finish the workout.
+- **2026-12-23 — Only changed instruction texts are stored.** `setup` and
+  `execution` are optional fields of a variant in the export (format version
+  unchanged). An absent, empty or unchanged text means the standard text, so it
+  still follows the app language and later corrections. On iOS, `SchemaV3` adds
+  an independent model for these texts and reuses all earlier models, so
+  existing stores migrate with a lightweight stage.

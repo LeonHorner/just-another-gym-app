@@ -1,7 +1,7 @@
 import GymCore
 import SwiftUI
 
-/// Setup and execution of a standard exercise variant in the app language.
+/// Setup and execution of a variant. A part without text is left out.
 struct ExerciseInstructionsView: View {
     let instructions: ExerciseInstructions
 
@@ -14,15 +14,18 @@ struct ExerciseInstructionsView: View {
         .padding(.vertical, 4)
     }
 
+    @ViewBuilder
     private func block(title: String, text: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
-            Text(text)
-                .font(.subheadline)
+        if !text.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(text)
+                    .font(.subheadline)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
