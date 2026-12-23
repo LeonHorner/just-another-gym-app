@@ -821,6 +821,16 @@
         }
       }
     },
+    "An empty field shows the default text.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein leeres Feld zeigt den Standardtext."
+          }
+        }
+      }
+    },
     "Analyze files": {
       "localizations": {
         "de": {
@@ -2827,6 +2837,16 @@
         }
       }
     },
+    "How to perform the exercise": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So führst du die Übung aus"
+          }
+        }
+      }
+    },
     "Import": {
       "localizations": {
         "de": {
@@ -4212,6 +4232,16 @@
         }
       }
     },
+    "Optional. Shown with the exercise and during the workout.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional. Erscheint bei der Übung und im Training."
+          }
+        }
+      }
+    },
     "Other days": {
       "localizations": {
         "de": {
@@ -4828,6 +4858,16 @@
         }
       }
     },
+    "Reset to default": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Standard zurücksetzen"
+          }
+        }
+      }
+    },
     "Reset to suggestion": {
       "localizations": {
         "de": {
@@ -5096,6 +5136,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sitzhöhe, Griff, Pin, Hinweis"
+          }
+        }
+      }
+    },
+    "Seat, stance, grip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitz, Stand, Griff"
           }
         }
       }

@@ -30,6 +30,10 @@ enum GymCoreMapper {
                 )
             }
 
+        let instructions = Dictionary(
+            try context.fetch(FetchDescriptor<SchemaV3.SDVariantInstructions>()).map { ($0.variantId, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>(sortBy: [SortDescriptor(\.equipment)]))
             .map { model in
                 Variant(
@@ -43,7 +47,9 @@ enum GymCoreMapper {
                     baseWeight: model.baseWeight,
                     availableWeights: model.availableWeights,
                     settings: model.settings,
-                    externalVideoURL: model.externalVideoURLString.flatMap(URL.init(string:))
+                    externalVideoURL: model.externalVideoURLString.flatMap(URL.init(string:)),
+                    setup: instructions[model.id]?.setup,
+                    execution: instructions[model.id]?.execution
                 )
             }
 
@@ -194,6 +200,28 @@ enum GymCoreMapper {
         )
     }
 
+    /// Stores the own texts of `variant`, or removes them when it has none. The caller saves.
+    static func saveInstructions(of variant: Variant, in context: ModelContext) throws {
+        try deleteInstructions(ofVariants: [variant.id], from: context)
+        if variant.setup != nil || variant.execution != nil {
+            context.insert(
+                SchemaV3.SDVariantInstructions(
+                    variantId: variant.id,
+                    setup: variant.setup,
+                    execution: variant.execution
+                )
+            )
+        }
+    }
+
+    /// The caller saves.
+    static func deleteInstructions(ofVariants variantIds: Set<UUID>, from context: ModelContext) throws {
+        for model in try context.fetch(FetchDescriptor<SchemaV3.SDVariantInstructions>())
+        where variantIds.contains(model.variantId) {
+            context.delete(model)
+        }
+    }
+
     static func makePlanModel(_ plan: Plan) -> SchemaV1.SDPlan {
         let versions = plan.versions.enumerated().map { vIndex, version in
             makePlanVersionModel(version, orderIndex: vIndex)
@@ -272,6 +300,7 @@ enum GymCoreMapper {
         for model in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()) where variantIds.contains(model.id) {
             context.delete(model)
         }
+        try deleteInstructions(ofVariants: variantIds, from: context)
     }
 
     /// Merges a `GymDataSnapshot` into the context strictly by UUID (never overwriting existing records by name).
@@ -293,6 +322,9 @@ enum GymCoreMapper {
         let existingVariantIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()).map(\.id))
         for variant in snapshot.variants where !existingVariantIds.contains(variant.id) {
             context.insert(makeVariantModel(variant))
+            if variant.setup != nil || variant.execution != nil {
+                try saveInstructions(of: variant, in: context)
+            }
         }
 
         let existingPlanIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDPlan>()).map(\.id))

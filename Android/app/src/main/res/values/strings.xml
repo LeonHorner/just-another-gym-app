@@ -127,6 +127,9 @@
     <string name="variants_open_video">Video</string>
     <string name="variants_selected_gyms">Selected gyms</string>
     <string name="variants_settings_label">Machine settings (seat, pin, handle)</string>
+    <string name="variants_instructions_hint">Optional. Shown with the exercise and during the workout.</string>
+    <string name="variants_instructions_standard_hint">An empty field shows the default text.</string>
+    <string name="variants_instructions_reset">Reset to default</string>
     <string name="variants_settings_media_header">Settings &amp; media</string>
     <string name="variants_step_hint">Suggestions go up and down by this step.</string>
     <string name="variants_step_label">Weight step (%1$s)</string>

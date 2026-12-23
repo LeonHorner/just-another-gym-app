@@ -4,14 +4,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +32,7 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.ExerciseInstructions
 import at.leonhorner.justanothergymapp.data.AppFormatting
 
-/** Setup and execution of a standard exercise variant. */
+/** Setup and execution of a variant. A part without text is left out. */
 @Composable
 fun ExerciseInstructionsText(instructions: ExerciseInstructions, modifier: Modifier = Modifier) {
     val isGerman = AppFormatting.isGermanLocale()
@@ -70,8 +75,50 @@ fun ExpandableExerciseInstructions(instructions: ExerciseInstructions) {
     }
 }
 
+/**
+ * Fields for the user's own texts. `null` stands for the [standard] text, which is shown until it is changed.
+ */
+@Composable
+fun InstructionFields(
+    standard: ExerciseInstructions?,
+    setup: String?,
+    execution: String?,
+    onChange: (setup: String?, execution: String?) -> Unit,
+) {
+    val isGerman = AppFormatting.isGermanLocale()
+    OutlinedTextField(
+        value = setup ?: standard?.setup?.text(isGerman).orEmpty(),
+        onValueChange = { onChange(it, execution) },
+        label = { Text(stringResource(R.string.exercises_setup)) },
+        minLines = 2,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(
+        value = execution ?: standard?.execution?.text(isGerman).orEmpty(),
+        onValueChange = { onChange(setup, it) },
+        label = { Text(stringResource(R.string.exercises_execution)) },
+        minLines = 2,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Text(
+        text = stringResource(
+            if (standard == null) R.string.variants_instructions_hint else R.string.variants_instructions_standard_hint,
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 6.dp),
+    )
+    if (standard != null && (setup != null || execution != null)) {
+        TextButton(onClick = { onChange(null, null) }) {
+            Text(stringResource(R.string.variants_instructions_reset))
+        }
+    }
+}
+
 @Composable
 private fun InstructionBlock(title: String, text: String) {
+    if (text.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
         Text(text, style = MaterialTheme.typography.bodyMedium)

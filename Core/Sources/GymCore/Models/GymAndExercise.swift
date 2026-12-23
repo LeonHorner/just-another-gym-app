@@ -55,6 +55,10 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
     public var availableWeights: [Double]?
     public var settings: String
     public var externalVideoURL: URL?
+    /// The user's own setup text, or nil to show the text of the matching standard exercise.
+    public var setup: String?
+    /// The user's own execution text, or nil to show the text of the matching standard exercise.
+    public var execution: String?
 
     public struct MachineLoadBreakdown: Sendable, Equatable {
         public enum Kind: Sendable, Equatable {
@@ -88,7 +92,9 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         baseWeight: Double? = nil,
         availableWeights: [Double]? = nil,
         settings: String = "",
-        externalVideoURL: URL? = nil
+        externalVideoURL: URL? = nil,
+        setup: String? = nil,
+        execution: String? = nil
     ) {
         self.id = id
         self.exerciseId = exerciseId
@@ -101,6 +107,8 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         self.availableWeights = WeightMath.sortedUnique(availableWeights)
         self.settings = settings
         self.externalVideoURL = externalVideoURL
+        self.setup = setup
+        self.execution = execution
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -115,6 +123,8 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         case availableWeights
         case settings
         case externalVideoURL
+        case setup
+        case execution
     }
 
     public init(from decoder: Decoder) throws {
@@ -134,6 +144,8 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         availableWeights = WeightMath.sortedUnique(rawWeights)
         settings = try container.decodeIfPresent(String.self, forKey: .settings) ?? ""
         externalVideoURL = try container.decodeIfPresent(URL.self, forKey: .externalVideoURL)
+        setup = try container.decodeIfPresent(String.self, forKey: .setup)
+        execution = try container.decodeIfPresent(String.self, forKey: .execution)
     }
 
     /// Computes the derived machine/plate setting from a logged net weight when `baseWeight` is configured.

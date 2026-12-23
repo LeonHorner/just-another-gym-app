@@ -213,6 +213,60 @@ struct PersistenceTests {
         #expect(store.snapshot.plans.first?.skippedDays.count == 1)
     }
 
+    @Test("A store created with SchemaV2 keeps its variants and accepts own instructions after the migration")
+    func migratesFromSchemaV2() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let exercise = Exercise(name: "Sled Push")
+        var variant = Variant(exerciseId: exercise.id, equipment: "Sled", settings: "Lane 2")
+        var plan = makePlan()
+        plan.skippedDays = [SkippedTrainingDay(trainingDayId: plan.versions[0].days[0].id, skippedAt: fixedNow)]
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV2.self)
+            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            container.mainContext.insert(GymCoreMapper.makeExerciseModel(exercise))
+            container.mainContext.insert(GymCoreMapper.makeVariantModel(variant))
+            container.mainContext.insert(GymCoreMapper.makePlanModel(plan))
+            container.mainContext.insert(GymCoreMapper.makeSkippedDayModel(plan.skippedDays[0], planId: plan.id))
+            try container.mainContext.save()
+        }
+
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(storeURL: url), now: { fixedNow })
+        #expect(store.snapshot.exercises == [exercise])
+        #expect(store.snapshot.variants == [variant])
+        #expect(store.snapshot.plans == [plan])
+
+        variant.execution = "Push with long steps"
+        store.saveVariant(variant)
+        #expect(store.lastError == nil)
+        #expect(store.snapshot.variants == [variant])
+    }
+
+    @Test("Own instructions are saved, reset, restored from a backup and removed with their variant")
+    func ownInstructionsFollowTheirVariant() throws {
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let exercise = store.saveExercise(Exercise(name: "Bench Press"))
+        var variant = store.saveVariant(Variant(exerciseId: exercise.id, equipment: "Barbell", setup: "Hook 7"))
+        #expect(store.instructions(for: variant)?.setup.en == "Hook 7")
+
+        let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
+        variant.setup = nil
+        store.saveVariant(variant)
+        #expect(store.snapshot.variants == [variant])
+        #expect(store.instructions(for: variant)?.setup == store.standardInstructions(for: variant)?.setup)
+
+        store.deleteAllData()
+        store.mergeImportedSnapshot(backup)
+        #expect(store.snapshot.variants.first?.setup == "Hook 7")
+
+        store.deleteExercise(id: exercise.id)
+        let context = store.modelContainer.mainContext
+        #expect(try context.fetch(FetchDescriptor<SchemaV3.SDVariantInstructions>()).isEmpty)
+    }
+
     @Test("Skipping advances the cycle without a session and can be undone")
     func skipAndUndo() throws {
         let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })

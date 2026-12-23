@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.ExerciseInstructions
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
@@ -124,6 +125,19 @@ fun VariantEditorSheet(
     }
     var settings by remember { mutableStateOf(existingVariant?.settings ?: "") }
     var videoUrl by remember { mutableStateOf(existingVariant?.externalVideoURL ?: "") }
+    var ownSetup by remember { mutableStateOf(existingVariant?.setup) }
+    var ownExecution by remember { mutableStateOf(existingVariant?.execution) }
+    // Follows the selection above, so a new variant shows the matching text right away.
+    val standardInstructions = remember(state.snapshot.exercises, equipment, weightKind) {
+        store.standardInstructions(
+            Variant(
+                id = existingVariant?.id ?: UUID.randomUUID(),
+                exerciseId = exerciseId,
+                equipment = equipment,
+                weightKind = weightKind,
+            ),
+        )
+    }
     val mediaFiles = remember {
         mutableStateListOf<String>().apply {
             existingVariant?.id?.let { id -> addAll(state.localMediaByVariant[id].orEmpty()) }
@@ -179,6 +193,8 @@ fun VariantEditorSheet(
                         availableWeights = increment.availableWeights.takeIf { usesWeight },
                         settings = settings.trim(),
                         externalVideoURL = videoUrl.trim().ifEmpty { null },
+                        setup = ExerciseInstructions.ownText(ownSetup, standardInstructions?.setup),
+                        execution = ExerciseInstructions.ownText(ownExecution, standardInstructions?.execution),
                     )
                     val saved = store.saveVariant(variant, localMediaFilenames = mediaFiles.toList())
                     onSaved(saved)
@@ -314,6 +330,15 @@ fun VariantEditorSheet(
 
                         Spacer(Modifier.height(10.dp))
                         WeightIncrementFields(increment, state.weightUnit, onChange = { increment = it })
+                    }
+                }
+            }
+
+            item {
+                GymSectionCard(header = stringResource(R.string.exercises_instructions)) {
+                    InstructionFields(standardInstructions, ownSetup, ownExecution) { setup, execution ->
+                        ownSetup = setup
+                        ownExecution = execution
                     }
                 }
             }

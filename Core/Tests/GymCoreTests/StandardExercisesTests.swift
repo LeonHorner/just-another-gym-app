@@ -109,6 +109,49 @@ struct StandardExercisesTests {
         #expect(catalog.instructions(for: own, exerciseName: "Something else", equipment: "Machine") == nil)
     }
 
+    @Test("own texts replace the standard ones one by one")
+    func ownInstructions() throws {
+        let bench = try entry("Bench Press")
+        let barbell = try #require(bench.variants.first { $0.equipment == "Barbell" })
+        var variant = barbell.variant(exerciseId: bench.id)
+        variant.setup = "Haken 7"
+
+        let shown = catalog.instructions(for: variant, exerciseName: "", equipment: "Barbell")
+        #expect(shown?.setup == LocalizedCopy(en: "Haken 7", de: "Haken 7"))
+        #expect(shown?.execution == barbell.execution)
+        let standard = catalog.standardInstructions(for: variant, exerciseName: "", equipment: "Barbell")
+        #expect(standard?.setup == barbell.setup)
+    }
+
+    @Test("variants without a standard text can have own instructions")
+    func ownInstructionsWithoutStandard() {
+        let own = Variant(exerciseId: UUID(), equipment: "Sled", setup: " ", execution: "Push")
+        let shown = catalog.instructions(for: own, exerciseName: "Sled Push", equipment: "Sled")
+        #expect(shown?.setup.en == "")
+        #expect(shown?.execution.en == "Push")
+    }
+
+    @Test("an empty or unchanged text is not stored as an own text")
+    func ownTextIsNormalized() {
+        let standard = LocalizedCopy(en: "Set the seat.", de: "Stell den Sitz ein.")
+        #expect(ExerciseInstructions.ownText(" \n", standard: standard) == nil)
+        #expect(ExerciseInstructions.ownText("Set the seat.", standard: standard) == nil)
+        #expect(ExerciseInstructions.ownText("Stell den Sitz ein.\n", standard: standard) == nil)
+        #expect(ExerciseInstructions.ownText(" Seat 4 ", standard: standard) == "Seat 4")
+    }
+
+    @Test("own instructions survive a backup and protect the variant from being replaced")
+    func ownInstructionsInBackups() throws {
+        let bench = try entry("Bench Press")
+        let original = seeded([bench], german: true)
+        var edited = original
+        edited.variants[0].setup = "Haken 7"
+
+        let data = try BackupCodec.export(snapshot: edited, exportedAt: Date(timeIntervalSince1970: 0))
+        #expect(try BackupCodec.decode(data).variants == edited.variants)
+        #expect(catalog.importBase(existing: edited, incoming: original) == edited)
+    }
+
     // MARK: - Import
 
     @Test("a backup replaces untouched standard exercises and variants with its own version")

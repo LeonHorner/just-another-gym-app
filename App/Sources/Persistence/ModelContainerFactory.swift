@@ -4,7 +4,7 @@ import SwiftData
 /// Factory for creating the app's versioned SwiftData `ModelContainer` (disk or in-memory).
 enum ModelContainerFactory {
     static func makeContainer(inMemory: Bool = false, storeURL: URL? = nil) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV2.self)
+        let schema = Schema(versionedSchema: SchemaV3.self)
         let configuration: ModelConfiguration
         if inMemory {
             configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
