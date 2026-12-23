@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -291,11 +292,19 @@ private fun AppContent(
     }
 
     if (pendingStart != null && liveController != null) {
-        val currentTitle = liveController.state.collectAsState().value.title
+        val current = liveController.state.collectAsState().value
         AlertDialog(
             onDismissRequest = { sessionManager.dismissPendingStart() },
             title = { Text(stringResource(R.string.workout_replace_title)) },
-            text = { Text(stringResource(R.string.workout_replace_message, currentTitle)) },
+            text = {
+                Text(
+                    listOfNotNull(
+                        stringResource(R.string.workout_replace_message, current.title),
+                        current.loggedSetCount.takeIf { it > 0 }
+                            ?.let { pluralStringResource(R.plurals.workout_discard_message, it, it) },
+                    ).joinToString("\n\n"),
+                )
+            },
             confirmButton = {
                 Button(onClick = { sessionManager.resumeCurrentWorkout() }) {
                     Text(stringResource(R.string.workout_resume_current))
@@ -308,7 +317,7 @@ private fun AppContent(
                     }
                     TextButton(onClick = { sessionManager.replaceWithPendingStart() }) {
                         Text(
-                            text = stringResource(R.string.workout_start_new),
+                            text = stringResource(R.string.workout_discard_and_start),
                             color = MaterialTheme.colorScheme.error,
                         )
                     }

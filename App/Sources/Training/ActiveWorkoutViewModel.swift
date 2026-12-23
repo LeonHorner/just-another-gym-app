@@ -208,7 +208,6 @@ final class ActiveWorkoutViewModel {
 
     var completedSetCount: Int {
         exercises
-            .filter { !$0.isSkipped }
             .flatMap(\.sets)
             .filter(\.isCompleted)
             .count
@@ -216,22 +215,20 @@ final class ActiveWorkoutViewModel {
 
     var completedWorkingSetCount: Int {
         exercises
-            .filter { !$0.isSkipped }
             .flatMap(\.sets)
             .filter { $0.type == .working && $0.isCompleted }
             .count
     }
 
+    /// Of a skipped exercise only the sets that were already logged count.
     var totalWorkingSetCount: Int {
-        exercises
-            .filter { !$0.isSkipped }
-            .flatMap(\.sets)
-            .filter { $0.type == .working }
-            .count
+        exercises.reduce(0) { total, item in
+            total + item.sets.filter { $0.type == .working && ($0.isCompleted || !item.isSkipped) }.count
+        }
     }
 
     /// True once every planned, non-skipped exercise has all of its working sets completed.
-    /// Per UX decision, "Cancel & discard" is omitted from the finish dialog when this is true.
+    /// Per UX decision, "Discard workout" is omitted from the finish dialog when this is true.
     var allPlannedWorkingSetsCompleted: Bool {
         let plannedActive = exercises.filter { $0.isPlanned && !$0.isSkipped }
         guard !plannedActive.isEmpty else { return false }
@@ -426,13 +423,14 @@ final class ActiveWorkoutViewModel {
         return exercises[exerciseIndex].sets.firstIndex(where: { !$0.isCompleted })
     }
 
+    /// A set belongs to a variant, so nothing can be logged before one is chosen.
     func canCheckOff(exerciseIndex: Int, setIndex: Int) -> Bool {
         guard exercises.indices.contains(exerciseIndex),
             exercises[exerciseIndex].sets.indices.contains(setIndex)
         else { return false }
         let row = exercises[exerciseIndex].sets[setIndex]
         if row.isCompleted { return true } // tapping logged green checkmark resets it
-        return nextUnloggedSetIndex(for: exerciseIndex) == setIndex
+        return exercises[exerciseIndex].variantId != nil && nextUnloggedSetIndex(for: exerciseIndex) == setIndex
     }
 
     func toggleCheckOff(exerciseIndex: Int, setIndex: Int, store: GymStore) {
@@ -447,7 +445,7 @@ final class ActiveWorkoutViewModel {
             return
         }
 
-        guard nextUnloggedSetIndex(for: exerciseIndex) == setIndex else { return }
+        guard canCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex) else { return }
         exercises[exerciseIndex].sets[setIndex].isCompleted = true
         carryLoggedWeightForward(exerciseIndex: exerciseIndex)
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
@@ -481,7 +479,7 @@ final class ActiveWorkoutViewModel {
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
 
         if confirmCheckOff && !exercises[exerciseIndex].sets[setIndex].isCompleted
-            && nextUnloggedSetIndex(for: exerciseIndex) == setIndex
+            && canCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex)
         {
             toggleCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
         }
@@ -857,7 +855,7 @@ final class ActiveWorkoutViewModel {
             store.adoptVariant(variant.id, forGym: gymId)
         }
         let refreshed = store.snapshot.variants.first(where: { $0.id == variant.id }) ?? variant
-        assignVariant(refreshed, toExerciseAt: index, store: store)
+        refreshVariant(refreshed, forExerciseAt: index, store: store)
     }
 
     func addExercise(exerciseId: UUID, variantId: UUID? = nil, store: GymStore) {
@@ -885,27 +883,46 @@ final class ActiveWorkoutViewModel {
         selectedExerciseIndex = exercises.count - 1
     }
 
+    /// Replaces an exercise for this session. Sets already logged stay, and the new exercise takes over the open ones.
     func substituteExercise(at index: Int, with newExerciseId: UUID, store: GymStore) {
         guard exercises.indices.contains(index) else { return }
         let current = exercises[index]
+        let logged = current.sets.filter(\.isCompleted)
+        let loggedWorkingCount = logged.filter { $0.type == .working }.count
         let newItem = Self.buildExerciseItem(
             exerciseId: newExerciseId,
             repRange: current.repRange,
-            plannedSets: current.plannedSets,
+            plannedSets: max(1, current.plannedSets - loggedWorkingCount),
             restSeconds: current.restSeconds,
             supersetGroup: current.supersetGroup,
-            note: current.note,
+            note: logged.isEmpty ? current.note : nil,
             isPlanned: current.isPlanned,
             gymId: gymId,
             trainingDayId: trainingDayId,
             store: store
         )
-        exercises[index] = newItem
+        guard !logged.isEmpty else {
+            exercises[index] = newItem
+            return
+        }
+        exercises[index].sets = logged
+        exercises[index].plannedSets = loggedWorkingCount
+        exercises[index].supersetGroup = nil
+        exercises.insert(newItem, at: index + 1)
+        if selectedExerciseIndex >= index {
+            selectedExerciseIndex += 1
+        }
     }
 
+    /// Skips only the open sets of an exercise. Skipping the current one moves on to the next open exercise.
     func toggleSkip(exerciseIndex: Int) {
         guard exercises.indices.contains(exerciseIndex) else { return }
         exercises[exerciseIndex].isSkipped.toggle()
+        if exercises[exerciseIndex].isSkipped, exerciseIndex == selectedExerciseIndex,
+            let next = nextOpenExerciseIndex(after: exerciseIndex)
+        {
+            selectedExerciseIndex = next
+        }
     }
 
     func moveExercises(from source: IndexSet, to destination: Int) {
@@ -980,7 +997,7 @@ final class ActiveWorkoutViewModel {
         let variant = item.variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
         let kind = variant?.weightKind ?? .absolute
 
-        let hasVariant = (variant != nil || gymId == nil)
+        let hasVariant = variant != nil
         let hasValidWeight = (kind == .bodyweight || row.weight != nil)
         let hasValidReps = ((row.reps ?? 0) > 0)
         let canCheckOff = hasVariant && hasValidWeight && hasValidReps
@@ -1029,7 +1046,6 @@ final class ActiveWorkoutViewModel {
     func buildSession() -> WorkoutSession {
         let elapsed = max(0, Int(now().timeIntervalSince(startedAt)))
         let sessionExercises: [SessionExercise] = exercises
-            .filter { !$0.isSkipped }
             .compactMap { item in
                 guard let variantId = item.variantId else { return nil }
                 let completedSets = item.sets

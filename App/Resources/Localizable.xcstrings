@@ -1303,16 +1303,6 @@
         }
       }
     },
-    "Cancel & discard": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abbrechen & verwerfen"
-          }
-        }
-      }
-    },
     "Check Off Set": {
       "localizations": {
         "de": {
@@ -3936,16 +3926,6 @@
         }
       }
     },
-    "No variant assigned for this gym": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine Variante für dieses Gym zugewiesen"
-          }
-        }
-      }
-    },
     "No working sets recorded in this window.": {
       "localizations": {
         "de": {
@@ -5542,22 +5522,6 @@
         }
       }
     },
-    "Start new workout": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neues Training starten"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start new workout"
-          }
-        }
-      }
-    },
     "Start rest · %@": {
       "localizations": {
         "de": {
@@ -6556,6 +6520,174 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einheiten gesamt"
+          }
+        }
+      }
+    },
+    "Choose your equipment first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle zuerst dein Gerät"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your equipment first"
+          }
+        }
+      }
+    },
+    "Your sets are saved per piece of equipment, so the weight suggestions match it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Sätze werden pro Gerät gespeichert, damit die Gewichtsvorschläge dazu passen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your sets are saved per piece of equipment, so the weight suggestions match it."
+          }
+        }
+      }
+    },
+    "No equipment chosen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Gerät gewählt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No equipment chosen"
+          }
+        }
+      }
+    },
+    "%@, skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, übersprungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, skipped"
+          }
+        }
+      }
+    },
+    "Discard workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training verwerfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard workout"
+          }
+        }
+      }
+    },
+    "Discard workout?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training verwerfen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard workout?"
+          }
+        }
+      }
+    },
+    "Discard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwerfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        }
+      }
+    },
+    "Discard and start new": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwerfen und neu starten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard and start new"
+          }
+        }
+      }
+    },
+    "%lld logged sets will be lost.": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld abgehakter Satz geht verloren."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld abgehakte Sätze gehen verloren."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld logged set will be lost."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld logged sets will be lost."
+                }
+              }
+            }
           }
         }
       }

@@ -24,6 +24,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
@@ -37,6 +38,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.outlined.Info
@@ -77,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.SetType
+import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.VariantResolver
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -127,6 +130,7 @@ fun ActiveWorkoutScreen(
     }
 
     var showOverviewSheet by remember { mutableStateOf(false) }
+    var substitutingIndex by remember { mutableStateOf<Int?>(null) }
     var showAddExerciseSheet by remember { mutableStateOf(false) }
     var showFinishSheet by remember { mutableStateOf(false) }
     var supersetIndex by remember { mutableStateOf<Int?>(null) }
@@ -236,7 +240,18 @@ fun ActiveWorkoutScreen(
                 } else {
                     val exerciseIndex = workout.selectedExerciseIndex
                     val setIndex = controller.nextUnloggedSetIndex(exerciseIndex)
-                    if (setIndex != null && controller.isSetCheckOffEnabled(exerciseIndex, setIndex)) {
+                        .takeUnless { workout.currentExercise?.isSkipped == true }
+                    val nextExerciseIndex = controller.nextOpenExerciseIndex(exerciseIndex)
+                    if (setIndex == null && nextExerciseIndex != null) {
+                        PrimaryWorkoutButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowForward,
+                            label = stringResource(
+                                R.string.workout_continue_to,
+                                exerciseNames[workout.exercises[nextExerciseIndex].exerciseId] ?: "—",
+                            ),
+                            onClick = { controller.selectExercise(nextExerciseIndex) },
+                        )
+                    } else if (setIndex != null && controller.isSetCheckOffEnabled(exerciseIndex, setIndex)) {
                         val item = workout.exercises[exerciseIndex]
                         val row = item.sets[setIndex]
                         val kind = storeState.snapshot.variants.firstOrNull { it.id == item.variantId }?.weightKind
@@ -405,6 +420,7 @@ fun ActiveWorkoutScreen(
                                     ExerciseActionsMenu(
                                         isSkipped = item.isSkipped,
                                         onToggleSkip = { controller.toggleSkipExercise(pageIdx) },
+                                        onSubstitute = { substitutingIndex = pageIdx },
                                         onRemove = { controller.removeExercise(pageIdx) },
                                     )
                                 }
@@ -466,8 +482,26 @@ fun ActiveWorkoutScreen(
                             }
                         }
 
+                        if (variant == null) {
+                            item {
+                                MissingVariantCard(
+                                    hasGym = workout.gymId != null,
+                                    // Without a gym every variant matches, for example after the chosen one was deleted.
+                                    choices = matchingVariants + adoptableVariants,
+                                    onChoose = { chosen ->
+                                        if (chosen in adoptableVariants) {
+                                            controller.adoptVariantForSessionGym(pageIdx, chosen.id, store)
+                                        } else {
+                                            controller.selectVariant(pageIdx, chosen.id, store)
+                                        }
+                                    },
+                                    onCreate = { createVariantForExercise = pageIdx to item.exerciseId },
+                                )
+                            }
+                        }
+
                         // Tabular set list
-                        item {
+                        if (variant != null || item.sets.any { it.isCompleted }) item {
                             GymSectionCard {
                                 SetTable(
                                     item = item,
@@ -565,6 +599,20 @@ fun ActiveWorkoutScreen(
                 showFinishSheet = true
             },
             onDismiss = { showOverviewSheet = false },
+        )
+    }
+
+    substitutingIndex?.let { idx ->
+        fun substitute(exerciseId: UUID) {
+            controller.substituteExercise(idx, exerciseId, store)
+            substitutingIndex = null
+        }
+        ExercisePickerSheet(
+            title = stringResource(R.string.workout_substitute_title),
+            exercises = storeState.snapshot.exercises,
+            onPick = { substitute(it.id) },
+            onCreateNew = { name -> substitute(store.saveExercise(Exercise(name = name)).id) },
+            onDismiss = { substitutingIndex = null },
         )
     }
 
@@ -676,6 +724,48 @@ private fun AddSetButton(@StringRes label: Int, modifier: Modifier, onClick: () 
     }
 }
 
+/** Takes the place of the sets until it is clear which equipment they belong to. */
+@Composable
+private fun MissingVariantCard(
+    hasGym: Boolean,
+    choices: List<Variant>,
+    onChoose: (Variant) -> Unit,
+    onCreate: () -> Unit,
+) {
+    val isGerman = AppFormatting.isGermanLocale()
+    GymSectionCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(if (hasGym) R.string.workout_missing_variant_gym_title else R.string.workout_missing_variant_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                stringResource(R.string.workout_missing_variant_message),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            choices.forEach { variant ->
+                FilledTonalButton(
+                    onClick = { onChoose(variant) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(
+                            R.string.workout_adopt_variant,
+                            AppFormatting.localizedEquipment(variant.equipment, isGerman),
+                        ),
+                    )
+                }
+            }
+            Button(onClick = onCreate, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.variants_add))
+            }
+        }
+    }
+}
+
 /** Names the set and its values, for example "Check off set 2 (70 kg × 8)". */
 @Composable
 private fun checkOffLabel(item: ActiveExerciseItem, setIndex: Int, state: GymStoreState): String {
@@ -694,7 +784,12 @@ private fun checkOffLabel(item: ActiveExerciseItem, setIndex: Int, state: GymSto
 
 /** Actions for the current exercise that only affect the running workout. */
 @Composable
-private fun ExerciseActionsMenu(isSkipped: Boolean, onToggleSkip: () -> Unit, onRemove: () -> Unit) {
+private fun ExerciseActionsMenu(
+    isSkipped: Boolean,
+    onToggleSkip: () -> Unit,
+    onSubstitute: () -> Unit,
+    onRemove: () -> Unit,
+) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { isOpen = true }) {
@@ -709,6 +804,14 @@ private fun ExerciseActionsMenu(isSkipped: Boolean, onToggleSkip: () -> Unit, on
                 onClick = {
                     isOpen = false
                     onToggleSkip()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.workout_substitute)) },
+                leadingIcon = { Icon(Icons.Filled.SwapHoriz, contentDescription = null) },
+                onClick = {
+                    isOpen = false
+                    onSubstitute()
                 },
             )
             DropdownMenuItem(

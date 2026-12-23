@@ -264,6 +264,14 @@
     <string name="workout_adopt_variant">Use here: %1$s</string>
     <string name="workout_apply_reset">Apply</string>
     <string name="workout_choose_variant">Choose variant</string>
+    <string name="workout_continue_to">Continue to %1$s</string>
+    <string name="workout_discard_and_start">Discard and start new</string>
+    <string name="workout_discard_confirm">Discard</string>
+    <plurals name="workout_discard_message">
+        <item quantity="one">%1$d logged set will be lost.</item>
+        <item quantity="other">%1$d logged sets will be lost.</item>
+    </plurals>
+    <string name="workout_discard_title">Discard workout?</string>
     <string name="workout_enter_weight">Enter weight</string>
     <string name="workout_check_off_set">Check off set %1$s (%2$s)</string>
     <string name="workout_check_off_warmup">Check off warm-up (%1$s)</string>
@@ -281,6 +289,9 @@
     <string name="workout_free_empty">Add your first exercise to start logging.</string>
     <string name="workout_log_set">Log set</string>
     <string name="workout_minimize">Minimize workout</string>
+    <string name="workout_missing_variant_gym_title">No equipment for this gym yet</string>
+    <string name="workout_missing_variant_message">Your sets are saved per piece of equipment, so the weight suggestions match it.</string>
+    <string name="workout_missing_variant_title">Choose your equipment first</string>
     <string name="workout_move_earlier">Move earlier</string>
     <string name="workout_move_later">Move later</string>
     <string name="workout_note_button">Note</string>
@@ -301,8 +312,9 @@
     <string name="workout_skip">Skip</string>
     <string name="workout_skipped">Skipped</string>
     <string name="workout_stagnation_reset">No progress recently. Suggested reset: %1$s</string>
-    <string name="workout_start_new">Start new workout</string>
     <string name="workout_start_rest">Start rest · %1$s</string>
+    <string name="workout_substitute">Swap</string>
+    <string name="workout_substitute_title">Swap exercise</string>
     <string name="workout_superset_split">Split from superset</string>
     <string name="workout_superset_hint">Link this exercise with another one to do their sets in turns.</string>
     <string name="workout_superset_needs_two">A superset needs a second exercise. Add one to this workout to link both.</string>

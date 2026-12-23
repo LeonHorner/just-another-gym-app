@@ -17,7 +17,7 @@ struct SetInputContext: Identifiable, Equatable {
 
 /// Guided full-screen active workout screen with Liquid Glass top chrome, individual linked
 /// superset pills, solid tabular set list, sequential check-off, Rule 4 live reduction,
-/// on-the-fly gym variant assignment, warm-up additions, and swipe-to-delete with undo.
+/// on-the-fly variant assignment, warm-up additions, and swipe-to-delete with undo.
 struct ActiveWorkoutView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
@@ -32,6 +32,7 @@ struct ActiveWorkoutView: View {
     @State private var inputContext: SetInputContext?
     @State private var showDayOverview = false
     @State private var showAddExercise = false
+    @State private var substitutingItemId: UUID?
     @State private var showFinishSheet = false
     @State private var finishAfterOverview = false
     @State private var showLinkSuperset = false
@@ -66,8 +67,8 @@ struct ActiveWorkoutView: View {
                                 VStack(alignment: .leading, spacing: 14) {
                                     exerciseHeaderCard(item: item, index: index)
 
-                                    if item.variantId == nil, let gymId = viewModel.gymId {
-                                        missingGymVariantCard(item: item, index: index, gymId: gymId)
+                                    if item.variantId == nil {
+                                        missingVariantCard(item: item, index: index)
                                     } else {
                                         setTableCard(item: item, exerciseIndex: index)
                                     }
@@ -102,7 +103,7 @@ struct ActiveWorkoutView: View {
 
                 if let index = validCurrentIndex {
                     let item = viewModel.exercises[index]
-                    if !(item.variantId == nil && viewModel.gymId != nil) {
+                    if item.variantId != nil || item.isSkipped {
                         bottomActionBar(item: item, index: index)
                     }
                 }
@@ -187,6 +188,18 @@ struct ActiveWorkoutView: View {
                     viewModel.addExercise(exerciseId: exerciseId, store: store)
                 }
             }
+            .sheet(
+                isPresented: Binding(
+                    get: { substitutingItemId != nil },
+                    set: { if !$0 { substitutingItemId = nil } }
+                )
+            ) {
+                AddExerciseSheet(title: String(localized: "Substitute exercise")) { exerciseId in
+                    if let index = viewModel.exercises.firstIndex(where: { $0.id == substitutingItemId }) {
+                        viewModel.substituteExercise(at: index, with: exerciseId, store: store)
+                    }
+                }
+            }
             .sheet(isPresented: $showLinkSuperset) {
                 if let index = validCurrentIndex {
                     LinkSupersetSheet(viewModel: viewModel, sourceIndex: index)
@@ -216,7 +229,7 @@ struct ActiveWorkoutView: View {
                             existingVariant: nil,
                             isPresentedModally: true
                         ) { saved in
-                            viewModel.assignVariant(saved, toExerciseAt: index, store: store)
+                            viewModel.refreshVariant(saved, forExerciseAt: index, store: store)
                         }
                     }
                 }
@@ -365,6 +378,7 @@ struct ActiveWorkoutView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(labelText)
                     .font(.caption.weight(.bold))
+                    .strikethrough(item.isSkipped)
                     .lineLimit(1)
                 if let variantLabel = store.variantLabel(id: item.variantId) {
                     Text(variantLabel)
@@ -558,6 +572,12 @@ struct ActiveWorkoutView: View {
                 }
             }
 
+            if item.isSkipped {
+                Label(String(localized: "Skipped"), systemImage: "forward.end")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+
             if !partnerNames.isEmpty {
                 let partnersText = partnerNames.joined(separator: ", ")
                 Group {
@@ -741,6 +761,11 @@ struct ActiveWorkoutView: View {
                     systemImage: item.isSkipped ? "arrow.uturn.backward" : "forward.end"
                 )
             }
+            Button {
+                substitutingItemId = item.id
+            } label: {
+                Label(String(localized: "Swap"), systemImage: "arrow.triangle.2.circlepath")
+            }
             Button(role: .destructive) {
                 removeExercise(at: index)
             } label: {
@@ -777,7 +802,7 @@ struct ActiveWorkoutView: View {
                                 )
                             )
                         } else {
-                            Text(String(localized: "No variant assigned for this gym"))
+                            Text(String(localized: "No equipment chosen"))
                         }
                     }
                     .foregroundStyle(.secondary)
@@ -817,18 +842,26 @@ struct ActiveWorkoutView: View {
         .buttonStyle(.bordered)
     }
 
-    // MARK: - Inline missing gym variant card
+    // MARK: - Inline missing variant card
 
-    private func missingGymVariantCard(item: ActiveExerciseItem, index: Int, gymId: UUID) -> some View {
-        let adoptable = VariantResolver.adoptableVariants(
-            for: item.exerciseId,
-            forGym: gymId,
-            from: store.snapshot.variants
-        )
+    /// Takes the place of the sets until it is clear which equipment they belong to.
+    private func missingVariantCard(item: ActiveExerciseItem, index: Int) -> some View {
+        let gymId = viewModel.gymId
+        let adoptable = gymId.map {
+            VariantResolver.adoptableVariants(for: item.exerciseId, forGym: $0, from: store.snapshot.variants)
+        } ?? []
         return VStack(alignment: .leading, spacing: 12) {
-            Text(String(localized: "No machine assigned for this gym"))
-                .font(.headline)
-            Text(String(localized: "Pick an existing variant to share its history with this gym, or create a new one."))
+            Text(
+                gymId == nil
+                    ? String(localized: "Choose your equipment first")
+                    : String(localized: "No machine assigned for this gym")
+            )
+            .font(.headline)
+            Text(
+                adoptable.isEmpty
+                    ? String(localized: "Your sets are saved per piece of equipment, so the weight suggestions match it.")
+                    : String(localized: "Pick an existing variant to share its history with this gym, or create a new one.")
+            )
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
@@ -1524,6 +1557,9 @@ struct ActiveWorkoutView: View {
         if allWorkingDone(item) {
             return String(localized: "\(name), completed")
         }
+        if item.isSkipped {
+            return String(localized: "\(name), skipped")
+        }
         return name
     }
 
@@ -1568,7 +1604,7 @@ struct ActiveWorkoutView: View {
     private func bottomActionBar(item: ActiveExerciseItem, index: Int) -> some View {
         let variant = item.variantId.flatMap { id in store.snapshot.variants.first { $0.id == id } }
         let kind = variant?.weightKind ?? .absolute
-        let nextSetIndex = viewModel.nextUnloggedSetIndex(for: index)
+        let nextSetIndex = item.isSkipped ? nil : viewModel.nextUnloggedSetIndex(for: index)
 
         VStack(spacing: 6) {
             if let setIdx = nextSetIndex, item.sets.indices.contains(setIdx) {
