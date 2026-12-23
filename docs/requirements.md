@@ -30,6 +30,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   and does not affect history, statistics or weight suggestions. A skip can be
   undone until the next session, and a skipped day can still be trained in the
   same cycle.
+- A plan can have a **duration** (German: *Laufzeit*) in cycles; without one it
+  runs until the user switches plans. With a duration, plans and the home screen
+  show "Cycle 3 of 8". Once all planned cycles are complete, a short note says
+  so; nothing is blocked and the plan can be continued.
 - Editing a plan keeps its cycle, because unchanged days keep their identity.
 - Each plan exercise has an order, a number of working sets, a repetition range
   (presets 6–10, 8–12, 10–15 or custom), a rest duration and an optional note.

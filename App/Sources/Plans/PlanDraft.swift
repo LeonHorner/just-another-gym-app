@@ -13,12 +13,15 @@ struct PlanDraft: Equatable {
     var name: String
     var reason = ""
     var days: [TrainingDay]
+    /// Planned number of cycles; nil for a plan without an end.
+    var durationCycles: Int?
     private var removal: Removal?
 
     init(plan: Plan?, firstDayName: String) {
         name = plan?.name ?? ""
         let planDays = plan?.latestVersion?.days ?? []
         days = planDays.isEmpty ? [TrainingDay(name: firstDayName)] : planDays
+        durationCycles = plan?.durationCycles
     }
 
     var isValid: Bool {
@@ -27,6 +30,7 @@ struct PlanDraft: Equatable {
 
     func hasChanges(from original: PlanDraft) -> Bool {
         name != original.name || reason != original.reason || days != original.days
+            || durationCycles != original.durationCycles
     }
 
     // MARK: - Days and exercises

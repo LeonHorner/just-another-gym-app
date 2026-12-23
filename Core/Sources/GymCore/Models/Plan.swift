@@ -112,17 +112,21 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable, Hashable {
     public var name: String
     public var versions: [PlanVersion]
     public var skippedDays: [SkippedTrainingDay]
+    /// Planned number of cycles; nil for a plan without an end.
+    public var durationCycles: Int?
 
     public init(
         id: UUID = UUID(),
         name: String,
         versions: [PlanVersion] = [],
-        skippedDays: [SkippedTrainingDay] = []
+        skippedDays: [SkippedTrainingDay] = [],
+        durationCycles: Int? = nil
     ) {
         self.id = id
         self.name = name
         self.versions = versions
         self.skippedDays = skippedDays
+        self.durationCycles = durationCycles
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -130,6 +134,7 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable, Hashable {
         case name
         case versions
         case skippedDays
+        case durationCycles
     }
 
     public init(from decoder: Decoder) throws {
@@ -139,6 +144,7 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable, Hashable {
         versions = try container.decode([PlanVersion].self, forKey: .versions)
         // Optional so that backups written before cycle tracking stay importable.
         skippedDays = try container.decodeIfPresent([SkippedTrainingDay].self, forKey: .skippedDays) ?? []
+        durationCycles = try container.decodeIfPresent(Int.self, forKey: .durationCycles)
     }
 
     /// Most recently created version of the plan.

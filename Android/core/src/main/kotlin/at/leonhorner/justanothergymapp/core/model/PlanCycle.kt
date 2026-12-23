@@ -18,12 +18,18 @@ data class PlanCycleStatus(
      * the previous cycle as long as the current cycle is untouched.
      */
     val undoableSkip: SkippedTrainingDay?,
+    /** Planned number of cycles; null for a plan without an end. */
+    val durationCycles: Int? = null,
 ) {
     val completedCycleCount: Int
         get() = number - 1
 
     val finishedDayCount: Int
         get() = trainedDayIds.size + skippedDayIds.size
+
+    /** True once all planned cycles are complete. The plan can still be continued. */
+    val isDurationCompleted: Boolean
+        get() = durationCycles != null && completedCycleCount >= durationCycles
 }
 
 /**
@@ -55,6 +61,7 @@ object PlanCycle {
             totalDayCount = latest.days.size,
             nextDay = nextOpenDay(latest.days, progress.lastDayId, progress.finished) ?: firstDay,
             undoableSkip = progress.undoableSkip?.takeIf { it.trainingDayId in latestIds },
+            durationCycles = plan.durationCycles?.takeIf { it >= 1 },
         )
     }
 

@@ -39,6 +39,15 @@
     <string name="plans_ai_review">AI plan exchange</string>
     <string name="plans_create_exercise_named">Create \"%1$s\"</string>
     <string name="plans_cycle_progress">Cycle %1$d · %2$d of %3$d days done</string>
+    <string name="plans_cycle_progress_of">Cycle %1$d of %2$d · %3$d of %4$d days done</string>
+    <string name="plans_duration">Duration</string>
+    <string name="plans_duration_completed">Planned duration completed. You can keep going or switch plans.</string>
+    <string name="plans_duration_hint">In cycles. A cycle ends once every training day is trained or skipped.</string>
+    <string name="plans_duration_unlimited">Unlimited</string>
+    <plurals name="plans_cycle_count">
+        <item quantity="one">%d cycle</item>
+        <item quantity="other">%d cycles</item>
+    </plurals>
     <string name="plans_day_done">Done</string>
     <string name="plans_day_empty">No exercises in this day.</string>
     <string name="picker_empty_subtitle">Type a name above to create your first exercise.</string>

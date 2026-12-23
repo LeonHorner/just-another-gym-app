@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -46,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,6 +63,9 @@ import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.UndoBanner
+
+/** Longest duration offered; an imported plan can have a longer one. */
+private const val MAX_DURATION_CYCLES = 52
 
 /** Offered until the days change again, so that undoing never overwrites later edits. */
 private data class PlanRemoval(val messageId: Int, val before: List<PlanDraft.Day>, val after: List<PlanDraft.Day>)
@@ -92,9 +97,10 @@ fun PlanEditorSheet(
             dayFallback = { context.getString(R.string.plans_day_header, it + 1) },
         )
         if (existingPlan == null) {
-            store.createPlan(draft.name.trim(), version)
+            store.createPlan(draft.name.trim(), version, draft.durationCycles)
         } else {
             store.appendPlanVersion(version, existingPlan.id, newName = draft.name.trim())
+            store.setPlanDuration(draft.durationCycles, existingPlan.id)
         }
         onDismiss()
     }
@@ -140,6 +146,8 @@ fun PlanEditorSheet(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    Spacer(Modifier.height(8.dp))
+                    DurationSelector(draft.durationCycles) { draft = draft.copy(durationCycles = it) }
                     if (existingPlan != null) {
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
@@ -237,6 +245,46 @@ fun PlanEditorSheet(
             onCreateNew = { name -> add(store.saveExercise(Exercise(name = name.trim()))) },
             onDismiss = { pickExerciseForDayIndex = null },
         )
+    }
+}
+
+/** Planned number of cycles, with the plan running until the user changes it as the default. */
+@Composable
+private fun DurationSelector(cycles: Int?, onSelect: (Int?) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+
+    @Composable
+    fun label(value: Int?) =
+        if (value == null) stringResource(R.string.plans_duration_unlimited) else pluralStringResource(R.plurals.plans_cycle_count, value, value)
+
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.plans_duration), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = stringResource(R.string.plans_duration_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Box {
+            OutlinedButton(onClick = { expanded = true }) { Text(label(cycles)) }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.heightIn(max = 360.dp),
+            ) {
+                (listOf(null) + (1..maxOf(MAX_DURATION_CYCLES, cycles ?: 0))).forEach { value ->
+                    DropdownMenuItem(
+                        text = { Text(label(value)) },
+                        onClick = {
+                            onSelect(value)
+                            expanded = false
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 

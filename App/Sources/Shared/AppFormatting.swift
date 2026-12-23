@@ -211,9 +211,22 @@ enum AppFormatting {
             : String(localized: "\(count) workouts")
     }
 
-    /// Cycle number with the progress in days, for example "Cycle 3 · 1 of 4 days done".
+    /// Planned duration of a plan; nil for a plan without an end.
+    static func formatPlanDuration(_ cycles: Int?) -> String {
+        guard let cycles else { return String(localized: "Unlimited") }
+        return cycles == 1
+            ? String(localized: "1 cycle")
+            : String(localized: "\(cycles) cycles")
+    }
+
+    /// Cycle number with the progress in days, for example "Cycle 3 of 8 · 1 of 4 days done".
     static func formatCycle(_ status: PlanCycleStatus) -> String {
-        let number = String(localized: "Cycle \(status.number)")
+        let number =
+            if let duration = status.durationCycles, !status.isDurationCompleted {
+                String(localized: "Cycle \(status.number) of \(duration)")
+            } else {
+                String(localized: "Cycle \(status.number)")
+            }
         let progress = String(localized: "\(status.finishedDayCount) of \(status.totalDayCount) days done")
         return "\(number) · \(progress)"
     }

@@ -80,6 +80,8 @@ data class Plan(
     val name: String,
     val versions: List<PlanVersion> = emptyList(),
     val skippedDays: List<SkippedTrainingDay> = emptyList(),
+    /** Planned number of cycles; null for a plan without an end. */
+    val durationCycles: Int? = null,
 ) {
     /** Most recently created version of the plan. */
     val latestVersion: PlanVersion?

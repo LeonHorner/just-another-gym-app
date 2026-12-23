@@ -13,9 +13,16 @@ public struct PlanCycleStatus: Sendable, Equatable {
     /// Most recent skip that can still be undone: from the current cycle, or the skip that completed
     /// the previous cycle as long as the current cycle is untouched.
     public var undoableSkip: SkippedTrainingDay?
+    /// Planned number of cycles; nil for a plan without an end.
+    public var durationCycles: Int?
 
     public var completedCycleCount: Int { number - 1 }
     public var finishedDayCount: Int { trainedDayIds.count + skippedDayIds.count }
+
+    /// True once all planned cycles are complete. The plan can still be continued.
+    public var isDurationCompleted: Bool {
+        durationCycles.map { completedCycleCount >= $0 } ?? false
+    }
 
     public init(
         number: Int,
@@ -23,7 +30,8 @@ public struct PlanCycleStatus: Sendable, Equatable {
         skippedDayIds: Set<UUID>,
         totalDayCount: Int,
         nextDay: TrainingDay,
-        undoableSkip: SkippedTrainingDay?
+        undoableSkip: SkippedTrainingDay?,
+        durationCycles: Int? = nil
     ) {
         self.number = number
         self.trainedDayIds = trainedDayIds
@@ -31,6 +39,7 @@ public struct PlanCycleStatus: Sendable, Equatable {
         self.totalDayCount = totalDayCount
         self.nextDay = nextDay
         self.undoableSkip = undoableSkip
+        self.durationCycles = durationCycles
     }
 }
 
@@ -57,7 +66,8 @@ public enum PlanCycle {
             skippedDayIds: Set(progress.skips.map(\.trainingDayId)).subtracting(progress.trained).intersection(latestIds),
             totalDayCount: latest.days.count,
             nextDay: nextOpenDay(in: latest.days, after: progress.lastDayId, finished: progress.finished) ?? firstDay,
-            undoableSkip: progress.undoableSkip.flatMap { latestIds.contains($0.trainingDayId) ? $0 : nil }
+            undoableSkip: progress.undoableSkip.flatMap { latestIds.contains($0.trainingDayId) ? $0 : nil },
+            durationCycles: plan.durationCycles.flatMap { $0 >= 1 ? $0 : nil }
         )
     }
 

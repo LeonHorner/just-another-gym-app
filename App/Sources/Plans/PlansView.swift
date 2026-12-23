@@ -157,6 +157,9 @@ struct PlansView: View {
                             )
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                            if cycle.isDurationCompleted {
+                                PlanDurationCompletedText()
+                            }
                         }
                         if let reason = version.reason, !reason.isEmpty {
                             Text(reason)
@@ -257,6 +260,15 @@ struct PlansView: View {
             parts.append("\(rest) s")
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Shown once all planned cycles are done. Nothing is blocked, because the user decides what comes next.
+struct PlanDurationCompletedText: View {
+    var body: some View {
+        Text(String(localized: "Planned duration completed. You can keep going or switch plans."))
+            .font(.subheadline)
+            .foregroundStyle(.primary)
     }
 }
 

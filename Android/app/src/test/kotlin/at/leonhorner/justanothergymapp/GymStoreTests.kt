@@ -217,4 +217,18 @@ class GymStoreTests {
         reloaded.undoSkippedDay(skip.id, plan.id)
         assertEquals(plan, reloaded.state.value.snapshot.plans.first())
     }
+
+    @Test
+    fun planDurationIsStoredKeptByNewVersionsAndCanBeRemoved(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val version = PlanVersion(createdAt = fixedNow, days = listOf(TrainingDay(name = "Push")))
+        val plan = store.createPlan("Split", version, durationCycles = 8)
+        store.appendPlanVersion(PlanVersion(createdAt = fixedNow.plusSeconds(60), days = version.days), plan.id)
+
+        val reloaded = makeStore(tempDir)
+        assertEquals(8, reloaded.state.value.snapshot.plans.single().durationCycles)
+
+        reloaded.setPlanDuration(null, plan.id)
+        assertNull(makeStore(tempDir).state.value.snapshot.plans.single().durationCycles)
+    }
 }
