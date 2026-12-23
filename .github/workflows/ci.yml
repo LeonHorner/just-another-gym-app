@@ -184,6 +184,19 @@ jobs:
       - name: Check Claude Code skill pointers
         run: node tools/sync-claude-skills.mjs --check
 
+  release-tools:
+    name: Release tools
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Test the release approval
+        run: node --test tools/release/release-approval.test.mjs
+
   dependency-review:
     # Blocks new vulnerable or AGPL-incompatible dependencies. Pull requests only.
     name: Dependency review
@@ -208,6 +221,7 @@ jobs:
       - android
       - spec
       - agent-skills
+      - release-tools
       - dependency-review
     runs-on: ubuntu-24.04
     steps:

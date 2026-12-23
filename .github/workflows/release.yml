@@ -11,6 +11,16 @@ on:
         options:
           - stable
           - beta
+      allow_minor:
+        description: Authorize a minor release
+        required: false
+        type: boolean
+        default: true
+      allow_major:
+        description: Authorize an intentional major release
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -65,10 +75,13 @@ jobs:
           cache-dependency-path: tools/release/package-lock.json
       - run: npm ci --ignore-scripts --prefix tools/release
       - name: Determine the next base version
+        # Fails here, before the builds, if a minor or major release is not approved.
         id: analyze
         run: npm run release --prefix tools/release -- --dry-run
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ALLOW_MINOR: ${{ inputs.allow_minor }}
+          ALLOW_MAJOR: ${{ inputs.allow_major }}
       - name: Resolve release version
         id: version
         env:
@@ -159,11 +172,17 @@ jobs:
         run: npm run release --prefix tools/release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ALLOW_MINOR: ${{ inputs.allow_minor }}
+          ALLOW_MAJOR: ${{ inputs.allow_major }}
+          EXPECTED_VERSION: ${{ needs.prepare.outputs.ios_version }}
       - name: Generate release notes for beta
         if: needs.prepare.outputs.channel == 'beta'
         run: npm run release --prefix tools/release -- --dry-run
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ALLOW_MINOR: ${{ inputs.allow_minor }}
+          ALLOW_MAJOR: ${{ inputs.allow_major }}
+          EXPECTED_VERSION: ${{ needs.prepare.outputs.ios_version }}
           RELEASE_NOTES_FILE: ${{ runner.temp }}/release-notes.md
       - name: Publish beta pre-release
         id: publish_beta

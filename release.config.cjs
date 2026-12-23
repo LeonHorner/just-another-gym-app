@@ -41,6 +41,7 @@ module.exports = {
   plugins: [
     [tool('@semantic-release/commit-analyzer'), conventional],
     [generateNotesWithExport, conventional],
+    `${__dirname}/tools/release/release-approval.mjs`,
     exposeVersion,
     [tool('@semantic-release/github'), { assets, successComment: false, failComment: false, releasedLabels: false }],
   ],
