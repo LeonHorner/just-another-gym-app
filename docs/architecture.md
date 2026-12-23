@@ -229,3 +229,10 @@ Dated entries; newest last. Each states the decision and its rationale.
   unchanged). `SchemaV5` stores the unit of a gym in one independent model; its
   custom migration stage converts the numbers of stores that were used in pounds
   and leaves stores in kilograms untouched.
+- **2026-12-23 — One app icon for iOS and Android.** A tilted dumbbell in two
+  blues. The iOS asset catalog has a light, a dark and a tinted variant; Android
+  uses the dark one. All of them and the Android launcher vectors share the same
+  geometry, so a change to one is made in all. Themed and notification icons
+  use a one-color version of the same mark. The dark iOS variant keeps its own
+  dark blue background instead of the system's, to match Android. The light one
+  is turquoise and uses darker blues, so the mark stays readable when small.

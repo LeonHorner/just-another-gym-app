@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher mark in one color for themed icons. Gaps replace the second blue between the plates. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:rotation="-45"
+        android:scaleX="0.0703125"
+        android:scaleY="0.0703125"
+        android:translateX="54"
+        android:translateY="54">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M-374,-46h748a30,30 0,0 1,30 30v32a30,30 0,0 1,-30 30h-748a30,30 0,0 1,-30 -30v-32a30,30 0,0 1,30 -30z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M-330,-160h0a38,38 0,0 1,38 38v244a38,38 0,0 1,-38 38h-0a38,38 0,0 1,-38 -38v-244a38,38 0,0 1,38 -38z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M330,-160h0a38,38 0,0 1,38 38v244a38,38 0,0 1,-38 38h-0a38,38 0,0 1,-38 -38v-244a38,38 0,0 1,38 -38z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M-218,-235h36a46,46 0,0 1,46 46v378a46,46 0,0 1,-46 46h-36a46,46 0,0 1,-46 -46v-378a46,46 0,0 1,46 -46z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M182,-235h36a46,46 0,0 1,46 46v378a46,46 0,0 1,-46 46h-36a46,46 0,0 1,-46 -46v-378a46,46 0,0 1,46 -46z" />
+    </group>
+</vector>
