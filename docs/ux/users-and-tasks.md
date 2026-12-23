@@ -30,7 +30,7 @@ Outside the gym:
 6. **Check progress** of an exercise or a muscle group.
 7. **Adjust the plan**, manually or by exporting to an AI assistant and
    importing its proposal.
-8. **Back up or move data** (export, import, Alpha Progression import).
+8. **Back up or move data** (export, import).
 
 Every screen supports at least one of these tasks. Task 1 to 3 must work with
 one hand and without reading more than a few words.

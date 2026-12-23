@@ -60,8 +60,7 @@ The app is not in the app stores, so you install it yourself (sideloading):
   choice and import its plan suggestion. You review every change; the app itself
   never contacts an AI service.
 - **Your data is yours.** Full backup and restore as JSON, also between iPhone and
-  Android, and a CSV import compatible with Alpha Progression's export. See the
-  [privacy policy](docs/privacy.md).
+  Android. See the [privacy policy](docs/privacy.md).
 - **German and English**, light and dark, kilograms and pounds.
 
 ## For developers

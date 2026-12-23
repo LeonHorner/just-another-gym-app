@@ -57,22 +57,6 @@
         }
       }
     },
-    "%@ · %lld lines": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$lld Zeilen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$lld lines"
-          }
-        }
-      }
-    },
     "%@ · Step %@": {
       "localizations": {
         "de": {
@@ -851,48 +835,6 @@
         }
       }
     },
-    "Analyze files": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dateien analysieren"
-          }
-        }
-      }
-    },
-    "Analyze pasted text": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eingefügten Text analysieren"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Analyze pasted text"
-          }
-        }
-      }
-    },
-    "And %lld more warnings.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Und %lld weitere Warnungen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "And %lld more warnings."
-          }
-        }
-      }
-    },
     "Appearance": {
       "localizations": {
         "de": {
@@ -989,22 +931,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unterstützung"
-          }
-        }
-      }
-    },
-    "Auto-detect": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatisch erkennen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto-detect"
           }
         }
       }
@@ -1225,58 +1151,12 @@
         }
       }
     },
-    "Bring in past workouts from CSV files": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vergangene Trainings aus CSV-Dateien importieren"
-          }
-        }
-      }
-    },
     "Build rotating training days": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Rotierende Trainingstage zusammenstellen"
-          }
-        }
-      }
-    },
-    "CSV files": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CSV-Dateien"
-          }
-        }
-      }
-    },
-    "CSV import error": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CSV-Importfehler"
-          }
-        }
-      }
-    },
-    "CSV type": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CSV-Typ"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CSV type"
           }
         }
       }
@@ -1455,86 +1335,6 @@
         }
       }
     },
-    "Clear": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leeren"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear"
-          }
-        }
-      }
-    },
-    "Cleared %@.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ entfernt."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cleared %@."
-          }
-        }
-      }
-    },
-    "Clipboard": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zwischenablage"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clipboard"
-          }
-        }
-      }
-    },
-    "Clipboard is empty. Copy an Alpha Progression CSV export first.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Zwischenablage ist leer. Kopiere zuerst einen Alpha-Progression-CSV-Export."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clipboard is empty. Copy an Alpha Progression CSV export first."
-          }
-        }
-      }
-    },
-    "Clipboard paste is not available on this platform.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einfügen aus der Zwischenablage ist auf dieser Plattform nicht verfügbar."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clipboard paste is not available on this platform."
-          }
-        }
-      }
-    },
     "Close": {
       "localizations": {
         "de": {
@@ -1575,16 +1375,6 @@
         }
       }
     },
-    "Confirm import": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import bestätigen"
-          }
-        }
-      }
-    },
     "Continue to %@": {
       "localizations": {
         "de": {
@@ -1601,60 +1391,12 @@
         }
       }
     },
-    "Could not detect the CSV type automatically. Choose Plans, Workouts, or Custom exercises above.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der CSV-Typ konnte nicht automatisch erkannt werden. Wähle oben Pläne, Trainings oder Eigene Übungen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Could not detect the CSV type automatically. Choose Plans, Workouts, or Custom exercises above."
-          }
-        }
-      }
-    },
-    "Could not detect the CSV type automatically. Pick a target type below and tap Analyze pasted text.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der CSV-Typ konnte nicht automatisch erkannt werden. Wähle unten den Zieltyp und tippe auf „Eingefügten Text analysieren“."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Could not detect the CSV type automatically. Pick a target type below and tap Analyze pasted text."
-          }
-        }
-      }
-    },
     "Could not load selected file.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ausgewählte Datei konnte nicht geladen werden."
-          }
-        }
-      }
-    },
-    "Could not load selected file: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ausgewählte Datei konnte nicht geladen werden: %@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Could not load selected file: %@"
           }
         }
       }
@@ -1685,16 +1427,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neue Variante anlegen"
-          }
-        }
-      }
-    },
-    "Custom exercises CSV": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eigene Übungen CSV"
           }
         }
       }
@@ -2119,22 +1851,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Details"
-          }
-        }
-      }
-    },
-    "Detected as %@ (%lld lines). %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erkannt als %1$@ (%2$lld Zeilen). %3$@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detected as %1$@ (%2$lld lines). %3$@"
           }
         }
       }
@@ -2583,22 +2299,6 @@
         }
       }
     },
-    "File": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Datei"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "File"
-          }
-        }
-      }
-    },
     "Finish workout": {
       "localizations": {
         "de": {
@@ -2651,22 +2351,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forearms"
-          }
-        }
-      }
-    },
-    "Found %lld sessions, %lld plans, %lld exercises.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld Trainings, %2$lld Pläne und %3$lld Übungen gefunden."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Found %1$lld sessions, %2$lld plans, %3$lld exercises."
           }
         }
       }
@@ -2851,16 +2535,6 @@
         }
       }
     },
-    "Import CSV history": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CSV-Verlauf importieren"
-          }
-        }
-      }
-    },
     "Import JSON backup": {
       "localizations": {
         "de": {
@@ -2871,80 +2545,12 @@
         }
       }
     },
-    "Import completed": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import abgeschlossen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import completed"
-          }
-        }
-      }
-    },
-    "Import from clipboard": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aus Zwischenablage importieren"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import from clipboard"
-          }
-        }
-      }
-    },
     "Import preview": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Import-Vorschau"
-          }
-        }
-      }
-    },
-    "Import semicolon-separated training history CSV files. Compatible with Alpha Progression's three export files (Plans, Workouts, Custom exercises).": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importiere semikolon-getrennte Trainingsverlaufs-CSV-Dateien. Kompatibel mit den drei Exportdateien von Alpha Progression (Pläne, Trainings, Eigene Übungen)."
-          }
-        }
-      }
-    },
-    "Imported %lld sessions, %lld plans, %lld exercises, and %lld variants.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld Trainings, %2$lld Pläne, %3$lld Übungen und %4$lld Varianten importiert."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Imported %1$lld sessions, %2$lld plans, %3$lld exercises, and %4$lld variants."
-          }
-        }
-      }
-    },
-    "Imported variants start unassigned so you can assign them to gyms later.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importierte Varianten starten ohne Gym-Zuweisung und können später zugeordnet werden."
           }
         }
       }
@@ -3178,38 +2784,6 @@
         }
       }
     },
-    "Loaded %@ (%lld lines), but no workouts, plans, or exercises were recognized.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ geladen (%2$lld Zeilen), aber keine Trainings, Pläne oder Übungen erkannt."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loaded %1$@ (%2$lld lines), but no workouts, plans, or exercises were recognized."
-          }
-        }
-      }
-    },
-    "Loaded %@ (%lld lines). %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ geladen (%2$lld Zeilen). %3$@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loaded %1$@ (%2$lld lines). %3$@"
-          }
-        }
-      }
-    },
     "Log at least one set before saving, or discard this workout.": {
       "localizations": {
         "de": {
@@ -3420,16 +2994,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Medien & Referenz"
-          }
-        }
-      }
-    },
-    "Merge similar variants": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ähnliche Varianten zusammenführen"
           }
         }
       }
@@ -3776,22 +3340,6 @@
         }
       }
     },
-    "No importable rows were found. Check the file format or warnings below.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine importierbaren Zeilen gefunden. Prüfe Dateiformat oder Warnungen unten."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No importable rows were found. Check the file format or warnings below."
-          }
-        }
-      }
-    },
     "No machine assigned for this gym": {
       "localizations": {
         "de": {
@@ -3948,22 +3496,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keines / Körpergewicht"
-          }
-        }
-      }
-    },
-    "Not loaded": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht geladen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not loaded"
           }
         }
       }
@@ -4256,86 +3788,6 @@
         }
       }
     },
-    "Paste": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einfügen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paste"
-          }
-        }
-      }
-    },
-    "Paste CSV from clipboard": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CSV aus Zwischenablage einfügen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paste CSV from clipboard"
-          }
-        }
-      }
-    },
-    "Paste CSV text before analyzing.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Füge zuerst CSV-Text ein."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paste CSV text before analyzing."
-          }
-        }
-      }
-    },
-    "Paste text manually": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Text manuell einfügen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paste text manually"
-          }
-        }
-      }
-    },
-    "Pasted text": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eingefügter Text"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pasted text"
-          }
-        }
-      }
-    },
     "Period": {
       "localizations": {
         "de": {
@@ -4416,42 +3868,12 @@
         }
       }
     },
-    "Plans CSV": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pläne CSV"
-          }
-        }
-      }
-    },
     "Plate Machine": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Plate-loaded-Maschine"
-          }
-        }
-      }
-    },
-    "Possible warm-up sets": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mögliche Aufwärmsätze"
-          }
-        }
-      }
-    },
-    "Preview summary": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorschau-Übersicht"
           }
         }
       }
@@ -5664,22 +5086,6 @@
         }
       }
     },
-    "The selected file is empty or could not be decoded as text.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die ausgewählte Datei ist leer oder konnte nicht als Text gelesen werden."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The selected file is empty or could not be decoded as text."
-          }
-        }
-      }
-    },
     "The variant will be permanently removed. Its logged sets stay in your history without the exercise name.": {
       "localizations": {
         "de": {
@@ -6070,16 +5476,6 @@
         }
       }
     },
-    "Warnings (%lld)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Warnungen (%lld)"
-          }
-        }
-      }
-    },
     "Week": {
       "localizations": {
         "de": {
@@ -6264,16 +5660,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Übungsübersicht"
-          }
-        }
-      }
-    },
-    "Workouts CSV": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trainings CSV"
           }
         }
       }
