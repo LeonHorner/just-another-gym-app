@@ -218,8 +218,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   exercises are kept next to each other. The stored data and the export format
   are unchanged.
 - **2026-12-23 — One app icon for iOS and Android.** A tilted dumbbell in two
-  blues. The iOS asset catalog has a light, a dark and a tinted variant; Android
-  uses the dark one. All of them and the Android launcher vectors share the same
-  geometry, so a change to one is made in all. Themed and notification icons
-  use a one-color version of the same mark. The dark iOS variant keeps its own
-  dark blue background instead of the system's, to match Android.
+  blues on dark blue. iOS shows it in both the light and the dark appearance and
+  adds a grayscale image for tinted icons. The iOS images and the Android
+  launcher vectors share the same geometry, so a change to one is made in all.
+  Themed and notification icons use a one-color version. The dark appearance
+  keeps its own background instead of the system's, so the icon always looks
+  the same.

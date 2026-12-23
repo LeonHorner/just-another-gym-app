@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Same mark as the iOS AppIconDark.png, in its pixel size around the center. The scale maps the 1024 px iOS icon to the 72 dp that launcher masks show. -->
+<!-- Same mark as the iOS AppIcon.png, in its pixel size around the center. The scale maps the 1024 px iOS icon to the 72 dp that launcher masks show. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
