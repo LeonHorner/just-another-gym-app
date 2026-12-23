@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.data.AppFormatting
+import at.leonhorner.justanothergymapp.data.ExerciseSearch
 
 /** Searchable list of all exercises. An unknown name can be created directly from the search. */
 @Composable
@@ -41,10 +42,8 @@ fun ExercisePickerSheet(
     val isGerman = AppFormatting.isGermanLocale()
     var query by remember { mutableStateOf("") }
     val name = query.trim()
-    val filtered = remember(exercises, name) {
-        exercises.filter { it.name.contains(name, ignoreCase = true) }.sortedBy { it.name.lowercase() }
-    }
-    val canCreate = name.isNotEmpty() && filtered.none { it.name.equals(name, ignoreCase = true) }
+    val filtered = remember(exercises, name) { ExerciseSearch.filter(exercises, name, isGerman) }
+    val canCreate = name.isNotEmpty() && exercises.none { it.name.equals(name, ignoreCase = true) }
 
     GymFullScreenSheet(title = title, onDismiss = onDismiss) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {

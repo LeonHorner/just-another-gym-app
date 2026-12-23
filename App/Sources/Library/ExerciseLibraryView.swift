@@ -6,21 +6,10 @@ struct ExerciseLibraryView: View {
     @Environment(GymStore.self) private var store
     @State private var searchText = ""
     @State private var showAddExercise = false
-    @State private var newExerciseName = ""
-    @State private var newPrimaryMuscles = ""
-    @State private var newSecondaryMuscles = ""
-    @State private var newDescription = ""
     @State private var exerciseToDelete: Exercise?
 
     private var filteredExercises: [Exercise] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let sorted = store.snapshot.exercises.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        guard !query.isEmpty else { return sorted }
-        return sorted.filter { ex in
-            ex.name.lowercased().contains(query)
-                || ex.primaryMuscles.contains { $0.lowercased().contains(query) }
-                || ex.secondaryMuscles.contains { $0.lowercased().contains(query) }
-        }
+        ExerciseSearch.filter(store.snapshot.exercises, query: searchText)
     }
 
     var body: some View {
@@ -110,81 +99,9 @@ struct ExerciseLibraryView: View {
                 Text(String(localized: "The exercise and all its variants will be permanently removed. Logged sets stay in your history without the exercise name."))
             }
             .sheet(isPresented: $showAddExercise) {
-                addExerciseSheet
+                ExerciseFormView(exercise: nil)
             }
         }
-    }
-
-    private var addExerciseSheet: some View {
-        NavigationStack {
-            Form {
-                Section(String(localized: "Details")) {
-                    LabeledTextField(
-                        title: String(localized: "Exercise name"),
-                        placeholder: String(localized: "e.g., Incline Chest Press"),
-                        text: $newExerciseName
-                    )
-                    LabeledTextField(
-                        title: String(localized: "Primary muscles"),
-                        placeholder: String(localized: "Comma separated"),
-                        text: $newPrimaryMuscles
-                    )
-                    LabeledTextField(
-                        title: String(localized: "Secondary muscles (optional)"),
-                        placeholder: String(localized: "Comma separated"),
-                        text: $newSecondaryMuscles
-                    )
-                }
-                Section(String(localized: "Description")) {
-                    LabeledTextField(
-                        title: String(localized: "Description / cues"),
-                        placeholder: String(localized: "Notes or cues"),
-                        text: $newDescription,
-                        axis: .vertical,
-                        lineLimit: 3...6
-                    )
-                }
-            }
-            .dismissibleKeyboard()
-            .navigationTitle(String(localized: "New exercise"))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Cancel")) {
-                        resetForm()
-                        showAddExercise = false
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Save")) {
-                        let primary = newPrimaryMuscles
-                            .split(separator: ",")
-                            .map { $0.trimmingCharacters(in: .whitespaces) }
-                            .filter { !$0.isEmpty }
-                        let secondary = newSecondaryMuscles
-                            .split(separator: ",")
-                            .map { $0.trimmingCharacters(in: .whitespaces) }
-                            .filter { !$0.isEmpty }
-                        let ex = Exercise(
-                            name: newExerciseName.trimmingCharacters(in: .whitespacesAndNewlines),
-                            primaryMuscles: primary,
-                            secondaryMuscles: secondary,
-                            description: newDescription.trimmingCharacters(in: .whitespacesAndNewlines)
-                        )
-                        store.saveExercise(ex)
-                        resetForm()
-                        showAddExercise = false
-                    }
-                    .disabled(newExerciseName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-            }
-        }
-    }
-
-    private func resetForm() {
-        newExerciseName = ""
-        newPrimaryMuscles = ""
-        newSecondaryMuscles = ""
-        newDescription = ""
     }
 }
 

@@ -12,46 +12,44 @@ struct AddExerciseSheet: View {
     @State private var searchText = ""
 
     private var filtered: [Exercise] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let sorted = store.snapshot.exercises.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        guard !query.isEmpty else { return sorted }
-        return sorted.filter { ex in
-            ex.name.lowercased().contains(query)
-                || ex.primaryMuscles.contains { $0.lowercased().contains(query) }
-        }
+        ExerciseSearch.filter(store.snapshot.exercises, query: searchText)
     }
 
     var body: some View {
         NavigationStack {
-            Group {
-                if store.snapshot.exercises.isEmpty {
+            List {
+                // An unknown name can be created directly from the search.
+                if let name = ExerciseSearch.newExerciseName(for: searchText, in: store.snapshot.exercises) {
+                    Button {
+                        select(store.saveExercise(Exercise(name: name)))
+                    } label: {
+                        Label(String(localized: "Create \"\(name)\""), systemImage: "plus.circle")
+                            .frame(minHeight: 44)
+                    }
+                }
+                ForEach(filtered) { ex in
+                    Button {
+                        select(ex)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(ex.name)
+                                .foregroundStyle(Color.primary)
+                            if !ex.primaryMuscles.isEmpty {
+                                Text(AppFormatting.localizedMusclesJoined(ex.primaryMuscles))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .frame(minHeight: 44)
+                    }
+                }
+            }
+            .overlay {
+                if store.snapshot.exercises.isEmpty, searchText.isEmpty {
                     ContentUnavailableView {
                         Label(String(localized: "No exercises yet"), systemImage: "dumbbell")
                     } description: {
-                        Text(String(localized: "Add your own exercises in the Exercises tab."))
-                    }
-                } else {
-                    List(filtered) { ex in
-                        Button {
-                            onSelect(ex.id)
-                            dismiss()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(ex.name)
-                                    .foregroundStyle(.primary)
-                                if !ex.primaryMuscles.isEmpty {
-                                    Text(AppFormatting.localizedMusclesJoined(ex.primaryMuscles))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            .frame(minHeight: 44)
-                        }
-                    }
-                    .overlay {
-                        if filtered.isEmpty {
-                            ContentUnavailableView.search(text: searchText)
-                        }
+                        Text(String(localized: "Search for a name to create the exercise."))
                     }
                 }
             }
@@ -64,5 +62,10 @@ struct AddExerciseSheet: View {
                 }
             }
         }
+    }
+
+    private func select(_ exercise: Exercise) {
+        onSelect(exercise.id)
+        dismiss()
     }
 }

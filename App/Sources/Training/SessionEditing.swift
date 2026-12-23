@@ -16,6 +16,8 @@ struct SessionEditing: Equatable {
         }
     }
 
+    var hasChanges: Bool { isEditing && draft != saved }
+
     init(session: WorkoutSession) {
         saved = session
         draft = session
@@ -32,9 +34,9 @@ struct SessionEditing: Equatable {
 
     /// Returns the changed session, or nil when there is nothing to save.
     mutating func commit() -> WorkoutSession? {
-        let hasChanges = isEditing && draft != saved
+        let changed = hasChanges
         saved = draft
         isEditing = false
-        return hasChanges ? saved : nil
+        return changed ? saved : nil
     }
 }

@@ -78,6 +78,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 import at.leonhorner.justanothergymapp.ui.components.UndoBanner
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseInstructionsText
+import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
 import java.time.Duration
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -102,9 +103,16 @@ fun ActiveExerciseDetailSheet(
             .take(5)
     }
 
+    var showVariantEditor by remember { mutableStateOf(false) }
+
     GymFullScreenSheet(
         title = exercise.name,
         onDismiss = onDismiss,
+        actions = {
+            if (variant != null) {
+                TextButton(onClick = { showVariantEditor = true }) { Text(stringResource(R.string.variants_edit)) }
+            }
+        },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -192,6 +200,15 @@ fun ActiveExerciseDetailSheet(
                 }
             }
         }
+    }
+
+    if (showVariantEditor) {
+        VariantEditorSheet(
+            store = store,
+            exerciseId = exercise.id,
+            existingVariant = variant,
+            onDismiss = { showVariantEditor = false },
+        )
     }
 }
 

@@ -30,9 +30,44 @@ struct VariantEditorView: View {
     @State private var gymAvailability: GymAvailability = .selectedGyms
     @State private var selectedGymIds: Set<UUID> = []
     @State private var selectedPhotoItem: PhotosPickerItem?
-    @State private var localFilenames: [String] = []
+    @State private var attachments = AttachmentDraft()
     @State private var mediaError: String?
-    @State private var didLoad = false
+    /// The input when the editor opened, nil until it was loaded.
+    @State private var originalInput: Input?
+
+    private struct Input: Equatable {
+        let equipment: String
+        let weightKind: WeightKind
+        let weightIncrement: WeightIncrementForm
+        let baseWeightText: String
+        let settings: String
+        let ownSetup: String?
+        let ownExecution: String?
+        let externalURLText: String
+        let gymAvailability: GymAvailability
+        let selectedGymIds: Set<UUID>
+        let attachments: AttachmentDraft
+    }
+
+    private var input: Input {
+        Input(
+            equipment: equipment,
+            weightKind: weightKind,
+            weightIncrement: weightIncrement,
+            baseWeightText: baseWeightText,
+            settings: settings,
+            ownSetup: ownSetup,
+            ownExecution: ownExecution,
+            externalURLText: externalURLText,
+            gymAvailability: gymAvailability,
+            selectedGymIds: selectedGymIds,
+            attachments: attachments
+        )
+    }
+
+    private var hasChanges: Bool {
+        originalInput.map { $0 != input } ?? false
+    }
 
     var body: some View {
         Form {
@@ -107,7 +142,11 @@ struct VariantEditorView: View {
                                 .frame(minHeight: 44)
                             }
                         }
-                        Text(String(localized: "Selected gyms share one history and weight progression for this machine."))
+                        Text(
+                            selectedGymIds.isEmpty
+                                ? String(localized: "Without a gym this variant is not offered in workouts at a gym until you assign it.")
+                                : String(localized: "Selected gyms share one history and weight progression for this machine.")
+                        )
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -139,15 +178,14 @@ struct VariantEditorView: View {
                     Label(String(localized: "Add photo or short video"), systemImage: "photo.on.rectangle.angled")
                 }
 
-                ForEach(localFilenames, id: \.self) { filename in
+                ForEach(attachments.current, id: \.self) { filename in
                     HStack {
                         Label(filename, systemImage: "paperclip")
                             .font(.caption)
                             .lineLimit(1)
                         Spacer()
                         Button(role: .destructive) {
-                            LocalMediaStorage.delete(filename: filename)
-                            localFilenames.removeAll { $0 == filename }
+                            attachments.remove(filename)
                         } label: {
                             Image(systemName: "trash")
                         }
@@ -173,12 +211,11 @@ struct VariantEditorView: View {
         }
         .dismissibleKeyboard()
         .navigationTitle(existingVariant == nil ? String(localized: "New variant") : String(localized: "Edit variant"))
+        .confirmsDiscardingChanges(hasChanges, showsBackButton: !isPresentedModally) {
+            attachments.obsoleteAfterDiscarding.forEach(LocalMediaStorage.delete(filename:))
+            dismiss()
+        }
         .toolbar {
-            if isPresentedModally {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Cancel")) { dismiss() }
-                }
-            }
             ToolbarItem(placement: .confirmationAction) {
                 Button(String(localized: "Save")) {
                     saveAndClose()
@@ -204,8 +241,7 @@ struct VariantEditorView: View {
             }
         }
         .onAppear {
-            guard !didLoad else { return }
-            didLoad = true
+            guard originalInput == nil else { return }
             if let existing = existingVariant {
                 equipment = EquipmentCatalog.resolve(existing.equipment)
                 weightKind = existing.weightKind
@@ -220,13 +256,14 @@ struct VariantEditorView: View {
                 externalURLText = existing.externalVideoURL?.absoluteString ?? ""
                 gymAvailability = existing.gymAvailability
                 selectedGymIds = Set(existing.gymIds)
-                localFilenames = store.localMediaByVariant[existing.id]?.localFilenames ?? []
+                attachments = AttachmentDraft(saved: store.localMediaByVariant[existing.id]?.localFilenames ?? [])
             } else {
                 gymAvailability = .selectedGyms
                 if let lastGym = store.lastSelectedGymId {
                     selectedGymIds = [lastGym]
                 }
             }
+            originalInput = input
         }
         .onChange(of: selectedPhotoItem) { _, item in
             guard let item else { return }
@@ -415,7 +452,7 @@ struct VariantEditorView: View {
             }
             let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
             let filename = try LocalMediaStorage.save(data: data, fileExtension: ext)
-            localFilenames.append(filename)
+            attachments.add(filename)
             mediaError = nil
         } catch {
             mediaError = error.localizedDescription
@@ -446,7 +483,8 @@ struct VariantEditorView: View {
             setup: ExerciseInstructions.ownText(ownSetup, standard: standard?.setup),
             execution: ExerciseInstructions.ownText(ownExecution, standard: standard?.execution)
         )
-        store.saveVariant(variant, localMediaFilenames: localFilenames)
+        store.saveVariant(variant, localMediaFilenames: attachments.current)
+        attachments.obsoleteAfterSaving.forEach(LocalMediaStorage.delete(filename:))
         onSaved?(variant)
         dismiss()
     }

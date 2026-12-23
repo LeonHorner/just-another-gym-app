@@ -40,7 +40,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -60,6 +59,7 @@ import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.data.AppFormatting
+import at.leonhorner.justanothergymapp.data.AttachmentDraft
 import at.leonhorner.justanothergymapp.data.EquipmentCatalog
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.WeightIncrementForm
@@ -138,10 +138,8 @@ fun VariantEditorSheet(
             ),
         )
     }
-    val mediaFiles = remember {
-        mutableStateListOf<String>().apply {
-            existingVariant?.id?.let { id -> addAll(state.localMediaByVariant[id].orEmpty()) }
-        }
+    var attachments by remember {
+        mutableStateOf(AttachmentDraft(existingVariant?.let { state.localMediaByVariant[it.id] }.orEmpty()))
     }
 
     val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
@@ -151,7 +149,7 @@ fun VariantEditorSheet(
                 if (bytes != null && bytes.isNotEmpty()) {
                     val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
                     val ext = if (mime.contains("png")) "png" else if (mime.contains("mp4")) "mp4" else "jpg"
-                    mediaFiles.add(store.mediaStorage.save(bytes, ext))
+                    attachments = attachments.add(store.mediaStorage.save(bytes, ext))
                 }
             }
         }
@@ -173,9 +171,18 @@ fun VariantEditorSheet(
         }
     }
 
+    val input = listOf(
+        equipment, availability, selectedGymIds, weightKind, baseWeightText, increment, settings, videoUrl, ownSetup, ownExecution,
+    )
+    val initialInput = remember { input }
+
     GymFullScreenSheet(
         title = stringResource(if (existingVariant == null) R.string.variants_add else R.string.variants_edit),
-        onDismiss = onDismiss,
+        onDismiss = {
+            attachments.obsoleteAfterDiscarding.forEach(store.mediaStorage::delete)
+            onDismiss()
+        },
+        hasUnsavedChanges = input != initialInput || attachments.hasChanges,
         closeLabel = stringResource(R.string.common_cancel),
         actions = {
             TextButton(
@@ -196,7 +203,8 @@ fun VariantEditorSheet(
                         setup = ExerciseInstructions.ownText(ownSetup, standardInstructions?.setup),
                         execution = ExerciseInstructions.ownText(ownExecution, standardInstructions?.execution),
                     )
-                    val saved = store.saveVariant(variant, localMediaFilenames = mediaFiles.toList())
+                    val saved = store.saveVariant(variant, localMediaFilenames = attachments.current)
+                    attachments.obsoleteAfterSaving.forEach(store.mediaStorage::delete)
                     onSaved(saved)
                     onDismiss()
                 },
@@ -287,6 +295,13 @@ fun VariantEditorSheet(
                                     Text(gym.name)
                                 }
                             }
+                            if (selectedGymIds.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.variants_unassigned_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
@@ -371,7 +386,7 @@ fun VariantEditorSheet(
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.variants_attach_photo))
                     }
-                    mediaFiles.forEachIndexed { idx, filename ->
+                    attachments.current.forEach { filename ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -382,10 +397,7 @@ fun VariantEditorSheet(
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f),
                             )
-                            IconButton(onClick = {
-                                store.mediaStorage.delete(filename)
-                                mediaFiles.removeAt(idx)
-                            }) {
+                            IconButton(onClick = { attachments = attachments.remove(filename) }) {
                                 Icon(
                                     Icons.Filled.Delete,
                                     contentDescription = stringResource(R.string.common_delete),

@@ -629,16 +629,6 @@
         }
       }
     },
-    "Add your own exercises in the Exercises tab.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lege eigene Übungen im Tab „Übungen“ an."
-          }
-        }
-      }
-    },
     "Add your own exercises.": {
       "localizations": {
         "de": {
@@ -1521,22 +1511,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schließen"
-          }
-        }
-      }
-    },
-    "Comma separated": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Durch Komma getrennt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comma separated"
           }
         }
       }
@@ -6832,6 +6806,150 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your plan stays as it is."
+          }
+        }
+      }
+    },
+    "Discard changes?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen verwerfen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard changes?"
+          }
+        }
+      }
+    },
+    "Keep editing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter bearbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep editing"
+          }
+        }
+      }
+    },
+    "Your changes have not been saved yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderungen sind noch nicht gespeichert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your changes have not been saved yet."
+          }
+        }
+      }
+    },
+    "Day removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag entfernt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day removed"
+          }
+        }
+      }
+    },
+    "None selected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine ausgewählt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None selected"
+          }
+        }
+      }
+    },
+    "Create \"%@\"": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ anlegen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create \"%@\""
+          }
+        }
+      }
+    },
+    "Search for a name to create the exercise.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche nach einem Namen, um die Übung anzulegen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search for a name to create the exercise."
+          }
+        }
+      }
+    },
+    "Exercises of a day with the same number are done in alternation.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übungen eines Tages mit derselben Nummer machst du im Wechsel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exercises of a day with the same number are done in alternation."
+          }
+        }
+      }
+    },
+    "Without a gym this variant is not offered in workouts at a gym until you assign it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Gym wird diese Variante im Training in einem Gym erst angeboten, wenn du sie dort zuordnest."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without a gym this variant is not offered in workouts at a gym until you assign it."
           }
         }
       }

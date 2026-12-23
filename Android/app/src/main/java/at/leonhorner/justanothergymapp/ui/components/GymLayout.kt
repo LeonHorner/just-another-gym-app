@@ -32,6 +32,10 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,13 +57,17 @@ fun GymFullScreenSheet(
     onDismiss: () -> Unit,
     /** Called by the system back gesture, for example to ask before changes are discarded. */
     onBack: () -> Unit = onDismiss,
+    /** Closing then asks before the changes are discarded. */
+    hasUnsavedChanges: Boolean = false,
     closeLabel: String = stringResource(R.string.common_close),
     showClose: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    GymFullScreen(onBack = onBack) {
+    var asksToDiscard by remember { mutableStateOf(false) }
+    val close = { if (hasUnsavedChanges) asksToDiscard = true else onDismiss() }
+    GymFullScreen(onBack = { if (hasUnsavedChanges) asksToDiscard = true else onBack() }) {
         Scaffold(
             modifier = Modifier.fillMaxSize().imePadding().dismissesKeyboard(),
             containerColor = MaterialTheme.colorScheme.background,
@@ -68,7 +76,7 @@ fun GymFullScreenSheet(
                     title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
                         if (showClose) {
-                            IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = closeLabel) }
+                            IconButton(onClick = close) { Icon(Icons.Filled.Close, contentDescription = closeLabel) }
                         }
                     },
                     actions = actions,
@@ -79,6 +87,27 @@ fun GymFullScreenSheet(
             content = content,
         )
     }
+    if (asksToDiscard) {
+        DiscardChangesDialog(
+            onDiscard = {
+                asksToDiscard = false
+                onDismiss()
+            },
+            onKeep = { asksToDiscard = false },
+        )
+    }
+}
+
+@Composable
+fun DiscardChangesDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
+    GymConfirmDialog(
+        title = stringResource(R.string.discard_title),
+        message = stringResource(R.string.discard_message),
+        confirmLabel = stringResource(R.string.discard_confirm),
+        cancelLabel = stringResource(R.string.discard_keep),
+        onConfirm = onDiscard,
+        onDismiss = onKeep,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

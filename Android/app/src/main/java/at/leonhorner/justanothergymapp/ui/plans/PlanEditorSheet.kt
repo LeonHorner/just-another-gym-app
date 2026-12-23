@@ -1,6 +1,7 @@
 package at.leonhorner.justanothergymapp.ui.plans
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -10,8 +11,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,8 +23,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -34,7 +40,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,40 +49,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.Plan
-import at.leonhorner.justanothergymapp.core.model.PlanExercise
-import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.RepRange
-import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.data.PlanDraft
 import at.leonhorner.justanothergymapp.ui.components.ExercisePickerSheet
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
-import java.util.UUID
+import at.leonhorner.justanothergymapp.ui.components.UndoBanner
 
-private data class DraftPlanExercise(
-    val key: UUID = UUID.randomUUID(),
-    val exerciseId: UUID,
-    val sets: Int = 3,
-    val repMin: Int = 8,
-    val repMax: Int = 12,
-    val restSecondsText: String = "90",
-    val supersetText: String = "",
-    val note: String = "",
-)
+/** Offered until the days change again, so that undoing never overwrites later edits. */
+private data class PlanRemoval(val messageId: Int, val before: List<PlanDraft.Day>, val after: List<PlanDraft.Day>)
 
-private data class DraftTrainingDay(
-    val id: UUID = UUID.randomUUID(),
-    val name: String,
-    val exercises: List<DraftPlanExercise> = emptyList(),
-)
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlanEditorSheet(
     store: GymStore,
@@ -85,87 +72,55 @@ fun PlanEditorSheet(
     onDismiss: () -> Unit,
 ) {
     val state by store.state.collectAsState()
-    var planName by remember { mutableStateOf(existingPlan?.name ?: "") }
-    var versionReason by remember { mutableStateOf("") }
     val context = LocalContext.current
-    val days = remember {
-        mutableStateListOf<DraftTrainingDay>().apply {
-            val latest = existingPlan?.latestVersion
-            if (latest != null && latest.days.isNotEmpty()) {
-                addAll(
-                    latest.days.map { day ->
-                        DraftTrainingDay(
-                            id = day.id,
-                            name = day.name,
-                            exercises = day.exercises.map { ex ->
-                                DraftPlanExercise(
-                                    exerciseId = ex.exerciseId,
-                                    sets = ex.sets,
-                                    repMin = ex.repRange.min,
-                                    repMax = ex.repRange.max,
-                                    restSecondsText = ex.restSeconds?.toString() ?: "",
-                                    supersetText = ex.supersetGroup?.toString() ?: "",
-                                    note = ex.note ?: "",
-                                )
-                            },
-                        )
-                    },
-                )
-            } else {
-                add(DraftTrainingDay(name = context.getString(R.string.plans_day_header, 1)))
-            }
-        }
-    }
-
+    val initial = remember { PlanDraft.of(existingPlan, context.getString(R.string.plans_day_header, 1)) }
+    var draft by remember { mutableStateOf(initial) }
+    var removal by remember { mutableStateOf<PlanRemoval?>(null) }
     var pickExerciseForDayIndex by remember { mutableStateOf<Int?>(null) }
 
-    val canSave = planName.trim().isNotEmpty() && days.any { it.name.trim().isNotEmpty() }
+    fun remove(messageId: Int, changed: PlanDraft) {
+        removal = PlanRemoval(messageId, before = draft.days, after = changed.days)
+        draft = changed
+    }
+
+    fun save() {
+        val version = draft.toVersion(
+            createdAt = store.now(),
+            reasonFallback = context.getString(
+                if (existingPlan == null) R.string.plans_reason_initial else R.string.plans_reason_edited,
+            ),
+            dayFallback = { context.getString(R.string.plans_day_header, it + 1) },
+        )
+        if (existingPlan == null) {
+            store.createPlan(draft.name.trim(), version)
+        } else {
+            store.appendPlanVersion(version, existingPlan.id, newName = draft.name.trim())
+        }
+        onDismiss()
+    }
 
     GymFullScreenSheet(
-        title = stringResource(
-                    if (existingPlan == null) R.string.plans_new else R.string.plans_edit_title,
-                ),
+        title = stringResource(if (existingPlan == null) R.string.plans_new else R.string.plans_edit_title),
         onDismiss = onDismiss,
+        hasUnsavedChanges = draft != initial,
         closeLabel = stringResource(R.string.common_cancel),
         actions = {
-            TextButton(
-                enabled = canSave,
-                onClick = {
-                    val builtDays = days.mapNotNull { draftDay ->
-                        val trimmedDay = draftDay.name.trim()
-                        if (trimmedDay.isEmpty()) return@mapNotNull null
-                        val builtExercises = draftDay.exercises.map { ex ->
-                            val minRep = ex.repMin.coerceAtLeast(1)
-                            val maxRep = ex.repMax.coerceAtLeast(minRep)
-                            val rest = ex.restSecondsText.trim().toIntOrNull()?.takeIf { it >= 0 }
-                            val superset = ex.supersetText.trim().toIntOrNull()?.takeIf { it >= 1 }
-                            PlanExercise(
-                                exerciseId = ex.exerciseId,
-                                sets = ex.sets.coerceIn(1, 20),
-                                repRange = RepRange(min = minRep, max = maxRep),
-                                restSeconds = rest,
-                                supersetGroup = superset,
-                                note = ex.note.trim().ifEmpty { null },
-                            )
-                        }
-                        TrainingDay(id = draftDay.id, name = trimmedDay, exercises = builtExercises)
-                    }
-                    val version = PlanVersion(
-                        createdAt = store.now(),
-                        reason = versionReason.trim().ifEmpty {
-                            if (existingPlan == null) "Initial version" else "Edited plan"
-                        },
-                        days = builtDays,
-                    )
-                    if (existingPlan == null) {
-                        store.createPlan(planName.trim(), version)
-                    } else {
-                        store.appendPlanVersion(version, existingPlan.id, newName = planName.trim())
-                    }
-                    onDismiss()
-                },
-            ) {
+            TextButton(enabled = draft.isValid, onClick = ::save) {
                 Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold)
+            }
+        },
+        bottomBar = {
+            removal?.takeIf { it.after == draft.days }?.let { current ->
+                Box(modifier = Modifier.navigationBarsPadding()) {
+                    UndoBanner(
+                        message = stringResource(current.messageId),
+                        onUndo = {
+                            draft = draft.copy(days = current.before)
+                            removal = null
+                        },
+                        onDismiss = { removal = null },
+                    )
+                }
             }
         },
     ) { innerPadding ->
@@ -179,8 +134,8 @@ fun PlanEditorSheet(
             item {
                 GymSectionCard {
                     OutlinedTextField(
-                        value = planName,
-                        onValueChange = { planName = it },
+                        value = draft.name,
+                        onValueChange = { draft = draft.copy(name = it) },
                         label = { Text(stringResource(R.string.plans_name_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -188,8 +143,8 @@ fun PlanEditorSheet(
                     if (existingPlan != null) {
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
-                            value = versionReason,
-                            onValueChange = { versionReason = it },
+                            value = draft.reason,
+                            onValueChange = { draft = draft.copy(reason = it) },
                             label = { Text(stringResource(R.string.plans_reason_label)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -198,201 +153,48 @@ fun PlanEditorSheet(
                 }
             }
 
-            itemsIndexed(days, key = { _, day -> day.id }) { dayIndex, day ->
+            itemsIndexed(draft.days, key = { _, day -> day.id }) { dayIndex, day ->
                 GymSectionCard(header = stringResource(R.string.plans_day_header, dayIndex + 1)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(
                             value = day.name,
-                            onValueChange = { updated -> days[dayIndex] = day.copy(name = updated) },
+                            onValueChange = { name -> draft = draft.updateDay(dayIndex) { it.copy(name = name) } },
                             label = { Text(stringResource(R.string.plans_day_name_label)) },
                             singleLine = true,
                             modifier = Modifier.weight(1f),
                         )
-                        IconButton(
-                            enabled = dayIndex > 0,
-                            onClick = {
-                                val moved = days.removeAt(dayIndex)
-                                days.add(dayIndex - 1, moved)
-                            },
-                        ) {
-                            Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.common_move_up))
-                        }
-                        IconButton(
-                            enabled = dayIndex < days.lastIndex,
-                            onClick = {
-                                val moved = days.removeAt(dayIndex)
-                                days.add(dayIndex + 1, moved)
-                            },
-                        ) {
-                            Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.common_move_down))
-                        }
-                        IconButton(
-                            enabled = days.size > 1,
-                            onClick = { days.removeAt(dayIndex) },
-                        ) {
-                            Icon(
-                                Icons.Filled.Delete,
-                                contentDescription = stringResource(R.string.common_delete),
-                                tint = if (days.size > 1) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline,
-                            )
-                        }
+                        MoveAndRemoveButtons(
+                            index = dayIndex,
+                            count = draft.days.size,
+                            canRemove = draft.days.size > 1,
+                            onMove = { draft = draft.moveDay(dayIndex, it) },
+                            onRemove = { remove(R.string.plans_day_removed, draft.removeDay(dayIndex)) },
+                        )
                     }
 
-                    day.exercises.forEachIndexed { exIndex, ex ->
-                        val exName = state.snapshot.exercises.firstOrNull { it.id == ex.exerciseId }?.name ?: "—"
+                    day.exercises.forEachIndexed { exerciseIndex, exercise ->
+                        val name = state.snapshot.exercises.firstOrNull { it.id == exercise.exerciseId }?.name ?: "—"
                         GymSectionDivider()
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = "${exIndex + 1}. $exName",
+                                    text = "${exerciseIndex + 1}. $name",
                                     style = MaterialTheme.typography.titleSmall,
                                     modifier = Modifier.weight(1f),
                                 )
-                                IconButton(
-                                    enabled = exIndex > 0,
-                                    onClick = {
-                                        val list = day.exercises.toMutableList()
-                                        val moved = list.removeAt(exIndex)
-                                        list.add(exIndex - 1, moved)
-                                        days[dayIndex] = day.copy(exercises = list)
+                                MoveAndRemoveButtons(
+                                    index = exerciseIndex,
+                                    count = day.exercises.size,
+                                    canRemove = true,
+                                    onMove = { draft = draft.moveExercise(dayIndex, exerciseIndex, it) },
+                                    onRemove = {
+                                        remove(R.string.workout_exercise_removed, draft.removeExercise(dayIndex, exerciseIndex))
                                     },
-                                ) {
-                                    Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.common_move_up))
-                                }
-                                IconButton(
-                                    enabled = exIndex < day.exercises.lastIndex,
-                                    onClick = {
-                                        val list = day.exercises.toMutableList()
-                                        val moved = list.removeAt(exIndex)
-                                        list.add(exIndex + 1, moved)
-                                        days[dayIndex] = day.copy(exercises = list)
-                                    },
-                                ) {
-                                    Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.common_move_down))
-                                }
-                                IconButton(
-                                    onClick = {
-                                        val list = day.exercises.toMutableList()
-                                        list.removeAt(exIndex)
-                                        days[dayIndex] = day.copy(exercises = list)
-                                    },
-                                ) {
-                                    Icon(
-                                        Icons.Filled.Delete,
-                                        contentDescription = stringResource(R.string.common_delete),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-
-                            // Sets stepper
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = stringResource(R.string.plans_sets_count, ex.sets),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                FilledTonalIconButton(onClick = {
-                                    val list = day.exercises.toMutableList()
-                                    list[exIndex] = ex.copy(sets = (ex.sets - 1).coerceAtLeast(1))
-                                    days[dayIndex] = day.copy(exercises = list)
-                                }) { Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.plans_fewer_sets)) }
-                                Spacer(Modifier.width(8.dp))
-                                FilledTonalIconButton(onClick = {
-                                    val list = day.exercises.toMutableList()
-                                    list[exIndex] = ex.copy(sets = (ex.sets + 1).coerceAtMost(20))
-                                    days[dayIndex] = day.copy(exercises = list)
-                                }) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.plans_more_sets)) }
-                            }
-
-                            // Rep range presets
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                RepRange.presets.forEach { preset ->
-                                    FilterChip(
-                                        selected = ex.repMin == preset.min && ex.repMax == preset.max,
-                                        onClick = {
-                                            val list = day.exercises.toMutableList()
-                                            list[exIndex] = ex.copy(repMin = preset.min, repMax = preset.max)
-                                            days[dayIndex] = day.copy(exercises = list)
-                                        },
-                                        label = { Text("${preset.min}–${preset.max}") },
-                                    )
-                                }
-                            }
-
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
-                                    value = ex.repMin.toString(),
-                                    onValueChange = { raw ->
-                                        val parsed = raw.toIntOrNull() ?: return@OutlinedTextField
-                                        val list = day.exercises.toMutableList()
-                                        list[exIndex] = ex.copy(repMin = parsed.coerceAtLeast(1))
-                                        days[dayIndex] = day.copy(exercises = list)
-                                    },
-                                    label = { Text(stringResource(R.string.plans_rep_min)) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                OutlinedTextField(
-                                    value = ex.repMax.toString(),
-                                    onValueChange = { raw ->
-                                        val parsed = raw.toIntOrNull() ?: return@OutlinedTextField
-                                        val list = day.exercises.toMutableList()
-                                        list[exIndex] = ex.copy(repMax = parsed.coerceAtLeast(1))
-                                        days[dayIndex] = day.copy(exercises = list)
-                                    },
-                                    label = { Text(stringResource(R.string.plans_rep_max)) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
                                 )
                             }
-
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
-                                    value = ex.restSecondsText,
-                                    onValueChange = { raw ->
-                                        val list = day.exercises.toMutableList()
-                                        list[exIndex] = ex.copy(restSecondsText = raw.filter { it.isDigit() })
-                                        days[dayIndex] = day.copy(exercises = list)
-                                    },
-                                    label = { Text(stringResource(R.string.plans_rest_seconds)) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                OutlinedTextField(
-                                    value = ex.supersetText,
-                                    onValueChange = { raw ->
-                                        val list = day.exercises.toMutableList()
-                                        list[exIndex] = ex.copy(supersetText = raw.filter { it.isDigit() }.take(1))
-                                        days[dayIndex] = day.copy(exercises = list)
-                                    },
-                                    label = { Text(stringResource(R.string.plans_superset_group)) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
-                                )
+                            PlanExerciseFields(exercise) { changed ->
+                                draft = draft.updateExercise(dayIndex, exerciseIndex) { changed }
                             }
-
-                            OutlinedTextField(
-                                value = ex.note,
-                                onValueChange = { raw ->
-                                    val list = day.exercises.toMutableList()
-                                    list[exIndex] = ex.copy(note = raw)
-                                    days[dayIndex] = day.copy(exercises = list)
-                                },
-                                label = { Text(stringResource(R.string.plans_note)) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
                         }
                     }
 
@@ -410,7 +212,10 @@ fun PlanEditorSheet(
 
             item {
                 Button(
-                    onClick = { days.add(DraftTrainingDay(name = context.getString(R.string.plans_day_header, days.size + 1))) },
+                    onClick = {
+                        val name = context.getString(R.string.plans_day_header, draft.days.size + 1)
+                        draft = draft.copy(days = draft.days + PlanDraft.Day(name = name))
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = null)
@@ -422,20 +227,151 @@ fun PlanEditorSheet(
     }
 
     pickExerciseForDayIndex?.let { dayIndex ->
+        fun add(exercise: Exercise) {
+            draft = draft.updateDay(dayIndex) { it.copy(exercises = it.exercises + PlanDraft.Exercise(exerciseId = exercise.id)) }
+            pickExerciseForDayIndex = null
+        }
         ExercisePickerSheet(
             exercises = state.snapshot.exercises,
-            onPick = { exercise ->
-                val day = days[dayIndex]
-                days[dayIndex] = day.copy(exercises = day.exercises + DraftPlanExercise(exerciseId = exercise.id))
-                pickExerciseForDayIndex = null
-            },
-            onCreateNew = { name ->
-                val created = store.saveExercise(Exercise(name = name.trim()))
-                val day = days[dayIndex]
-                days[dayIndex] = day.copy(exercises = day.exercises + DraftPlanExercise(exerciseId = created.id))
-                pickExerciseForDayIndex = null
-            },
+            onPick = ::add,
+            onCreateNew = { name -> add(store.saveExercise(Exercise(name = name.trim()))) },
             onDismiss = { pickExerciseForDayIndex = null },
         )
+    }
+}
+
+@Composable
+private fun MoveAndRemoveButtons(index: Int, count: Int, canRemove: Boolean, onMove: (Int) -> Unit, onRemove: () -> Unit) {
+    IconButton(enabled = index > 0, onClick = { onMove(index - 1) }) {
+        Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.common_move_up))
+    }
+    IconButton(enabled = index < count - 1, onClick = { onMove(index + 1) }) {
+        Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.common_move_down))
+    }
+    IconButton(enabled = canRemove, onClick = onRemove) {
+        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.common_delete))
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlanExerciseFields(exercise: PlanDraft.Exercise, onChange: (PlanDraft.Exercise) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(R.string.plans_sets_count, exercise.sets),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        FilledTonalIconButton(enabled = exercise.sets > 1, onClick = { onChange(exercise.copy(sets = exercise.sets - 1)) }) {
+            Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.plans_fewer_sets))
+        }
+        Spacer(Modifier.width(8.dp))
+        FilledTonalIconButton(enabled = exercise.sets < 20, onClick = { onChange(exercise.copy(sets = exercise.sets + 1)) }) {
+            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.plans_more_sets))
+        }
+    }
+
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        RepRange.presets.forEach { preset ->
+            FilterChip(
+                selected = exercise.repRange == preset,
+                onClick = { onChange(exercise.copy(repMinText = preset.min.toString(), repMaxText = preset.max.toString())) },
+                label = { Text("${preset.min}–${preset.max}") },
+            )
+        }
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NumberTextField(
+            value = exercise.repMinText,
+            label = stringResource(R.string.plans_rep_min),
+            isError = exercise.repRange == null,
+            modifier = Modifier.weight(1f),
+            onValueChange = { onChange(exercise.copy(repMinText = it)) },
+        )
+        NumberTextField(
+            value = exercise.repMaxText,
+            label = stringResource(R.string.plans_rep_max),
+            isError = exercise.repRange == null,
+            modifier = Modifier.weight(1f),
+            onValueChange = { onChange(exercise.copy(repMaxText = it)) },
+        )
+    }
+    if (exercise.repRange == null) {
+        Text(
+            text = stringResource(R.string.plans_rep_range_error),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+
+    NumberTextField(
+        value = exercise.restSecondsText,
+        label = stringResource(R.string.plans_rest_seconds),
+        isError = false,
+        modifier = Modifier.fillMaxWidth(),
+        onValueChange = { onChange(exercise.copy(restSecondsText = it)) },
+    )
+    SupersetSelector(exercise.supersetGroup) { onChange(exercise.copy(supersetGroup = it)) }
+
+    OutlinedTextField(
+        value = exercise.note,
+        onValueChange = { onChange(exercise.copy(note = it)) },
+        label = { Text(stringResource(R.string.plans_note)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun NumberTextField(
+    value: String,
+    label: String,
+    isError: Boolean,
+    modifier: Modifier,
+    onValueChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { raw -> onValueChange(raw.filter { it.isDigit() }.take(4)) },
+        label = { Text(label) },
+        isError = isError,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        singleLine = true,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun SupersetSelector(group: Int?, onSelect: (Int?) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+
+    @Composable
+    fun label(value: Int?) =
+        if (value == null) stringResource(R.string.plans_superset_none) else stringResource(R.string.plans_superset_numbered, value)
+
+    Box {
+        OutlinedButton(onClick = { expanded = true }) {
+            Icon(Icons.Filled.Link, contentDescription = null)
+            Spacer(Modifier.width(6.dp))
+            Text(label(group))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            Text(
+                text = stringResource(R.string.plans_superset_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.widthIn(max = 260.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+            (listOf(null) + (1..maxOf(4, group ?: 0))).forEach { value ->
+                DropdownMenuItem(
+                    text = { Text(label(value)) },
+                    onClick = {
+                        onSelect(value)
+                        expanded = false
+                    },
+                )
+            }
+        }
     }
 }
