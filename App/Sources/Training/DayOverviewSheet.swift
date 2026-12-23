@@ -30,13 +30,13 @@ struct DayOverviewSheet: View {
                                 .frame(minWidth: 28, alignment: .leading)
 
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(ex?.name ?? String(localized: "Exercise"))
+                                Text(ex?.name ?? String(appLocalized: "Exercise"))
                                     .font(.body.weight(.medium))
                                     .strikethrough(item.isSkipped)
                                     .foregroundStyle(item.isSkipped ? .secondary : .primary)
                                 let done = item.sets.filter { $0.type == .working && $0.isCompleted }.count
                                 let total = item.sets.filter { $0.type == .working }.count
-                                let progress = String(localized: "\(done)/\(total) sets")
+                                let progress = String(appLocalized: "\(done)/\(total) sets")
                                 Text(store.variantLabel(id: item.variantId).map { "\($0) · \(progress)" } ?? progress)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
@@ -45,7 +45,7 @@ struct DayOverviewSheet: View {
                             Spacer()
 
                             if index == viewModel.selectedExerciseIndex {
-                                Text(String(localized: "Current"))
+                                Text(String(appLocalized: "Current"))
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.tint)
                             }
@@ -57,14 +57,14 @@ struct DayOverviewSheet: View {
                         Button(role: .destructive) {
                             viewModel.removeExercise(at: index)
                         } label: {
-                            Label(String(localized: "Remove"), systemImage: "trash")
+                            Label(String(appLocalized: "Remove"), systemImage: "trash")
                         }
 
                         Button {
                             viewModel.toggleSkip(exerciseIndex: index)
                         } label: {
                             Label(
-                                item.isSkipped ? String(localized: "Restore") : String(localized: "Skip"),
+                                item.isSkipped ? String(appLocalized: "Restore") : String(appLocalized: "Skip"),
                                 systemImage: item.isSkipped ? "arrow.uturn.backward" : "forward.end"
                             )
                         }
@@ -73,7 +73,7 @@ struct DayOverviewSheet: View {
                         Button {
                             substitutingIndex = index
                         } label: {
-                            Label(String(localized: "Swap"), systemImage: "arrow.triangle.2.circlepath")
+                            Label(String(appLocalized: "Swap"), systemImage: "arrow.triangle.2.circlepath")
                         }
                         .tint(.blue)
                     }
@@ -82,14 +82,14 @@ struct DayOverviewSheet: View {
                             Button {
                                 viewModel.splitSuperset(exerciseIndex: index)
                             } label: {
-                                Label(String(localized: "Split"), systemImage: "link.badge.minus")
+                                Label(String(appLocalized: "Split"), systemImage: "link.badge.minus")
                             }
                             .tint(.gray)
                         } else if viewModel.exercises.count >= 2 {
                             Button {
                                 linkingSourceIndex = index
                             } label: {
-                                Label(String(localized: "Superset"), systemImage: "link")
+                                Label(String(appLocalized: "Superset"), systemImage: "link")
                             }
                             .tint(.blue)
                         }
@@ -107,13 +107,13 @@ struct DayOverviewSheet: View {
                 Button {
                     showAddExercise = true
                 } label: {
-                    Label(String(localized: "Add exercise"), systemImage: "plus.circle")
+                    Label(String(appLocalized: "Add exercise"), systemImage: "plus.circle")
                 }
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
                     if viewModel.undoRemovedExercise != nil {
-                        UndoBanner(message: String(localized: "Exercise removed")) {
+                        UndoBanner(message: String(appLocalized: "Exercise removed")) {
                             viewModel.restoreRemovedExercise()
                         } onDismiss: {
                             viewModel.dismissUndo()
@@ -122,13 +122,13 @@ struct DayOverviewSheet: View {
                     finishBar
                 }
             }
-            .navigationTitle(String(localized: "Workout overview"))
+            .navigationTitle(String(appLocalized: "Workout overview"))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     EditButton()
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Done")) { dismiss() }
+                    Button(String(appLocalized: "Done")) { dismiss() }
                 }
             }
             .sheet(isPresented: $showAddExercise) {
@@ -140,7 +140,7 @@ struct DayOverviewSheet: View {
                 get: { substitutingIndex.map(IndexWrapper.init) },
                 set: { if $0 == nil { substitutingIndex = nil } }
             )) { wrapper in
-                AddExerciseSheet(title: String(localized: "Substitute exercise")) { exId in
+                AddExerciseSheet(title: String(appLocalized: "Substitute exercise")) { exId in
                     viewModel.substituteExercise(at: wrapper.index, with: exId, store: store)
                     substitutingIndex = nil
                 }
@@ -159,7 +159,7 @@ struct DayOverviewSheet: View {
             onFinish()
             dismiss()
         } label: {
-            Label(String(localized: "Finish workout"), systemImage: "flag")
+            Label(String(appLocalized: "Finish workout"), systemImage: "flag")
                 .font(.subheadline.weight(.bold))
                 .frame(maxWidth: .infinity, minHeight: 44)
         }

@@ -38,21 +38,21 @@ struct SessionEditorView: View {
                     Button {
                         showAddExercise = true
                     } label: {
-                        Label(String(localized: "Add exercise"), systemImage: "plus.circle")
+                        Label(String(appLocalized: "Add exercise"), systemImage: "plus.circle")
                     }
                 }
                 Section {
                     Button(role: .destructive) {
                         confirmDelete = true
                     } label: {
-                        Label(String(localized: "Delete workout"), systemImage: "trash")
+                        Label(String(appLocalized: "Delete workout"), systemImage: "trash")
                     }
                 }
             }
         }
         .dismissibleKeyboard()
         .navigationTitle(
-            editing.isEditing ? String(localized: "Edit workout") : store.workoutTitle(for: editing.session)
+            editing.isEditing ? String(appLocalized: "Edit workout") : store.workoutTitle(for: editing.session)
         )
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
@@ -61,28 +61,28 @@ struct SessionEditorView: View {
         .navigationBarBackButtonHidden(editing.isEditing)
         .sheet(isPresented: $showAddExercise) {
             VariantPickerSheet(
-                title: String(localized: "Add exercise"),
+                title: String(appLocalized: "Add exercise"),
                 options: VariantOption.sorted(store.snapshot.variants, exercises: store.snapshot.exercises)
             ) { id in
                 editing.addExercise(variantId: id, history: store.snapshot.sessions)
             }
         }
-        .alert(String(localized: "Discard changes?"), isPresented: $confirmDiscard) {
-            Button(String(localized: "Discard"), role: .destructive) { editing.cancel() }
-            Button(String(localized: "Keep editing"), role: .cancel) {}
+        .alert(String(appLocalized: "Discard changes?"), isPresented: $confirmDiscard) {
+            Button(String(appLocalized: "Discard"), role: .destructive) { editing.cancel() }
+            Button(String(appLocalized: "Keep editing"), role: .cancel) {}
         } message: {
-            Text(String(localized: "Your changes have not been saved yet."))
+            Text(String(appLocalized: "Your changes have not been saved yet."))
         }
         .confirmationDialog(
-            String(localized: "Delete this workout?"),
+            String(appLocalized: "Delete this workout?"),
             isPresented: $confirmDelete,
             titleVisibility: .visible
         ) {
-            Button(String(localized: "Delete"), role: .destructive) {
+            Button(String(appLocalized: "Delete"), role: .destructive) {
                 store.deleteSession(id: editing.session.id)
                 dismiss()
             }
-            Button(String(localized: "Cancel"), role: .cancel) {}
+            Button(String(appLocalized: "Cancel"), role: .cancel) {}
         }
     }
 
@@ -90,7 +90,7 @@ struct SessionEditorView: View {
     private var toolbarContent: some ToolbarContent {
         if editing.isEditing {
             ToolbarItem(placement: .cancellationAction) {
-                Button(String(localized: "Cancel")) {
+                Button(String(appLocalized: "Cancel")) {
                     // Commits the focused number field before the draft is compared.
                     Keyboard.dismiss()
                     if editing.hasChanges {
@@ -101,7 +101,7 @@ struct SessionEditorView: View {
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(String(localized: "Save")) {
+                Button(String(appLocalized: "Save")) {
                     // Commits the focused number field before the draft is read.
                     Keyboard.dismiss()
                     if let changed = editing.commit() {
@@ -112,11 +112,11 @@ struct SessionEditorView: View {
         } else {
             if !isPushed {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Done")) { dismiss() }
+                    Button(String(appLocalized: "Done")) { dismiss() }
                 }
             }
             ToolbarItem(placement: .primaryAction) {
-                Button(String(localized: "Edit")) { editing.begin() }
+                Button(String(appLocalized: "Edit")) { editing.begin() }
             }
         }
     }
@@ -124,20 +124,20 @@ struct SessionEditorView: View {
     // MARK: - Sections
 
     private var detailsSection: some View {
-        Section(String(localized: "Details")) {
+        Section(String(appLocalized: "Details")) {
             if editing.isEditing {
-                DatePicker(String(localized: "Date"), selection: $editing.session.startedAt)
+                DatePicker(String(appLocalized: "Date"), selection: $editing.session.startedAt)
             } else {
                 LabeledContent(
-                    String(localized: "Date"),
-                    value: editing.session.startedAt.formatted(date: .abbreviated, time: .shortened)
+                    String(appLocalized: "Date"),
+                    value: AppFormatting.formatDate(editing.session.startedAt, date: .abbreviated, time: .shortened)
                 )
                 if let gymName = store.snapshot.gyms.first(where: { $0.id == editing.session.gymId })?.name {
-                    LabeledContent(String(localized: "Gym"), value: gymName)
+                    LabeledContent(String(appLocalized: "Gym"), value: gymName)
                 }
             }
             LabeledContent(
-                String(localized: "Duration"),
+                String(appLocalized: "Duration"),
                 value: AppFormatting.formatDuration(seconds: editing.session.durationSeconds)
             )
         }
@@ -147,7 +147,7 @@ struct SessionEditorView: View {
         let entry = editing.session.exercises[exIdx]
         let variant = store.snapshot.variants.first { $0.id == entry.variantId }
         let exercise = variant.flatMap { v in store.snapshot.exercises.first { $0.id == v.exerciseId } }
-        let title = [exercise?.name ?? String(localized: "Exercise"), store.variantLabel(id: entry.variantId)]
+        let title = [exercise?.name ?? String(appLocalized: "Exercise"), store.variantLabel(id: entry.variantId)]
             .compactMap { $0 }
             .joined(separator: " · ")
         return Section(title) {
@@ -171,9 +171,9 @@ struct SessionEditorView: View {
                         WorkoutSet(type: .working, weight: last?.weight, reps: last?.reps)
                     )
                 } label: {
-                    Label(String(localized: "Add set"), systemImage: "plus.circle")
+                    Label(String(appLocalized: "Add set"), systemImage: "plus.circle")
                 }
-                TextField(String(localized: "Note"), text: noteBinding(exIdx), axis: .vertical)
+                TextField(String(appLocalized: "Note"), text: noteBinding(exIdx), axis: .vertical)
             } else {
                 ForEach(entry.sets.indices, id: \.self) { setIdx in
                     readOnlyRow(entry.sets[setIdx], title: setTitle(exIdx: exIdx, setIdx: setIdx), kind: variant?.weightKind ?? .absolute)
@@ -205,7 +205,7 @@ struct SessionEditorView: View {
                 .font(.body.weight(.medium))
                 .monospacedDigit()
             if let rir = set.rir {
-                Text(String(localized: "RIR \(rir)"))
+                Text(String(appLocalized: "RIR \(rir)"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -216,13 +216,13 @@ struct SessionEditorView: View {
 
     private var editHeader: some View {
         HStack {
-            Text(String(localized: "SET"))
+            Text(String(appLocalized: "SET"))
                 .frame(width: 28, alignment: .leading)
             Text(weightUnit.rawValue.uppercased())
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(" ")
                 .frame(width: 14)
-            Text(String(localized: "REPS"))
+            Text(String(appLocalized: "REPS"))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(.caption2.weight(.semibold))
@@ -265,7 +265,7 @@ struct SessionEditorView: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(String(localized: "Reps"))
+                Text(String(appLocalized: "Reps"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 repsField(exIdx: exIdx, setIdx: setIdx)
@@ -286,7 +286,7 @@ struct SessionEditorView: View {
 
     private func repsField(exIdx: Int, setIdx: Int) -> some View {
         TextField(
-            String(localized: "Reps"),
+            String(appLocalized: "Reps"),
             value: setBinding(exIdx: exIdx, setIdx: setIdx, \.reps),
             format: .number
         )
@@ -296,21 +296,21 @@ struct SessionEditorView: View {
 
     private func setTypeMenu(exIdx: Int, setIdx: Int, @ViewBuilder label: () -> some View) -> some View {
         Menu {
-            Picker(String(localized: "Set type"), selection: setTypeBinding(exIdx: exIdx, setIdx: setIdx)) {
-                Text(String(localized: "Working set")).tag(SetType.working)
-                Text(String(localized: "Warm-up")).tag(SetType.warmUp)
+            Picker(String(appLocalized: "Set type"), selection: setTypeBinding(exIdx: exIdx, setIdx: setIdx)) {
+                Text(String(appLocalized: "Working set")).tag(SetType.working)
+                Text(String(appLocalized: "Warm-up")).tag(SetType.warmUp)
             }
         } label: {
             label()
         }
         .accessibilityLabel(setTitle(exIdx: exIdx, setIdx: setIdx))
-        .accessibilityHint(String(localized: "Set type"))
+        .accessibilityHint(String(appLocalized: "Set type"))
     }
 
     private func setTitle(exIdx: Int, setIdx: Int) -> String {
         editing.session.exercises[exIdx].sets[setIdx].type == .warmUp
-            ? String(localized: "Warm-up")
-            : String(localized: "Set \(workingSetNumber(exIdx: exIdx, setIdx: setIdx))")
+            ? String(appLocalized: "Warm-up")
+            : String(appLocalized: "Set \(workingSetNumber(exIdx: exIdx, setIdx: setIdx))")
     }
 
     private func workingSetNumber(exIdx: Int, setIdx: Int) -> Int {

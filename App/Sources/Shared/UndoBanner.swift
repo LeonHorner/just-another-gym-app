@@ -17,7 +17,7 @@ struct UndoBanner: View {
                         dismissButton
                     }
                     Button(action: onUndo) {
-                        Text(String(localized: "Undo"))
+                        Text(String(appLocalized: "Undo"))
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
@@ -30,7 +30,7 @@ struct UndoBanner: View {
                 HStack {
                     messageText
                     Spacer()
-                    Button(String(localized: "Undo"), action: onUndo)
+                    Button(String(appLocalized: "Undo"), action: onUndo)
                         .fontWeight(.semibold)
                         .frame(minHeight: 44)
                     dismissButton
@@ -54,6 +54,6 @@ struct UndoBanner: View {
             Image(systemName: "xmark")
                 .frame(minWidth: 44, minHeight: 44)
         }
-        .accessibilityLabel(String(localized: "Dismiss"))
+        .accessibilityLabel(String(appLocalized: "Dismiss"))
     }
 }

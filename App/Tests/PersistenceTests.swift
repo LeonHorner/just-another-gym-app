@@ -165,7 +165,10 @@ struct PersistenceTests {
         own.description = "Meine Notiz"
         store.saveExercise(own)
 
-        store.localizeStandardExercises(useGerman: false)
+        let renamed = store.localizeStandardExercises(useGerman: false)
+        let other = try #require(german.last)
+        #expect(renamed[other.name] == store.snapshot.exercises.first { $0.id == other.id }?.name)
+        #expect(renamed["Meine Übung"] == nil)
         #expect(store.lastError == nil)
         let english = StandardExerciseCatalog.bundled.exercises
             .filter { $0.id != own.id }

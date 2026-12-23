@@ -128,7 +128,14 @@ struct TrainingCalendarSheet: View {
     /// The calendar appears again after a workout was viewed and must keep its position then.
     @State private var didShowToday = false
 
-    private var calendar: Calendar { Calendar.current }
+    /// Weekday names in the app language; the first weekday stays the one of the iPhone's region.
+    private var calendar: Calendar {
+        var calendar = Calendar.current
+        let firstWeekday = calendar.firstWeekday
+        calendar.locale = AppFormatting.dateLocale
+        calendar.firstWeekday = firstWeekday
+        return calendar
+    }
 
     private var today: Date {
         calendar.startOfDay(for: store.now())
@@ -169,11 +176,11 @@ struct TrainingCalendarSheet: View {
                     contentHeight = $0
                 }
                 .background(Color(.systemGroupedBackground))
-                .navigationTitle(String(localized: "Training calendar"))
+                .navigationTitle(String(appLocalized: "Training calendar"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button(String(localized: "Today")) {
+                        Button(String(appLocalized: "Today")) {
                             selectedDate = today
                             withAnimation(reduceMotion ? nil : .default) {
                                 show(today, in: rows, anchor: .center, proxy: proxy)
@@ -181,7 +188,7 @@ struct TrainingCalendarSheet: View {
                         }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(String(localized: "Done")) {
+                        Button(String(appLocalized: "Done")) {
                             dismiss()
                         }
                     }
@@ -241,7 +248,7 @@ struct TrainingCalendarSheet: View {
             .reduce(0) { $0 + sessionCounts[$1, default: 0] }
 
         return HStack(spacing: 6) {
-            Text(month.formatted(.dateTime.month(.wide).year()))
+            Text(month.formatted(.dateTime.month(.wide).year().locale(AppFormatting.dateLocale)))
                 .font(.headline)
             Spacer()
             if monthCount > 0 {
@@ -347,33 +354,33 @@ struct TrainingCalendarSheet: View {
         .fixedSize(horizontal: false, vertical: true)
         .background(Color(.secondarySystemGroupedBackground))
         .confirmationDialog(
-            String(localized: "Delete this workout?"),
+            String(appLocalized: "Delete this workout?"),
             isPresented: Binding(
                 get: { sessionToDelete != nil },
                 set: { if !$0 { sessionToDelete = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button(String(localized: "Delete workout"), role: .destructive) {
+            Button(String(appLocalized: "Delete workout"), role: .destructive) {
                 if let target = sessionToDelete {
                     store.deleteSession(id: target.id)
                 }
                 sessionToDelete = nil
             }
-            Button(String(localized: "Cancel"), role: .cancel) {
+            Button(String(appLocalized: "Cancel"), role: .cancel) {
                 sessionToDelete = nil
             }
         } message: {
-            Text(String(localized: "This workout will be permanently removed."))
+            Text(String(appLocalized: "This workout will be permanently removed."))
         }
     }
 
     /// The count moves below the date when large text leaves no room beside it.
     private func selectedDayTitle(day: Date, sessionCount: Int) -> some View {
-        let date = Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+        let date = Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(AppFormatting.dateLocale)))
             .font(.headline)
         let count = Text(
-            sessionCount == 0 ? String(localized: "No workout") : AppFormatting.formatSessionCount(sessionCount)
+            sessionCount == 0 ? String(appLocalized: "No workout") : AppFormatting.formatSessionCount(sessionCount)
         )
         .font(.subheadline)
         .foregroundStyle(.secondary)
@@ -441,7 +448,7 @@ struct TrainingCalendarSheet: View {
                         Button(role: .destructive) {
                             sessionToDelete = session
                         } label: {
-                            Label(String(localized: "Delete workout"), systemImage: "trash")
+                            Label(String(appLocalized: "Delete workout"), systemImage: "trash")
                         }
                     }
                 }
@@ -455,7 +462,7 @@ struct TrainingCalendarSheet: View {
 
     private func sessionMetadata(_ session: WorkoutSession) -> String {
         var parts = [
-            session.startedAt.formatted(date: .omitted, time: .shortened),
+            AppFormatting.formatDate(session.startedAt, date: .omitted, time: .shortened),
             AppFormatting.formatDuration(seconds: session.durationSeconds),
         ]
         if let gymId = session.gymId,
@@ -467,11 +474,11 @@ struct TrainingCalendarSheet: View {
     }
 
     private func dayAccessibilityLabel(date: Date, sessionCount: Int) -> String {
-        let formatted = date.formatted(date: .complete, time: .omitted)
+        let formatted = AppFormatting.formatDate(date, date: .complete, time: .omitted)
         if sessionCount > 0 {
             return "\(formatted), \(AppFormatting.formatSessionCount(sessionCount))"
         }
-        return date > today ? formatted : String(localized: "\(formatted), rest day")
+        return date > today ? formatted : String(appLocalized: "\(formatted), rest day")
     }
 }
 

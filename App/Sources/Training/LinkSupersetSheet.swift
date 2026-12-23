@@ -12,14 +12,14 @@ struct LinkSupersetSheet: View {
         NavigationStack {
             List {
                 Section {
-                    Text(String(localized: "Paired exercises move next to each other, alternate without rest after A and share rest after B. Your saved plan stays unchanged."))
+                    Text(String(appLocalized: "Paired exercises move next to each other, alternate without rest after A and share rest after B. Your saved plan stays unchanged."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
 
                 ForEach(Array(viewModel.exercises.enumerated()), id: \.element.id) { idx, item in
                     if idx != sourceIndex {
-                        let name = store.snapshot.exercises.first { $0.id == item.exerciseId }?.name ?? String(localized: "Exercise")
+                        let name = store.snapshot.exercises.first { $0.id == item.exerciseId }?.name ?? String(appLocalized: "Exercise")
                         Button {
                             viewModel.linkSuperset(indexA: sourceIndex, indexB: idx)
                             dismiss()
@@ -36,10 +36,10 @@ struct LinkSupersetSheet: View {
                     }
                 }
             }
-            .navigationTitle(String(localized: "Link superset"))
+            .navigationTitle(String(appLocalized: "Link superset"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Cancel")) { dismiss() }
+                    Button(String(appLocalized: "Cancel")) { dismiss() }
                 }
             }
         }

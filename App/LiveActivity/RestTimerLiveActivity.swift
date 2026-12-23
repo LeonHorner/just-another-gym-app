@@ -32,7 +32,7 @@ struct RestTimerLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(statusTitle(for: context.state.phase))
+                        Text(statusTitle(for: context.state))
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(islandAccent(for: context.state.phase))
                             .lineLimit(1)
@@ -85,7 +85,7 @@ struct RestTimerLiveActivity: Widget {
         VStack(alignment: .leading, spacing: 8) {
             // Top compact status row: status label left, timer/progress badge right
             HStack(alignment: .center, spacing: 8) {
-                Label(statusTitle(for: state.phase), systemImage: compactIcon(for: state.phase))
+                Label(statusTitle(for: state), systemImage: compactIcon(for: state.phase))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(bannerAccent(for: state.phase))
                     .fixedSize(horizontal: false, vertical: true)
@@ -136,7 +136,7 @@ struct RestTimerLiveActivity: Widget {
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 72, alignment: .trailing)
         case .restFinished, .ready, .workoutComplete:
-            Text(String(localized: "\(state.completedSets)/\(state.totalSets) sets"))
+            Text(text("\(state.completedSets)/\(state.totalSets) sets", state))
                 .font(.caption.weight(.bold))
                 .monospacedDigit()
                 .lineLimit(1)
@@ -157,7 +157,7 @@ struct RestTimerLiveActivity: Widget {
                 .buttonStyle(.bordered)
 
                 Button(intent: SkipRestTimerIntent()) {
-                    Text(String(localized: "Skip"))
+                    Text(text("Skip", state))
                         .font(.caption.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
@@ -165,7 +165,7 @@ struct RestTimerLiveActivity: Widget {
 
                 if state.canCheckOff {
                     Button(intent: CheckOffCurrentSetIntent()) {
-                        Label(String(localized: "Check off"), systemImage: "checkmark")
+                        Label(text("Check off", state), systemImage: "checkmark")
                             .font(.caption.weight(.bold))
                             .frame(maxWidth: .infinity)
                     }
@@ -193,7 +193,7 @@ struct RestTimerLiveActivity: Widget {
 
                 if state.canCheckOff {
                     Button(intent: CheckOffCurrentSetIntent()) {
-                        Label(String(localized: "Check off"), systemImage: "checkmark")
+                        Label(text("Check off", state), systemImage: "checkmark")
                             .font(.caption.weight(.bold))
                             .foregroundStyle(Self.finishedBackground)
                             .frame(maxWidth: .infinity)
@@ -205,20 +205,20 @@ struct RestTimerLiveActivity: Widget {
         case .ready:
             if state.canCheckOff {
                 Button(intent: CheckOffCurrentSetIntent()) {
-                    Label(String(localized: "Check off set"), systemImage: "checkmark")
+                    Label(text("Check off set", state), systemImage: "checkmark")
                         .font(.caption.weight(.bold))
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.blue)
             } else {
-                Text(String(localized: "Open app to enter weight"))
+                Text(text("Open app to enter weight", state))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         case .workoutComplete:
-            Text(String(localized: "Open app to finish workout"))
+            Text(text("Open app to finish workout", state))
                 .font(.caption.weight(.medium))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -234,12 +234,19 @@ struct RestTimerLiveActivity: Widget {
         return "\(state.setLabel) · \(state.targetSummary)"
     }
 
-    private func statusTitle(for phase: LiveActivityPhase) -> String {
-        switch phase {
-        case .ready: return String(localized: "Up next")
-        case .resting: return String(localized: "Rest")
-        case .restFinished: return String(localized: "Rest finished")
-        case .workoutComplete: return String(localized: "Workout complete")
+    private func text(_ key: String.LocalizationValue, _ state: RestTimerAttributes.ContentState) -> String {
+        LocalizedText.string(
+            key,
+            languageCode: state.languageCode ?? Bundle.main.preferredLocalizations.first ?? "en"
+        )
+    }
+
+    private func statusTitle(for state: RestTimerAttributes.ContentState) -> String {
+        switch state.phase {
+        case .ready: return text("Up next", state)
+        case .resting: return text("Rest", state)
+        case .restFinished: return text("Rest finished", state)
+        case .workoutComplete: return text("Workout complete", state)
         }
     }
 
