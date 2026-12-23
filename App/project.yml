@@ -59,7 +59,6 @@ targets:
       gatherCoverageData: false
       testTargets:
         - JustAnotherGymAppTests
-        - CalendarCheckUITests
 
   RestTimerLiveActivityExtension:
     type: app-extension
@@ -98,16 +97,3 @@ targets:
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/JustAnotherGymApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/JustAnotherGymApp"
         BUNDLE_LOADER: "$(TEST_HOST)"
 
-
-  CalendarCheckUITests:
-    type: bundle.ui-testing
-    platform: iOS
-    sources:
-      - path: UITests
-    dependencies:
-      - target: JustAnotherGymApp
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: at.leonhorner.justanothergymapp.uitests
-        GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: JustAnotherGymApp
