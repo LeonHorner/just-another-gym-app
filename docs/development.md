@@ -48,7 +48,7 @@ below:
 | Android build & tests | `ubuntu-24.04` | runs `:core:test`, `:app:testDebugUnitTest` (with the Robolectric UI tests), `:app:lintDebug` and `:app:assembleDebug` in `Android/` | `Android/`, `spec/`, `Core/Tests/` |
 | Spec files | `ubuntu-24.04` | every JSON file in `spec/` parses | all |
 | Agent skill pointers | `ubuntu-24.04` | `.claude/skills` is in sync | all |
-| Release tools | `ubuntu-24.04` | tests of the approval for minor and major releases | all |
+| Release tools | `ubuntu-24.04` | tests of the release approval and the version of builds without a release | all |
 | Dependency review | `ubuntu-24.04` | pull requests only: no vulnerable or AGPL-incompatible runtime dependencies (release tooling excluded, see the config) | all |
 | `ci` | `ubuntu-24.04` | aggregates all jobs; required status check | all |
 
@@ -71,14 +71,20 @@ on the runners that slows the build down by more than the boot takes.
 
 Released builds are attached to the
 [GitHub Releases](https://github.com/LeonHorner/just-another-gym-app/releases/latest);
-the workflow artifacts below are for testing `main` before a release.
+the workflow artifacts below are for trying out a pull request before it is
+merged. To find them, open the check **Build unsigned IPA** or **Build Android
+APK** of the pull request and then the summary of that run (GitHub login needed).
+
+These builds show the next version after the latest stable release and the number
+of commits on `main`, for example `1.1.0-pr.125 (360)` for a pull request and
+`1.1.0-dev (360)` for `main`. Local builds always show `1.0.0-dev (1)`.
 
 `.github/workflows/build-ipa.yml` builds an unsigned `Release` device archive on
 `macos-26` without any signing secrets and uploads the artifact
 `JustAnotherGymApp-unsigned-ipa` (retained for 30 days):
 
-- **Automatic:** runs on pushes to `main` touching `App/`, `Core/` or the
-  workflow file itself.
+- **Automatic:** runs on pull requests touching `App/`, `Core/`, the standard
+  exercises in `spec/` or the workflow file itself.
 - **Manual:** run anytime via **Actions → Build IPA → Run workflow**.
 
 To sideload from Windows, Linux or macOS, download and unzip the artifact to get
@@ -89,11 +95,13 @@ Activity is included). The device must run iOS 26 or later.
 ## Building an APK for Android sideloading
 
 `.github/workflows/build-apk.yml` builds the Android app on `ubuntu-24.04` and
-uploads the artifact `JustAnotherGymApp-apk` (retained for 30 days). Builds of
-`main` are signed with the [release key](releasing.md#android-release-key) once
-it is set up:
+uploads the artifact `JustAnotherGymApp-apk` (retained for 30 days). Manual
+builds of `main` are signed with the
+[release key](releasing.md#android-release-key). Pull requests get no secrets, so
+their APK has a temporary debug key: uninstall the installed app first, and
+export a backup before if you want to keep its data.
 
-- **Automatic:** runs on pushes to `main` touching `Android/`, `spec/` or the
+- **Automatic:** runs on pull requests touching `Android/`, `spec/` or the
   workflow file itself.
 - **Manual:** run anytime via **Actions → Build APK → Run workflow**.
 

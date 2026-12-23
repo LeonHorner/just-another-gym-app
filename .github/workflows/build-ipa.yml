@@ -12,14 +12,11 @@ on:
         required: true
         type: string
   workflow_dispatch:
-  push:
-    branches: [main]
+  pull_request:
     paths:
       - 'App/**'
       - 'Core/**'
-      - '.github/workflows/build-ipa.yml'
-  pull_request:
-    paths:
+      - 'spec/standard-exercises.json'
       - '.github/workflows/build-ipa.yml'
 
 permissions:
@@ -47,12 +44,21 @@ jobs:
         run: brew install xcodegen
       - name: Generate the Xcode project
         run: xcodegen generate --spec App/project.yml
+      - name: Determine the version of a build without a release
+        id: dev
+        if: inputs.version == ''
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        shell: bash # fails when the script in the pipe fails
+        run: node tools/release/dev-version.mjs | tee -a "$GITHUB_OUTPUT"
       - name: Archive unsigned iOS app
         env:
-          VERSION: ${{ inputs.version }}
-          DISPLAY_VERSION: ${{ inputs.display_version }}
+          BUILD: ${{ steps.dev.outputs.build }}
+          VERSION: ${{ inputs.version || steps.dev.outputs.version }}
+          DISPLAY_VERSION: ${{ inputs.display_version || steps.dev.outputs.display_version }}
         run: |
-          args=("CURRENT_PROJECT_VERSION=$(git rev-list --count HEAD)")
+          args=("CURRENT_PROJECT_VERSION=${BUILD:-$(git rev-list --count HEAD)}")
           if [ -n "$VERSION" ]; then
             args+=("MARKETING_VERSION=$VERSION")
           fi
@@ -72,8 +78,8 @@ jobs:
             archive
       - name: Package unsigned IPA
         env:
-          VERSION: ${{ inputs.version }}
-          DISPLAY_VERSION: ${{ inputs.display_version }}
+          VERSION: ${{ inputs.version || steps.dev.outputs.version }}
+          DISPLAY_VERSION: ${{ inputs.display_version || steps.dev.outputs.display_version }}
         run: |
           APP_PATH="build/JustAnotherGymApp.xcarchive/Products/Applications/JustAnotherGymApp.app"
           if [ ! -d "$APP_PATH" ]; then

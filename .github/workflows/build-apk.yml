@@ -13,16 +13,10 @@ on:
       ANDROID_KEYSTORE_PASSWORD:
         required: true
   workflow_dispatch:
-  push:
-    branches: [main]
+  pull_request:
     paths:
       - 'Android/**'
       - 'spec/**'
-      - '.github/workflows/build-apk.yml'
-  pull_request:
-    paths:
-      - 'Android/**/*.gradle.kts'
-      - 'Android/gradle*/**'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -43,6 +37,14 @@ jobs:
         with:
           fetch-depth: 0 # the commit count is the version code
           persist-credentials: false
+      - name: Determine the version of a build without a release
+        id: dev
+        if: inputs.version == ''
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        shell: bash # fails when the script in the pipe fails
+        run: node tools/release/dev-version.mjs | tee -a "$GITHUB_OUTPUT"
       - name: Provide the release key
         # Pull requests get no secrets, so their APK is signed with a debug key.
         env:
@@ -57,7 +59,8 @@ jobs:
       - name: Assemble APK
         working-directory: Android
         env:
-          VERSION: ${{ inputs.version }}
+          BUILD: ${{ steps.dev.outputs.build }}
+          VERSION: ${{ inputs.version || steps.dev.outputs.display_version }}
           ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
         run: |
           if [ -n "${JAVA_HOME_21_X64:-}" ]; then
@@ -65,7 +68,7 @@ jobs:
             export PATH="$JAVA_HOME/bin:$PATH"
           fi
           java -version
-          args=("-PappVersionCode=$(git rev-list --count HEAD)")
+          args=("-PappVersionCode=${BUILD:-$(git rev-list --count HEAD)}")
           if [ -n "$VERSION" ]; then
             args+=("-PappVersionName=$VERSION")
           fi
@@ -75,7 +78,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/release.p12"
       - name: Verify and stage APK
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ inputs.version || steps.dev.outputs.display_version }}
         run: |
           APK_PATH="Android/app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$APK_PATH" ]; then

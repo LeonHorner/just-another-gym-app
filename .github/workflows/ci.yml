@@ -227,8 +227,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
-      - name: Test the release approval
-        run: node --test tools/release/release-approval.test.mjs
+      - name: Test the release tools
+        run: node --test tools/release/*.test.mjs
 
   app-texts:
     # Texts that bypass the shared lookup keep the old language after a language change.
