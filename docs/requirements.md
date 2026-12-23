@@ -30,6 +30,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   and does not affect history, statistics or weight suggestions. A skip can be
   undone until the next session, and a skipped day can still be trained in the
   same cycle.
+- Days that are trained or skipped in the current cycle are marked with an icon
+  and text wherever a day can be started. Starting a trained day again first says
+  that it does not advance the cycle; starting a skipped day says that it makes
+  the day up. Both can be started with one more tap.
 - A plan can have a **duration** (German: *Laufzeit*) in cycles; without one it
   runs until the user switches plans. With a duration, plans and the home screen
   show "Cycle 3 of 8". Once all planned cycles are complete, a short note says

@@ -152,6 +152,61 @@ struct PlanCycleTests {
         #expect(PlanCycle.status(of: updated, sessions: sessions)?.number == 3)
     }
 
+    // MARK: - Day states and restarts
+
+    @Test("Every day has a state in the current cycle")
+    func dayStates() throws {
+        let status = try status(.train(push), .skip(legs))
+        #expect(status.state(ofDay: push.id) == .trained)
+        #expect(status.state(ofDay: legs.id) == .skipped)
+        #expect(status.state(ofDay: pull.id) == .next)
+        #expect(try self.status().state(ofDay: pull.id) == .open)
+    }
+
+    @Test("Starting an open day needs no notice")
+    func startOpenDay() throws {
+        let status = try status(.train(push))
+        #expect(status.restart(ofDay: legs.id) == nil)
+        #expect(status.restart(ofDay: pull.id) == nil)
+    }
+
+    @Test("Starting a trained day again does not advance the cycle")
+    func restartTrainedDay() throws {
+        #expect(try status(.train(push)).restart(ofDay: push.id) == .alreadyTrained)
+        #expect(try status(.skip(push), .train(push)).restart(ofDay: push.id) == .alreadyTrained)
+    }
+
+    @Test("Starting a skipped day makes it up")
+    func startSkippedDay() throws {
+        #expect(try status(.train(push), .skip(legs)).restart(ofDay: legs.id) == .makesUpSkip)
+    }
+
+    @Test("The day whose skip completed the cycle can be made up until the next workout")
+    func startDayOfCompletingSkip() throws {
+        let completed = try status(.train(push), .train(legs), .skip(pull))
+        #expect(completed.restart(ofDay: pull.id) == .makesUpSkip)
+        #expect(completed.state(ofDay: pull.id) == .open)
+        #expect(completed.restart(ofDay: push.id) == nil)
+
+        let continued = try status(.train(push), .train(legs), .skip(pull), .train(push))
+        #expect(continued.restart(ofDay: pull.id) == nil)
+    }
+
+    @Test("A new cycle has no finished days")
+    func startDayInNewCycle() throws {
+        let status = try status(.train(push), .train(legs), .train(pull))
+        #expect(status.restart(ofDay: push.id) == nil)
+        #expect(status.restart(ofDay: pull.id) == nil)
+    }
+
+    @Test("A single training day is never made up")
+    func startSingleDayAfterSkip() throws {
+        let plan = Plan(name: "Full body", versions: [PlanVersion(createdAt: start, days: [push])])
+        let (updated, sessions) = run([.skip(push)], plan: plan)
+        let status = try #require(PlanCycle.status(of: updated, sessions: sessions))
+        #expect(status.restart(ofDay: push.id) == nil)
+    }
+
     // MARK: - Duration
 
     @Test("A plan without a duration never completes")
