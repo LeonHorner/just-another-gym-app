@@ -9,9 +9,10 @@ import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.gatheringSupersets
 import at.leonhorner.justanothergymapp.core.model.isLinkedToNext
 import at.leonhorner.justanothergymapp.core.model.linkingSuperset
-import at.leonhorner.justanothergymapp.core.model.movingSupersetMember
+import at.leonhorner.justanothergymapp.core.model.movingExercise
 import at.leonhorner.justanothergymapp.core.model.removingSupersetMember
 import at.leonhorner.justanothergymapp.core.model.splittingSupersetAfter
+import at.leonhorner.justanothergymapp.core.model.stepTarget
 import java.time.Instant
 import java.util.UUID
 
@@ -66,7 +67,9 @@ data class PlanDraft(
     fun moveDay(from: Int, to: Int): PlanDraft = copy(days = days.moved(from, to))
 
     fun moveExercise(dayIndex: Int, exerciseIndex: Int, later: Boolean): PlanDraft =
-        updateExercises(dayIndex) { it.movingSupersetMember(exerciseIndex, later) }
+        updateExercises(dayIndex) { exercises ->
+            exercises.stepTarget(exerciseIndex, later)?.let { exercises.movingExercise(exerciseIndex, it) } ?: exercises
+        }
 
     /** Links the exercise with the next one of the day, or separates them if they are linked. */
     fun toggleSupersetWithNext(dayIndex: Int, exerciseIndex: Int): PlanDraft = updateExercises(dayIndex) {

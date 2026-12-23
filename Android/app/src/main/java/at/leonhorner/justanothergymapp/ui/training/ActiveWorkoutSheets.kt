@@ -66,7 +66,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.SetType
-import at.leonhorner.justanothergymapp.core.model.supersetBlock
+import at.leonhorner.justanothergymapp.core.model.stepTarget
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
@@ -298,14 +298,12 @@ fun DayOverviewSheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            val block = workout.exercises.supersetBlock(idx)
-                            IconButton(enabled = block.first > 0, onClick = { controller.moveExercise(idx, block.first - 1) }) {
+                            val earlier = workout.exercises.stepTarget(idx, later = false)
+                            val later = workout.exercises.stepTarget(idx, later = true)
+                            IconButton(enabled = earlier != null, onClick = { earlier?.let { controller.moveExercise(idx, it) } }) {
                                 Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.common_move_up))
                             }
-                            IconButton(
-                                enabled = block.last < workout.exercises.lastIndex,
-                                onClick = { controller.moveExercise(idx, block.last + 1) },
-                            ) {
+                            IconButton(enabled = later != null, onClick = { later?.let { controller.moveExercise(idx, it) } }) {
                                 Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.common_move_down))
                             }
                             IconButton(onClick = { controller.toggleSkipExercise(idx) }) {

@@ -13,14 +13,35 @@ data class CalendarDayCell(
     val date: LocalDate,
     val isToday: Boolean,
     val sessionCount: Int,
+    val isFuture: Boolean = false,
 ) {
     val hasSession: Boolean get() = sessionCount > 0
+}
+
+/** Row of the scrolling calendar. Weeks are rows of their own, so that the calendar can center a day. */
+sealed interface CalendarRow {
+    /** Stable identity of the row while the calendar scrolls and changes. */
+    val key: String
+
+    data class Title(val month: YearMonth, val sessionCount: Int, val isFuture: Boolean) : CalendarRow {
+        override val key get() = "$month"
+    }
+
+    /** Seven slots; slots that belong to a neighboring month are `null`. */
+    data class Week(val month: YearMonth, val index: Int, val days: List<CalendarDayCell?>) : CalendarRow {
+        override val key get() = "$month/$index"
+
+        fun contains(date: LocalDate): Boolean = days.any { it?.date == date }
+    }
 }
 
 /** Pure JVM helper for the weekly summary strip and monthly training calendar. */
 object TrainingCalendarModel {
     /** Months before the current one that the calendar always offers, even without workouts. */
     private const val MINIMUM_PAST_MONTHS = 11L
+
+    /** Months after the current one, so that today is not stuck at the bottom edge. */
+    private const val FUTURE_MONTHS = 1L
 
     private fun sessionCounts(sessions: List<WorkoutSession>, zoneId: ZoneId): Map<LocalDate, Int> =
         sessions.groupingBy { it.startedAt.atZone(zoneId).toLocalDate() }.eachCount()
@@ -55,7 +76,7 @@ object TrainingCalendarModel {
 
     /**
      * Consecutive months the calendar scrolls through, oldest first. Covers every workout, the
-     * current month and at least the eleven months before it.
+     * current month, the next one and at least the eleven months before.
      */
     fun months(
         now: Instant,
@@ -65,8 +86,27 @@ object TrainingCalendarModel {
         val current = YearMonth.from(now.atZone(zoneId))
         val trained = sessions.map { YearMonth.from(it.startedAt.atZone(zoneId)) }
         val first = (trained + current.minusMonths(MINIMUM_PAST_MONTHS)).min()
-        val last = (trained + current).max()
+        val last = (trained + current.plusMonths(FUTURE_MONTHS)).max()
         return generateSequence(first) { it.plusMonths(1) }.takeWhile { it <= last }.toList()
+    }
+
+    /** Title and weeks of all [months] in the order the calendar shows them. */
+    fun rows(
+        months: List<YearMonth>,
+        now: Instant,
+        sessions: List<WorkoutSession>,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
+    ): List<CalendarRow> {
+        val currentMonth = YearMonth.from(now.atZone(zoneId))
+        val sessionsByMonth = sessions.groupBy { YearMonth.from(it.startedAt.atZone(zoneId)) }
+        return months.flatMap { month ->
+            val monthSessions = sessionsByMonth[month].orEmpty()
+            val weeks = monthGrid(month, now, monthSessions, zoneId, firstDayOfWeek)
+                .chunked(7)
+                .mapIndexed { index, days -> CalendarRow.Week(month, index, days) }
+            listOf(CalendarRow.Title(month, monthSessions.size, isFuture = month > currentMonth)) + weeks
+        }
     }
 
     /** Whole weeks of [month]; slots that belong to a neighboring month are `null`. */
@@ -86,6 +126,7 @@ object TrainingCalendarModel {
                 date = date,
                 isToday = date == today,
                 sessionCount = counts[date] ?: 0,
+                isFuture = date > today,
             )
         }
         val trailingSlots = (7 - (leadingSlots + days.size) % 7) % 7

@@ -46,8 +46,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - Each plan exercise has an order, a number of working sets, a repetition range
   (presets 6–10, 8–12, 10–15 or custom), a rest duration and an optional note.
 - Exercises can be grouped into supersets by linking an exercise with the next
-  one in the plan editor. Linked exercises stay next to each other and move
-  together. A superset takes one number in the order of the day, its exercises
+  one in the plan editor. Moving always takes only one exercise. Another
+  exercise between linked ones dissolves the link there and does not join the
+  superset; two or more that are still neighbors stay linked. A superset takes one number in the order of the day, its exercises
   get letters: 1, 2, 3A, 3B, 4.
 - Plans are versioned. Every change, manual or from an AI suggestion, creates a
   new version with date and reason; past sessions keep their version. Saving
@@ -157,8 +158,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   menu of the current exercise. Removing can be undone. Sets already logged are
   kept when an exercise is skipped or substituted. The plan itself does not
   change. The overview also offers finishing the workout at any time.
-- During a session a superset always moves as one, in the strip as well as in
-  the overview, and other exercises move past it completely.
+- Moving an exercise during a session follows the same rule as in the plan
+  editor: only that exercise moves, and a superset with something in between
+  dissolves.
 - Supersets appear as individual, visually linked exercises in the top exercise
   strip and alternate automatically (`A1 → B1 → rest → A2 → B2`). Depending on
   machine availability, exercises can be split or linked into a superset

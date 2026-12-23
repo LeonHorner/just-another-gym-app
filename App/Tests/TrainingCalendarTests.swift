@@ -36,7 +36,7 @@ struct TrainingCalendarTests {
         #expect(sunSlots[2] == date(2026, 12, 1, hour: 0, calendar: sunCal))
     }
 
-    @Test("months cover at least the previous eleven months", arguments: [nil, 11])
+    @Test("months cover at least the previous eleven months and the next one", arguments: [nil, 11])
     func monthsMinimumRange(firstSessionMonth: Int?) {
         let cal = makeCalendar(firstWeekday: 2)
         let sessions = firstSessionMonth.map {
@@ -49,7 +49,8 @@ struct TrainingCalendarTests {
             calendar: cal
         )
 
-        #expect(months == (1...12).map { date(2026, $0, 1, hour: 0, calendar: cal) })
+        let expected = (1...12).map { date(2026, $0, 1, hour: 0, calendar: cal) }
+        #expect(months == expected + [date(2027, 1, 1, hour: 0, calendar: cal)])
     }
 
     @Test("months reach back to the first session without gaps")
@@ -66,13 +67,13 @@ struct TrainingCalendarTests {
             calendar: cal
         )
 
-        #expect(months.count == 27)
+        #expect(months.count == 28)
         #expect(months.first == date(2024, 10, 1, hour: 0, calendar: cal))
-        #expect(months.last == date(2026, 12, 1, hour: 0, calendar: cal))
+        #expect(months.last == date(2027, 1, 1, hour: 0, calendar: cal))
         #expect(months == Array(Set(months)).sorted())
     }
 
-    @Test("months include sessions dated after today")
+    @Test("months include sessions dated after the next month")
     func monthsIncludeLaterSessions() {
         let cal = makeCalendar(firstWeekday: 2)
         let later = WorkoutSession(startedAt: date(2027, 2, 1, calendar: cal), exercises: [])
@@ -84,6 +85,39 @@ struct TrainingCalendarTests {
         )
 
         #expect(months.last == date(2027, 2, 1, hour: 0, calendar: cal))
+    }
+
+    @Test("rows list every month title followed by its weeks")
+    func rowsPerMonth() {
+        let cal = makeCalendar(firstWeekday: 2)
+        let january = date(2027, 1, 1, hour: 0, calendar: cal)
+        let february = date(2027, 2, 1, hour: 0, calendar: cal)
+
+        let rows = TrainingCalendarModel.rows(for: [january, february], calendar: cal)
+
+        // January 2027 needs five weeks, February four.
+        #expect(rows.count == 11)
+        #expect(rows[0] == .title(month: january))
+        #expect(rows[6] == .title(month: february))
+        #expect(Set(rows).count == rows.count)
+    }
+
+    @Test("each day is in exactly one full week of its own month")
+    func rowsContainEachDayOnce() {
+        let cal = makeCalendar(firstWeekday: 2)
+        let months = [date(2026, 12, 1, hour: 0, calendar: cal), date(2027, 1, 1, hour: 0, calendar: cal)]
+
+        let rows = TrainingCalendarModel.rows(for: months, calendar: cal)
+
+        // The week from December 28 to January 3 is split between the two months.
+        #expect(rows.filter { $0.contains(date(2026, 12, 31, hour: 0, calendar: cal)) }.count == 1)
+        #expect(rows.filter { $0.contains(date(2027, 1, 1, hour: 0, calendar: cal)) }.count == 1)
+        let weeks = rows.compactMap { row -> [Date?]? in
+            guard case .week(let days) = row else { return nil }
+            return days
+        }
+        #expect(weeks.allSatisfy { $0.count == 7 })
+        #expect(weeks.joined().compactMap { $0 }.count == 62)
     }
 
     @Test("sessionCounts groups sessions by start of day")
