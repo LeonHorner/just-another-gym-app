@@ -47,12 +47,14 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -428,6 +430,27 @@ fun FinishWorkoutSheet(
     val workout by controller.state.collectAsState()
     val elapsedSecs = Duration.between(workout.startedAt, controller.now()).seconds.toInt().coerceAtLeast(0)
     val allDone = workout.allPlannedSetsCompleted
+    var isConfirmingDiscard by remember { mutableStateOf(false) }
+
+    if (isConfirmingDiscard) {
+        AlertDialog(
+            onDismissRequest = { isConfirmingDiscard = false },
+            title = { Text(stringResource(R.string.workout_discard_title)) },
+            text = {
+                Text(pluralStringResource(R.plurals.workout_discard_message, workout.loggedSetCount, workout.loggedSetCount))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = onDiscard,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text(stringResource(R.string.workout_discard_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { isConfirmingDiscard = false }) { Text(stringResource(R.string.common_cancel)) }
+            },
+        )
+        return
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -450,7 +473,7 @@ fun FinishWorkoutSheet(
                 // Match iOS decision: hide Discard once all planned working sets are completed.
                 if (!allDone) {
                     TextButton(
-                        onClick = onDiscard,
+                        onClick = { if (workout.hasLoggedSet) isConfirmingDiscard = true else onDiscard() },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {

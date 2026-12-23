@@ -451,6 +451,86 @@ struct ActiveWorkoutViewModelTests {
         #expect(snapshot.setLabel.hasSuffix("2/4"))
     }
 
+    // MARK: - Logged sets are never lost
+
+    private func startPressAndRow(sets: Int = 3) throws -> (GymStore, ActiveWorkoutViewModel) {
+        let (store, gym, press, row, _, _) = try makeFixture()
+        let day = TrainingDay(
+            name: "Upper",
+            exercises: [press, row].map { PlanExercise(exerciseId: $0.id, sets: sets, repRange: .hypertrophy) }
+        )
+        return (store, ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store))
+    }
+
+    private func log(_ vm: ActiveWorkoutViewModel, exercise: Int, set: Int, store: GymStore) {
+        vm.updateSet(exerciseIndex: exercise, setIndex: set, weight: 60, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+    }
+
+    @Test("no set can be logged before a variant is chosen, with and without a gym", arguments: [true, false])
+    func loggingNeedsAVariant(hasGym: Bool) throws {
+        let (store, gym, _, _, _, _) = try makeFixture()
+        let exercise = store.saveExercise(Exercise(name: "Without variant"))
+        let vm = ActiveWorkoutViewModel.startFreeWorkout(title: "Free", gymId: hasGym ? gym.id : nil, store: store)
+        vm.addExercise(exerciseId: exercise.id, store: store)
+
+        log(vm, exercise: 0, set: 0, store: store)
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+
+        #expect(vm.canCheckOff(exerciseIndex: 0, setIndex: 0) == false)
+        #expect(vm.completedSetCount == 0)
+        #expect(vm.currentLiveActivitySnapshot(store: store).canCheckOff == false)
+    }
+
+    @Test("skipping an exercise keeps its logged sets and moves on to the next open exercise")
+    func skippingKeepsLoggedSets() throws {
+        let (store, vm) = try startPressAndRow()
+        log(vm, exercise: 0, set: 0, store: store)
+        log(vm, exercise: 0, set: 1, store: store)
+
+        vm.toggleSkip(exerciseIndex: 0)
+
+        #expect(vm.buildSession().exercises.map(\.sets.count) == [2])
+        #expect(vm.completedWorkingSetCount == 2)
+        #expect(vm.totalWorkingSetCount == 5)
+        #expect(vm.selectedExerciseIndex == 1)
+    }
+
+    @Test("skipping another exercise keeps the selection")
+    func skippingAnotherExerciseKeepsSelection() throws {
+        let (_, vm) = try startPressAndRow()
+
+        vm.toggleSkip(exerciseIndex: 1)
+
+        #expect(vm.selectedExerciseIndex == 0)
+    }
+
+    @Test("swapping an exercise with logged sets keeps them and gives the open ones to the new exercise")
+    func swappingKeepsLoggedSets() throws {
+        let (store, vm) = try startPressAndRow()
+        let press = vm.exercises[0].exerciseId
+        let row = vm.exercises[1].exerciseId
+        log(vm, exercise: 0, set: 0, store: store)
+
+        vm.substituteExercise(at: 0, with: row, store: store)
+
+        #expect(vm.exercises.map(\.exerciseId) == [press, row, row])
+        #expect(vm.exercises.map(\.sets.count) == [1, 2, 3])
+        #expect(vm.selectedExerciseIndex == 1)
+        #expect(vm.buildSession().exercises.map(\.sets.count) == [1])
+    }
+
+    @Test("swapping an exercise without logged sets replaces it")
+    func swappingReplacesUntouchedExercise() throws {
+        let (store, vm) = try startPressAndRow()
+        let row = vm.exercises[1].exerciseId
+
+        vm.substituteExercise(at: 0, with: row, store: store)
+
+        #expect(vm.exercises.map(\.exerciseId) == [row, row])
+        #expect(vm.exercises.map(\.sets.count) == [3, 3])
+        #expect(vm.selectedExerciseIndex == 0)
+    }
+
     // MARK: - Weight carried over without history
 
     private func startRowWorkout(sets: Int) throws -> (GymStore, ActiveWorkoutViewModel) {

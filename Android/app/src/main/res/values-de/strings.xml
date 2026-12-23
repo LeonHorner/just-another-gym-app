@@ -264,6 +264,14 @@
     <string name="workout_adopt_variant">Hier nutzen: %1$s</string>
     <string name="workout_apply_reset">Übernehmen</string>
     <string name="workout_choose_variant">Variante wählen</string>
+    <string name="workout_continue_to">Weiter zu %1$s</string>
+    <string name="workout_discard_and_start">Verwerfen und neu starten</string>
+    <string name="workout_discard_confirm">Verwerfen</string>
+    <plurals name="workout_discard_message">
+        <item quantity="one">%1$d abgehakter Satz geht verloren.</item>
+        <item quantity="other">%1$d abgehakte Sätze gehen verloren.</item>
+    </plurals>
+    <string name="workout_discard_title">Training verwerfen?</string>
     <string name="workout_enter_weight">Gewicht eintragen</string>
     <string name="workout_check_off_set">Satz %1$s abhaken (%2$s)</string>
     <string name="workout_check_off_warmup">Aufwärmsatz abhaken (%1$s)</string>
@@ -281,6 +289,9 @@
     <string name="workout_free_empty">Füge deine erste Übung hinzu, um zu starten.</string>
     <string name="workout_log_set">Satz abhaken</string>
     <string name="workout_minimize">Training minimieren</string>
+    <string name="workout_missing_variant_gym_title">Noch kein Gerät für dieses Gym</string>
+    <string name="workout_missing_variant_message">Deine Sätze werden pro Gerät gespeichert, damit die Gewichtsvorschläge dazu passen.</string>
+    <string name="workout_missing_variant_title">Wähle zuerst dein Gerät</string>
     <string name="workout_move_earlier">Nach vorne</string>
     <string name="workout_move_later">Nach hinten</string>
     <string name="workout_note_button">Notiz</string>
@@ -301,8 +312,9 @@
     <string name="workout_skip">Überspringen</string>
     <string name="workout_skipped">Übersprungen</string>
     <string name="workout_stagnation_reset">Zuletzt kein Fortschritt. Empfohlener Reset: %1$s</string>
-    <string name="workout_start_new">Neues Training starten</string>
     <string name="workout_start_rest">Pause starten · %1$s</string>
+    <string name="workout_substitute">Tauschen</string>
+    <string name="workout_substitute_title">Übung tauschen</string>
     <string name="workout_superset_split">Aus Supersatz lösen</string>
     <string name="workout_superset_hint">Verknüpfe diese Übung mit einer anderen, um die Sätze abwechselnd zu machen.</string>
     <string name="workout_superset_needs_two">Für einen Supersatz brauchst du eine zweite Übung. Füge sie zu diesem Training hinzu, um beide zu verknüpfen.</string>

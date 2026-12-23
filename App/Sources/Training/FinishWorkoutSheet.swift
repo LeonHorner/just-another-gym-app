@@ -1,12 +1,14 @@
 import SwiftUI
 
 /// Finish workout summary sheet.
-/// Omits "Cancel & discard" once all planned non-skipped working sets are completed.
+/// Discarding logged sets has to be confirmed. The option is omitted once all planned non-skipped working sets are completed.
 struct FinishWorkoutSheet: View {
     @Environment(\.dismiss) private var dismiss
     let viewModel: ActiveWorkoutViewModel
     let onSave: () -> Void
     let onDiscard: () -> Void
+
+    @State private var isConfirmingDiscard = false
 
     var body: some View {
         NavigationStack {
@@ -47,10 +49,13 @@ struct FinishWorkoutSheet: View {
 
                     if !viewModel.allPlannedWorkingSetsCompleted {
                         Button(role: .destructive) {
-                            dismiss()
-                            onDiscard()
+                            if viewModel.completedSetCount > 0 {
+                                isConfirmingDiscard = true
+                            } else {
+                                discard()
+                            }
                         } label: {
-                            Text(String(localized: "Cancel & discard"))
+                            Text(String(localized: "Discard workout"))
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .listRowBackground(Color.clear)
@@ -62,6 +67,17 @@ struct FinishWorkoutSheet: View {
                 }
             }
             .navigationTitle(String(localized: "Finish workout"))
+            .alert(String(localized: "Discard workout?"), isPresented: $isConfirmingDiscard) {
+                Button(String(localized: "Discard"), role: .destructive) { discard() }
+                Button(String(localized: "Cancel"), role: .cancel) {}
+            } message: {
+                Text(String(localized: "\(viewModel.completedSetCount) logged sets will be lost."))
+            }
         }
+    }
+
+    private func discard() {
+        dismiss()
+        onDiscard()
     }
 }

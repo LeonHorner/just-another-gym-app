@@ -36,6 +36,7 @@ fun ExercisePickerSheet(
     onPick: (Exercise) -> Unit,
     onCreateNew: (String) -> Unit,
     onDismiss: () -> Unit,
+    title: String = stringResource(R.string.plans_add_exercise),
 ) {
     val isGerman = AppFormatting.isGermanLocale()
     var query by remember { mutableStateOf("") }
@@ -45,7 +46,7 @@ fun ExercisePickerSheet(
     }
     val canCreate = name.isNotEmpty() && filtered.none { it.name.equals(name, ignoreCase = true) }
 
-    GymFullScreenSheet(title = stringResource(R.string.plans_add_exercise), onDismiss = onDismiss) { innerPadding ->
+    GymFullScreenSheet(title = title, onDismiss = onDismiss) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             GymSearchField(query, onValueChange = { query = it }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(16.dp)) {

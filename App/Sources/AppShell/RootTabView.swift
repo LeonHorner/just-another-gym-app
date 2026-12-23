@@ -35,6 +35,12 @@ struct RootTabView: View {
     @State private var editingSession: WorkoutSession?
     @State private var didRestoreDraft = false
 
+    private var replaceWorkoutMessage: String {
+        let question = String(localized: "You already have an active workout. Resume it or replace it with a new one?")
+        guard let count = activeWorkout?.completedSetCount, count > 0 else { return question }
+        return question + "\n\n" + String(localized: "\(count) logged sets will be lost.")
+    }
+
     var body: some View {
         @Bindable var bindableStore = store
         TabView(selection: $selectedTab) {
@@ -148,7 +154,7 @@ struct RootTabView: View {
                 pendingWorkoutStart = nil
                 showWorkoutCover = true
             }
-            Button(String(localized: "Start new workout"), role: .destructive) {
+            Button(String(localized: "Discard and start new"), role: .destructive) {
                 if let request = pendingWorkoutStart {
                     pendingWorkoutStart = nil
                     clearLiveActivityBridge()
@@ -161,7 +167,7 @@ struct RootTabView: View {
                 pendingWorkoutStart = nil
             }
         } message: {
-            Text(String(localized: "You already have an active workout. Resume it or replace it with a new one?"))
+            Text(replaceWorkoutMessage)
         }
         .alert(
             String(localized: "Something went wrong"),

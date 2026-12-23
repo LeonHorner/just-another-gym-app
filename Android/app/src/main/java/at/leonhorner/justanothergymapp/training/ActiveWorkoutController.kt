@@ -40,21 +40,24 @@ data class ActiveWorkoutState(
         get() = exercises.getOrNull(selectedExerciseIndex)
 
     val completedWorkingSetCount: Int
-        get() = exercises.filterNot { it.isSkipped }
-            .flatMap { it.sets }
+        get() = exercises.flatMap { it.sets }
             .count { it.type == SetType.working && it.isCompleted }
 
+    /** Of a skipped exercise only the sets that were already logged count. */
     val totalWorkingSetCount: Int
-        get() = exercises.filterNot { it.isSkipped }
-            .flatMap { it.sets }
-            .count { it.type == SetType.working }
+        get() = exercises.sumOf { item ->
+            item.sets.count { it.type == SetType.working && (it.isCompleted || !item.isSkipped) }
+        }
 
     /** After the last open working set no rest is needed. */
     val hasOpenWorkingSet: Boolean
         get() = completedWorkingSetCount < totalWorkingSetCount
 
+    val loggedSetCount: Int
+        get() = exercises.sumOf { item -> item.sets.count { it.isCompleted } }
+
     val hasLoggedSet: Boolean
-        get() = exercises.any { item -> item.sets.any { it.isCompleted } }
+        get() = loggedSetCount > 0
 
     val allPlannedSetsCompleted: Boolean
         get() = totalWorkingSetCount > 0 && completedWorkingSetCount >= totalWorkingSetCount
@@ -84,11 +87,23 @@ class ActiveWorkoutController(
         return ex.sets.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }
     }
 
+    /** The next exercise after [exerciseIndex], wrapping around, that still has a working set to log. */
+    fun nextOpenExerciseIndex(exerciseIndex: Int): Int? {
+        val exercises = _state.value.exercises
+        return (1 until exercises.size)
+            .map { (exerciseIndex + it) % exercises.size }
+            .firstOrNull { candidate ->
+                val item = exercises[candidate]
+                !item.isSkipped && item.sets.any { it.type == SetType.working && !it.isCompleted }
+            }
+    }
+
+    /** A set belongs to a variant, so nothing can be logged before one is chosen. */
     fun isSetCheckOffEnabled(exerciseIndex: Int, setIndex: Int): Boolean {
         val ex = _state.value.exercises.getOrNull(exerciseIndex) ?: return false
         val row = ex.sets.getOrNull(setIndex) ?: return false
         if (row.isCompleted) return true
-        return nextUnloggedSetIndex(exerciseIndex) == setIndex
+        return ex.variantId != null && nextUnloggedSetIndex(exerciseIndex) == setIndex
     }
 
     fun updateSet(
@@ -103,7 +118,7 @@ class ActiveWorkoutController(
         val current = _state.value
         val item = current.exercises.getOrNull(exerciseIndex) ?: return
         val row = item.sets.getOrNull(setIndex) ?: return
-        val canCheckOff = confirmCheckOff && !row.isCompleted && nextUnloggedSetIndex(exerciseIndex) == setIndex
+        val canCheckOff = confirmCheckOff && !row.isCompleted && isSetCheckOffEnabled(exerciseIndex, setIndex)
 
         val updatedRow = row.copy(
             weight = weight,
@@ -137,7 +152,7 @@ class ActiveWorkoutController(
             return
         }
 
-        if (nextUnloggedSetIndex(exerciseIndex) != setIndex) return
+        if (!isSetCheckOffEnabled(exerciseIndex, setIndex)) return
         val variant = item.variantId?.let { vid -> store.state.value.snapshot.variants.firstOrNull { it.id == vid } }
         val effectiveWeight = if (variant?.weightKind == WeightKind.bodyweight) null else (row.weight ?: row.suggestedWeight)
         val effectiveReps = row.reps ?: row.suggestedReps ?: item.repRange.min
@@ -344,8 +359,47 @@ class ActiveWorkoutController(
         mutateExercise(exerciseIndex) { it.copy(note = note) }
     }
 
+    /** Skips only the open sets of an exercise. Skipping the current one moves on to the next open exercise. */
     fun toggleSkipExercise(exerciseIndex: Int) {
         mutateExercise(exerciseIndex) { it.copy(isSkipped = !it.isSkipped) }
+        val state = _state.value
+        if (state.selectedExerciseIndex == exerciseIndex && state.currentExercise?.isSkipped == true) {
+            nextOpenExerciseIndex(exerciseIndex)?.let(::selectExercise)
+        }
+    }
+
+    /** Replaces an exercise for this session. Sets already logged stay, and the new exercise takes over the open ones. */
+    fun substituteExercise(exerciseIndex: Int, newExerciseId: UUID, store: GymStore) {
+        val current = _state.value
+        val item = current.exercises.getOrNull(exerciseIndex) ?: return
+        val logged = item.sets.filter { it.isCompleted }
+        val loggedWorkingCount = logged.count { it.type == SetType.working }
+        val replacement = buildExerciseItem(
+            exerciseId = newExerciseId,
+            setsCount = item.plannedSets - loggedWorkingCount,
+            repRange = item.repRange,
+            restSeconds = item.restSeconds,
+            supersetGroup = item.supersetGroup,
+            note = if (logged.isEmpty()) item.note else "",
+            isPlanned = item.isPlanned,
+            gymId = current.gymId,
+            trainingDayId = current.trainingDayId,
+            store = store,
+        )
+        val list = current.exercises.toMutableList()
+        var selected = current.selectedExerciseIndex
+        if (logged.isEmpty()) {
+            list[exerciseIndex] = replacement
+        } else {
+            list[exerciseIndex] = item.copy(sets = logged, plannedSets = loggedWorkingCount, supersetGroup = null)
+            list.add(exerciseIndex + 1, replacement)
+            if (selected >= exerciseIndex) selected += 1
+        }
+        _state.value = current.copy(
+            exercises = list,
+            selectedExerciseIndex = selected,
+            stateRevision = current.stateRevision + 1,
+        )
     }
 
     fun moveExercise(fromIndex: Int, toIndex: Int) {
@@ -459,8 +513,7 @@ class ActiveWorkoutController(
             val wText = AppFormatting.formatWeight(weight, kind, store.state.value.weightUnit)
             if (reps != null) "$wText × $reps" else wText
         }
-        val hasVariant = variant != null || current.gymId == null
-        val canCheckOff = hasVariant && (kind == WeightKind.bodyweight || weight != null) && reps != null
+        val canCheckOff = variant != null && (kind == WeightKind.bodyweight || weight != null) && reps != null
         return WorkoutNotificationSnapshot(
             exerciseName = listOfNotNull(exName, store.state.value.variantLabel(item.variantId)).joinToString(" · "),
             setLabel = setLabel(item.sets, setIdx),
@@ -488,7 +541,6 @@ class ActiveWorkoutController(
         val current = _state.value
         val elapsed = max(0, Duration.between(current.startedAt, now()).seconds.toInt())
         val recordedExercises = current.exercises.mapNotNull { item ->
-            if (item.isSkipped) return@mapNotNull null
             val variantId = item.variantId ?: return@mapNotNull null
             val completedSets = item.sets.filter { it.isCompleted }.map { row ->
                 WorkoutSet(type = row.type, weight = row.weight, reps = row.reps, rir = row.rir)
