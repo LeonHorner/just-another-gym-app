@@ -8,11 +8,11 @@ struct PlanDayStateLabel: View {
     var body: some View {
         switch state {
         case .trained:
-            Label(String(localized: "Done"), systemImage: "checkmark.circle.fill")
+            Label(String(appLocalized: "Done"), systemImage: "checkmark.circle.fill")
         case .skipped:
-            Label(String(localized: "Skipped"), systemImage: "forward.end.fill")
+            Label(String(appLocalized: "Skipped"), systemImage: "forward.end.fill")
         case .next:
-            Label(String(localized: "Next"), systemImage: "arrow.right.circle")
+            Label(String(appLocalized: "Next"), systemImage: "arrow.right.circle")
         case .open:
             EmptyView()
         }

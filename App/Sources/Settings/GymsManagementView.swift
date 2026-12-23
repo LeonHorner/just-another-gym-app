@@ -12,9 +12,9 @@ struct GymsManagementView: View {
         List {
             if store.snapshot.gyms.isEmpty {
                 ContentUnavailableView(
-                    String(localized: "No gyms yet"),
+                    String(appLocalized: "No gyms yet"),
                     systemImage: "building.2",
-                    description: Text(String(localized: "Add a gym name anytime. You can assign machines right inside your workout."))
+                    description: Text(String(appLocalized: "Add a gym name anytime. You can assign machines right inside your workout."))
                 )
             } else {
                 ForEach(store.snapshot.gyms) { gym in
@@ -32,7 +32,7 @@ struct GymsManagementView: View {
                             }
                             Spacer()
                             if store.lastSelectedGymId == gym.id {
-                                Text(String(localized: "Default"))
+                                Text(String(appLocalized: "Default"))
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.tint)
                             }
@@ -44,26 +44,26 @@ struct GymsManagementView: View {
                         Button {
                             gymToDelete = gym
                         } label: {
-                            Label(String(localized: "Delete"), systemImage: "trash")
+                            Label(String(appLocalized: "Delete"), systemImage: "trash")
                         }
                         .tint(.red)
                     }
                 }
             }
         }
-        .navigationTitle(String(localized: "Gyms"))
+        .navigationTitle(String(appLocalized: "Gyms"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     gymName = ""
                     showAddAlert = true
                 } label: {
-                    Label(String(localized: "New gym"), systemImage: "plus")
+                    Label(String(appLocalized: "New gym"), systemImage: "plus")
                 }
             }
         }
         .confirmationDialog(
-            String(localized: "Delete this gym?"),
+            String(appLocalized: "Delete this gym?"),
             isPresented: Binding(
                 get: { gymToDelete != nil },
                 set: { if !$0 { gymToDelete = nil } }
@@ -71,23 +71,23 @@ struct GymsManagementView: View {
             titleVisibility: .visible,
             presenting: gymToDelete
         ) { target in
-            Button(String(localized: "Delete gym"), role: .destructive) {
+            Button(String(appLocalized: "Delete gym"), role: .destructive) {
                 store.deleteGym(id: target.id)
             }
-            Button(String(localized: "Cancel"), role: .cancel) {}
+            Button(String(appLocalized: "Cancel"), role: .cancel) {}
         } message: { _ in
-            Text(String(localized: "The gym will be permanently removed. Workouts and exercise variants stay intact."))
+            Text(String(appLocalized: "The gym will be permanently removed. Workouts and exercise variants stay intact."))
         }
-        .alert(String(localized: "New gym"), isPresented: $showAddAlert) {
-            TextField(String(localized: "Gym name"), text: $gymName)
-            Button(String(localized: "Cancel"), role: .cancel) { gymName = "" }
-            Button(String(localized: "Add")) {
+        .alert(String(appLocalized: "New gym"), isPresented: $showAddAlert) {
+            TextField(String(appLocalized: "Gym name"), text: $gymName)
+            Button(String(appLocalized: "Cancel"), role: .cancel) { gymName = "" }
+            Button(String(appLocalized: "Add")) {
                 store.addGym(name: gymName, selectAsCurrent: true)
                 gymName = ""
             }
             .disabled(gymName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         } message: {
-            Text(String(localized: "Enter a name. You can assign machines right inside your workout."))
+            Text(String(appLocalized: "Enter a name. You can assign machines right inside your workout."))
         }
     }
 }

@@ -45,31 +45,31 @@ struct HomeView: View {
                 }
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle(String(localized: "Training"))
+            .navigationTitle(String(appLocalized: "Training"))
             .sheet(isPresented: $showCalendarSheet) {
                 TrainingCalendarSheet(onSelectSession: onSelectSession)
             }
-            .alert(String(localized: "New gym"), isPresented: $showNewGymAlert) {
-                TextField(String(localized: "Gym name"), text: $newGymName)
-                Button(String(localized: "Cancel"), role: .cancel) {
+            .alert(String(appLocalized: "New gym"), isPresented: $showNewGymAlert) {
+                TextField(String(appLocalized: "Gym name"), text: $newGymName)
+                Button(String(appLocalized: "Cancel"), role: .cancel) {
                     newGymName = ""
                 }
-                Button(String(localized: "Add")) {
+                Button(String(appLocalized: "Add")) {
                     store.addGym(name: newGymName, selectAsCurrent: true)
                     newGymName = ""
                 }
                 .disabled(newGymName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             } message: {
-                Text(String(localized: "Enter a name. You can assign machines right inside your workout."))
+                Text(String(appLocalized: "Enter a name. You can assign machines right inside your workout."))
             }
             .alert(
-                String(localized: "Ready to start"),
+                String(appLocalized: "Ready to start"),
                 isPresented: Binding(
                     get: { pendingLaunchNotice != nil },
                     set: { if !$0 { pendingLaunchNotice = nil } }
                 )
             ) {
-                Button(String(localized: "OK"), role: .cancel) {
+                Button(String(appLocalized: "OK"), role: .cancel) {
                     pendingLaunchNotice = nil
                 }
             } message: {
@@ -84,9 +84,9 @@ struct HomeView: View {
         ScrollView {
             VStack(spacing: 20) {
                 ContentUnavailableView(
-                    String(localized: "Ready to train"),
+                    String(appLocalized: "Ready to train"),
                     systemImage: "dumbbell",
-                    description: Text(String(localized: "Choose how you would like to start. Everything stays on your device."))
+                    description: Text(String(appLocalized: "Choose how you would like to start. Everything stays on your device."))
                 )
                 .padding(.top, 12)
 
@@ -97,21 +97,21 @@ struct HomeView: View {
                         resumeWorkoutButton(title: activeWorkoutTitle)
                     } else {
                         emptyChoiceRow(
-                            title: String(localized: "Start free workout"),
-                            subtitle: String(localized: "Record exercises now without a plan"),
+                            title: String(appLocalized: "Start free workout"),
+                            subtitle: String(appLocalized: "Record exercises now without a plan"),
                             systemImage: "plus.circle",
                             action: { triggerFreeWorkout() }
                         )
                     }
                     emptyChoiceRow(
-                        title: String(localized: "Create a plan"),
-                        subtitle: String(localized: "Build rotating training days"),
+                        title: String(appLocalized: "Create a plan"),
+                        subtitle: String(appLocalized: "Build rotating training days"),
                         systemImage: "list.clipboard",
                         action: onOpenPlans
                     )
                     emptyChoiceRow(
-                        title: String(localized: "Load JSON backup"),
-                        subtitle: String(localized: "Restore a previous backup file"),
+                        title: String(appLocalized: "Load JSON backup"),
+                        subtitle: String(appLocalized: "Restore a previous backup file"),
                         systemImage: "doc.badge.arrow.up",
                         action: onOpenBackupImport
                     )
@@ -126,13 +126,13 @@ struct HomeView: View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(String(localized: "Weight unit"))
+                    Text(String(appLocalized: "Weight unit"))
                         .font(.subheadline.weight(.medium))
                     unitSegmentedPicker
                 }
             } else {
                 HStack {
-                    Text(String(localized: "Weight unit"))
+                    Text(String(appLocalized: "Weight unit"))
                         .font(.subheadline.weight(.medium))
                     Spacer()
                     unitSegmentedPicker
@@ -146,7 +146,7 @@ struct HomeView: View {
 
     private var unitSegmentedPicker: some View {
         Picker(
-            String(localized: "Weight unit"),
+            String(appLocalized: "Weight unit"),
             selection: Binding(
                 get: { store.weightUnit },
                 set: { store.setWeightUnit($0) }
@@ -232,14 +232,14 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 10) {
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(String(localized: "Last 7 days"))
+                        Text(String(appLocalized: "Last 7 days"))
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(.secondary)
                         weeklyRhythmTrailing(recentCount: recentCount)
                     }
                 } else {
                     HStack {
-                        Text(String(localized: "Last 7 days"))
+                        Text(String(appLocalized: "Last 7 days"))
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(.secondary)
                         Spacer()
@@ -252,7 +252,7 @@ struct HomeView: View {
                         let trained = sessionDays.contains(date)
                         let isToday = date == today
                         VStack(spacing: 6) {
-                            Text(date.formatted(.dateTime.weekday(.abbreviated)))
+                            Text(date.formatted(.dateTime.weekday(.abbreviated).locale(AppFormatting.dateLocale)))
                                 .font(.caption2.weight(isToday ? .bold : .regular))
                                 .foregroundStyle(isToday ? .primary : .secondary)
                                 .lineLimit(1)
@@ -272,8 +272,8 @@ struct HomeView: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(
                             trained
-                                ? String(localized: "\(date.formatted(date: .abbreviated, time: .omitted)), trained")
-                                : String(localized: "\(date.formatted(date: .abbreviated, time: .omitted)), rest day")
+                                ? String(appLocalized: "\(AppFormatting.formatDate(date, date: .abbreviated, time: .omitted)), trained")
+                                : String(appLocalized: "\(AppFormatting.formatDate(date, date: .abbreviated, time: .omitted)), rest day")
                         )
                     }
                 }
@@ -282,7 +282,7 @@ struct HomeView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint(String(localized: "Opens the training calendar"))
+        .accessibilityHint(String(appLocalized: "Opens the training calendar"))
     }
 
     private func weeklyRhythmTrailing(recentCount: Int) -> some View {
@@ -345,7 +345,7 @@ struct HomeView: View {
                 Button {
                     triggerPlanDay(version: version, day: day)
                 } label: {
-                    Label(String(localized: "Start \(day.name)"), systemImage: "play.fill")
+                    Label(String(appLocalized: "Start \(day.name)"), systemImage: "play.fill")
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
@@ -354,7 +354,7 @@ struct HomeView: View {
                 Button {
                     triggerFreeWorkout()
                 } label: {
-                    Label(String(localized: "Start free workout"), systemImage: "plus")
+                    Label(String(appLocalized: "Start free workout"), systemImage: "plus")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -363,7 +363,7 @@ struct HomeView: View {
                 Button {
                     withAnimation { store.skipTrainingDay(day.id, inPlan: plan.id) }
                 } label: {
-                    Label(String(localized: "Skip \(day.name) in this cycle"), systemImage: "forward.end")
+                    Label(String(appLocalized: "Skip \(day.name) in this cycle"), systemImage: "forward.end")
                         .font(.subheadline)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -380,17 +380,17 @@ struct HomeView: View {
     private func skippedDayRow(_ skip: SkippedTrainingDay, version: PlanVersion) -> some View {
         let name = version.days.first { $0.id == skip.trainingDayId }?.name ?? ""
         return HStack {
-            Label(String(localized: "\(name) skipped"), systemImage: "forward.end.fill")
+            Label(String(appLocalized: "\(name) skipped"), systemImage: "forward.end.fill")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Spacer(minLength: 8)
-            Button(String(localized: "Undo")) {
+            Button(String(appLocalized: "Undo")) {
                 withAnimation { store.undoSkippedDay(id: skip.id) }
             }
             .font(.subheadline.weight(.semibold))
             .buttonStyle(.borderless)
             .frame(minWidth: 44, minHeight: 44)
-            .accessibilityLabel(String(localized: "Undo skipping \(name)"))
+            .accessibilityLabel(String(appLocalized: "Undo skipping \(name)"))
         }
     }
 
@@ -398,19 +398,19 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 12) {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(String(localized: "Free workout"))
+                    Text(String(appLocalized: "Free workout"))
                         .font(.title2.bold())
                     gymSelectorMenu
                 }
             } else {
                 HStack {
-                    Text(String(localized: "Free workout"))
+                    Text(String(appLocalized: "Free workout"))
                         .font(.title2.bold())
                     Spacer()
                     gymSelectorMenu
                 }
             }
-            Text(String(localized: "No active training plan yet. Start a free workout or create a plan anytime."))
+            Text(String(appLocalized: "No active training plan yet. Start a free workout or create a plan anytime."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             if let activeWorkoutTitle {
@@ -419,14 +419,14 @@ struct HomeView: View {
                 Button {
                     triggerFreeWorkout()
                 } label: {
-                    Label(String(localized: "Start free workout"), systemImage: "play.fill")
+                    Label(String(appLocalized: "Start free workout"), systemImage: "play.fill")
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .buttonStyle(.borderedProminent)
             }
             Button(action: onOpenPlans) {
-                Text(String(localized: "Create a plan"))
+                Text(String(appLocalized: "Create a plan"))
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.bordered)
@@ -441,9 +441,9 @@ struct HomeView: View {
                 Image(systemName: "figure.strengthtraining.traditional")
                     .font(.title3.weight(.semibold))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(String(localized: "Resume workout"))
+                    Text(String(appLocalized: "Resume workout"))
                         .font(.headline)
-                    Text(String(localized: "In progress: \(title)"))
+                    Text(String(appLocalized: "In progress: \(title)"))
                         .font(.caption)
                         .multilineTextAlignment(.leading)
                 }
@@ -462,7 +462,7 @@ struct HomeView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint(String(localized: "Opens the active workout"))
+        .accessibilityHint(String(appLocalized: "Opens the active workout"))
     }
 
     private var gymSelectorMenu: some View {
@@ -471,7 +471,7 @@ struct HomeView: View {
                 store.setLastSelectedGym(nil)
             } label: {
                 Label(
-                    String(localized: "No gym"),
+                    String(appLocalized: "No gym"),
                     systemImage: store.lastSelectedGymId == nil ? "checkmark" : ""
                 )
             }
@@ -495,12 +495,12 @@ struct HomeView: View {
                 newGymName = ""
                 showNewGymAlert = true
             } label: {
-                Label(String(localized: "New gym"), systemImage: "plus")
+                Label(String(appLocalized: "New gym"), systemImage: "plus")
             }
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "building.2")
-                Text(selectedGym?.name ?? String(localized: "No gym"))
+                Text(selectedGym?.name ?? String(appLocalized: "No gym"))
                     .lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption2)
@@ -511,8 +511,8 @@ struct HomeView: View {
             .frame(minHeight: 44)
         }
         .liquidGlassChrome(in: Capsule())
-        .accessibilityLabel(String(localized: "Selected gym"))
-        .accessibilityValue(selectedGym?.name ?? String(localized: "No gym"))
+        .accessibilityLabel(String(appLocalized: "Selected gym"))
+        .accessibilityValue(selectedGym?.name ?? String(appLocalized: "No gym"))
     }
 
     private func otherDaysSection(version: PlanVersion) -> some View {
@@ -520,7 +520,7 @@ struct HomeView: View {
         let nextDayId = cycle?.nextDay.id
         let others = version.days.filter { $0.id != nextDayId }
         return VStack(alignment: .leading, spacing: 10) {
-            Text(String(localized: "Other days"))
+            Text(String(appLocalized: "Other days"))
                 .font(.headline)
             VStack(spacing: 8) {
                 ForEach(others) { day in
@@ -566,20 +566,20 @@ struct HomeView: View {
         let recent = Array(store.snapshot.sessions.sorted { $0.startedAt > $1.startedAt }.prefix(5))
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(String(localized: "Recent sessions"))
+                Text(String(appLocalized: "Recent sessions"))
                     .font(.headline)
                 Spacer()
                 if !store.snapshot.sessions.isEmpty {
                     NavigationLink {
                         WorkoutHistoryView(onSelectSession: onSelectSession)
                     } label: {
-                        Text(String(localized: "See all"))
+                        Text(String(appLocalized: "See all"))
                             .font(.subheadline.weight(.medium))
                     }
                 }
             }
             if recent.isEmpty {
-                Text(String(localized: "Your completed workouts will appear here."))
+                Text(String(appLocalized: "Your completed workouts will appear here."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -595,7 +595,7 @@ struct HomeView: View {
                                     Text(store.workoutTitle(for: session))
                                         .font(.body.weight(.medium))
                                         .foregroundStyle(.primary)
-                                    Text(session.startedAt.formatted(date: .abbreviated, time: .shortened))
+                                    Text(AppFormatting.formatDate(session.startedAt, date: .abbreviated, time: .shortened))
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                     if dynamicTypeSize.isAccessibilitySize {
@@ -624,7 +624,7 @@ struct HomeView: View {
                             Button(role: .destructive) {
                                 sessionToDelete = session
                             } label: {
-                                Label(String(localized: "Delete workout"), systemImage: "trash")
+                                Label(String(appLocalized: "Delete workout"), systemImage: "trash")
                             }
                         }
                     }
@@ -632,24 +632,24 @@ struct HomeView: View {
             }
         }
         .confirmationDialog(
-            String(localized: "Delete this workout?"),
+            String(appLocalized: "Delete this workout?"),
             isPresented: Binding(
                 get: { sessionToDelete != nil },
                 set: { if !$0 { sessionToDelete = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button(String(localized: "Delete workout"), role: .destructive) {
+            Button(String(appLocalized: "Delete workout"), role: .destructive) {
                 if let target = sessionToDelete {
                     store.deleteSession(id: target.id)
                 }
                 sessionToDelete = nil
             }
-            Button(String(localized: "Cancel"), role: .cancel) {
+            Button(String(appLocalized: "Cancel"), role: .cancel) {
                 sessionToDelete = nil
             }
         } message: {
-            Text(String(localized: "This workout will be permanently removed."))
+            Text(String(appLocalized: "This workout will be permanently removed."))
         }
     }
 
@@ -657,7 +657,7 @@ struct HomeView: View {
         if let onStartPlanDay {
             onStartPlanDay(version, day, store.lastSelectedGymId)
         } else {
-            pendingLaunchNotice = String(localized: "Active workout logging will be available here.")
+            pendingLaunchNotice = String(appLocalized: "Active workout logging will be available here.")
         }
     }
 
@@ -665,7 +665,7 @@ struct HomeView: View {
         if let onStartFreeWorkout {
             onStartFreeWorkout(store.lastSelectedGymId)
         } else {
-            pendingLaunchNotice = String(localized: "Active workout logging will be available here.")
+            pendingLaunchNotice = String(appLocalized: "Active workout logging will be available here.")
         }
     }
 }

@@ -17,11 +17,11 @@ struct ExerciseLibraryView: View {
             Group {
                 if store.snapshot.exercises.isEmpty {
                     ContentUnavailableView {
-                        Label(String(localized: "No exercises yet"), systemImage: "dumbbell")
+                        Label(String(appLocalized: "No exercises yet"), systemImage: "dumbbell")
                     } description: {
-                        Text(String(localized: "Add your own exercises."))
+                        Text(String(appLocalized: "Add your own exercises."))
                     } actions: {
-                        Button(String(localized: "New exercise")) {
+                        Button(String(appLocalized: "New exercise")) {
                             showAddExercise = true
                         }
                         .buttonStyle(.borderedProminent)
@@ -57,7 +57,7 @@ struct ExerciseLibraryView: View {
                                 Button {
                                     exerciseToDelete = exercise
                                 } label: {
-                                    Label(String(localized: "Delete"), systemImage: "trash")
+                                    Label(String(appLocalized: "Delete"), systemImage: "trash")
                                 }
                                 .tint(.red)
                             }
@@ -71,19 +71,19 @@ struct ExerciseLibraryView: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(String(localized: "Exercises"))
-            .searchable(text: $searchText, prompt: String(localized: "Search exercises or muscles"))
+            .navigationTitle(String(appLocalized: "Exercises"))
+            .searchable(text: $searchText, prompt: String(appLocalized: "Search exercises or muscles"))
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         showAddExercise = true
                     } label: {
-                        Label(String(localized: "New exercise"), systemImage: "plus")
+                        Label(String(appLocalized: "New exercise"), systemImage: "plus")
                     }
                 }
             }
             .confirmationDialog(
-                String(localized: "Delete this exercise?"),
+                String(appLocalized: "Delete this exercise?"),
                 isPresented: Binding(
                     get: { exerciseToDelete != nil },
                     set: { if !$0 { exerciseToDelete = nil } }
@@ -91,12 +91,12 @@ struct ExerciseLibraryView: View {
                 titleVisibility: .visible,
                 presenting: exerciseToDelete
             ) { target in
-                Button(String(localized: "Delete exercise"), role: .destructive) {
+                Button(String(appLocalized: "Delete exercise"), role: .destructive) {
                     store.deleteExercise(id: target.id)
                 }
-                Button(String(localized: "Cancel"), role: .cancel) {}
+                Button(String(appLocalized: "Cancel"), role: .cancel) {}
             } message: { _ in
-                Text(String(localized: "The exercise and all its variants will be permanently removed. Logged sets stay in your history without the exercise name."))
+                Text(String(appLocalized: "The exercise and all its variants will be permanently removed. Logged sets stay in your history without the exercise name."))
             }
             .sheet(isPresented: $showAddExercise) {
                 ExerciseFormView(exercise: nil)

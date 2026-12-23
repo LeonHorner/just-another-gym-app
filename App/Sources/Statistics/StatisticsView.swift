@@ -78,9 +78,9 @@ struct StatisticsView: View {
             Group {
                 if store.snapshot.sessions.isEmpty {
                     ContentUnavailableView(
-                        String(localized: "No statistics yet"),
+                        String(appLocalized: "No statistics yet"),
                         systemImage: "chart.xyaxis.line",
-                        description: Text(String(localized: "Complete a workout or import your history to see volume, progress, and records."))
+                        description: Text(String(appLocalized: "Complete a workout or import your history to see volume, progress, and records."))
                     )
                 } else {
                     ScrollView {
@@ -99,10 +99,10 @@ struct StatisticsView: View {
                     .background(Color(.systemGroupedBackground))
                 }
             }
-            .navigationTitle(String(localized: "Statistics"))
+            .navigationTitle(String(appLocalized: "Statistics"))
             .sheet(isPresented: $showVariantPicker) {
                 VariantPickerSheet(
-                    title: String(localized: "Choose exercise"),
+                    title: String(appLocalized: "Choose exercise"),
                     options: VariantOption.sorted(variantsWithHistory, exercises: store.snapshot.exercises),
                     selectedId: activeVariant?.id
                 ) { id in
@@ -116,21 +116,21 @@ struct StatisticsView: View {
     private var frequencyCard: some View {
         let summary = frequencySummary
         return VStack(alignment: .leading, spacing: 10) {
-            Text(String(localized: "Frequency (12 weeks)"))
+            Text(String(appLocalized: "Frequency (12 weeks)"))
                 .font(.headline)
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(AppFormatting.formatNumber(summary.sessionsPerWeek))
                             .font(.title.bold())
-                        Text(String(localized: "sessions / week"))
+                        Text(String(appLocalized: "sessions / week"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(summary.totalSessionsInWindow)")
                             .font(.title3.bold())
-                        Text(String(localized: "total sessions"))
+                        Text(String(appLocalized: "total sessions"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -140,7 +140,7 @@ struct StatisticsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(AppFormatting.formatNumber(summary.sessionsPerWeek))
                             .font(.title.bold())
-                        Text(String(localized: "sessions / week"))
+                        Text(String(appLocalized: "sessions / week"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -148,7 +148,7 @@ struct StatisticsView: View {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text("\(summary.totalSessionsInWindow)")
                             .font(.title3.bold())
-                        Text(String(localized: "total sessions"))
+                        Text(String(appLocalized: "total sessions"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -157,8 +157,8 @@ struct StatisticsView: View {
             if !summary.daysSinceTrainingDay.isEmpty {
                 Divider()
                 ForEach(summary.daysSinceTrainingDay) { recency in
-                    let recencyText = recency.daysSinceLastSession.map { String(localized: "\($0) d ago") }
-                        ?? String(localized: "Not yet")
+                    let recencyText = recency.daysSinceLastSession.map { String(appLocalized: "\($0) d ago") }
+                        ?? String(appLocalized: "Not yet")
                     if dynamicTypeSize.isAccessibilitySize {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(recency.dayName)
@@ -185,16 +185,16 @@ struct StatisticsView: View {
 
     private var muscleVolumeCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(String(localized: "Weekly muscle volume"))
+            Text(String(appLocalized: "Weekly muscle volume"))
                 .font(.headline)
-            Picker(String(localized: "Period"), selection: $period) {
-                Text(String(localized: "Week")).tag(StatisticsPeriod.week)
-                Text(String(localized: "4 Weeks")).tag(StatisticsPeriod.fourWeeks)
-                Text(String(localized: "12 Weeks")).tag(StatisticsPeriod.twelveWeeks)
+            Picker(String(appLocalized: "Period"), selection: $period) {
+                Text(String(appLocalized: "Week")).tag(StatisticsPeriod.week)
+                Text(String(appLocalized: "4 Weeks")).tag(StatisticsPeriod.fourWeeks)
+                Text(String(appLocalized: "12 Weeks")).tag(StatisticsPeriod.twelveWeeks)
             }
             .pickerStyle(.segmented)
             if muscleVolumes.isEmpty {
-                Text(String(localized: "No working sets recorded in this window."))
+                Text(String(appLocalized: "No working sets recorded in this window."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {
@@ -204,7 +204,7 @@ struct StatisticsView: View {
                             Text(AppFormatting.localizedMuscle(entry.muscle))
                                 .font(.subheadline.weight(.medium))
                             Text(
-                                "\(String(localized: "\(AppFormatting.formatNumber(entry.workingSets)) sets")) · \(AppFormatting.formatVolume(entry.tonnage, unit: store.weightUnit))"
+                                "\(String(appLocalized: "\(AppFormatting.formatNumber(entry.workingSets)) sets")) · \(AppFormatting.formatVolume(entry.tonnage, unit: store.weightUnit))"
                             )
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
@@ -214,7 +214,7 @@ struct StatisticsView: View {
                             Text(AppFormatting.localizedMuscle(entry.muscle))
                                 .font(.subheadline.weight(.medium))
                             Spacer()
-                            Text(String(localized: "\(AppFormatting.formatNumber(entry.workingSets)) sets"))
+                            Text(String(appLocalized: "\(AppFormatting.formatNumber(entry.workingSets)) sets"))
                                 .font(.subheadline.monospacedDigit())
                             Text("·")
                                 .foregroundStyle(.tertiary)
@@ -233,18 +233,18 @@ struct StatisticsView: View {
         VStack(alignment: .leading, spacing: 12) {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(String(localized: "Progress"))
+                    Text(String(appLocalized: "Progress"))
                         .font(.headline)
-                    Toggle(String(localized: "Table"), isOn: $showDataTable)
+                    Toggle(String(appLocalized: "Table"), isOn: $showDataTable)
                         .toggleStyle(.button)
                         .frame(minHeight: 44)
                 }
             } else {
                 HStack {
-                    Text(String(localized: "Progress"))
+                    Text(String(appLocalized: "Progress"))
                         .font(.headline)
                     Spacer()
-                    Toggle(String(localized: "Table"), isOn: $showDataTable)
+                    Toggle(String(appLocalized: "Table"), isOn: $showDataTable)
                         .toggleStyle(.button)
                         .frame(minHeight: 44)
                 }
@@ -265,11 +265,11 @@ struct StatisticsView: View {
                     .frame(maxWidth: .infinity, minHeight: 32)
                 }
                 .buttonStyle(.bordered)
-                .accessibilityHint(String(localized: "Choose exercise"))
+                .accessibilityHint(String(appLocalized: "Choose exercise"))
 
-                Picker(String(localized: "Metric"), selection: $metric) {
-                    Text(String(localized: "Est. 1RM")).tag(ProgressMetric.estimated1RM)
-                    Text(String(localized: "Top set")).tag(ProgressMetric.topSetWeight)
+                Picker(String(appLocalized: "Metric"), selection: $metric) {
+                    Text(String(appLocalized: "Est. 1RM")).tag(ProgressMetric.estimated1RM)
+                    Text(String(appLocalized: "Top set")).tag(ProgressMetric.topSetWeight)
                 }
                 .pickerStyle(.segmented)
 
@@ -278,7 +278,7 @@ struct StatisticsView: View {
                         let summaryText = "\(AppFormatting.formatWeightNumber(point.topSetWeight, unit: store.weightUnit)) × \(point.topSetReps) · 1RM \(AppFormatting.formatWeightNumber(point.estimated1RM, unit: store.weightUnit))"
                         if dynamicTypeSize.isAccessibilitySize {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(point.date.formatted(date: .abbreviated, time: .omitted))
+                                Text(AppFormatting.formatDate(point.date, date: .abbreviated, time: .omitted))
                                     .font(.caption.weight(.medium))
                                 Text(summaryText)
                                     .font(.caption.monospacedDigit())
@@ -286,7 +286,7 @@ struct StatisticsView: View {
                             }
                         } else {
                             HStack {
-                                Text(point.date.formatted(date: .abbreviated, time: .omitted))
+                                Text(AppFormatting.formatDate(point.date, date: .abbreviated, time: .omitted))
                                     .font(.caption)
                                 Spacer()
                                 Text(summaryText)
@@ -307,13 +307,13 @@ struct StatisticsView: View {
                             fromKilograms: metric == .estimated1RM ? point.estimated1RM : point.topSetWeight
                         )
                         LineMark(
-                            x: .value(String(localized: "Date"), point.date),
-                            y: .value(String(localized: "Load"), value)
+                            x: .value(String(appLocalized: "Date"), point.date),
+                            y: .value(String(appLocalized: "Load"), value)
                         )
                         .foregroundStyle(Color.accentColor)
                         PointMark(
-                            x: .value(String(localized: "Date"), point.date),
-                            y: .value(String(localized: "Load"), value)
+                            x: .value(String(appLocalized: "Date"), point.date),
+                            y: .value(String(appLocalized: "Load"), value)
                         )
                         .foregroundStyle(Color.accentColor)
                     }
@@ -327,7 +327,7 @@ struct StatisticsView: View {
                         })
                     {
                         Text(
-                            "\(nearest.date.formatted(date: .abbreviated, time: .omitted)): \(AppFormatting.formatWeightNumber(nearest.topSetWeight, unit: store.weightUnit)) × \(nearest.topSetReps) (1RM \(AppFormatting.formatWeightNumber(nearest.estimated1RM, unit: store.weightUnit)) \(store.weightUnit.rawValue))"
+                            "\(AppFormatting.formatDate(nearest.date, date: .abbreviated, time: .omitted)): \(AppFormatting.formatWeightNumber(nearest.topSetWeight, unit: store.weightUnit)) × \(nearest.topSetReps) (1RM \(AppFormatting.formatWeightNumber(nearest.estimated1RM, unit: store.weightUnit)) \(store.weightUnit.rawValue))"
                         )
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
@@ -340,25 +340,25 @@ struct StatisticsView: View {
 
     private var recordsCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(String(localized: "Personal records"))
+            Text(String(appLocalized: "Personal records"))
                 .font(.headline)
             if let variant = activeVariant,
                 let rec = StatisticsEngine.records(for: variant.id, in: store.snapshot.sessions)
             {
                 LabeledContent(
-                    String(localized: "Best weight"),
+                    String(appLocalized: "Best weight"),
                     value: "\(AppFormatting.formatWeightNumber(rec.bestWeight, unit: store.weightUnit)) \(store.weightUnit.rawValue) × \(rec.bestWeightReps)"
                 )
                 LabeledContent(
-                    String(localized: "Most reps at weight"),
+                    String(appLocalized: "Most reps at weight"),
                     value: "\(rec.bestRepsAtWeight.reps) × \(AppFormatting.formatWeightNumber(rec.bestRepsAtWeight.weight, unit: store.weightUnit)) \(store.weightUnit.rawValue)"
                 )
                 LabeledContent(
-                    String(localized: "Best est. 1RM"),
+                    String(appLocalized: "Best est. 1RM"),
                     value: "\(AppFormatting.formatWeightNumber(rec.bestEstimated1RM, unit: store.weightUnit)) \(store.weightUnit.rawValue)"
                 )
             } else {
-                Text(String(localized: "Log working sets to compute records."))
+                Text(String(appLocalized: "Log working sets to compute records."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -368,11 +368,11 @@ struct StatisticsView: View {
 
     private var stagnationCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(String(localized: "Stagnation detected"), systemImage: "exclamationmark.triangle.fill")
+            Label(String(appLocalized: "Stagnation detected"), systemImage: "exclamationmark.triangle.fill")
                 .font(.headline)
                 .foregroundStyle(AppTheme.warningText(for: colorScheme))
 
-            Text(String(localized: "In the next workout you can apply the suggested weight with one tap."))
+            Text(String(appLocalized: "In the next workout you can apply the suggested weight with one tap."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
@@ -382,12 +382,12 @@ struct StatisticsView: View {
                 let load = AppFormatting.formatWeight(item.workingWeight, kind: kind, unit: item.weightUnit)
                 let suggested = AppFormatting.formatWeight(item.resetWeight, kind: kind, unit: item.weightUnit)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(variant.map(variantDisplayName) ?? String(localized: "Variant"))
+                    Text(variant.map(variantDisplayName) ?? String(appLocalized: "Variant"))
                         .font(.subheadline.weight(.semibold))
-                    Text(String(localized: "\(item.sessionsWithoutProgress) flat sessions at \(load)"))
+                    Text(String(appLocalized: "\(item.sessionsWithoutProgress) flat sessions at \(load)"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text(String(localized: "Suggested weight: \(suggested)"))
+                    Text(String(appLocalized: "Suggested weight: \(suggested)"))
                         .font(.caption)
                 }
                 .accessibilityElement(children: .combine)
@@ -397,7 +397,7 @@ struct StatisticsView: View {
     }
 
     private func variantDisplayName(_ variant: Variant) -> String {
-        let exName = store.snapshot.exercises.first { $0.id == variant.exerciseId }?.name ?? String(localized: "Exercise")
+        let exName = store.snapshot.exercises.first { $0.id == variant.exerciseId }?.name ?? String(appLocalized: "Exercise")
         return "\(exName) · \(AppFormatting.localizedEquipment(variant.equipment))"
     }
 }
@@ -410,19 +410,19 @@ private struct ProgressChartDescriptor: AXChartDescriptorRepresentable {
     let use1RM: Bool
 
     func makeChartDescriptor() -> AXChartDescriptor {
-        let xLabels = points.map { $0.date.formatted(date: .abbreviated, time: .omitted) }
+        let xLabels = points.map { AppFormatting.formatDate($0.date, date: .abbreviated, time: .omitted) }
         let values = points.map { unit.value(fromKilograms: use1RM ? $0.estimated1RM : $0.topSetWeight) }
         let minVal = values.min() ?? 0
         let maxVal = max(minVal + 1, values.max() ?? 1)
 
         let xAxis = AXCategoricalDataAxisDescriptor(
-            title: String(localized: "Date"),
+            title: String(appLocalized: "Date"),
             categoryOrder: xLabels
         )
         let yAxis = AXNumericDataAxisDescriptor(
             title: use1RM
-                ? String(localized: "Estimated 1RM (\(unit.rawValue))")
-                : String(localized: "Top set (\(unit.rawValue))"),
+                ? String(appLocalized: "Estimated 1RM (\(unit.rawValue))")
+                : String(appLocalized: "Top set (\(unit.rawValue))"),
             range: minVal...maxVal,
             gridlinePositions: []
         ) { value in

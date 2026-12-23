@@ -269,9 +269,10 @@ logs it. The normative examples are in
 ## Settings
 
 - Appearance can be set to System, Light or Dark (applied immediately).
-- Language can be set to System, English or German. Number formatting updates
-  immediately; restarting the app applies the selected language across all
-  labels (Settings displays a hint when a restart is needed).
+- Language can be set to System, English or German. A change applies
+  immediately to all texts, dates and numbers, to a running Live Activity and to
+  a pending rest notification; a running workout continues unchanged. System
+  follows the language chosen for the app in the iPhone settings.
 - Settings show the installed version with its build number, including the beta
   suffix, for example `1.0.0-beta.2 (318)`.
 

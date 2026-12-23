@@ -68,7 +68,7 @@ struct ActiveExerciseDetailSheet: View {
                         if let variant = activeVariant {
                             activeVariantSection(variant: variant)
                             if let instructions = store.instructions(for: variant) {
-                                Section(String(localized: "Instructions")) {
+                                Section(String(appLocalized: "Instructions")) {
                                     ExerciseInstructionsView(instructions: instructions)
                                 }
                             }
@@ -87,23 +87,23 @@ struct ActiveExerciseDetailSheet: View {
                     .navigationTitle(exercise.name)
                     .navigationBarTitleDisplayMode(.inline)
                     .alert(
-                        String(localized: "Switch the logged sets too?"),
+                        String(appLocalized: "Switch the logged sets too?"),
                         isPresented: Binding(
                             get: { pendingVariant != nil },
                             set: { if !$0 { pendingVariant = nil } }
                         ),
                         presenting: pendingVariant
                     ) { variant in
-                        Button(String(localized: "Only the next sets")) {
+                        Button(String(appLocalized: "Only the next sets")) {
                             viewModel.continueWithVariant(variant, forExerciseAt: exerciseIndex, store: store)
                         }
-                        Button(String(localized: "Logged sets too")) {
+                        Button(String(appLocalized: "Logged sets too")) {
                             viewModel.refreshVariant(variant, forExerciseAt: exerciseIndex, store: store)
                         }
-                        Button(String(localized: "Cancel"), role: .cancel) {}
+                        Button(String(appLocalized: "Cancel"), role: .cancel) {}
                     } message: { _ in
                         let equipment = activeVariant.map { AppFormatting.localizedEquipment($0.equipment) } ?? ""
-                        Text(String(localized: "The sets you logged so far belong to “\(equipment)”."))
+                        Text(String(appLocalized: "The sets you logged so far belong to “\(equipment)”."))
                     }
                     .sheet(
                         isPresented: $showCreateVariant,
@@ -125,14 +125,14 @@ struct ActiveExerciseDetailSheet: View {
                     }
                 } else {
                     ContentUnavailableView(
-                        String(localized: "Exercise not found"),
+                        String(appLocalized: "Exercise not found"),
                         systemImage: "questionmark.circle"
                     )
                 }
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Done")) {
+                    Button(String(appLocalized: "Done")) {
                         dismiss()
                     }
                 }
@@ -145,7 +145,7 @@ struct ActiveExerciseDetailSheet: View {
         let range = item.repRange
         return Section {
             Stepper(
-                String(localized: "Min reps: \(range.min)"),
+                String(appLocalized: "Min reps: \(range.min)"),
                 value: Binding(
                     get: { range.min },
                     set: { updateTarget(RepRange(min: $0, max: max($0, range.max)), rest: item.restSeconds) }
@@ -153,7 +153,7 @@ struct ActiveExerciseDetailSheet: View {
                 in: 1...50
             )
             Stepper(
-                String(localized: "Max reps: \(range.max)"),
+                String(appLocalized: "Max reps: \(range.max)"),
                 value: Binding(
                     get: { range.max },
                     set: { updateTarget(RepRange(min: min($0, range.min), max: $0), rest: item.restSeconds) }
@@ -161,15 +161,15 @@ struct ActiveExerciseDetailSheet: View {
                 in: 1...50
             )
             Stepper(
-                String(localized: "Rest: \(item.restSeconds) s"),
+                String(appLocalized: "Rest: \(item.restSeconds) s"),
                 value: Binding(get: { item.restSeconds }, set: { updateTarget(range, rest: $0) }),
                 in: 0...600,
                 step: 15
             )
         } header: {
-            Text(String(localized: "Target for this workout"))
+            Text(String(appLocalized: "Target for this workout"))
         } footer: {
-            Text(String(localized: "Your plan stays as it is."))
+            Text(String(appLocalized: "Your plan stays as it is."))
         }
     }
 
@@ -179,39 +179,39 @@ struct ActiveExerciseDetailSheet: View {
 
     private func activeVariantSection(variant: Variant) -> some View {
         let localFiles = store.localMediaByVariant[variant.id]?.localFilenames ?? []
-        return Section(String(localized: "Active variant")) {
+        return Section(String(appLocalized: "Active variant")) {
             LabeledContent(
-                String(localized: "Equipment"),
+                String(appLocalized: "Equipment"),
                 value: AppFormatting.localizedEquipment(variant.equipment)
             )
             LabeledContent(
-                String(localized: "Weight type"),
+                String(appLocalized: "Weight type"),
                 value: AppFormatting.weightKindLabel(variant.weightKind)
             )
             if let weights = variant.availableWeights {
                 LabeledContent(
-                    String(localized: "Fixed weights"),
+                    String(appLocalized: "Fixed weights"),
                     value: "\(weights.map { AppFormatting.formatWeightNumber($0, unit: weightUnit) }.joined(separator: " · ")) \(weightUnit.rawValue)"
                 )
             } else if let step = variant.weightStep {
                 LabeledContent(
-                    String(localized: "Weight step"),
+                    String(appLocalized: "Weight step"),
                     value: "\(AppFormatting.formatNumber(weightUnit.step(fromKilograms: step))) \(weightUnit.rawValue)"
                 )
             }
             if let base = variant.baseWeight {
                 LabeledContent(
-                    String(localized: "Base weight"),
+                    String(appLocalized: "Base weight"),
                     value: "\(AppFormatting.formatWeightNumber(base, unit: weightUnit)) \(weightUnit.rawValue)"
                 )
             }
             LabeledContent(
-                String(localized: "Gyms"),
+                String(appLocalized: "Gyms"),
                 value: availabilitySummary(variant)
             )
             if !variant.settings.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Label(String(localized: "Machine settings"), systemImage: "slider.horizontal.3")
+                    Label(String(appLocalized: "Machine settings"), systemImage: "slider.horizontal.3")
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
                     Text(variant.settings)
@@ -226,7 +226,7 @@ struct ActiveExerciseDetailSheet: View {
 
             if let externalURL = variant.externalVideoURL {
                 Link(destination: externalURL) {
-                    Label(String(localized: "Open reference video"), systemImage: "arrow.up.right.square")
+                    Label(String(appLocalized: "Open reference video"), systemImage: "arrow.up.right.square")
                 }
             }
 
@@ -239,7 +239,7 @@ struct ActiveExerciseDetailSheet: View {
                     viewModel.refreshVariant(saved, forExerciseAt: exerciseIndex, store: store)
                 }
             } label: {
-                Label(String(localized: "Edit variant"), systemImage: "pencil")
+                Label(String(appLocalized: "Edit variant"), systemImage: "pencil")
             }
         }
     }
@@ -281,7 +281,7 @@ struct ActiveExerciseDetailSheet: View {
     }
 
     private func switchVariantSection(item: ActiveExerciseItem, exercise: Exercise) -> some View {
-        Section(String(localized: "Switch variant")) {
+        Section(String(appLocalized: "Switch variant")) {
             ForEach(otherVariants) { variant in
                 Button {
                     switchVariant(to: variant)
@@ -307,22 +307,22 @@ struct ActiveExerciseDetailSheet: View {
             Button {
                 showCreateVariant = true
             } label: {
-                Label(String(localized: "Create new variant"), systemImage: "plus.circle")
+                Label(String(appLocalized: "Create new variant"), systemImage: "plus.circle")
             }
         }
     }
 
     private func exerciseInfoSection(exercise: Exercise) -> some View {
-        Section(String(localized: "Exercise details")) {
+        Section(String(appLocalized: "Exercise details")) {
             if !exercise.primaryMuscles.isEmpty {
                 LabeledContent(
-                    String(localized: "Primary muscles"),
+                    String(appLocalized: "Primary muscles"),
                     value: AppFormatting.localizedMusclesJoined(exercise.primaryMuscles)
                 )
             }
             if !exercise.secondaryMuscles.isEmpty {
                 LabeledContent(
-                    String(localized: "Secondary muscles"),
+                    String(appLocalized: "Secondary muscles"),
                     value: AppFormatting.localizedMusclesJoined(exercise.secondaryMuscles)
                 )
             }
@@ -332,7 +332,7 @@ struct ActiveExerciseDetailSheet: View {
                     .foregroundStyle(.secondary)
             }
             if exercise.primaryMuscles.isEmpty && exercise.secondaryMuscles.isEmpty && exercise.description.isEmpty {
-                Text(String(localized: "No extra notes recorded for this exercise."))
+                Text(String(appLocalized: "No extra notes recorded for this exercise."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -340,10 +340,10 @@ struct ActiveExerciseDetailSheet: View {
     }
 
     private func sessionNoteSection(exerciseIndex: Int) -> some View {
-        Section(String(localized: "Today's session")) {
+        Section(String(appLocalized: "Today's session")) {
             LabeledTextField(
-                title: String(localized: "Session note"),
-                placeholder: String(localized: "Optional note for today's workout"),
+                title: String(appLocalized: "Session note"),
+                placeholder: String(appLocalized: "Optional note for today's workout"),
                 text: Binding(
                     get: {
                         guard viewModel.exercises.indices.contains(exerciseIndex) else { return "" }
@@ -362,15 +362,15 @@ struct ActiveExerciseDetailSheet: View {
     }
 
     private func recentHistorySection(kind: WeightKind) -> some View {
-        Section(String(localized: "Recent history")) {
+        Section(String(appLocalized: "Recent history")) {
             if recentSessions.isEmpty {
-                Text(String(localized: "No previous sessions logged for this variant yet."))
+                Text(String(appLocalized: "No previous sessions logged for this variant yet."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(Array(recentSessions.enumerated()), id: \.offset) { _, entry in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(entry.date.formatted(date: .abbreviated, time: .omitted))
+                        Text(AppFormatting.formatDate(entry.date, date: .abbreviated, time: .omitted))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                         Text(
@@ -388,13 +388,13 @@ struct ActiveExerciseDetailSheet: View {
 
     private func availabilitySummary(_ variant: Variant) -> String {
         if variant.gymAvailability == .allGyms {
-            return String(localized: "All gyms")
+            return String(appLocalized: "All gyms")
         }
         let names = store.snapshot.gyms
             .filter { variant.gymIds.contains($0.id) }
             .map(\.name)
         if names.isEmpty {
-            return String(localized: "No gym assigned")
+            return String(appLocalized: "No gym assigned")
         }
         return names.joined(separator: ", ")
     }

@@ -101,13 +101,13 @@ struct SetInputOverlayView: View {
                                 .fill((row?.type == .warmUp ? Color.orange : Color.accentColor).opacity(0.14))
                         )
 
-                    Picker(String(localized: "Field"), selection: $activeField) {
+                    Picker(String(appLocalized: "Field"), selection: $activeField) {
                         if variant?.weightKind != .bodyweight {
                             Text(weightUnit.rawValue.uppercased()).tag(SetInputContext.Field.weight)
                         }
-                        Text(String(localized: "REPS")).tag(SetInputContext.Field.reps)
+                        Text(String(appLocalized: "REPS")).tag(SetInputContext.Field.reps)
                         if store.showRIRColumn {
-                            Text(String(localized: "RIR")).tag(SetInputContext.Field.rir)
+                            Text(String(appLocalized: "RIR")).tag(SetInputContext.Field.rir)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -119,7 +119,7 @@ struct SetInputOverlayView: View {
                         Image(systemName: "trash")
                             .frame(width: 44, height: 44)
                     }
-                    .accessibilityLabel(String(localized: "Delete set"))
+                    .accessibilityLabel(String(appLocalized: "Delete set"))
                 }
 
                 // Live display with blinking caret + unit context + steppers
@@ -133,7 +133,7 @@ struct SetInputOverlayView: View {
                     }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.roundedRectangle(radius: 12))
-                    .accessibilityLabel(String(localized: "Decrease"))
+                    .accessibilityLabel(String(appLocalized: "Decrease"))
 
                     VStack(spacing: 2) {
                         HStack(spacing: 2) {
@@ -172,7 +172,7 @@ struct SetInputOverlayView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(liveDisplayCaption)
                     .accessibilityValue(
-                        currentFieldText.isEmpty ? String(localized: "Empty") : (weightSignPrefix ?? "") + currentFieldText
+                        currentFieldText.isEmpty ? String(appLocalized: "Empty") : (weightSignPrefix ?? "") + currentFieldText
                     )
 
                     Button {
@@ -184,7 +184,7 @@ struct SetInputOverlayView: View {
                     }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.roundedRectangle(radius: 12))
-                    .accessibilityLabel(String(localized: "Increase"))
+                    .accessibilityLabel(String(appLocalized: "Increase"))
                 }
 
                 if activeField == .weight,
@@ -215,7 +215,7 @@ struct SetInputOverlayView: View {
                                 replacesOnNextKey = true
                                 problem = nil
                             } label: {
-                                Text(String(localized: "Reset to suggestion")).frame(minHeight: 32)
+                                Text(String(appLocalized: "Reset to suggestion")).frame(minHeight: 32)
                             }
                             .buttonStyle(.bordered)
                         }
@@ -235,8 +235,8 @@ struct SetInputOverlayView: View {
                 if let problem {
                     Text(
                         problem == .missingWeight
-                            ? String(localized: "Enter a weight. 0 is fine too.")
-                            : String(localized: "Enter at least 1 rep to check off this set.")
+                            ? String(appLocalized: "Enter a weight. 0 is fine too.")
+                            : String(appLocalized: "Enter at least 1 rep to check off this set.")
                     )
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.red)
@@ -266,13 +266,13 @@ struct SetInputOverlayView: View {
             replacesOnNextKey = true
         }
         .alert(unusualWeightTitle, isPresented: $isConfirmingWeight) {
-            Button(String(localized: "Save")) { commit(confirmCheckOff: confirmsCheckOff) }
-            Button(String(localized: "Correct it"), role: .cancel) {
+            Button(String(appLocalized: "Save")) { commit(confirmCheckOff: confirmsCheckOff) }
+            Button(String(appLocalized: "Correct it"), role: .cancel) {
                 activeField = .weight
                 replacesOnNextKey = true
             }
         } message: {
-            Text(String(localized: "This is much more than usual. Is it a typo?"))
+            Text(String(appLocalized: "This is much more than usual. Is it a typo?"))
         }
         .onAppear {
             guard !didLoad else { return }
@@ -301,7 +301,7 @@ struct SetInputOverlayView: View {
         Button {
             save(confirmCheckOff: false)
         } label: {
-            Text(String(localized: "Done"))
+            Text(String(appLocalized: "Done"))
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 48)
         }
@@ -311,7 +311,7 @@ struct SetInputOverlayView: View {
             Button {
                 save(confirmCheckOff: true)
             } label: {
-                Text(String(localized: "Confirm & check off"))
+                Text(String(appLocalized: "Confirm & check off"))
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 48)
             }
@@ -342,7 +342,7 @@ struct SetInputOverlayView: View {
 
     private var unusualWeightTitle: String {
         let weight = AppFormatting.formatWeight(enteredWeight ?? 0, kind: variant?.weightKind ?? .absolute, unit: weightUnit)
-        return String(localized: "Save \(weight)?")
+        return String(appLocalized: "Save \(weight)?")
     }
 
     private var currentFieldText: String {
@@ -355,31 +355,31 @@ struct SetInputOverlayView: View {
 
     private var setBadgeLabel: String {
         guard let row, viewModel.exercises.indices.contains(exerciseIndex) else {
-            return String(localized: "Set")
+            return String(appLocalized: "Set")
         }
         if row.type == .warmUp {
-            return String(localized: "Warm-up")
+            return String(appLocalized: "Warm-up")
         }
         let workingOrdinal = viewModel.exercises[exerciseIndex].sets[...setIndex]
             .filter { $0.type == .working }.count
-        return String(localized: "Set \(workingOrdinal)")
+        return String(appLocalized: "Set \(workingOrdinal)")
     }
 
     private var liveDisplayCaption: String {
         switch activeField {
         case .weight:
             if shownVariant?.availableWeights != nil {
-                return "\(weightUnit.rawValue) · \(String(localized: "Fixed weights"))"
+                return "\(weightUnit.rawValue) · \(String(appLocalized: "Fixed weights"))"
             }
             let stepText = AppFormatting.formatNumber(stepAmount)
-            return String(localized: "\(weightUnit.rawValue) · Step \(stepText)")
+            return String(appLocalized: "\(weightUnit.rawValue) · Step \(stepText)")
         case .reps:
             if let target = row?.suggestedReps {
-                return String(localized: "Reps · Target \(target)")
+                return String(appLocalized: "Reps · Target \(target)")
             }
-            return String(localized: "Reps")
+            return String(appLocalized: "Reps")
         case .rir:
-            return String(localized: "RIR (Reps in Reserve)")
+            return String(appLocalized: "RIR (Reps in Reserve)")
         }
     }
 
@@ -425,7 +425,7 @@ struct SetInputOverlayView: View {
                                     .background(RoundedRectangle(cornerRadius: 10).fill(Color(.secondarySystemBackground)))
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(key == SetInputRules.deleteKey ? String(localized: "Delete digit") : key)
+                            .accessibilityLabel(key == SetInputRules.deleteKey ? String(appLocalized: "Delete digit") : key)
                         }
                     }
                 }

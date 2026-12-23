@@ -279,6 +279,51 @@ struct RestTimerControllerTests {
         #expect(await host.latestState?.completedSets == 1)
     }
 
+    @Test("a language change updates the Live Activity and reschedules the notification for the same end")
+    func languageChangeDuringRest() async {
+        let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
+        let host = FakeLiveActivityHost()
+        let scheduler = FakeNotificationScheduler()
+        let localization = AppLocalization(ResolvedLanguage(language: .english, preferredLanguages: []))
+        let controller = RestTimerController(
+            now: { clock.now() }, scheduler: scheduler, liveActivityHost: host, localization: localization
+        )
+        let sessionId = UUID()
+        controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot(completedSets: 1))
+        controller.startTimer(sessionId: sessionId, context: restContext, seconds: 60)
+        await controller.waitForLiveActivity()
+        #expect(await host.latestState?.languageCode == "en")
+        let endDate = await host.latestState?.endDate
+        while await scheduler.scheduledEvents.isEmpty { await Task.yield() }
+
+        clock.advance(by: 20)
+        localization.update(to: ResolvedLanguage(language: .german, preferredLanguages: []))
+        var german = snapshot(completedSets: 1)
+        german.exerciseName = "Brustpresse"
+        controller.applyLanguageChange(
+            sessionId: sessionId, snapshot: german, renamedExercises: ["Chest Press": "Brustpresse"]
+        )
+        await controller.waitForLiveActivity()
+        while await scheduler.scheduledEvents.count < 2 { await Task.yield() }
+
+        #expect(await host.latestState?.languageCode == "de")
+        #expect(await host.latestState?.exerciseName == "Brustpresse")
+        #expect(await host.latestState?.phase == .resting)
+        #expect(await host.latestState?.endDate == endDate)
+        #expect(await scheduler.scheduledEvents.last?.name == "Brustpresse")
+        #expect(await scheduler.scheduledEvents.last?.seconds == 40)
+    }
+
+    @Test("a Live Activity started by an older app version can still be read")
+    func contentStateWithoutLanguage() throws {
+        let json = """
+            {"exerciseName": "Row", "setLabel": "Set 1/3", "targetSummary": "", "completedSets": 0, "totalSets": 3,
+            "canCheckOff": false, "phase": "ready", "endDate": 0, "totalSeconds": 1}
+            """
+        let state = try JSONDecoder().decode(RestTimerAttributes.ContentState.self, from: Data(json.utf8))
+        #expect(state.languageCode == nil)
+    }
+
     @Test("an update keeps the activity of the current session and ends duplicates and leftovers")
     func updateEndsStrayActivities() async {
         let sessionId = UUID()

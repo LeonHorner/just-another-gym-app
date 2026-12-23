@@ -21,16 +21,16 @@ struct ExerciseDetailView: View {
         Group {
             if let exercise {
                 List {
-                    Section(String(localized: "Overview")) {
+                    Section(String(appLocalized: "Overview")) {
                         if !exercise.primaryMuscles.isEmpty {
                             LabeledContent(
-                                String(localized: "Primary muscles"),
+                                String(appLocalized: "Primary muscles"),
                                 value: AppFormatting.localizedMusclesJoined(exercise.primaryMuscles)
                             )
                         }
                         if !exercise.secondaryMuscles.isEmpty {
                             LabeledContent(
-                                String(localized: "Secondary muscles"),
+                                String(appLocalized: "Secondary muscles"),
                                 value: AppFormatting.localizedMusclesJoined(exercise.secondaryMuscles)
                             )
                         }
@@ -41,9 +41,9 @@ struct ExerciseDetailView: View {
                         }
                     }
 
-                    Section(String(localized: "Exercise variants")) {
+                    Section(String(appLocalized: "Exercise variants")) {
                         if variants.isEmpty {
-                            Text(String(localized: "No exercise variants yet. Add one to log sets and track progress."))
+                            Text(String(appLocalized: "No exercise variants yet. Add one to log sets and track progress."))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         } else {
@@ -58,7 +58,7 @@ struct ExerciseDetailView: View {
                                     Button {
                                         variantToDelete = variant
                                     } label: {
-                                        Label(String(localized: "Delete"), systemImage: "trash")
+                                        Label(String(appLocalized: "Delete"), systemImage: "trash")
                                     }
                                     .tint(.red)
                                 }
@@ -66,9 +66,9 @@ struct ExerciseDetailView: View {
                                     DisclosureGroup {
                                         ExerciseInstructionsView(instructions: instructions)
                                     } label: {
-                                        Text(String(localized: "Instructions"))
+                                        Text(String(appLocalized: "Instructions"))
                                             .accessibilityLabel(
-                                                "\(String(localized: "Instructions")), \(AppFormatting.localizedEquipment(variant.equipment))"
+                                                "\(String(appLocalized: "Instructions")), \(AppFormatting.localizedEquipment(variant.equipment))"
                                             )
                                     }
                                 }
@@ -77,20 +77,20 @@ struct ExerciseDetailView: View {
                         Button {
                             showNewVariant = true
                         } label: {
-                            Label(String(localized: "Add variant"), systemImage: "plus.circle")
+                            Label(String(appLocalized: "Add variant"), systemImage: "plus.circle")
                         }
                     }
                 }
                 .navigationTitle(exercise.name)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        Button(String(localized: "Edit")) {
+                        Button(String(appLocalized: "Edit")) {
                             showEditExercise = true
                         }
                     }
                 }
                 .confirmationDialog(
-                    String(localized: "Delete this variant?"),
+                    String(appLocalized: "Delete this variant?"),
                     isPresented: Binding(
                         get: { variantToDelete != nil },
                         set: { if !$0 { variantToDelete = nil } }
@@ -98,12 +98,12 @@ struct ExerciseDetailView: View {
                     titleVisibility: .visible,
                     presenting: variantToDelete
                 ) { target in
-                    Button(String(localized: "Delete variant"), role: .destructive) {
+                    Button(String(appLocalized: "Delete variant"), role: .destructive) {
                         store.deleteVariant(id: target.id)
                     }
-                    Button(String(localized: "Cancel"), role: .cancel) {}
+                    Button(String(appLocalized: "Cancel"), role: .cancel) {}
                 } message: { _ in
-                    Text(String(localized: "The variant will be permanently removed. Its logged sets stay in your history without the exercise name."))
+                    Text(String(appLocalized: "The variant will be permanently removed. Its logged sets stay in your history without the exercise name."))
                 }
                 .sheet(isPresented: $showNewVariant) {
                     NavigationStack {
@@ -115,7 +115,7 @@ struct ExerciseDetailView: View {
                 }
             } else {
                 ContentUnavailableView(
-                    String(localized: "Exercise not found"),
+                    String(appLocalized: "Exercise not found"),
                     systemImage: "questionmark.circle"
                 )
             }
@@ -140,7 +140,7 @@ struct ExerciseDetailView: View {
             }
             if let base = variant.baseWeight {
                 Label(
-                    String(localized: "Base weight: \(AppFormatting.formatWeightNumber(base, unit: unit)) \(unit.rawValue)"),
+                    String(appLocalized: "Base weight: \(AppFormatting.formatWeightNumber(base, unit: unit)) \(unit.rawValue)"),
                     systemImage: "scalemass"
                 )
                 .font(.caption)
@@ -157,13 +157,13 @@ struct ExerciseDetailView: View {
 
     private func availabilitySummary(_ variant: Variant) -> String {
         if variant.gymAvailability == .allGyms {
-            return String(localized: "All gyms")
+            return String(appLocalized: "All gyms")
         }
         let names = store.snapshot.gyms
             .filter { variant.gymIds.contains($0.id) }
             .map(\.name)
         if names.isEmpty {
-            return String(localized: "No gym assigned")
+            return String(appLocalized: "No gym assigned")
         }
         return names.joined(separator: ", ")
     }

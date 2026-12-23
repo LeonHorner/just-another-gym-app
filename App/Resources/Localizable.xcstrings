@@ -4368,22 +4368,6 @@
         }
       }
     },
-    "Restart the app to apply the language across all labels.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Starte die App neu, um die Sprache für alle Texte zu übernehmen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restart the app to apply the language across all labels."
-          }
-        }
-      }
-    },
     "Restore": {
       "localizations": {
         "de": {

@@ -25,23 +25,23 @@ struct ExerciseFormView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(String(localized: "Details")) {
+                Section(String(appLocalized: "Details")) {
                     LabeledTextField(
-                        title: String(localized: "Exercise name"),
-                        placeholder: String(localized: "e.g., Incline Chest Press"),
+                        title: String(appLocalized: "Exercise name"),
+                        placeholder: String(appLocalized: "e.g., Incline Chest Press"),
                         text: $draft.name
                     )
-                    muscleRow(String(localized: "Primary muscles"), selection: primaryMuscles, excluded: [])
+                    muscleRow(String(appLocalized: "Primary muscles"), selection: primaryMuscles, excluded: [])
                     muscleRow(
-                        String(localized: "Secondary muscles (optional)"),
+                        String(appLocalized: "Secondary muscles (optional)"),
                         selection: $draft.secondaryMuscles,
                         excluded: draft.primaryMuscles
                     )
                 }
-                Section(String(localized: "Description")) {
+                Section(String(appLocalized: "Description")) {
                     LabeledTextField(
-                        title: String(localized: "Description / cues"),
-                        placeholder: String(localized: "Notes or cues"),
+                        title: String(appLocalized: "Description / cues"),
+                        placeholder: String(appLocalized: "Notes or cues"),
                         text: $draft.description,
                         axis: .vertical,
                         lineLimit: 3...6
@@ -49,12 +49,12 @@ struct ExerciseFormView: View {
                 }
             }
             .dismissibleKeyboard()
-            .navigationTitle(isNew ? String(localized: "New exercise") : String(localized: "Edit exercise"))
+            .navigationTitle(isNew ? String(appLocalized: "New exercise") : String(appLocalized: "Edit exercise"))
             .navigationBarTitleDisplayMode(.inline)
             .confirmsDiscardingChanges(hasChanges) { dismiss() }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Save")) { save() }
+                    Button(String(appLocalized: "Save")) { save() }
                         .disabled(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
@@ -87,7 +87,7 @@ struct ExerciseFormView: View {
                     .foregroundStyle(.secondary)
                 Text(
                     selection.wrappedValue.isEmpty
-                        ? String(localized: "None selected")
+                        ? String(appLocalized: "None selected")
                         : AppFormatting.localizedMusclesJoined(selection.wrappedValue)
                 )
             }

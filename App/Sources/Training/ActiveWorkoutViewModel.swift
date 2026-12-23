@@ -188,7 +188,7 @@ final class ActiveWorkoutViewModel {
     let sessionId: UUID
     let planVersionId: UUID?
     let trainingDayId: UUID?
-    let title: String
+    private(set) var title: String
     let gymId: UUID?
     let startedAt: Date
     let now: @Sendable () -> Date
@@ -301,14 +301,21 @@ final class ActiveWorkoutViewModel {
         )
     }
 
+    private static var freeWorkoutTitle: String { String(appLocalized: "Free workout") }
+
+    /// The title of a free workout is stored when it starts, so it has to follow the app language.
+    func applyLanguageChange() {
+        guard isFreeWorkout else { return }
+        title = Self.freeWorkoutTitle
+    }
+
     /// Builds an empty free workout session (`planVersionId == nil`, `trainingDayId == nil`).
     static func startFreeWorkout(
-        title: String,
         gymId: UUID?,
         store: GymStore
     ) -> ActiveWorkoutViewModel {
         ActiveWorkoutViewModel(
-            title: title,
+            title: freeWorkoutTitle,
             planVersionId: nil,
             trainingDayId: nil,
             gymId: gymId,
@@ -478,7 +485,7 @@ final class ActiveWorkoutViewModel {
 
         let row = exercises[exerciseIndex].sets[setIndex]
         let exName = store.snapshot.exercises.first(where: { $0.id == exercises[exerciseIndex].exerciseId })?.name ?? ""
-        lastAnnouncement = String(localized: "Set logged for \(exName)")
+        lastAnnouncement = String(appLocalized: "Set logged for \(exName)")
 
         if row.type == .working {
             handleSupersetAlternationAndRest(exerciseIndex: exerciseIndex, exerciseName: exName, store: store)
@@ -775,11 +782,11 @@ final class ActiveWorkoutViewModel {
     /// "Warm-up" or the position among the planned working sets, for example "Set 3/4".
     private func setLabel(in sets: [ActiveSetRow], at index: Int) -> String {
         if sets[index].type == .warmUp {
-            return String(localized: "Warm-up")
+            return String(appLocalized: "Warm-up")
         }
         let ordinal = sets[...index].filter { $0.type == .working }.count
         let total = sets.filter { $0.type == .working }.count
-        return String(localized: "Set \(ordinal)/\(total)")
+        return String(appLocalized: "Set \(ordinal)/\(total)")
     }
 
     /// Returns the index of another non-skipped exercise that still has an unlogged working set,
@@ -1088,7 +1095,7 @@ final class ActiveWorkoutViewModel {
             return LiveActivityWorkoutSnapshot(
                 exerciseName: title,
                 setLabel: "",
-                targetSummary: String(localized: "Add an exercise in the app"),
+                targetSummary: String(appLocalized: "Add an exercise in the app"),
                 completedSets: 0,
                 totalSets: 0,
                 canCheckOff: false,
@@ -1099,8 +1106,8 @@ final class ActiveWorkoutViewModel {
         guard let target = activeLiveActivityTarget() else {
             return LiveActivityWorkoutSnapshot(
                 exerciseName: title,
-                setLabel: String(localized: "All sets logged"),
-                targetSummary: String(localized: "Open app to finish workout"),
+                setLabel: String(appLocalized: "All sets logged"),
+                targetSummary: String(appLocalized: "Open app to finish workout"),
                 completedSets: completedWorkingSetCount,
                 totalSets: totalWorkingSetCount,
                 canCheckOff: false,
@@ -1111,7 +1118,7 @@ final class ActiveWorkoutViewModel {
         let item = exercises[target.exerciseIndex]
         let row = item.sets[target.setIndex]
         let exName = store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name
-            ?? String(localized: "Exercise")
+            ?? String(appLocalized: "Exercise")
         let variant = item.variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
         let kind = variant?.weightKind ?? .absolute
 
@@ -1122,7 +1129,7 @@ final class ActiveWorkoutViewModel {
 
         let targetSummary: String
         if !hasVariant {
-            targetSummary = String(localized: "Assign machine in app")
+            targetSummary = String(appLocalized: "Assign machine in app")
         } else if kind == .bodyweight, let r = row.reps {
             targetSummary = "BW × \(r)"
         } else if let w = row.weight, let r = row.reps {
@@ -1130,9 +1137,9 @@ final class ActiveWorkoutViewModel {
         } else if let w = row.weight {
             targetSummary = AppFormatting.formatWeight(w, kind: kind, unit: store.weightUnit(forGym: gymId))
         } else if let r = row.reps {
-            targetSummary = String(localized: "\(r) reps · enter weight in app")
+            targetSummary = String(appLocalized: "\(r) reps · enter weight in app")
         } else {
-            targetSummary = String(localized: "Enter weight & reps in app")
+            targetSummary = String(appLocalized: "Enter weight & reps in app")
         }
 
         return LiveActivityWorkoutSnapshot(

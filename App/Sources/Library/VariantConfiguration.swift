@@ -28,14 +28,11 @@ enum EquipmentCatalog {
     }
 
     /// German names count in every app language, because a backup or an earlier language setting may contain them.
-    private static let germanNames: [String: String] = {
-        guard let path = Bundle.main.path(forResource: "de", ofType: "lproj"), let bundle = Bundle(path: path) else {
-            return [:]
+    private static let germanNames = Dictionary(
+        uniqueKeysWithValues: presets.map { preset in
+            (preset, LocalizedText.string(String.LocalizationValue(preset), languageCode: "de"))
         }
-        return Dictionary(uniqueKeysWithValues: presets.map { preset in
-            (preset, bundle.localizedString(forKey: preset, value: preset, table: nil))
-        })
-    }()
+    )
 
     /// Like `resolve`, but also reuses the spelling of an existing custom type.
     static func resolve(_ raw: String, existing: [String]) -> String {

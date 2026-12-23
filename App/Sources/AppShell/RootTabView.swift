@@ -28,6 +28,7 @@ private struct DayRestartRequest {
 /// and persistent `.tabViewBottomAccessory` mini-bar when minimized.
 struct RootTabView: View {
     @Environment(GymStore.self) private var store
+    @Environment(AppPreferences.self) private var preferences
     @Environment(\.scenePhase) private var scenePhase
     private let draftStore = ActiveWorkoutDraftStore()
     @State private var selectedTab: AppTab = .training
@@ -44,9 +45,9 @@ struct RootTabView: View {
     @State private var didRestoreDraft = false
 
     private var replaceWorkoutMessage: String {
-        var parts = [String(localized: "You already have an active workout. Resume it or replace it with a new one?")]
+        var parts = [String(appLocalized: "You already have an active workout. Resume it or replace it with a new one?")]
         if let count = activeWorkout?.completedSetCount, count > 0 {
-            parts.append(String(localized: "\(count) logged sets will be lost."))
+            parts.append(String(appLocalized: "\(count) logged sets will be lost."))
         }
         if let pendingWorkoutStart, let restart = dayRestartRequest(for: pendingWorkoutStart) {
             parts.append(restart.message)
@@ -57,7 +58,7 @@ struct RootTabView: View {
     var body: some View {
         @Bindable var bindableStore = store
         TabView(selection: $selectedTab) {
-            Tab(String(localized: "Training"), systemImage: "figure.strengthtraining.traditional", value: .training) {
+            Tab(String(appLocalized: "Training"), systemImage: "figure.strengthtraining.traditional", value: .training) {
                 HomeView(
                     activeWorkoutTitle: activeWorkout?.title,
                     onResumeWorkout: {
@@ -83,19 +84,19 @@ struct RootTabView: View {
                 )
             }
 
-            Tab(String(localized: "Plans"), systemImage: "list.clipboard", value: .plans) {
+            Tab(String(appLocalized: "Plans"), systemImage: "list.clipboard", value: .plans) {
                 PlansView(openCreatePlanTrigger: $openCreatePlanFromEmpty)
             }
 
-            Tab(String(localized: "Statistics"), systemImage: "chart.xyaxis.line", value: .statistics) {
+            Tab(String(appLocalized: "Statistics"), systemImage: "chart.xyaxis.line", value: .statistics) {
                 StatisticsView()
             }
 
-            Tab(String(localized: "Exercises"), systemImage: "dumbbell", value: .exercises) {
+            Tab(String(appLocalized: "Exercises"), systemImage: "dumbbell", value: .exercises) {
                 ExerciseLibraryView()
             }
 
-            Tab(String(localized: "Settings"), systemImage: "gearshape", value: .settings) {
+            Tab(String(appLocalized: "Settings"), systemImage: "gearshape", value: .settings) {
                 SettingsView(openBackupImportTrigger: $openBackupImportFromEmpty)
             }
         }
@@ -150,17 +151,17 @@ struct RootTabView: View {
             SessionEditorView(session: session)
         }
         .alert(
-            String(localized: "Workout in progress"),
+            String(appLocalized: "Workout in progress"),
             isPresented: Binding(
                 get: { pendingWorkoutStart != nil },
                 set: { if !$0 { pendingWorkoutStart = nil } }
             )
         ) {
-            Button(String(localized: "Resume current workout")) {
+            Button(String(appLocalized: "Resume current workout")) {
                 pendingWorkoutStart = nil
                 showWorkoutCover = true
             }
-            Button(String(localized: "Discard and start new"), role: .destructive) {
+            Button(String(appLocalized: "Discard and start new"), role: .destructive) {
                 if let request = pendingWorkoutStart {
                     pendingWorkoutStart = nil
                     clearLiveActivityBridge()
@@ -169,7 +170,7 @@ struct RootTabView: View {
                     launchWorkout(request)
                 }
             }
-            Button(String(localized: "Cancel"), role: .cancel) {
+            Button(String(appLocalized: "Cancel"), role: .cancel) {
                 pendingWorkoutStart = nil
             }
         } message: {
@@ -183,24 +184,24 @@ struct RootTabView: View {
             ),
             presenting: dayRestart
         ) { restart in
-            Button(String(localized: "Start \(restart.dayName)")) {
+            Button(String(appLocalized: "Start \(restart.dayName)")) {
                 dayRestart = nil
                 launchWorkout(restart.start)
             }
-            Button(String(localized: "Cancel"), role: .cancel) {
+            Button(String(appLocalized: "Cancel"), role: .cancel) {
                 dayRestart = nil
             }
         } message: { restart in
             Text(restart.message)
         }
         .alert(
-            String(localized: "Something went wrong"),
+            String(appLocalized: "Something went wrong"),
             isPresented: Binding(
                 get: { store.lastError != nil },
                 set: { if !$0 { bindableStore.clearError() } }
             )
         ) {
-            Button(String(localized: "OK"), role: .cancel) {
+            Button(String(appLocalized: "OK"), role: .cancel) {
                 store.clearError()
             }
         } message: {
@@ -221,6 +222,9 @@ struct RootTabView: View {
             dayRestart = nil
             editingSession = nil
         }
+        .onChange(of: preferences.language) { _, _ in
+            applyLanguageChange()
+        }
         .onChange(of: activeWorkout?.stateRevision) { _, _ in
             if let vm = activeWorkout {
                 syncLiveActivity(for: vm)
@@ -230,7 +234,7 @@ struct RootTabView: View {
         .onChange(of: restTimer.finishedAnnouncementCount) { _, _ in
             guard scenePhase == .active else { return }
             RestFinishedHaptics.play()
-            AccessibilityNotification.Announcement(String(localized: "Rest finished")).post()
+            AccessibilityNotification.Announcement(String(appLocalized: "Rest finished")).post()
         }
         .onChange(of: scenePhase) { _, newPhase in
             switch newPhase {
@@ -242,6 +246,19 @@ struct RootTabView: View {
                 break
             }
         }
+    }
+
+    /// Updates everything that was written in the previous language; views follow on their own.
+    private func applyLanguageChange() {
+        let renamedExercises = store.localizeStandardExercises(useGerman: AppFormatting.currentLanguageIsGerman())
+        guard let vm = activeWorkout else { return }
+        vm.applyLanguageChange()
+        restTimer.applyLanguageChange(
+            sessionId: vm.sessionId,
+            snapshot: vm.currentLiveActivitySnapshot(store: store),
+            renamedExercises: renamedExercises
+        )
+        persistActiveDraft()
     }
 
     private func requestStart(_ request: PendingWorkoutStart) {
@@ -280,7 +297,6 @@ struct RootTabView: View {
             )
         case .free(let gymId):
             vm = ActiveWorkoutViewModel.startFreeWorkout(
-                title: String(localized: "Free workout"),
                 gymId: gymId,
                 store: store
             )
@@ -414,9 +430,9 @@ private struct MinimizedWorkoutAccessoryView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(String(localized: "Resume \(vm.title)"))
-        .accessibilityValue(isRestFinished ? String(localized: "Rest finished") : "")
-        .accessibilityHint(String(localized: "Opens the active workout"))
+        .accessibilityLabel(String(appLocalized: "Resume \(vm.title)"))
+        .accessibilityValue(isRestFinished ? String(appLocalized: "Rest finished") : "")
+        .accessibilityHint(String(appLocalized: "Opens the active workout"))
         .accessibilityAddTraits(.isButton)
     }
 
@@ -426,7 +442,7 @@ private struct MinimizedWorkoutAccessoryView: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.subheadline.weight(.bold))
             VStack(alignment: .leading, spacing: 1) {
-                Text(String(localized: "Rest finished"))
+                Text(String(appLocalized: "Rest finished"))
                     .font((placement == .inline ? Font.caption : Font.subheadline).weight(.bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
