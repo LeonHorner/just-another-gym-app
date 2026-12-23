@@ -285,8 +285,8 @@ fun StatisticsScreen(
                                     Spacer(Modifier.width(8.dp))
                                     Text(
                                         text = "${stringResource(R.string.stats_sets_format, AppFormatting.formatNumber(entry.workingSets))} · ${
-                                            AppFormatting.formatWeightNumber(entry.tonnage, state.weightUnit)
-                                        } ${state.weightUnit.rawValue}",
+                                            AppFormatting.formatVolume(entry.tonnage, state.weightUnit)
+                                        }",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )

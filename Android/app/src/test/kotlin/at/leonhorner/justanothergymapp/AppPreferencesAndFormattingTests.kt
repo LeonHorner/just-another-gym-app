@@ -73,6 +73,7 @@ class AppPreferencesAndFormattingTests {
         val set = WorkoutSet(SetType.working, weight = 80.0, reps = 8)
         assertEquals("176.4 lb", AppFormatting.formatWeight(80.0, unit = WeightUnit.lb, locale = Locale.US))
         assertEquals("80 kg", AppFormatting.formatWeight(80.0, unit = WeightUnit.kg, locale = Locale.US))
+        assertEquals("22322 lb", AppFormatting.formatVolume(10125.0, WeightUnit.lb, Locale.US))
         assertEquals("176.4 × 8", AppFormatting.formatSetCompact(set, unit = WeightUnit.lb, locale = Locale.US))
         assertEquals("−176.4", AppFormatting.formatSignedWeightCell(80.0, WeightKind.assisted, WeightUnit.lb, Locale.US))
     }

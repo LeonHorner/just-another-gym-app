@@ -155,7 +155,7 @@ private fun KeyFigures(summary: WorkoutSummary, unit: WeightUnit) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             KeyFigure(stringResource(R.string.summary_duration), AppFormatting.formatDuration(summary.durationSeconds))
             KeyFigure(stringResource(R.string.summary_working_sets), "${summary.workingSetCount}")
-            KeyFigure(stringResource(R.string.summary_volume), AppFormatting.formatWeight(summary.tonnage, unit = unit))
+            KeyFigure(stringResource(R.string.summary_volume), AppFormatting.formatVolume(summary.tonnage, unit))
         }
     }
 }
