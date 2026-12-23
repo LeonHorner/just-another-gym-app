@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import at.leonhorner.justanothergymapp.MainActivity
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
@@ -35,8 +36,12 @@ object WorkoutNotificationBridge {
  * Persistent ongoing Foreground Service notification serving as the Android counterpart
  * to the iOS Live Activity: shows active exercise, set progress, live countdown chronometer,
  * and direct action buttons (extend, skip or dismiss the rest, check off the next set).
+ * On Android 16 and later it is a Live Update with a chip in the status bar.
  */
 class WorkoutNotificationService : Service() {
+    /** Whether the user dismissed the Live Update of this workout. It must not come back on its own. */
+    private var liveUpdateDismissed = false
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -61,7 +66,12 @@ class WorkoutNotificationService : Service() {
                 WorkoutNotificationBridge.onCheckOffCurrentSet?.invoke()
                 return START_NOT_STICKY
             }
+            ACTION_LIVE_UPDATE_DISMISSED -> {
+                liveUpdateDismissed = true
+                return START_NOT_STICKY
+            }
             ACTION_STOP -> {
+                liveUpdateDismissed = false
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
@@ -127,8 +137,16 @@ class WorkoutNotificationService : Service() {
             else -> targetSummary.ifBlank { getString(R.string.notif_ready_fallback) }
         }
 
+        val presentation = WorkoutNotificationPresentation.of(
+            phase = phase,
+            completedSets = completedSets,
+            totalSets = totalSets,
+            canPostLiveUpdates = NotificationManagerCompat.from(this).canPostPromotedNotifications(),
+            wasDismissed = liveUpdateDismissed,
+        )
+
         val builder = NotificationCompat.Builder(this, CHANNEL_ONGOING_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setSubText(progressText.ifBlank { null })
@@ -137,6 +155,12 @@ class WorkoutNotificationService : Service() {
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_WORKOUT)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setRequestPromotedOngoing(presentation.requestsPromotion)
+            .setShortCriticalText(presentation.chipText)
+
+        if (presentation.requestsPromotion) {
+            builder.setDeleteIntent(serviceActionPending(6, ACTION_LIVE_UPDATE_DISMISSED))
+        }
 
         if (phase == PHASE_RESTING && endTimeMillis > 0L) {
             builder.setShowWhen(true)
@@ -147,7 +171,7 @@ class WorkoutNotificationService : Service() {
             builder.setShowWhen(false)
         }
 
-        if (phase == PHASE_REST_FINISHED || phase == PHASE_WORKOUT_COMPLETE) {
+        if (presentation.isColorized) {
             // The system picks a readable text color for the solid background.
             builder.setColor(GymThemeTokens.FinishedBackground.toArgb()).setColorized(true)
         }
@@ -178,7 +202,7 @@ class WorkoutNotificationService : Service() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val text = if (target.isNotBlank()) getString(R.string.notif_rest_finished_body, target) else title
         val alert = NotificationCompat.Builder(this, CHANNEL_ALERT_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.workout_rest_finished))
             .setContentText(text)
             .setAutoCancel(true)
@@ -232,6 +256,7 @@ class WorkoutNotificationService : Service() {
         const val ACTION_SKIP_REST = "at.leonhorner.justanothergymapp.ACTION_SKIP_REST"
         const val ACTION_DISMISS_FINISHED = "at.leonhorner.justanothergymapp.ACTION_DISMISS_FINISHED"
         const val ACTION_CHECK_OFF = "at.leonhorner.justanothergymapp.ACTION_CHECK_OFF"
+        const val ACTION_LIVE_UPDATE_DISMISSED = "at.leonhorner.justanothergymapp.ACTION_LIVE_UPDATE_DISMISSED"
 
         const val PHASE_READY = "ready"
         const val PHASE_RESTING = "resting"

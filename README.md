@@ -50,7 +50,8 @@ The app is not in the app stores, so you install it yourself (sideloading):
   photo or video. Variants can belong to one gym, several gyms or all of them,
   and each keeps its own history.
 - **Rest timer.** It keeps running on the Lock Screen and in the Dynamic Island
-  (iPhone) or in a notification (Android), with buttons to adjust it.
+  (iPhone) or in a notification (Android, as a Live Update from Android 16 on),
+  with buttons to adjust it.
 - **Statistics.** Training frequency, volume per muscle group, progress charts
   and personal records, plus a notice when an exercise stagnates.
 - **Plans with history.** Every change creates a new version with a date and

@@ -8,7 +8,7 @@ description: Structure and conventions for Android app and Kotlin core code in J
 ## Structure
 
 - `Android/core/`: Pure Kotlin JVM module (`at.leonhorner.justanothergymapp.core`). No Android framework imports. Mirrors `Core/Sources/GymCore/` 1:1 against `spec/progression/cases.json`, `spec/export.schema.json`, and `spec/ai-plan-proposal.schema.json`.
-- `Android/app/`: Native Android app (`at.leonhorner.justanothergymapp`), Jetpack Compose + Material 3, `minSdk 29`, `targetSdk 35`.
+- `Android/app/`: Native Android app (`at.leonhorner.justanothergymapp`), Jetpack Compose + Material 3, `minSdk 29`, `compileSdk 36`, `targetSdk 35`.
 - Domain logic (progression, statistics, CSV import, JSON backup, AI exchange) lives in `Android/core`, never inside Composables.
 
 ## Design & UI Parity
@@ -19,7 +19,7 @@ description: Structure and conventions for Android app and Kotlin core code in J
 - Build full-screen content with `GymFullScreenSheet` (or `GymFullScreen`), never with a full-screen `Dialog`: dialog windows are cut off at the bottom on some devices. Use the shared rows, cards and icon badges in `ui/components/` before adding new ones.
 - Every list and dialog needs an empty state that says why it is empty and what to do next.
 - Set every color role in `Theme.kt`; Material 3 fills missing roles with purple.
-- Replace iOS Live Activity with an ongoing Foreground Service notification containing countdown/status and direct action buttons.
+- Replace iOS Live Activity with an ongoing Foreground Service notification containing countdown/status and direct action buttons. On Android 16 and later it is a Live Update: never give it a custom view or a colorized background while it requests promotion.
 
 ## Conventions
 

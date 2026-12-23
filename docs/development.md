@@ -8,7 +8,7 @@
 | Node.js | skill pointer sync, releases | 26 |
 | Xcode | App build and run (macOS only) | as on the `macos-26` CI runner |
 | XcodeGen | generating the Xcode project (macOS only) | latest (`brew install xcodegen`) |
-| JDK + Android SDK | `Android/core` and `Android/app` | JDK 21 (toolchain 17), API 35 |
+| JDK + Android SDK | `Android/core` and `Android/app` | JDK 21 (toolchain 17), API 36 |
 
 Without a Mac, all `Core` work happens locally; the app is built and tested by
 CI on macOS runners (free for this public repository).
