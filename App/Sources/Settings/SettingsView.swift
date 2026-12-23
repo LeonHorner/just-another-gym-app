@@ -25,12 +25,10 @@ struct SettingsView: View {
     @Environment(GymStore.self) private var store
     @Environment(AppPreferences.self) private var preferences
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Binding var openCSVImportTrigger: Bool
     @Binding var openBackupImportTrigger: Bool
 
     @State private var showBackupExporter = false
     @State private var showBackupImporter = false
-    @State private var showCSVImportSheet = false
     @State private var backupExportDoc: JSONBackupDocument?
     @State private var sharedBackup: SharedBackup?
     @State private var backupPreview: BackupMergePreview?
@@ -186,12 +184,6 @@ struct SettingsView: View {
                     } label: {
                         Label(String(localized: "Import JSON backup"), systemImage: "square.and.arrow.down")
                     }
-
-                    Button {
-                        showCSVImportSheet = true
-                    } label: {
-                        Label(String(localized: "Import CSV history"), systemImage: "doc.text")
-                    }
                 }
 
                 Section(String(localized: "Delete data")) {
@@ -278,9 +270,6 @@ struct SettingsView: View {
                     }
                 }
             }
-            .sheet(isPresented: $showCSVImportSheet) {
-                CSVImportFlowView()
-            }
             .confirmationDialog(
                 String(localized: "Delete all workouts?"),
                 isPresented: $showDeleteWorkoutsDialog,
@@ -342,12 +331,6 @@ struct SettingsView: View {
             } message: {
                 Text(backupError ?? "")
             }
-            .onChange(of: openCSVImportTrigger) { _, newValue in
-                if newValue {
-                    showCSVImportSheet = true
-                    openCSVImportTrigger = false
-                }
-            }
             .onChange(of: openBackupImportTrigger) { _, newValue in
                 if newValue {
                     showBackupImporter = true
@@ -404,10 +387,7 @@ private struct IdentifiableBackupPreview: Identifiable {
 }
 
 #Preview {
-    SettingsView(
-        openCSVImportTrigger: .constant(false),
-        openBackupImportTrigger: .constant(false)
-    )
-    .environment(GymStore.makePreviewStore(populated: true))
-    .environment(AppPreferences())
+    SettingsView(openBackupImportTrigger: .constant(false))
+        .environment(GymStore.makePreviewStore(populated: true))
+        .environment(AppPreferences())
 }

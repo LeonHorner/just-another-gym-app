@@ -23,7 +23,6 @@ struct RootTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     private let draftStore = ActiveWorkoutDraftStore()
     @State private var selectedTab: AppTab = .training
-    @State private var openCSVImportFromEmpty = false
     @State private var openBackupImportFromEmpty = false
     @State private var openCreatePlanFromEmpty = false
 
@@ -54,10 +53,6 @@ struct RootTabView: View {
                         selectedTab = .plans
                         openCreatePlanFromEmpty = true
                     },
-                    onOpenCSVImport: {
-                        selectedTab = .settings
-                        openCSVImportFromEmpty = true
-                    },
                     onOpenBackupImport: {
                         selectedTab = .settings
                         openBackupImportFromEmpty = true
@@ -87,10 +82,7 @@ struct RootTabView: View {
             }
 
             Tab(String(localized: "Settings"), systemImage: "gearshape", value: .settings) {
-                SettingsView(
-                    openCSVImportTrigger: $openCSVImportFromEmpty,
-                    openBackupImportTrigger: $openBackupImportFromEmpty
-                )
+                SettingsView(openBackupImportTrigger: $openBackupImportFromEmpty)
             }
         }
         .modifier(

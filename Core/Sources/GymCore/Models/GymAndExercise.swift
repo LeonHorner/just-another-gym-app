@@ -41,7 +41,7 @@ public struct Exercise: Codable, Sendable, Equatable, Identifiable, Hashable {
 public enum GymAvailability: String, Codable, Sendable, CaseIterable, Equatable {
     /// Available automatically in every existing and future gym (e.g., free weights, bodyweight).
     case allGyms
-    /// Available only in the gyms listed in `gymIds` (empty list = unassigned, e.g., after CSV import).
+    /// Available only in the gyms listed in `gymIds` (empty list = unassigned).
     case selectedGyms
 }
 

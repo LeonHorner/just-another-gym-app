@@ -10,7 +10,6 @@
 
     <string name="common_add">Hinzufügen</string>
     <string name="common_all">Alle</string>
-    <string name="common_apply">Übernehmen</string>
     <string name="common_cancel">Abbrechen</string>
     <string name="common_clear_search">Suche leeren</string>
     <string name="common_close">Schließen</string>
@@ -181,7 +180,6 @@
     <string name="settings_export_backup">JSON-Backup exportieren</string>
     <string name="settings_gyms">Gyms</string>
     <string name="settings_import_backup">JSON-Backup importieren</string>
-    <string name="settings_import_csv">CSV-Verlauf importieren</string>
     <string name="settings_language">Sprache</string>
     <string name="settings_last_backup">Letztes Backup: %1$s</string>
     <string name="settings_last_backup_none">Noch kein Backup</string>
@@ -221,24 +219,6 @@
     <string name="backup_variants">Varianten</string>
     <string name="backup_workouts">Trainings</string>
 
-    <string name="csv_analysis_summary">%1$d Pläne, %2$d Trainings, %3$d Übungen gefunden (%4$d Warnungen).</string>
-    <string name="csv_clipboard_empty">Die Zwischenablage ist leer.</string>
-    <string name="csv_decode_failed">CSV-Kodierung konnte nicht gelesen werden.</string>
-    <string name="csv_done_title">CSV-Import abgeschlossen</string>
-    <string name="csv_import_confirm">Ausgewählte Daten importieren</string>
-    <string name="csv_import_done">%1$d Pläne, %2$d Trainings und %3$d Übungen importiert.</string>
-    <string name="csv_lines_loaded">%1$d Zeilen</string>
-    <string name="csv_manual_paste_title">CSV-Inhalt einfügen</string>
-    <string name="csv_merge_header">Varianten mit gleichem Übungsnamen zusammenführen</string>
-    <string name="csv_paste_auto_detect">Einfügen &amp; automatisch erkennen</string>
-    <string name="csv_paste_text">Einfügen</string>
-    <string name="csv_pick_file">Datei wählen</string>
-    <string name="csv_quick_paste_header">Schnellimport aus Zwischenablage</string>
-    <string name="csv_slot_custom_exercises">Eigene Übungen CSV</string>
-    <string name="csv_slot_plans">Pläne CSV</string>
-    <string name="csv_slot_workouts">Trainings CSV</string>
-    <string name="csv_unrecognized_format">CSV-Format nicht erkannt. Bitte Pläne-, Trainings- oder Eigene-Übungen-Export verwenden.</string>
-    <string name="csv_warmups_header">Vorgeschlagene Aufwärmsätze</string>
 
     <string name="common_done">Fertig</string>
 
@@ -248,7 +228,6 @@
     <string name="home_exercise_count">%1$d Übungen</string>
     <string name="home_free_short">Freies Training</string>
     <string name="home_import_backup_sub">Aus einem Just-Another-Gym-App-JSON-Backup wiederherstellen.</string>
-    <string name="home_import_csv_sub">Pläne, Trainings und eigene Übungen aus Alpha Progression übernehmen.</string>
     <string name="home_in_progress">Läuft gerade: %1$s</string>
     <string name="home_no_gym">Kein Gym gewählt</string>
     <string name="home_other_days">Weitere Tage</string>

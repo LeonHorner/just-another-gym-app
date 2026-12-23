@@ -9,8 +9,7 @@ App (SwiftUI, SwiftData, ActivityKit)       Android/app (Compose, Material 3, Fo
 GymCore (Swift package, no Apple APIs)     Android/core (pure Kotlin JVM module)
   ├─ Progression   weight suggestions, working weight, stagnation
   ├─ Statistics    volume, records, estimated 1RM, frequency
-  ├─ Export        JSON backup, AI exchange format
-  └─ Import        Alpha Progression CSV
+  └─ Export        JSON backup, AI exchange format
   ▲                                          ▲
 spec/ (platform-neutral contracts)
   ├─ export.schema.json
@@ -236,3 +235,8 @@ Dated entries; newest last. Each states the decision and its rationale.
   use a one-color version of the same mark. The dark iOS variant keeps its own
   dark blue background instead of the system's, to match Android. The light one
   is turquoise and uses darker blues, so the mark stays readable when small.
+- **2026-12-23 — No CSV import.** Supersedes the 2026-12-20 entry on the Alpha
+  Progression CSV import. The CSV files contain no gyms and do not mark warm-up
+  sets, so imported history needs manual follow-up. The JSON backup is the only
+  import of training history; data from other apps can be converted to
+  `spec/export.schema.json` outside the app.

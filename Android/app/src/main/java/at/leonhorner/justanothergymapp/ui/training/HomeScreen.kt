@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -90,7 +89,6 @@ fun HomeScreen(
     activeWorkoutTitle: String?,
     onResumeWorkout: () -> Unit,
     onOpenCreatePlan: () -> Unit,
-    onOpenCSVImport: () -> Unit,
     onOpenBackupImport: () -> Unit,
     onStartPlanDay: (PlanVersion, TrainingDay, UUID?) -> Unit,
     onStartFreeWorkout: (UUID?) -> Unit,
@@ -158,14 +156,6 @@ fun HomeScreen(
                     title = stringResource(R.string.plans_new),
                     subtitle = stringResource(R.string.home_create_plan_sub),
                     onClick = onOpenCreatePlan,
-                )
-            }
-            item {
-                HomeChoiceCard(
-                    icon = Icons.Filled.TableChart,
-                    title = stringResource(R.string.settings_import_csv),
-                    subtitle = stringResource(R.string.home_import_csv_sub),
-                    onClick = onOpenCSVImport,
                 )
             }
             item {

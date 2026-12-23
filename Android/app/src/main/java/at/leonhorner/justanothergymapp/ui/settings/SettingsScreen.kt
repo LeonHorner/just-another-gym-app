@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -75,8 +74,6 @@ import java.time.format.FormatStyle
 fun SettingsScreen(
     store: GymStore,
     preferences: AppPreferences,
-    openCSVImportTrigger: Boolean = false,
-    onConsumeCSVImportTrigger: () -> Unit = {},
     openBackupImportTrigger: Boolean = false,
     onConsumeBackupImportTrigger: () -> Unit = {},
 ) {
@@ -88,7 +85,6 @@ fun SettingsScreen(
 
     var showGymsSheet by remember { mutableStateOf(false) }
     var showWorkoutsSheet by remember { mutableStateOf(false) }
-    var showCSVImportSheet by remember { mutableStateOf(false) }
     var backupPreview by remember { mutableStateOf<BackupMergePreview?>(null) }
     var backupError by remember { mutableStateOf<String?>(null) }
     var showDeleteWorkoutsDialog by remember { mutableStateOf(false) }
@@ -128,13 +124,6 @@ fun SettingsScreen(
             }.onFailure { err ->
                 backupError = err.message ?: context.getString(R.string.settings_backup_error)
             }
-        }
-    }
-
-    LaunchedEffect(openCSVImportTrigger) {
-        if (openCSVImportTrigger) {
-            showCSVImportSheet = true
-            onConsumeCSVImportTrigger()
         }
     }
 
@@ -298,12 +287,6 @@ fun SettingsScreen(
                         label = stringResource(R.string.settings_import_backup),
                         onClick = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
                     )
-                    SettingsDivider()
-                    SettingsActionRow(
-                        icon = Icons.Filled.TableChart,
-                        label = stringResource(R.string.settings_import_csv),
-                        onClick = { showCSVImportSheet = true },
-                    )
                 }
             }
 
@@ -358,10 +341,6 @@ fun SettingsScreen(
 
     if (showWorkoutsSheet) {
         WorkoutHistorySheet(store = store, onDismiss = { showWorkoutsSheet = false })
-    }
-
-    if (showCSVImportSheet) {
-        CSVImportSheet(store = store, onDismiss = { showCSVImportSheet = false })
     }
 
     backupPreview?.let { preview ->

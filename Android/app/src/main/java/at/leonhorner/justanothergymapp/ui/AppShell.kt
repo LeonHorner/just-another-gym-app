@@ -145,7 +145,6 @@ private fun AppContent(
 
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.TRAINING) }
     val plansScreenState = remember { PlansScreenState() }
-    var openCSVImport by rememberSaveable { mutableStateOf(false) }
     var openBackupImport by rememberSaveable { mutableStateOf(false) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -223,10 +222,6 @@ private fun AppContent(
                         plansScreenState.isCreating = true
                         selectedTab = AppTab.PLANS
                     },
-                    onOpenCSVImport = {
-                        openCSVImport = true
-                        selectedTab = AppTab.SETTINGS
-                    },
                     onOpenBackupImport = {
                         openBackupImport = true
                         selectedTab = AppTab.SETTINGS
@@ -254,8 +249,6 @@ private fun AppContent(
                 AppTab.SETTINGS -> SettingsScreen(
                     store = store,
                     preferences = preferences,
-                    openCSVImportTrigger = openCSVImport,
-                    onConsumeCSVImportTrigger = { openCSVImport = false },
                     openBackupImportTrigger = openBackupImport,
                     onConsumeBackupImportTrigger = { openBackupImport = false },
                 )

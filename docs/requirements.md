@@ -255,36 +255,7 @@ logs it. The normative examples are in
   shared.
 - An import takes over the default weight unit only while no workout is logged.
   Otherwise the imported gyms keep the unit of the backup as their own.
-- One-time CSV history import compatible with Alpha Progression's CSV export
-  (see below) with a preview; labeled neutrally in the UI ("Import CSV
-  history") with factual compatibility text.
 - Later: write workouts to Apple Health, optional iCloud sync.
-
-### Alpha Progression import
-
-The export consists of three semicolon-separated files with decimal commas.
-
-| File | Structure | Becomes |
-|---|---|---|
-| Plans | Block per plan (`Name;Date`), lines `Day N · Name` and `N. Exercise · Equipment [· Superset k]`; `x Sätze`; `y Wdh` | archived plan versions with supersets; the repetition target becomes the middle of a range (8 → 6–10, 10 → 8–12, 12 → 10–15, others to the nearest) |
-| Workouts | Header `Day · Day N · Week W · Plan`; `Date Time`; `Duration` (on separate lines or as columns of one line), per exercise `N. Exercise · Equipment · Target Wdh [· Superset k] [· 1 Dropset]` with an optional note, then `#;KG;WDH` or `#;KM;MIN.` rows | sessions with sets; notes become machine settings of the variant |
-| Custom exercises | `NAME;EQUIPMENT;MUSKEL;HILFSMUSKELN;ART;METRIKEN;KÖRPERGEWICHT;NOTIZEN` | exercises with muscle groups; notes become machine settings |
-
-- Weights: number = absolute, `+67,5` = added weight, `-25` = assistance,
-  `+0` = body weight only.
-- Warm-up sets are not marked in the export. The import proposes a first set
-  with clearly less weight than the following sets as warm-up; the user
-  confirms in the preview.
-- Exercise identity is name + equipment. The preview allows merging variants.
-- The export has no gym; imported sessions and variants have no gym and can be
-  assigned later. Muscle groups of standard exercises come from the standard
-  exercises.
-- Parser details: optional quotes, HTML `<br>` in notes, empty exercise blocks,
-  hours without leading zero, an optional `Uhr` after the time, durations such as `1:46 Std.`, `59 Min.`,
-  `1 Std.`, header lines with and without quotes.
-- Dates and times are read in the device's time zone. A workout without a
-  readable date uses the import date and is listed as a warning.
-- Test fixtures are synthetic files in the same format, never real exports.
 
 ## Settings
 

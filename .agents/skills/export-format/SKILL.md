@@ -1,6 +1,6 @@
 ---
 name: export-format
-description: Rules for the versioned JSON export and backup format, the AI exchange format and importers (including Alpha Progression CSV) in Just Another Gym App. Use when changing spec/export.schema.json, the export or import code, the AI export text or plan proposal schema, or adding an importer.
+description: Rules for the versioned JSON export and backup format, the AI exchange format and importers in Just Another Gym App. Use when changing spec/export.schema.json, the export or import code, the AI export text or plan proposal schema, or adding an importer.
 ---
 
 # Export format
@@ -48,9 +48,6 @@ version.
 - Importers are pure functions in `Core`: input text or data in, a preview
   model with warnings out. Writing to SwiftData happens in the app only after
   the user confirms the preview.
-- Parsers are strict about structure and lenient about formatting (optional
-  quotes, decimal commas, `<br>` in notes). Unknown lines become warnings, not
-  crashes.
-- The Alpha Progression format is described in
-  [`docs/requirements.md`](../../../docs/requirements.md#alpha-progression-import).
-  Never commit real exports; build fixtures with invented values.
+- Parsers are strict about structure and lenient about formatting. Unknown
+  content becomes a warning, not a crash.
+- Never commit real exports; build fixtures with invented values.
