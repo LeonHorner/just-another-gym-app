@@ -47,6 +47,7 @@ data class WeightIncrementForm(
 
     data class Entry(val id: UUID = UUID.randomUUID(), val text: String = "")
 
+    /** Takes and returns numbers in the unit of the editor. */
     constructor(weightStep: Double? = 2.5, availableWeights: List<Double>? = null) : this(
         mode = if (availableWeights.isNullOrEmpty()) Mode.Step else Mode.FixedWeights,
         stepText = weightStep?.let { AppFormatting.formatNumber(it) } ?: "",

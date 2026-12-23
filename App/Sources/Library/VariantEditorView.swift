@@ -12,8 +12,12 @@ struct VariantEditorView: View {
     let exerciseId: UUID
     let existingVariant: Variant?
     var isPresentedModally: Bool = false
+    /// Unit of the inputs, or nil for the unit of the gyms the variant belongs to.
+    var weightUnit: WeightUnit?
     var onSaved: ((Variant) -> Void)?
 
+    /// Fixed while the editor is open, because the entered numbers would otherwise change their meaning.
+    @State private var unit: WeightUnit = .kg
     @State private var equipment = ""
     @State private var addedEquipmentTypes: [String] = []
     @State private var showNewEquipmentType = false
@@ -86,7 +90,7 @@ struct VariantEditorView: View {
                 }
                 if weightKind != .bodyweight {
                     LabeledTextField(
-                        title: String(localized: "Base weight (\(store.weightUnit.rawValue), optional)"),
+                        title: String(localized: "Base weight (\(unit.rawValue), optional)"),
                         placeholder: String(localized: "e.g., 35"),
                         text: $baseWeightText
                     )
@@ -242,14 +246,18 @@ struct VariantEditorView: View {
         }
         .onAppear {
             guard originalInput == nil else { return }
+            unit = weightUnit
+                ?? existingVariant.map(store.weightUnit(for:))
+                ?? store.weightUnit(forGym: store.lastSelectedGymId)
             if let existing = existingVariant {
+                let shown = existing.expressed(in: unit)
                 equipment = EquipmentCatalog.resolve(existing.equipment)
                 weightKind = existing.weightKind
                 weightIncrement = WeightIncrementForm(
-                    weightStep: existing.weightStep,
-                    availableWeights: existing.availableWeights
+                    weightStep: shown.weightStep,
+                    availableWeights: shown.availableWeights
                 )
-                baseWeightText = existing.baseWeight.map { AppFormatting.formatNumber($0) } ?? ""
+                baseWeightText = shown.baseWeight.map { AppFormatting.formatNumber($0) } ?? ""
                 settings = existing.settings
                 ownSetup = existing.setup
                 ownExecution = existing.execution
@@ -258,6 +266,7 @@ struct VariantEditorView: View {
                 selectedGymIds = Set(existing.gymIds)
                 attachments = AttachmentDraft(saved: store.localMediaByVariant[existing.id]?.localFilenames ?? [])
             } else {
+                weightIncrement = WeightIncrementForm(weightStep: unit.step(fromKilograms: 2.5))
                 gymAvailability = .selectedGyms
                 if let lastGym = store.lastSelectedGymId {
                     selectedGymIds = [lastGym]
@@ -382,7 +391,7 @@ struct VariantEditorView: View {
             switch weightIncrement.mode {
             case .step:
                 LabeledTextField(
-                    title: String(localized: "Weight step (\(store.weightUnit.rawValue))"),
+                    title: String(localized: "Weight step (\(unit.rawValue))"),
                     placeholder: String(localized: "e.g., 2.5"),
                     text: $weightIncrement.stepText
                 )
@@ -417,7 +426,7 @@ struct VariantEditorView: View {
             TextField(String(localized: "Weight"), text: entry.text)
                 .keyboardType(.decimalPad)
                 .focused($focusedWeightEntry, equals: id)
-            Text(store.weightUnit.rawValue)
+            Text(unit.rawValue)
                 .foregroundStyle(.secondary)
             Button(role: .destructive) {
                 weightIncrement.removeEntry(id: id)
@@ -483,6 +492,7 @@ struct VariantEditorView: View {
             setup: ExerciseInstructions.ownText(ownSetup, standard: standard?.setup),
             execution: ExerciseInstructions.ownText(ownExecution, standard: standard?.execution)
         )
+        .stored(from: unit, original: existingVariant)
         store.saveVariant(variant, localMediaFilenames: attachments.current)
         attachments.obsoleteAfterSaving.forEach(LocalMediaStorage.delete(filename:))
         onSaved?(variant)

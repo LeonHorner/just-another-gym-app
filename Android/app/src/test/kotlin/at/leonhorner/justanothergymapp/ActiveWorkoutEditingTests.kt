@@ -9,8 +9,10 @@ import at.leonhorner.justanothergymapp.core.model.SessionExercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
@@ -18,6 +20,8 @@ import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.ExerciseReorderLayout
 import at.leonhorner.justanothergymapp.training.PillBounds
 import at.leonhorner.justanothergymapp.ui.training.SetTableLayout
+import java.util.Locale
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -47,6 +51,7 @@ class ActiveWorkoutEditingTests {
         sets: Int = 2,
         supersetGroups: List<Int?> = List(exerciseCount) { null },
         lastWeight: Double? = null,
+        gymId: UUID? = null,
     ): ActiveWorkoutController {
         val planExercises = supersetGroups.mapIndexed { index, group ->
             val exercise = store.saveExercise(Exercise(name = "Exercise $index"))
@@ -67,7 +72,7 @@ class ActiveWorkoutEditingTests {
             PlanExercise(exerciseId = exercise.id, sets = sets, repRange = RepRange(8, 12), supersetGroup = group)
         }
         val day = TrainingDay(name = "Day", exercises = planExercises)
-        return ActiveWorkoutController.startPlanDay(day, PlanVersion(createdAt = fixedNow).id, null, store)
+        return ActiveWorkoutController.startPlanDay(day, PlanVersion(createdAt = fixedNow).id, gymId, store)
     }
 
     private val ActiveWorkoutController.exercises get() = state.value.exercises
@@ -75,6 +80,21 @@ class ActiveWorkoutEditingTests {
     private fun ActiveWorkoutController.weights(exercise: Int = 0) = exercises[exercise].sets.map { it.weight }
     private fun ActiveWorkoutController.enter(set: Int, weight: Double, log: Boolean) =
         updateSet(0, set, weight, reps = 10, rir = null, confirmCheckOff = log, store = store)
+
+    // Weight unit of the gym
+
+    @Test
+    fun suggestionsCanBeLoadedInTheUnitOfTheGymAndKeepTheHistory() {
+        val gym = store.addGym("Hotel Gym")!!
+        store.setGymWeightUnit(gym.id, WeightUnit.lb)
+
+        val controller = startWorkout(exerciseCount = 1, lastWeight = 80.0, gymId = gym.id)
+
+        val shown = controller.weights().map { AppFormatting.formatWeight(it, unit = WeightUnit.lb, locale = Locale.US) }
+        assertEquals(listOf("175 lb", "175 lb"), shown)
+        assertEquals(80.0, store.state.value.snapshot.sessions.single().exercises.single().sets.first().weight)
+        assertEquals(listOf(80.0, 80.0), startWorkout(exerciseCount = 1, lastWeight = 80.0).weights())
+    }
 
     // Target of the running workout
 

@@ -51,8 +51,9 @@ data class WorkoutSession(
         get() = planVersionId == null && trainingDayId == null
 }
 
-/** Platform-neutral snapshot of all user training data. */
+/** Platform-neutral snapshot of all user training data. All weights are in kilograms. */
 data class GymDataSnapshot(
+    /** Default unit for workouts without a gym, for statistics and for gyms without an own unit. */
     val weightUnit: WeightUnit = WeightUnit.kg,
     val gyms: List<Gym> = emptyList(),
     val exercises: List<Exercise> = emptyList(),

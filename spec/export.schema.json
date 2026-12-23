@@ -8,7 +8,14 @@
   "properties": {
     "formatVersion": { "const": 1 },
     "exportedAt": { "type": "string", "format": "date-time" },
-    "weightUnit": { "enum": ["kg", "lb"] },
+    "weightUnit": {
+      "description": "Unit of all weights in this file. Current exports always use kg. Files with lb are converted on import.",
+      "enum": ["kg", "lb"]
+    },
+    "defaultWeightUnit": {
+      "description": "Unit shown without a gym, in statistics and for gyms without their own unit. Absent in older exports, where weightUnit applies.",
+      "enum": ["kg", "lb"]
+    },
     "gyms": { "type": "array", "items": { "$ref": "#/$defs/gym" } },
     "exercises": { "type": "array", "items": { "$ref": "#/$defs/exercise" } },
     "variants": { "type": "array", "items": { "$ref": "#/$defs/variant" } },
@@ -22,7 +29,11 @@
       "required": ["id", "name"],
       "properties": {
         "id": { "$ref": "#/$defs/id" },
-        "name": { "type": "string", "minLength": 1 }
+        "name": { "type": "string", "minLength": 1 },
+        "weightUnit": {
+          "description": "Unit shown in this gym. Absent if the gym follows the default unit. Never the unit of numbers in this file.",
+          "enum": ["kg", "lb"]
+        }
       }
     },
     "exercise": {

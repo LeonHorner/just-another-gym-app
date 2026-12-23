@@ -4,10 +4,13 @@ import Foundation
 public struct Gym: Codable, Sendable, Equatable, Identifiable, Hashable {
     public let id: UUID
     public var name: String
+    /// Unit of the equipment in this gym, or nil to follow the default unit.
+    public var weightUnit: WeightUnit?
 
-    public init(id: UUID = UUID(), name: String) {
+    public init(id: UUID = UUID(), name: String, weightUnit: WeightUnit? = nil) {
         self.id = id
         self.name = name
+        self.weightUnit = weightUnit
     }
 }
 

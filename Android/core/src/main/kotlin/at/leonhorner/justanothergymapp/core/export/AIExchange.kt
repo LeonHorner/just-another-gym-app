@@ -9,6 +9,7 @@ import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
+import at.leonhorner.justanothergymapp.core.model.fromKilograms
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -168,6 +169,7 @@ object AIExporter {
     ): String {
         val clampedWeeks = historyWeeks.coerceIn(6, 8)
         val cutoff = now.minusSeconds(clampedWeeks.toLong() * 7L * 86_400L)
+        val unit = snapshot.weightUnit
         val planToInclude = activePlan ?: snapshot.plans.firstOrNull()
 
         val exerciseById = snapshot.exercises.associateBy { it.id }
@@ -183,7 +185,7 @@ object AIExporter {
             for (entry in session.exercises) {
                 val workingSets = entry.sets
                     .filter { it.type == SetType.working }
-                    .map { HistorySet(weight = it.weight, reps = it.reps, rir = it.rir) }
+                    .map { HistorySet(weight = it.weight?.let(unit::fromKilograms), reps = it.reps, rir = it.rir) }
                 if (workingSets.isEmpty()) continue
                 sessionsByVariant.getOrPut(entry.variantId) { mutableListOf() }
                     .add(HistorySession(date = dateString, sets = workingSets))
@@ -226,7 +228,7 @@ object AIExporter {
         lines.add("- Three flat sessions at the same load flag stagnation (manual reset decision only).")
         lines.add("")
         lines.add("## Weight Unit")
-        lines.add(snapshot.weightUnit.rawValue)
+        lines.add(unit.rawValue)
         lines.add("")
 
         lines.add("## Gyms & Variants")
@@ -244,7 +246,7 @@ object AIExporter {
             } else {
                 "${variant.gymIds.size} selected gym(s)"
             }
-            val baseSuffix = variant.normalizedBaseWeight?.let { ", base $it" } ?: ""
+            val baseSuffix = variant.normalizedBaseWeight?.let { ", base ${unit.fromKilograms(it)}" } ?: ""
             val settingsSuffix = if (variant.settings.isEmpty()) "" else " | settings: ${variant.settings}"
             lines.add("- $exName — ${variant.equipment} (${variant.weightKind.rawValue}$baseSuffix, $availability)$settingsSuffix")
         }

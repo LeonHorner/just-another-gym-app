@@ -11,7 +11,10 @@ public enum BackupError: Error, Sendable, Equatable {
 public struct BackupDocument: Codable, Sendable, Equatable {
     public var formatVersion: Int
     public var exportedAt: Date
+    /// Unit of all weights in the document. Exports use kilograms; `BackupCodec.decode` converts older ones.
     public var weightUnit: WeightUnit
+    /// The user's default unit, or nil in older exports, where it is `weightUnit`.
+    public var defaultWeightUnit: WeightUnit?
     public var gyms: [Gym]
     public var exercises: [Exercise]
     public var variants: [Variant]
@@ -22,6 +25,7 @@ public struct BackupDocument: Codable, Sendable, Equatable {
         formatVersion: Int = ExportFormat.currentVersion,
         exportedAt: Date,
         weightUnit: WeightUnit,
+        defaultWeightUnit: WeightUnit? = nil,
         gyms: [Gym] = [],
         exercises: [Exercise] = [],
         variants: [Variant] = [],
@@ -31,6 +35,7 @@ public struct BackupDocument: Codable, Sendable, Equatable {
         self.formatVersion = formatVersion
         self.exportedAt = exportedAt
         self.weightUnit = weightUnit
+        self.defaultWeightUnit = defaultWeightUnit
         self.gyms = gyms
         self.exercises = exercises
         self.variants = variants
@@ -42,6 +47,7 @@ public struct BackupDocument: Codable, Sendable, Equatable {
         case formatVersion
         case exportedAt
         case weightUnit
+        case defaultWeightUnit
         case gyms
         case exercises
         case variants
@@ -54,6 +60,7 @@ public struct BackupDocument: Codable, Sendable, Equatable {
         formatVersion = try container.decode(Int.self, forKey: .formatVersion)
         exportedAt = try container.decode(Date.self, forKey: .exportedAt)
         weightUnit = try container.decode(WeightUnit.self, forKey: .weightUnit)
+        defaultWeightUnit = try container.decodeIfPresent(WeightUnit.self, forKey: .defaultWeightUnit)
         gyms = try container.decodeIfPresent([Gym].self, forKey: .gyms) ?? []
         exercises = try container.decodeIfPresent([Exercise].self, forKey: .exercises) ?? []
         variants = try container.decodeIfPresent([Variant].self, forKey: .variants) ?? []
@@ -64,13 +71,25 @@ public struct BackupDocument: Codable, Sendable, Equatable {
     /// Converts this document into a `GymDataSnapshot`.
     public var snapshot: GymDataSnapshot {
         GymDataSnapshot(
-            weightUnit: weightUnit,
+            weightUnit: defaultWeightUnit ?? weightUnit,
             gyms: gyms,
             exercises: exercises,
             variants: variants,
             plans: plans,
             sessions: sessions
         )
+    }
+
+    /// The same document with all weights in kilograms.
+    func convertedToKilograms() -> BackupDocument {
+        guard weightUnit != .kg else { return self }
+        let converted = snapshot.convertedToKilograms(from: weightUnit)
+        var result = self
+        result.weightUnit = .kg
+        result.defaultWeightUnit = converted.weightUnit
+        result.variants = converted.variants
+        result.sessions = converted.sessions
+        return result
     }
 }
 
@@ -113,7 +132,8 @@ public enum BackupCodec {
         let document = BackupDocument(
             formatVersion: ExportFormat.currentVersion,
             exportedAt: exportedAt,
-            weightUnit: snapshot.weightUnit,
+            weightUnit: .kg,
+            defaultWeightUnit: snapshot.weightUnit,
             gyms: snapshot.gyms,
             exercises: snapshot.exercises,
             variants: snapshot.variants,
@@ -136,7 +156,8 @@ public enum BackupCodec {
         return try encoder.encode(document)
     }
 
-    /// Decodes and validates a backup payload. Unknown properties are ignored by design.
+    /// Decodes and validates a backup payload with all weights in kilograms.
+    /// Unknown properties are ignored by design.
     public static func decode(_ data: Data) throws -> BackupDocument {
         let probe: VersionProbe
         do {
@@ -166,7 +187,7 @@ public enum BackupCodec {
         }
 
         do {
-            return try decoder.decode(BackupDocument.self, from: data)
+            return try decoder.decode(BackupDocument.self, from: data).convertedToKilograms()
         } catch {
             throw BackupError.invalidJSON(error.localizedDescription)
         }
@@ -200,13 +221,6 @@ public enum BackupCodec {
         let addedPlans = document.plans.filter { !existingPlanIDs.contains($0.id) }
         let addedSessions = document.sessions.filter { !existingSessionIDs.contains($0.id) }
 
-        var warnings: [String] = []
-        if document.weightUnit != existing.weightUnit && !existing.sessions.isEmpty {
-            warnings.append(
-                "Backup uses \(document.weightUnit.rawValue) while current settings use \(existing.weightUnit.rawValue)."
-            )
-        }
-
         return BackupMergePreview(
             document: document,
             addedGyms: addedGyms,
@@ -219,7 +233,7 @@ public enum BackupCodec {
             skippedPlanCount: document.plans.count - addedPlans.count,
             addedSessions: addedSessions,
             skippedSessionCount: document.sessions.count - addedSessions.count,
-            warnings: warnings
+            warnings: []
         )
     }
 
@@ -228,8 +242,13 @@ public enum BackupCodec {
         preview: BackupMergePreview,
         to existing: GymDataSnapshot
     ) -> GymDataSnapshot {
+        var incoming = preview.document.snapshot
+        incoming.gyms = preview.addedGyms
+        incoming = incoming.adaptingWeightUnit(to: existing)
+
         var result = existing
-        result.gyms.append(contentsOf: preview.addedGyms)
+        result.weightUnit = incoming.weightUnit
+        result.gyms.append(contentsOf: incoming.gyms)
         result.exercises.append(contentsOf: preview.addedExercises)
         result.variants.append(contentsOf: preview.addedVariants)
         result.plans.append(contentsOf: preview.addedPlans)

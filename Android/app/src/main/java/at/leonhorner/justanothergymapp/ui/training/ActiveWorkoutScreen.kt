@@ -85,6 +85,8 @@ import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.VariantResolver
 import at.leonhorner.justanothergymapp.core.model.WeightKind
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.GymStoreState
@@ -120,6 +122,7 @@ fun ActiveWorkoutScreen(
     val workout by controller.state.collectAsState()
     val timerSnap by restTimer.snapshot.collectAsState()
     val storeState by store.state.collectAsState()
+    val weightUnit = storeState.snapshot.weightUnitForGym(workout.gymId)
     val isGerman = AppFormatting.isGermanLocale()
     val reduceMotion = rememberReduceMotion()
 
@@ -311,7 +314,7 @@ fun ActiveWorkoutScreen(
                         } else {
                             PrimaryWorkoutButton(
                                 icon = Icons.Filled.Check,
-                                label = checkOffLabel(item, setIndex, storeState),
+                                label = checkOffLabel(item, setIndex, storeState, weightUnit),
                                 onClick = { checkOff(exerciseIndex, setIndex) },
                             )
                         }
@@ -496,7 +499,7 @@ fun ActiveWorkoutScreen(
                                     ?.let { it.weight ?: it.suggestedWeight }
                                 variant?.machineLoadBreakdown(nextWeight)?.let { breakdown ->
                                     Spacer(Modifier.height(6.dp))
-                                    GymTagPill(text = AppFormatting.formatMachineLoadCue(breakdown, storeState.weightUnit, isGerman))
+                                    GymTagPill(text = AppFormatting.formatMachineLoadCue(breakdown, weightUnit, isGerman))
                                 }
 
                                 Spacer(Modifier.height(8.dp))
@@ -512,7 +515,7 @@ fun ActiveWorkoutScreen(
                                         StagnationHint(
                                             text = stringResource(
                                                 R.string.workout_stagnation_reset,
-                                                AppFormatting.formatWeight(item.resetWeight, variant?.weightKind ?: WeightKind.absolute, storeState.weightUnit),
+                                                AppFormatting.formatWeight(item.resetWeight, variant?.weightKind ?: WeightKind.absolute, weightUnit),
                                             ),
                                             color = warningFg,
                                             onApply = { controller.applyManualStagnationReset(pageIdx) },
@@ -541,7 +544,7 @@ fun ActiveWorkoutScreen(
                                 SetTable(
                                     item = item,
                                     weightKind = variant?.weightKind ?: WeightKind.absolute,
-                                    weightUnit = storeState.weightUnit,
+                                    weightUnit = weightUnit,
                                     showRir = storeState.showRIRColumn,
                                     isEditing = editingSetsItemId == item.id,
                                     completedBackground = completedBg,
@@ -601,7 +604,7 @@ fun ActiveWorkoutScreen(
             SetInputBottomSheet(
                 row = row,
                 variant = variant,
-                weightUnit = storeState.weightUnit,
+                weightUnit = weightUnit,
                 showRIR = storeState.showRIRColumn,
                 isNextUnlogged = isNextUnlogged,
                 referenceWeight = controller.referenceWeight(exIdx, setIdx),
@@ -618,7 +621,7 @@ fun ActiveWorkoutScreen(
         val ex = item?.let { itItem -> storeState.snapshot.exercises.firstOrNull { it.id == itItem.exerciseId } }
         val variant = item?.variantId?.let { vid -> storeState.snapshot.variants.firstOrNull { it.id == vid } }
         if (item != null && ex != null) {
-            ActiveExerciseDetailSheet(ex, variant, item, store, onDismiss = { detailExerciseIndex = null })
+            ActiveExerciseDetailSheet(ex, variant, item, weightUnit, store, onDismiss = { detailExerciseIndex = null })
         }
     }
 
@@ -857,12 +860,12 @@ private fun MissingVariantCard(
 
 /** Names the set and its values, for example "Check off set 2 (70 kg × 8)". */
 @Composable
-private fun checkOffLabel(item: ActiveExerciseItem, setIndex: Int, state: GymStoreState): String {
+private fun checkOffLabel(item: ActiveExerciseItem, setIndex: Int, state: GymStoreState, unit: WeightUnit): String {
     val row = item.sets[setIndex]
     val kind = state.snapshot.variants.firstOrNull { it.id == item.variantId }?.weightKind ?: WeightKind.absolute
     val weight = row.weight ?: row.suggestedWeight
     val values = listOfNotNull(
-        weight?.takeIf { kind != WeightKind.bodyweight }?.let { AppFormatting.formatWeight(it, kind, state.weightUnit) },
+        weight?.takeIf { kind != WeightKind.bodyweight }?.let { AppFormatting.formatWeight(it, kind, unit) },
         (row.reps ?: row.suggestedReps)?.toString(),
     ).joinToString(" × ")
     if (values.isEmpty()) return stringResource(R.string.workout_log_set)

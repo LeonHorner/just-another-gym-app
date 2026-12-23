@@ -16,6 +16,10 @@ struct SessionEditorView: View {
         _editing = State(initialValue: SessionEditing(session: session))
     }
 
+    private var weightUnit: WeightUnit {
+        store.weightUnit(forGym: editing.session.gymId)
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -190,7 +194,7 @@ struct SessionEditorView: View {
             if !dynamicTypeSize.isAccessibilitySize {
                 Spacer(minLength: 8)
             }
-            Text(AppFormatting.formatLoggedSet(set, kind: kind, unit: store.weightUnit))
+            Text(AppFormatting.formatLoggedSet(set, kind: kind, unit: weightUnit))
                 .font(.body.weight(.medium))
                 .monospacedDigit()
             if let rir = set.rir {
@@ -207,7 +211,7 @@ struct SessionEditorView: View {
         HStack {
             Text(String(localized: "SET"))
                 .frame(width: 28, alignment: .leading)
-            Text(store.weightUnit.rawValue.uppercased())
+            Text(weightUnit.rawValue.uppercased())
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(" ")
                 .frame(width: 14)
@@ -247,7 +251,7 @@ struct SessionEditorView: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(store.weightUnit.rawValue.uppercased())
+                Text(weightUnit.rawValue.uppercased())
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 weightField(exIdx: exIdx, setIdx: setIdx)
@@ -265,8 +269,8 @@ struct SessionEditorView: View {
 
     private func weightField(exIdx: Int, setIdx: Int) -> some View {
         TextField(
-            store.weightUnit.rawValue,
-            value: setBinding(exIdx: exIdx, setIdx: setIdx, \.weight),
+            weightUnit.rawValue,
+            value: weightBinding(exIdx: exIdx, setIdx: setIdx),
             format: .number
         )
         .keyboardType(.decimalPad)
@@ -307,6 +311,19 @@ struct SessionEditorView: View {
     }
 
     // MARK: - Bindings
+
+    /// Converts between the stored weight and the number in the unit of the gym.
+    private func weightBinding(exIdx: Int, setIdx: Int) -> Binding<Double?> {
+        let stored = setBinding(exIdx: exIdx, setIdx: setIdx, \.weight)
+        let unit = weightUnit
+        return Binding(
+            get: { stored.wrappedValue.map { unit.value(fromKilograms: $0) } },
+            set: { value in
+                // Fields also write their unchanged value back, which must not round the stored weight.
+                stored.wrappedValue = value.map { unit.kilograms(fromValue: $0, replacing: stored.wrappedValue) }
+            }
+        )
+    }
 
     /// Tolerates a field that commits its value after its set was deleted.
     private func setBinding<Value: Sendable>(

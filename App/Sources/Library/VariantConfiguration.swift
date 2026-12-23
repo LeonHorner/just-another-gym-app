@@ -64,6 +64,7 @@ struct WeightIncrementForm: Equatable {
     var stepText: String
     var entries: [Entry]
 
+    /// Takes and returns numbers in the unit of the editor.
     init(weightStep: Double? = 2.5, availableWeights: [Double]? = nil) {
         let weights = availableWeights ?? []
         mode = weights.isEmpty ? .step : .fixedWeights

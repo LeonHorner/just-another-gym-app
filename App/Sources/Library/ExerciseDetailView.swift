@@ -123,7 +123,8 @@ struct ExerciseDetailView: View {
     }
 
     private func variantRow(_ variant: Variant) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let unit = store.weightUnit(for: variant)
+        return VStack(alignment: .leading, spacing: 4) {
             Text(AppFormatting.localizedEquipment(variant.equipment))
                 .font(.body.weight(.medium))
             HStack(spacing: 8) {
@@ -139,7 +140,7 @@ struct ExerciseDetailView: View {
             }
             if let base = variant.baseWeight {
                 Label(
-                    String(localized: "Base weight: \(AppFormatting.formatNumber(base)) \(store.weightUnit.rawValue)"),
+                    String(localized: "Base weight: \(AppFormatting.formatWeightNumber(base, unit: unit)) \(unit.rawValue)"),
                     systemImage: "scalemass"
                 )
                 .font(.caption)

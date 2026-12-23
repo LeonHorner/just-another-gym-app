@@ -25,7 +25,7 @@ public struct MuscleVolume: Sendable, Equatable, Identifiable {
     public var muscle: String
     /// Effective weekly working sets (primary counts `1.0`, secondary counts `0.5`).
     public var workingSets: Double
-    /// Effective weekly tonnage in the session unit (primary counts `1.0`, secondary counts `0.5`).
+    /// Effective weekly tonnage in kilograms (primary counts `1.0`, secondary counts `0.5`).
     public var tonnage: Double
 
     public init(muscle: String, workingSets: Double, tonnage: Double) {
@@ -128,17 +128,21 @@ public struct StagnatingVariant: Sendable, Equatable, Identifiable {
     public var workingWeight: Double
     public var resetWeight: Double?
     public var sessionsWithoutProgress: Int
+    /// Unit in which the working weight was entered and the reset weight can be loaded.
+    public var weightUnit: WeightUnit
 
     public init(
         variantId: UUID,
         workingWeight: Double,
         resetWeight: Double?,
-        sessionsWithoutProgress: Int
+        sessionsWithoutProgress: Int,
+        weightUnit: WeightUnit = .kg
     ) {
         self.variantId = variantId
         self.workingWeight = workingWeight
         self.resetWeight = resetWeight
         self.sessionsWithoutProgress = sessionsWithoutProgress
+        self.weightUnit = weightUnit
     }
 }
 
@@ -345,17 +349,21 @@ public enum StatisticsEngine {
                     .flatMap { $0.sets.filter { $0.type == .working } }
                 return working.isEmpty ? nil : working
             }
-            guard ProgressionEngine.detectStagnation(in: history),
-                let lastWeight = history.last?.first?.weight
-            else {
-                continue
-            }
+            guard let lastWeight = history.last?.first?.weight else { continue }
+            let unit = WeightUnit.entryUnit(ofKilograms: lastWeight)
+            let loadableHistory = history.map { variant.loadableSets($0, in: unit) }
+            guard ProgressionEngine.detectStagnation(in: loadableHistory) else { continue }
+            let resetWeight = ProgressionEngine.computeResetWeight(
+                from: unit.value(fromKilograms: lastWeight),
+                variant: variant.expressed(in: unit)
+            )
             result.append(
                 StagnatingVariant(
                     variantId: variant.id,
-                    workingWeight: WeightMath.normalized(lastWeight),
-                    resetWeight: ProgressionEngine.computeResetWeight(from: lastWeight, variant: variant),
-                    sessionsWithoutProgress: ProgressionEngine.stagnationSessionCount
+                    workingWeight: lastWeight,
+                    resetWeight: resetWeight.map { variant.kilograms(fromValue: $0, in: unit) },
+                    sessionsWithoutProgress: ProgressionEngine.stagnationSessionCount,
+                    weightUnit: unit
                 )
             )
         }

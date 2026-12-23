@@ -18,6 +18,10 @@ struct GymDetailView: View {
         store.snapshot.gyms.first { $0.id == gymId }
     }
 
+    private var weightUnit: WeightUnit {
+        store.weightUnit(forGym: gymId)
+    }
+
     private var assignedVariants: [Variant] {
         store.snapshot.variants
             .filter { $0.gymAvailability == .selectedGyms && $0.gymIds.contains(gymId) }
@@ -41,6 +45,7 @@ struct GymDetailView: View {
             if let gym {
                 List {
                     detailsSection(gym: gym)
+                    weightUnitSection(gym: gym)
                     assignedMachinesSection(gym: gym)
                     allGymsSection
                     deleteSection
@@ -105,6 +110,25 @@ struct GymDetailView: View {
         }
     }
 
+    private func weightUnitSection(gym: Gym) -> some View {
+        Section {
+            Picker(
+                String(localized: "Weight unit"),
+                selection: Binding(
+                    get: { gym.weightUnit },
+                    set: { store.setWeightUnit($0, ofGym: gym.id) }
+                )
+            ) {
+                Text(String(localized: "Default (\(store.weightUnit.rawValue))")).tag(WeightUnit?.none)
+                ForEach(WeightUnit.allCases, id: \.self) { unit in
+                    Text(unit.rawValue).tag(Optional(unit))
+                }
+            }
+        } footer: {
+            Text(String(localized: "Weights in this gym are shown and entered in this unit. Switching converts them; what you logged stays the same."))
+        }
+    }
+
     private func assignedMachinesSection(gym: Gym) -> some View {
         Section(String(localized: "Assigned machines")) {
             if assignedVariants.isEmpty {
@@ -114,7 +138,11 @@ struct GymDetailView: View {
             } else {
                 ForEach(assignedVariants) { variant in
                     NavigationLink {
-                        VariantEditorView(exerciseId: variant.exerciseId, existingVariant: variant)
+                        VariantEditorView(
+                            exerciseId: variant.exerciseId,
+                            existingVariant: variant,
+                            weightUnit: weightUnit
+                        )
                     } label: {
                         variantRow(variant)
                     }
@@ -145,7 +173,11 @@ struct GymDetailView: View {
             } else {
                 ForEach(allGymsVariants) { variant in
                     NavigationLink {
-                        VariantEditorView(exerciseId: variant.exerciseId, existingVariant: variant)
+                        VariantEditorView(
+                            exerciseId: variant.exerciseId,
+                            existingVariant: variant,
+                            weightUnit: weightUnit
+                        )
                     } label: {
                         variantRow(variant)
                     }
@@ -220,7 +252,7 @@ struct GymDetailView: View {
                     Text("·")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
-                    Text(String(localized: "Base weight: \(AppFormatting.formatNumber(base)) \(store.weightUnit.rawValue)"))
+                    Text(String(localized: "Base weight: \(AppFormatting.formatWeightNumber(base, unit: weightUnit)) \(weightUnit.rawValue)"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

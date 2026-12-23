@@ -40,11 +40,13 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
+import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 
 @Composable
@@ -241,6 +243,24 @@ private fun GymDetailSheet(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item {
+                val defaultLabel = stringResource(R.string.gyms_weight_unit_default, state.weightUnit.rawValue)
+                GymSectionCard(header = stringResource(R.string.settings_weight_unit)) {
+                    GymSegmentedSelector(
+                        options = listOf(null) + WeightUnit.entries,
+                        selected = gym.weightUnit,
+                        labelFor = { it?.rawValue ?: defaultLabel },
+                        onSelect = { store.setGymWeightUnit(gym.id, it) },
+                    )
+                    Text(
+                        text = stringResource(R.string.gyms_weight_unit_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+
             item {
                 GymSectionCard(header = stringResource(R.string.gyms_assigned_variants)) {
                     if (available.isEmpty()) {

@@ -88,7 +88,9 @@ public struct WorkoutSession: Codable, Sendable, Equatable, Identifiable, Hashab
 }
 
 /// Platform-neutral snapshot of all user training data (used by backup codec, statistics and SwiftData mapper).
+/// All weights are in kilograms.
 public struct GymDataSnapshot: Sendable, Equatable {
+    /// Default unit for workouts without a gym, for statistics and for gyms without an own unit.
     public var weightUnit: WeightUnit
     public var gyms: [Gym]
     public var exercises: [Exercise]

@@ -12,6 +12,8 @@ import kotlin.math.max
 data class Gym(
     val id: UUID = UUID.randomUUID(),
     val name: String,
+    /** Unit of the equipment in this gym, or `null` to follow the default unit. */
+    val weightUnit: WeightUnit? = null,
 )
 
 /** Abstract movement referenced by training plans, independent of a gym or machine. */

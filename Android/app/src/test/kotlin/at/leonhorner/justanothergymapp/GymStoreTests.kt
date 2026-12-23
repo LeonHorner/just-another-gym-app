@@ -7,15 +7,20 @@ import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
+import at.leonhorner.justanothergymapp.core.model.SessionExercise
+import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -99,6 +104,42 @@ class GymStoreTests {
 
         assertEquals(0, makeStore(tempDir).addStandardExercises(useGerman = true))
         assertEquals("not a backup", dataFile.readText())
+    }
+
+    @Test
+    fun switchingUnitsKeepsTheStoredWeights(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val gym = store.addGym("Hotel Gym")!!
+        val set = WorkoutSet(SetType.working, weight = 82.5, reps = 8)
+        val session = WorkoutSession(startedAt = fixedNow, gymId = gym.id, exercises = listOf(SessionExercise(UUID.randomUUID(), sets = listOf(set))))
+        store.saveSession(session)
+
+        store.setGymWeightUnit(gym.id, WeightUnit.lb)
+        store.setWeightUnit(WeightUnit.lb)
+        store.setWeightUnit(WeightUnit.kg)
+
+        val reloaded = makeStore(tempDir).state.value.snapshot
+        assertEquals(WeightUnit.lb, reloaded.weightUnitForGym(gym.id))
+        assertEquals(WeightUnit.kg, reloaded.weightUnitForGym(null))
+        assertEquals(listOf(session), reloaded.sessions)
+
+        store.setGymWeightUnit(gym.id, null)
+        assertEquals(WeightUnit.kg, store.state.value.snapshot.weightUnitForGym(gym.id))
+    }
+
+    @Test
+    fun importedGymsKeepTheirUnitWithoutChangingTheDefaultOfAUsedApp(@TempDir oldDir: File, @TempDir newDir: File) {
+        val old = makeStore(oldDir)
+        old.setWeightUnit(WeightUnit.lb)
+        val gym = old.addGym("Hotel Gym")!!
+        val store = makeStore(newDir)
+        store.saveSession(WorkoutSession(startedAt = fixedNow))
+
+        store.mergeImportedSnapshot(store.previewBackup(old.exportBackupJson()).document.snapshot)
+
+        val snapshot = store.state.value.snapshot
+        assertEquals(WeightUnit.kg, snapshot.weightUnit)
+        assertEquals(WeightUnit.lb, snapshot.weightUnitForGym(gym.id))
     }
 
     @Test

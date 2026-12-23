@@ -16,8 +16,12 @@ enum GymCoreMapper {
         let settings = try fetchOrCreateSettings(in: context)
         let unit = WeightUnit(rawValue: settings.weightUnitRaw) ?? .kg
 
+        let gymUnits = Dictionary(
+            try context.fetch(FetchDescriptor<SchemaV5.SDGymWeightUnit>()).map { ($0.gymId, $0.weightUnitRaw) },
+            uniquingKeysWith: { first, _ in first }
+        )
         let gyms = try context.fetch(FetchDescriptor<SchemaV1.SDGym>(sortBy: [SortDescriptor(\.createdAt)]))
-            .map { Gym(id: $0.id, name: $0.name) }
+            .map { Gym(id: $0.id, name: $0.name, weightUnit: gymUnits[$0.id].flatMap(WeightUnit.init(rawValue:))) }
 
         let exercises = try context.fetch(FetchDescriptor<SchemaV1.SDExercise>(sortBy: [SortDescriptor(\.name)]))
             .map {
@@ -192,6 +196,16 @@ enum GymCoreMapper {
         }
     }
 
+    /// Stores the own unit of the gym, or removes it with nil. The caller saves.
+    static func saveWeightUnit(_ unit: WeightUnit?, ofGym gymId: UUID, in context: ModelContext) throws {
+        for model in try context.fetch(FetchDescriptor<SchemaV5.SDGymWeightUnit>()) where model.gymId == gymId {
+            context.delete(model)
+        }
+        if let unit {
+            context.insert(SchemaV5.SDGymWeightUnit(gymId: gymId, weightUnitRaw: unit.rawValue))
+        }
+    }
+
     static func makeExerciseModel(_ exercise: Exercise) -> SchemaV1.SDExercise {
         SchemaV1.SDExercise(
             id: exercise.id,
@@ -330,6 +344,7 @@ enum GymCoreMapper {
         let existingGymIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDGym>()).map(\.id))
         for (idx, gym) in snapshot.gyms.enumerated() where !existingGymIds.contains(gym.id) {
             context.insert(SchemaV1.SDGym(id: gym.id, name: gym.name, createdAt: now.addingTimeInterval(Double(idx))))
+            try saveWeightUnit(gym.weightUnit, ofGym: gym.id, in: context)
         }
 
         let existingExerciseIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()).map(\.id))

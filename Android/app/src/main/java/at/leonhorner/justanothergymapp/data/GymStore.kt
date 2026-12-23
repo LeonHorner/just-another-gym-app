@@ -13,6 +13,7 @@ import at.leonhorner.justanothergymapp.core.model.SkippedTrainingDay
 import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.adaptingWeightUnitTo
 import at.leonhorner.justanothergymapp.core.model.newest
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import java.time.Instant
@@ -36,6 +37,7 @@ data class GymStoreState(
         get() = activePlanId?.let { id -> snapshot.plans.firstOrNull { it.id == id } }
             ?: snapshot.plans.firstOrNull()
 
+    /** Default unit. Workouts at a gym use the unit of the gym, see `weightUnitForGym`. */
     val weightUnit: WeightUnit
         get() = snapshot.weightUnit
 
@@ -140,6 +142,14 @@ class GymStore(
         if (trimmed.isEmpty()) return
         updateState { current ->
             val updatedGyms = current.snapshot.gyms.map { if (it.id == id) it.copy(name = trimmed) else it }
+            current.copy(snapshot = current.snapshot.copy(gyms = updatedGyms))
+        }
+    }
+
+    /** Sets the unit of the gym, or lets it follow the default unit with null. */
+    fun setGymWeightUnit(id: UUID, unit: WeightUnit?) {
+        updateState { current ->
+            val updatedGyms = current.snapshot.gyms.map { if (it.id == id) it.copy(weightUnit = unit) else it }
             current.copy(snapshot = current.snapshot.copy(gyms = updatedGyms))
         }
     }
@@ -422,6 +432,7 @@ class GymStore(
                 incoming = incoming,
                 keepingVariantIds = variantIdsWithMedia(current),
             )
+            val adapted = incoming.adaptingWeightUnitTo(existing)
             val gymIds = existing.gyms.map { it.id }.toSet()
             val exIds = existing.exercises.map { it.id }.toSet()
             val varIds = existing.variants.map { it.id }.toSet()
@@ -430,7 +441,8 @@ class GymStore(
 
             val mergedPlans = existing.plans + incoming.plans.filter { it.id !in planIds }
             val merged = existing.copy(
-                gyms = existing.gyms + incoming.gyms.filter { it.id !in gymIds },
+                weightUnit = adapted.weightUnit,
+                gyms = existing.gyms + adapted.gyms.filter { it.id !in gymIds },
                 exercises = existing.exercises + incoming.exercises.filter { it.id !in exIds },
                 variants = existing.variants + incoming.variants.filter { it.id !in varIds }.map { it.normalized() },
                 plans = mergedPlans,

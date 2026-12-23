@@ -89,7 +89,6 @@ fun SettingsScreen(
     var backupError by remember { mutableStateOf<String?>(null) }
     var showDeleteWorkoutsDialog by remember { mutableStateOf(false) }
     var showDeletePlansDialog by remember { mutableStateOf(false) }
-    var pendingWeightUnit by remember { mutableStateOf<WeightUnit?>(null) }
     val backupDateFormatter = remember {
         DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault())
     }
@@ -165,17 +164,19 @@ fun SettingsScreen(
                     contentPadding = PaddingValues(0.dp),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(stringResource(R.string.settings_weight_unit), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.settings_default_weight_unit), style = MaterialTheme.typography.bodyLarge)
                         Spacer(Modifier.height(10.dp))
                         GymSegmentedSelector(
                             options = WeightUnit.entries,
                             selected = state.weightUnit,
                             labelFor = { it.rawValue },
-                            onSelect = { unit ->
-                                if (unit != state.weightUnit) {
-                                    if (state.snapshot.sessions.isEmpty()) store.setWeightUnit(unit) else pendingWeightUnit = unit
-                                }
-                            },
+                            onSelect = store::setWeightUnit,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_weight_unit_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
                         )
                     }
                     SettingsDivider()
@@ -374,21 +375,6 @@ fun SettingsScreen(
                 scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_backup_imported)) }
             },
             onDismiss = { backupPreview = null },
-        )
-    }
-
-    pendingWeightUnit?.let { unit ->
-        GymConfirmDialog(
-            title = stringResource(R.string.settings_unit_change_title, unit.rawValue),
-            message = stringResource(R.string.settings_unit_change_message, state.weightUnit.rawValue, unit.rawValue),
-            confirmLabel = stringResource(R.string.settings_unit_change_confirm),
-            cancelLabel = stringResource(R.string.common_cancel),
-            isDestructive = false,
-            onConfirm = {
-                store.setWeightUnit(unit)
-                pendingWeightUnit = null
-            },
-            onDismiss = { pendingWeightUnit = null },
         )
     }
 

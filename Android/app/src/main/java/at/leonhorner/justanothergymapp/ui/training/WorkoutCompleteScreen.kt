@@ -130,7 +130,7 @@ fun WorkoutCompleteScreen(workout: CompletedWorkout, store: GymStore, darkTheme:
                     }
                 }
             }
-            item { KeyFigures(summary, state.weightUnit) }
+            item { KeyFigures(summary, workout.weightUnit) }
             item {
                 Text(
                     text = stringResource(R.string.tab_exercises),
@@ -141,7 +141,7 @@ fun WorkoutCompleteScreen(workout: CompletedWorkout, store: GymStore, darkTheme:
             items(summary.exercises, key = { it.variantId }) { entry ->
                 val variant = state.snapshot.variants.firstOrNull { it.id == entry.variantId }
                 val name = state.snapshot.exercises.firstOrNull { it.id == variant?.exerciseId }?.name ?: "—"
-                ExerciseSummaryCard(entry, name, variant, state.weightUnit, improvedColor)
+                ExerciseSummaryCard(entry, name, variant, workout.weightUnit, improvedColor)
             }
         }
     }
@@ -189,7 +189,7 @@ private fun ExerciseSummaryCard(
                 )
             }
             Text(
-                text = entry.workingSets.joinToString(" · ") { AppFormatting.formatSetCompact(it, kind) },
+                text = entry.workingSets.joinToString(" · ") { AppFormatting.formatSetCompact(it, kind, unit) },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

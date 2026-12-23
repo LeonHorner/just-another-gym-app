@@ -31,7 +31,6 @@ struct SettingsView: View {
     @State private var showBackupImporter = false
     @State private var backupExportDoc: JSONBackupDocument?
     @State private var sharedBackup: SharedBackup?
-    @State private var pendingWeightUnit: WeightUnit?
     @State private var backupPreview: BackupMergePreview?
     @State private var backupError: String?
     @State private var showDeleteWorkoutsDialog = false
@@ -43,26 +42,22 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(String(localized: "Training")) {
+                Section {
                     Picker(
-                        String(localized: "Weight unit"),
+                        String(localized: "Default weight unit"),
                         selection: Binding(
                             get: { store.weightUnit },
-                            set: { unit in
-                                guard unit != store.weightUnit else { return }
-                                if store.snapshot.sessions.isEmpty {
-                                    store.setWeightUnit(unit)
-                                } else {
-                                    pendingWeightUnit = unit
-                                }
-                            }
+                            set: { store.setWeightUnit($0) }
                         )
                     ) {
                         Text("kg").tag(WeightUnit.kg)
                         Text("lb").tag(WeightUnit.lb)
                     }
-                    .pickerStyle(.segmented)
+                } footer: {
+                    Text(String(localized: "Used without a gym, in statistics and for gyms without their own unit. Weights are converted; what you logged stays the same."))
+                }
 
+                Section(String(localized: "Training")) {
                     Toggle(
                         String(localized: "Show RIR column in workout"),
                         isOn: Binding(
@@ -242,23 +237,6 @@ struct SettingsView: View {
                     sharedBackup = nil
                 }
                 .presentationDetents([.medium, .large])
-            }
-            .alert(
-                String(localized: "Switch to \(pendingWeightUnit?.rawValue ?? "")?"),
-                isPresented: Binding(
-                    get: { pendingWeightUnit != nil },
-                    set: { if !$0 { pendingWeightUnit = nil } }
-                ),
-                presenting: pendingWeightUnit
-            ) { unit in
-                Button(String(localized: "Switch")) { store.setWeightUnit(unit) }
-                Button(String(localized: "Cancel"), role: .cancel) {}
-            } message: { unit in
-                Text(
-                    String(
-                        localized: "Saved weights are not converted. 80 \(store.weightUnit.rawValue) becomes 80 \(unit.rawValue), also in your history and suggestions."
-                    )
-                )
             }
             .fileExporter(
                 isPresented: $showBackupExporter,

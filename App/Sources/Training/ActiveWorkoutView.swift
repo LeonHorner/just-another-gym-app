@@ -49,6 +49,11 @@ struct ActiveWorkoutView: View {
     @ScaledMetric(relativeTo: .body) private var repsColumnWidth: CGFloat = 56
     @ScaledMetric(relativeTo: .body) private var rirColumnWidth: CGFloat = 44
 
+    /// Unit of the gym of this workout.
+    private var weightUnit: WeightUnit {
+        store.weightUnit(forGym: viewModel.gymId)
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -232,7 +237,8 @@ struct ActiveWorkoutView: View {
                         VariantEditorView(
                             exerciseId: viewModel.exercises[index].exerciseId,
                             existingVariant: nil,
-                            isPresentedModally: true
+                            isPresentedModally: true,
+                            weightUnit: weightUnit
                         ) { saved in
                             viewModel.refreshVariant(saved, forExerciseAt: index, store: store)
                         }
@@ -647,24 +653,24 @@ struct ActiveWorkoutView: View {
                 let cueWeight = nextDisplayWeight(for: item, exerciseIndex: index),
                 let breakdown = variant.machineLoadBreakdown(forLoggedWeight: cueWeight)
             {
-                let baseFormatted = AppFormatting.formatNumber(breakdown.baseWeight)
+                let baseFormatted = AppFormatting.formatWeightNumber(breakdown.baseWeight, unit: weightUnit)
                 Group {
                     if dynamicTypeSize.isAccessibilitySize {
                         VStack(alignment: .leading, spacing: 2) {
                             Label(
-                                AppFormatting.formatMachineLoadCue(breakdown, unit: store.weightUnit),
+                                AppFormatting.formatMachineLoadCue(breakdown, unit: weightUnit),
                                 systemImage: "scalemass"
                             )
                             .fontWeight(.semibold)
-                            Text(String(localized: "(base \(baseFormatted) \(store.weightUnit.rawValue))"))
+                            Text(String(localized: "(base \(baseFormatted) \(weightUnit.rawValue))"))
                                 .foregroundStyle(.secondary)
                         }
                     } else {
                         HStack(spacing: 6) {
                             Image(systemName: "scalemass")
-                            Text(AppFormatting.formatMachineLoadCue(breakdown, unit: store.weightUnit))
+                            Text(AppFormatting.formatMachineLoadCue(breakdown, unit: weightUnit))
                                 .fontWeight(.semibold)
-                            Text(String(localized: "(base \(baseFormatted) \(store.weightUnit.rawValue))"))
+                            Text(String(localized: "(base \(baseFormatted) \(weightUnit.rawValue))"))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -687,7 +693,7 @@ struct ActiveWorkoutView: View {
                 let formattedReset = AppFormatting.formatWeight(
                     resetWeight,
                     kind: variant?.weightKind ?? .absolute,
-                    unit: store.weightUnit
+                    unit: weightUnit
                 )
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .top, spacing: 8) {
@@ -719,7 +725,7 @@ struct ActiveWorkoutView: View {
                     Image(systemName: "arrow.down.circle.fill")
                     Text(
                         String(
-                            localized: "Below \(item.repRange.min) reps — next sets adjusted to \(AppFormatting.formatWeight(reduced, kind: variant?.weightKind ?? .absolute, unit: store.weightUnit))."
+                            localized: "Below \(item.repRange.min) reps — next sets adjusted to \(AppFormatting.formatWeight(reduced, kind: variant?.weightKind ?? .absolute, unit: weightUnit))."
                         )
                     )
                     .font(.footnote.weight(.medium))
@@ -970,7 +976,7 @@ struct ActiveWorkoutView: View {
             } else {
                 Spacer(minLength: 0)
             }
-            Text(store.weightUnit.rawValue.uppercased())
+            Text(weightUnit.rawValue.uppercased())
                 .frame(width: weightColumnWidth, alignment: .center)
             Text(String(localized: "REPS"))
                 .frame(width: repsColumnWidth, alignment: .center)
@@ -1053,7 +1059,7 @@ struct ActiveWorkoutView: View {
             if isNext { return Color.accentColor.opacity(0.14) }
             return Color(.tertiarySystemFill)
         }()
-        let weightText: String = AppFormatting.formatSignedWeightCell(row.weight, kind: kind)
+        let weightText: String = AppFormatting.formatSignedWeightCell(row.weight, kind: kind, unit: weightUnit)
         let repsText: String = row.reps.map(String.init) ?? "—"
         let rirText: String = row.rir.map(String.init) ?? "—"
         let prevText: String = {
@@ -1061,7 +1067,7 @@ struct ActiveWorkoutView: View {
                 let ord = workingOrdinal,
                 ord - 1 < item.previousSets.count
             else { return "—" }
-            return AppFormatting.formatSetCompact(item.previousSets[ord - 1], unit: store.weightUnit, kind: kind)
+            return AppFormatting.formatSetCompact(item.previousSets[ord - 1], unit: weightUnit, kind: kind)
         }()
         let setName = row.type == .warmUp ? String(localized: "Warm-up") : String(localized: "Set \(workingOrdinal ?? setIndex + 1)")
         let checkAction: String = row.isCompleted
@@ -1314,7 +1320,7 @@ struct ActiveWorkoutView: View {
 
             VStack(spacing: 6) {
                 accessibleInputRow(
-                    caption: store.weightUnit.rawValue.uppercased(),
+                    caption: weightUnit.rawValue.uppercased(),
                     value: weightText,
                     accessibilityLabel: "\(setName), \(String(localized: "Weight"))",
                     disabled: kind == .bodyweight
@@ -1634,7 +1640,7 @@ struct ActiveWorkoutView: View {
                 let setLabel = row.type == .warmUp ? "W" : String(workingOrd ?? (setIdx + 1))
                 let buttonTitle: String = {
                     if kind != .bodyweight, let w = row.weight, let r = row.reps {
-                        let wt = AppFormatting.formatWeight(w, kind: kind, unit: store.weightUnit)
+                        let wt = AppFormatting.formatWeight(w, kind: kind, unit: weightUnit)
                         return String(localized: "Check off set \(setLabel) (\(wt) × \(r))")
                     } else if kind == .bodyweight, let r = row.reps {
                         return String(localized: "Check off set \(setLabel) (BW × \(r))")

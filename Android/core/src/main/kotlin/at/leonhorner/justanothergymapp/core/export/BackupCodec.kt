@@ -11,6 +11,8 @@ import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.core.model.adaptingWeightUnitTo
+import at.leonhorner.justanothergymapp.core.model.convertedToKilograms
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.Json
@@ -32,7 +34,10 @@ sealed class BackupException(message: String) : Exception(message) {
 data class BackupDocument(
     val formatVersion: Int = ExportFormat.CURRENT_VERSION,
     val exportedAt: Instant,
+    /** Unit of all weights in the document. Exports use kilograms; [BackupCodec.decode] converts older ones. */
     val weightUnit: WeightUnit,
+    /** The user's default unit, or `null` in older exports, where it is [weightUnit]. */
+    val defaultWeightUnit: WeightUnit? = null,
     val gyms: List<Gym> = emptyList(),
     val exercises: List<Exercise> = emptyList(),
     val variants: List<Variant> = emptyList(),
@@ -42,13 +47,25 @@ data class BackupDocument(
     /** Converts this document into a [GymDataSnapshot]. */
     val snapshot: GymDataSnapshot
         get() = GymDataSnapshot(
-            weightUnit = weightUnit,
+            weightUnit = defaultWeightUnit ?: weightUnit,
             gyms = gyms,
             exercises = exercises,
             variants = variants.map { it.normalized() },
             plans = plans,
             sessions = sessions,
         )
+
+    /** The same document with all weights in kilograms. */
+    internal fun convertedToKilograms(): BackupDocument {
+        if (weightUnit == WeightUnit.kg) return this
+        val converted = snapshot.convertedToKilograms(weightUnit)
+        return copy(
+            weightUnit = WeightUnit.kg,
+            defaultWeightUnit = converted.weightUnit,
+            variants = converted.variants,
+            sessions = converted.sessions,
+        )
+    }
 }
 
 /** Pure preview describing what importing a backup would add versus skip by UUID. */
@@ -98,7 +115,8 @@ object BackupCodec {
         val document = BackupDocument(
             formatVersion = ExportFormat.CURRENT_VERSION,
             exportedAt = exportedAt,
-            weightUnit = snapshot.weightUnit,
+            weightUnit = WeightUnit.kg,
+            defaultWeightUnit = snapshot.weightUnit,
             gyms = snapshot.gyms,
             exercises = snapshot.exercises,
             variants = snapshot.variants.map { it.normalized() },
@@ -114,7 +132,7 @@ object BackupCodec {
         return formatter.encodeToString(BackupDocument.serializer(), document)
     }
 
-    /** Decodes and validates a backup payload. Unknown properties are ignored by design. */
+    /** Decodes and validates a backup payload with all weights in kilograms. Unknown properties are ignored by design. */
     fun decode(rawJson: String): BackupDocument {
         val element = try {
             compactJson.parseToJsonElement(rawJson)
@@ -141,7 +159,7 @@ object BackupCodec {
         }
 
         return try {
-            compactJson.decodeFromString(BackupDocument.serializer(), rawJson)
+            compactJson.decodeFromString(BackupDocument.serializer(), rawJson).convertedToKilograms()
         } catch (e: Exception) {
             throw BackupException.InvalidJson(e.message ?: "Failed to decode BackupDocument")
         }
@@ -173,13 +191,6 @@ object BackupCodec {
         val addedPlans = document.plans.filter { it.id !in existingPlanIds }
         val addedSessions = document.sessions.filter { it.id !in existingSessionIds }
 
-        val warnings = mutableListOf<String>()
-        if (document.weightUnit != existing.weightUnit && existing.sessions.isNotEmpty()) {
-            warnings.add(
-                "Backup uses ${document.weightUnit.rawValue} while current settings use ${existing.weightUnit.rawValue}.",
-            )
-        }
-
         return BackupMergePreview(
             document = document,
             addedGyms = addedGyms,
@@ -192,7 +203,7 @@ object BackupCodec {
             skippedPlanCount = document.plans.size - addedPlans.size,
             addedSessions = addedSessions,
             skippedSessionCount = document.sessions.size - addedSessions.size,
-            warnings = warnings,
+            warnings = emptyList(),
         )
     }
 
@@ -200,13 +211,17 @@ object BackupCodec {
     fun applyImport(
         preview: BackupMergePreview,
         existing: GymDataSnapshot,
-    ): GymDataSnapshot = existing.copy(
-        gyms = existing.gyms + preview.addedGyms,
-        exercises = existing.exercises + preview.addedExercises,
-        variants = existing.variants + preview.addedVariants,
-        plans = existing.plans + preview.addedPlans,
-        sessions = existing.sessions + preview.addedSessions,
-    )
+    ): GymDataSnapshot {
+        val incoming = preview.document.snapshot.copy(gyms = preview.addedGyms).adaptingWeightUnitTo(existing)
+        return existing.copy(
+            weightUnit = incoming.weightUnit,
+            gyms = existing.gyms + incoming.gyms,
+            exercises = existing.exercises + preview.addedExercises,
+            variants = existing.variants + preview.addedVariants,
+            plans = existing.plans + preview.addedPlans,
+            sessions = existing.sessions + preview.addedSessions,
+        )
+    }
 
     /** Formats an [Instant] as a UTC ISO-8601 string without fractional seconds. */
     fun formatISO8601UTC(instant: Instant): String = InstantIso8601Serializer.formatUtc(instant)

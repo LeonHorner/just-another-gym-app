@@ -1,8 +1,10 @@
 package at.leonhorner.justanothergymapp
 
+import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.data.AppAppearance
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.AppLanguage
@@ -64,6 +66,15 @@ class AppPreferencesAndFormattingTests {
 
         assertEquals(listOf("just-another-gym-app-backup-2027-01-15.json"), directory.list()?.toList())
         assertEquals(large, file.readText())
+    }
+
+    @Test
+    fun convertsStoredKilogramsToTheShownUnit() {
+        val set = WorkoutSet(SetType.working, weight = 80.0, reps = 8)
+        assertEquals("176.4 lb", AppFormatting.formatWeight(80.0, unit = WeightUnit.lb, locale = Locale.US))
+        assertEquals("80 kg", AppFormatting.formatWeight(80.0, unit = WeightUnit.kg, locale = Locale.US))
+        assertEquals("176.4 × 8", AppFormatting.formatSetCompact(set, unit = WeightUnit.lb, locale = Locale.US))
+        assertEquals("−176.4", AppFormatting.formatSignedWeightCell(80.0, WeightKind.assisted, WeightUnit.lb, Locale.US))
     }
 
     @Test

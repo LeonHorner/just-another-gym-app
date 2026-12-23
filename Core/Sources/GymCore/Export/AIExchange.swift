@@ -219,6 +219,7 @@ public enum AIExporter {
     ) -> String {
         let clampedWeeks = min(max(historyWeeks, 6), 8)
         let cutoff = now.addingTimeInterval(-Double(clampedWeeks) * 7.0 * 86_400.0)
+        let unit = snapshot.weightUnit
         let planToInclude = activePlan ?? snapshot.plans.first
 
         let isoDate = ISO8601DateFormatter()
@@ -237,7 +238,7 @@ public enum AIExporter {
             for entry in session.exercises {
                 let workingSets = entry.sets
                     .filter { $0.type == .working }
-                    .map { HistorySet(weight: $0.weight, reps: $0.reps, rir: $0.rir) }
+                    .map { HistorySet(weight: $0.weight.map(unit.value(fromKilograms:)), reps: $0.reps, rir: $0.rir) }
                 guard !workingSets.isEmpty else { continue }
                 sessionsByVariant[entry.variantId, default: []].append(
                     HistorySession(date: dateString, sets: workingSets)
@@ -290,7 +291,7 @@ public enum AIExporter {
         lines.append("- Three flat sessions at the same load flag stagnation (manual reset decision only).")
         lines.append("")
         lines.append("## Weight Unit")
-        lines.append(snapshot.weightUnit.rawValue)
+        lines.append(unit.rawValue)
         lines.append("")
 
         lines.append("## Gyms & Variants")
@@ -304,7 +305,7 @@ public enum AIExporter {
         for variant in snapshot.variants.sorted(by: { $0.equipment < $1.equipment }) {
             let exName = exerciseById[variant.exerciseId]?.name ?? "Unknown"
             let availability = variant.gymAvailability == .allGyms ? "all gyms" : "\(variant.gymIds.count) selected gym(s)"
-            let baseSuffix = variant.baseWeight.map { ", base \($0)" } ?? ""
+            let baseSuffix = variant.baseWeight.map { ", base \(unit.value(fromKilograms: $0))" } ?? ""
             let settingsSuffix = variant.settings.isEmpty ? "" : " | settings: \(variant.settings)"
             lines.append("- \(exName) — \(variant.equipment) (\(variant.weightKind.rawValue)\(baseSuffix), \(availability))\(settingsSuffix)")
         }

@@ -5,14 +5,17 @@ import SwiftUI
 struct CompletedWorkout {
     let title: String
     let summary: WorkoutSummary
+    let weightUnit: WeightUnit
 
     @MainActor
     init(session: WorkoutSession, title: String, store: GymStore) {
         self.title = title
+        weightUnit = store.weightUnit(forGym: session.gymId)
         summary = WorkoutSummaryEngine.summarize(
             session,
             sessions: store.snapshot.sessions,
-            variants: store.snapshot.variants
+            variants: store.snapshot.variants,
+            unit: weightUnit
         )
     }
 }
@@ -96,7 +99,7 @@ struct WorkoutCompleteView: View {
             keyFigure(String(localized: "Working sets"), value: "\(summary.workingSetCount)")
             keyFigure(
                 String(localized: "Volume"),
-                value: AppFormatting.formatWeight(summary.tonnage, unit: store.weightUnit)
+                value: AppFormatting.formatWeight(summary.tonnage, unit: workout.weightUnit)
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -138,7 +141,7 @@ struct WorkoutCompleteView: View {
         let variant = store.snapshot.variants.first { $0.id == entry.variantId }
         let exercise = variant.flatMap { v in store.snapshot.exercises.first { $0.id == v.exerciseId } }
         let kind = variant?.weightKind ?? .absolute
-        let sets = entry.workingSets.map { AppFormatting.formatSetCompact($0, unit: store.weightUnit, kind: kind) }
+        let sets = entry.workingSets.map { AppFormatting.formatSetCompact($0, unit: workout.weightUnit, kind: kind) }
         return VStack(alignment: .leading, spacing: 6) {
             Text(exercise?.name ?? String(localized: "Exercise"))
                 .font(.body.weight(.semibold))
@@ -153,7 +156,7 @@ struct WorkoutCompleteView: View {
                 .monospacedDigit()
             ForEach(entry.improvements, id: \.self) { improvement in
                 Label(
-                    AppFormatting.improvementText(improvement, kind: kind, unit: store.weightUnit),
+                    AppFormatting.improvementText(improvement, kind: kind, unit: workout.weightUnit),
                     systemImage: improvement.isRecord ? "trophy.fill" : "arrow.up.right"
                 )
                 .font(.subheadline.weight(.semibold))

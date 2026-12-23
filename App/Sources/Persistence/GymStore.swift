@@ -38,8 +38,17 @@ final class GymStore {
         return snapshot.plans.first
     }
 
+    /// Default unit. Workouts at a gym use `weightUnit(forGym:)`.
     var weightUnit: WeightUnit {
         snapshot.weightUnit
+    }
+
+    func weightUnit(forGym gymId: UUID?) -> WeightUnit {
+        snapshot.weightUnit(forGym: gymId)
+    }
+
+    func weightUnit(for variant: Variant) -> WeightUnit {
+        snapshot.weightUnit(for: variant)
     }
 
     var isEmptyFirstLaunch: Bool {
@@ -138,12 +147,21 @@ final class GymStore {
         }
     }
 
+    /// Sets the unit of the gym, or lets it follow the default unit with nil.
+    func setWeightUnit(_ unit: WeightUnit?, ofGym gymId: UUID) {
+        perform { context in
+            try GymCoreMapper.saveWeightUnit(unit, ofGym: gymId, in: context)
+            try context.save()
+        }
+    }
+
     func deleteGym(id: UUID) {
         perform { context in
             let gyms = try context.fetch(FetchDescriptor<SchemaV1.SDGym>())
             if let gym = gyms.first(where: { $0.id == id }) {
                 context.delete(gym)
             }
+            try GymCoreMapper.saveWeightUnit(nil, ofGym: id, in: context)
             let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
             for variant in variants where variant.gymIds.contains(id) {
                 variant.gymIds.removeAll { $0 == id }
@@ -511,6 +529,9 @@ final class GymStore {
             for gym in try context.fetch(FetchDescriptor<SchemaV1.SDGym>()) {
                 context.delete(gym)
             }
+            for unit in try context.fetch(FetchDescriptor<SchemaV5.SDGymWeightUnit>()) {
+                context.delete(unit)
+            }
             let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
             settings.activePlanId = nil
             settings.lastSelectedGymId = nil
@@ -540,9 +561,10 @@ final class GymStore {
             incoming: imported,
             keepingVariantIds: Set(localMediaByVariant.keys)
         )
+        let adapted = imported.adaptingWeightUnit(to: snapshot)
         perform { context in
             try GymCoreMapper.removeExercisesAndVariants(missingIn: base, comparedTo: self.snapshot, from: context)
-            try GymCoreMapper.mergeSnapshot(imported, into: context, now: self.now())
+            try GymCoreMapper.mergeSnapshot(adapted, into: context, now: self.now())
         }
     }
 

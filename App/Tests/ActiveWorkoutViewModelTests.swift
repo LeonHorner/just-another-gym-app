@@ -58,6 +58,18 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.allPlannedWorkingSetsCompleted == true)
     }
 
+    @Test("suggestions at a gym in pounds can be loaded there and keep the history in kilograms")
+    func suggestionsInGymUnit() throws {
+        let (store, gym, press, _, _, _) = try makeFixture()
+        store.setWeightUnit(.lb, ofGym: gym.id)
+        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+
+        let shown = vm.exercises[0].sets.map { AppFormatting.formatSignedWeightCell($0.weight, kind: .absolute, unit: .lb) }
+        #expect(shown == ["130", "130"]) // 60 kg are 132.3 lb, the step is 5 lb.
+        #expect(store.snapshot.sessions.first?.exercises.first?.sets.first?.weight == 60)
+    }
+
     @Test("Rule 4 live reduction lowers remaining unlogged sets when reps fall below repMin")
     func rule4Reduction() throws {
         let (store, gym, press, _, _, _) = try makeFixture()

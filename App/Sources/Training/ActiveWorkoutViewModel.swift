@@ -345,6 +345,7 @@ final class ActiveWorkoutViewModel {
             supersetGroup: supersetGroup,
             note: note,
             isPlanned: isPlanned,
+            gymId: gymId,
             store: store
         )
     }
@@ -358,6 +359,7 @@ final class ActiveWorkoutViewModel {
         supersetGroup: Int?,
         note: String?,
         isPlanned: Bool,
+        gymId: UUID?,
         store: GymStore
     ) -> ActiveExerciseItem {
         guard let variant else {
@@ -386,7 +388,8 @@ final class ActiveWorkoutViewModel {
             variant: variant,
             repRange: repRange,
             plannedSets: plannedSets,
-            history: history
+            history: history,
+            unit: store.weightUnit(forGym: gymId)
         )
 
         let rows: [ActiveSetRow] = (0..<max(1, plannedSets)).map { index in
@@ -539,7 +542,8 @@ final class ActiveWorkoutViewModel {
         let reduced = ProgressionEngine.suggestNextSetWeight(
             variant: variant,
             repRange: exercises[exerciseIndex].repRange,
-            currentSessionSets: completedSets
+            currentSessionSets: completedSets,
+            unit: store.weightUnit(forGym: gymId)
         )
         exercises[exerciseIndex].reductionWeight = reduced
         for index in exercises[exerciseIndex].sets.indices {
@@ -574,7 +578,8 @@ final class ActiveWorkoutViewModel {
             let suggestion = ProgressionEngine.suggestWarmUpSet(
                 workingWeight: workingWeight,
                 variant: variant,
-                existingWarmUpCount: existingWarmUps
+                existingWarmUpCount: existingWarmUps,
+                unit: store.weightUnit(forGym: gymId)
             )
             newRow = ActiveSetRow(
                 type: .warmUp,
@@ -802,11 +807,11 @@ final class ActiveWorkoutViewModel {
         let variant = exercises[index].variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
         let compact = AppFormatting.formatSetCompact(
             WorkoutSet(type: row.type, weight: row.weight, reps: row.reps),
-            unit: store.weightUnit,
+            unit: store.weightUnit(forGym: gymId),
             kind: variant?.weightKind ?? .absolute
         )
         if let breakdown = variant?.machineLoadBreakdown(forLoggedWeight: row.weight) {
-            return "\(compact) (\(AppFormatting.formatMachineLoadCue(breakdown, unit: store.weightUnit)))"
+            return "\(compact) (\(AppFormatting.formatMachineLoadCue(breakdown, unit: store.weightUnit(forGym: gymId))))"
         }
         return compact
     }
@@ -825,6 +830,7 @@ final class ActiveWorkoutViewModel {
             supersetGroup: current.supersetGroup,
             note: current.note,
             isPlanned: current.isPlanned,
+            gymId: gymId,
             store: store
         )
     }
@@ -848,6 +854,7 @@ final class ActiveWorkoutViewModel {
             supersetGroup: current.supersetGroup,
             note: hasLoggedSets(exerciseIndex: index) ? nil : current.note,
             isPlanned: current.isPlanned,
+            gymId: gymId,
             store: store
         )
         replaceOpenSets(ofExerciseAt: index, with: newItem)
@@ -901,6 +908,7 @@ final class ActiveWorkoutViewModel {
             supersetGroup: old.supersetGroup,
             note: old.note,
             isPlanned: old.isPlanned,
+            gymId: gymId,
             store: store
         )
         var updated = old
@@ -972,6 +980,7 @@ final class ActiveWorkoutViewModel {
             supersetGroup: nil,
             note: nil,
             isPlanned: false,
+            gymId: gymId,
             store: store
         )
         exercises.append(item)
@@ -1108,9 +1117,9 @@ final class ActiveWorkoutViewModel {
         } else if kind == .bodyweight, let r = row.reps {
             targetSummary = "BW × \(r)"
         } else if let w = row.weight, let r = row.reps {
-            targetSummary = "\(AppFormatting.formatWeight(w, kind: kind, unit: store.weightUnit)) × \(r)"
+            targetSummary = "\(AppFormatting.formatWeight(w, kind: kind, unit: store.weightUnit(forGym: gymId))) × \(r)"
         } else if let w = row.weight {
-            targetSummary = AppFormatting.formatWeight(w, kind: kind, unit: store.weightUnit)
+            targetSummary = AppFormatting.formatWeight(w, kind: kind, unit: store.weightUnit(forGym: gymId))
         } else if let r = row.reps {
             targetSummary = String(localized: "\(r) reps · enter weight in app")
         } else {

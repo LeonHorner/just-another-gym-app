@@ -203,10 +203,11 @@
     <string name="settings_share_backup">Share JSON backup</string>
     <string name="settings_show_rir">Show RIR column in workout</string>
     <string name="settings_system">System</string>
-    <string name="settings_unit_change_confirm">Switch</string>
-    <string name="settings_unit_change_message">Saved weights are not converted. 80 %1$s becomes 80 %2$s, also in your history and suggestions.</string>
-    <string name="settings_unit_change_title">Switch to %1$s?</string>
     <string name="settings_weight_unit">Weight unit</string>
+    <string name="settings_default_weight_unit">Default weight unit</string>
+    <string name="settings_weight_unit_hint">Used without a gym, in statistics and for gyms without their own unit. Weights are converted; what you logged stays the same.</string>
+    <string name="gyms_weight_unit_default">Default (%1$s)</string>
+    <string name="gyms_weight_unit_hint">Weights in this gym are shown and entered in this unit. Switching converts them; what you logged stays the same.</string>
 
     <string name="gyms_add">Add gym</string>
     <string name="gyms_adopt">Add</string>

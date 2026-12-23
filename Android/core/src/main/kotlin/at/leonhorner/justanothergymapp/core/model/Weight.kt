@@ -6,11 +6,14 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.round
 
-/** Unit used to display and persist weights in exports. */
+/** Unit in which weights are shown and entered. Stored weights are always in kilograms. */
 @Serializable
 enum class WeightUnit(val rawValue: String) {
     kg("kg"),
     lb("lb"),
+    ;
+
+    companion object
 }
 
 /** How load is interpreted for a variant. */
@@ -39,7 +42,8 @@ object WeightMath {
 
     /** Cleans tiny IEEE-754 representation noise (e.g. `57.50000000000001` -> `57.5`). */
     fun normalized(value: Double): Double {
-        val scale = 10_000.0
+        // Ten decimals keep the exact equivalent of weights in pounds.
+        val scale = 10_000_000_000.0
         val rounded = round(value * scale) / scale
         return if (rounded == -0.0) 0.0 else rounded
     }

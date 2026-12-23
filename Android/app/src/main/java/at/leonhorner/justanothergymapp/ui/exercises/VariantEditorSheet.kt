@@ -58,6 +58,12 @@ import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.expressedIn
+import at.leonhorner.justanothergymapp.core.model.stepFromKilograms
+import at.leonhorner.justanothergymapp.core.model.storedFrom
+import at.leonhorner.justanothergymapp.core.model.toKilograms
+import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
+import at.leonhorner.justanothergymapp.core.model.weightUnitForVariant
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.AttachmentDraft
 import at.leonhorner.justanothergymapp.data.EquipmentCatalog
@@ -76,6 +82,8 @@ fun VariantEditorSheet(
     exerciseId: UUID,
     existingVariant: Variant?,
     defaultGymId: UUID? = null,
+    /** Unit of the inputs, or `null` for the unit of the gyms the variant belongs to. */
+    weightUnit: WeightUnit? = null,
     onSaved: (Variant) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
@@ -99,14 +107,21 @@ fun VariantEditorSheet(
             },
         )
     }
+    // Fixed while the editor is open, because the entered numbers would otherwise change their meaning.
+    val unit = remember {
+        weightUnit
+            ?: existingVariant?.let(state.snapshot::weightUnitForVariant)
+            ?: state.snapshot.weightUnitForGym(defaultGymId)
+    }
+    val shownVariant = remember { existingVariant?.expressedIn(unit) }
     var weightKind by remember { mutableStateOf(existingVariant?.weightKind ?: WeightKind.absolute) }
-    var baseWeightText by remember { mutableStateOf(existingVariant?.normalizedBaseWeight?.let { AppFormatting.formatNumber(it) } ?: "") }
+    var baseWeightText by remember { mutableStateOf(shownVariant?.normalizedBaseWeight?.let { AppFormatting.formatNumber(it) } ?: "") }
     var increment by remember {
         mutableStateOf(
-            if (existingVariant == null) {
-                WeightIncrementForm()
+            if (shownVariant == null) {
+                WeightIncrementForm(weightStep = unit.stepFromKilograms(2.5))
             } else {
-                WeightIncrementForm(existingVariant.weightStep, existingVariant.normalizedAvailableWeights)
+                WeightIncrementForm(shownVariant.weightStep, shownVariant.normalizedAvailableWeights)
             },
         )
     }
@@ -165,9 +180,11 @@ fun VariantEditorSheet(
                 WeightKind.absolute -> parsedBase + 20.0
                 WeightKind.bodyweight -> 0.0
             }
+            val sampleKilograms = unit.toKilograms(sampleLogged)
             Variant(exerciseId = exerciseId, equipment = "Preview", weightKind = weightKind, baseWeight = parsedBase)
-                .machineLoadBreakdown(sampleLogged)
-                ?.let { sampleLogged to it }
+                .storedFrom(unit)
+                .machineLoadBreakdown(sampleKilograms)
+                ?.let { sampleKilograms to it }
         }
     }
 
@@ -202,7 +219,7 @@ fun VariantEditorSheet(
                         externalVideoURL = videoUrl.trim().ifEmpty { null },
                         setup = ExerciseInstructions.ownText(ownSetup, standardInstructions?.setup),
                         execution = ExerciseInstructions.ownText(ownExecution, standardInstructions?.execution),
-                    )
+                    ).storedFrom(unit, original = existingVariant)
                     val saved = store.saveVariant(variant, localMediaFilenames = attachments.current)
                     attachments.obsoleteAfterSaving.forEach(store.mediaStorage::delete)
                     onSaved(saved)
@@ -327,7 +344,7 @@ fun VariantEditorSheet(
                         OutlinedTextField(
                             value = baseWeightText,
                             onValueChange = { baseWeightText = it },
-                            label = { Text(stringResource(R.string.variants_base_weight_label, state.weightUnit.rawValue)) },
+                            label = { Text(stringResource(R.string.variants_base_weight_label, unit.rawValue)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -335,8 +352,8 @@ fun VariantEditorSheet(
                         previewBreakdown?.let { (sample, breakdown) ->
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "${AppFormatting.formatWeight(sample, weightKind, state.weightUnit)} → ${
-                                    AppFormatting.formatMachineLoadCue(breakdown, state.weightUnit, isGerman)
+                                text = "${AppFormatting.formatWeight(sample, weightKind, unit)} → ${
+                                    AppFormatting.formatMachineLoadCue(breakdown, unit, isGerman)
                                 }",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
@@ -344,7 +361,7 @@ fun VariantEditorSheet(
                         }
 
                         Spacer(Modifier.height(10.dp))
-                        WeightIncrementFields(increment, state.weightUnit, onChange = { increment = it })
+                        WeightIncrementFields(increment, unit, onChange = { increment = it })
                     }
                 }
             }
