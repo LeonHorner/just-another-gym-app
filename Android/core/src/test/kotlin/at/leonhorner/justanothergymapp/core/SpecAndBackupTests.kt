@@ -137,7 +137,7 @@ class SpecAndBackupTests {
         }
         """.trimIndent()
         val decoded = BackupCodec.decode(raw)
-        assertEquals(WeightUnit.lb, decoded.weightUnit)
+        assertEquals(WeightUnit.lb, decoded.snapshot.weightUnit)
         assertEquals(GymAvailability.selectedGyms, decoded.variants.single().gymAvailability)
     }
 

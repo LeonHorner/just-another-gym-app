@@ -41,13 +41,22 @@ struct SetInputOverlayView: View {
         return store.snapshot.variants.first { $0.id == vid }
     }
 
+    /// Unit of the gym of this workout. The overlay works with numbers in it and converts them for saving.
+    private var weightUnit: WeightUnit {
+        store.weightUnit(forGym: viewModel.gymId)
+    }
+
+    private var shownVariant: Variant? {
+        variant?.expressed(in: weightUnit)
+    }
+
     private var isNextUnloggedSet: Bool {
         guard let row, !row.isCompleted else { return false }
         return viewModel.nextUnloggedSetIndex(for: exerciseIndex) == setIndex
     }
 
     private var stepAmount: Double {
-        variant?.weightStep ?? 2.5
+        shownVariant?.weightStep ?? weightUnit.step(fromKilograms: 2.5)
     }
 
     /// Moves the entered number by weight steps, or along the fixed weights of the variant.
@@ -58,10 +67,10 @@ struct SetInputOverlayView: View {
             let next =
                 steps > 0
                 ? WeightMath.nextLoadWeight(
-                    from: value, kind: .absolute, step: stepAmount, availableWeights: variant?.availableWeights
+                    from: value, kind: .absolute, step: stepAmount, availableWeights: shownVariant?.availableWeights
                 )
                 : WeightMath.previousLoadWeight(
-                    from: value, kind: .absolute, step: stepAmount, availableWeights: variant?.availableWeights
+                    from: value, kind: .absolute, step: stepAmount, availableWeights: shownVariant?.availableWeights
                 )
             value = next ?? value
         }
@@ -70,7 +79,7 @@ struct SetInputOverlayView: View {
 
     /// Fixed weights are named directly because the distance between them can vary.
     private func weightChipLabel(steps: Int) -> String {
-        if variant?.availableWeights != nil {
+        if shownVariant?.availableWeights != nil {
             return AppFormatting.formatNumber(weight(movedBy: steps))
         }
         let delta = AppFormatting.formatNumber(Double(steps) * stepAmount)
@@ -94,7 +103,7 @@ struct SetInputOverlayView: View {
 
                     Picker(String(localized: "Field"), selection: $activeField) {
                         if variant?.weightKind != .bodyweight {
-                            Text(store.weightUnit.rawValue.uppercased()).tag(SetInputContext.Field.weight)
+                            Text(weightUnit.rawValue.uppercased()).tag(SetInputContext.Field.weight)
                         }
                         Text(String(localized: "REPS")).tag(SetInputContext.Field.reps)
                         if store.showRIRColumn {
@@ -179,10 +188,10 @@ struct SetInputOverlayView: View {
                 }
 
                 if activeField == .weight,
-                    let breakdown = variant?.machineLoadBreakdown(forLoggedWeight: AppFormatting.parseDecimalInput(weightText))
+                    let breakdown = variant?.machineLoadBreakdown(forLoggedWeight: enteredWeight)
                 {
                     Label(
-                        AppFormatting.formatMachineLoadCue(breakdown, unit: store.weightUnit),
+                        AppFormatting.formatMachineLoadCue(breakdown, unit: weightUnit),
                         systemImage: "scalemass"
                     )
                     .font(.subheadline.weight(.semibold))
@@ -198,7 +207,7 @@ struct SetInputOverlayView: View {
                         if let row, row.suggestedWeight != nil || row.suggestedReps != nil {
                             Button {
                                 if let sw = row.suggestedWeight {
-                                    weightText = AppFormatting.formatNumber(sw)
+                                    weightText = AppFormatting.formatWeightNumber(sw, unit: weightUnit)
                                 }
                                 if let sr = row.suggestedReps {
                                     repsText = String(sr)
@@ -270,7 +279,7 @@ struct SetInputOverlayView: View {
             didLoad = true
             activeField = (variant?.weightKind == .bodyweight && initialField == .weight) ? .reps : initialField
             if let row {
-                weightText = row.weight.map(AppFormatting.formatNumber) ?? ""
+                weightText = row.weight.map { AppFormatting.formatWeightNumber($0, unit: weightUnit) } ?? ""
                 repsText = row.reps.map(String.init) ?? ""
                 rirText = row.rir.map(String.init) ?? ""
             }
@@ -324,12 +333,15 @@ struct SetInputOverlayView: View {
         replacesOnNextKey && !currentFieldText.isEmpty
     }
 
+    /// The entered weight in kilograms.
     private var enteredWeight: Double? {
-        variant?.weightKind == .bodyweight ? nil : AppFormatting.parseDecimalInput(weightText)
+        guard variant?.weightKind != .bodyweight, let value = AppFormatting.parseDecimalInput(weightText) else { return nil }
+        return variant?.kilograms(fromValue: value, in: weightUnit, replacing: row?.weight)
+            ?? weightUnit.kilograms(fromValue: value, replacing: row?.weight)
     }
 
     private var unusualWeightTitle: String {
-        let weight = AppFormatting.formatWeight(enteredWeight ?? 0, kind: variant?.weightKind ?? .absolute, unit: store.weightUnit)
+        let weight = AppFormatting.formatWeight(enteredWeight ?? 0, kind: variant?.weightKind ?? .absolute, unit: weightUnit)
         return String(localized: "Save \(weight)?")
     }
 
@@ -356,11 +368,11 @@ struct SetInputOverlayView: View {
     private var liveDisplayCaption: String {
         switch activeField {
         case .weight:
-            if variant?.availableWeights != nil {
-                return "\(store.weightUnit.rawValue) · \(String(localized: "Fixed weights"))"
+            if shownVariant?.availableWeights != nil {
+                return "\(weightUnit.rawValue) · \(String(localized: "Fixed weights"))"
             }
             let stepText = AppFormatting.formatNumber(stepAmount)
-            return String(localized: "\(store.weightUnit.rawValue) · Step \(stepText)")
+            return String(localized: "\(weightUnit.rawValue) · Step \(stepText)")
         case .reps:
             if let target = row?.suggestedReps {
                 return String(localized: "Reps · Target \(target)")

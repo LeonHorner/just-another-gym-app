@@ -204,7 +204,7 @@ struct StatisticsView: View {
                             Text(AppFormatting.localizedMuscle(entry.muscle))
                                 .font(.subheadline.weight(.medium))
                             Text(
-                                "\(String(localized: "\(AppFormatting.formatNumber(entry.workingSets)) sets")) · \(AppFormatting.formatNumber(entry.tonnage)) \(store.weightUnit.rawValue)"
+                                "\(String(localized: "\(AppFormatting.formatNumber(entry.workingSets)) sets")) · \(AppFormatting.formatWeightNumber(entry.tonnage, unit: store.weightUnit)) \(store.weightUnit.rawValue)"
                             )
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
@@ -218,7 +218,7 @@ struct StatisticsView: View {
                                 .font(.subheadline.monospacedDigit())
                             Text("·")
                                 .foregroundStyle(.tertiary)
-                            Text("\(AppFormatting.formatNumber(entry.tonnage)) \(store.weightUnit.rawValue)")
+                            Text("\(AppFormatting.formatWeightNumber(entry.tonnage, unit: store.weightUnit)) \(store.weightUnit.rawValue)")
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
@@ -275,7 +275,7 @@ struct StatisticsView: View {
 
                 if showDataTable {
                     ForEach(points.reversed()) { point in
-                        let summaryText = "\(AppFormatting.formatNumber(point.topSetWeight)) × \(point.topSetReps) · 1RM \(AppFormatting.formatNumber(point.estimated1RM))"
+                        let summaryText = "\(AppFormatting.formatWeightNumber(point.topSetWeight, unit: store.weightUnit)) × \(point.topSetReps) · 1RM \(AppFormatting.formatWeightNumber(point.estimated1RM, unit: store.weightUnit))"
                         if dynamicTypeSize.isAccessibilitySize {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(point.date.formatted(date: .abbreviated, time: .omitted))
@@ -298,12 +298,14 @@ struct StatisticsView: View {
                 } else if !points.isEmpty {
                     let chartDescriptor = ProgressChartDescriptor(
                         title: variantDisplayName(variant),
-                        unitLabel: store.weightUnit.rawValue,
+                        unit: store.weightUnit,
                         points: points,
                         use1RM: metric == .estimated1RM
                     )
                     Chart(points) { point in
-                        let value = metric == .estimated1RM ? point.estimated1RM : point.topSetWeight
+                        let value = store.weightUnit.value(
+                            fromKilograms: metric == .estimated1RM ? point.estimated1RM : point.topSetWeight
+                        )
                         LineMark(
                             x: .value(String(localized: "Date"), point.date),
                             y: .value(String(localized: "Load"), value)
@@ -325,7 +327,7 @@ struct StatisticsView: View {
                         })
                     {
                         Text(
-                            "\(nearest.date.formatted(date: .abbreviated, time: .omitted)): \(AppFormatting.formatNumber(nearest.topSetWeight)) × \(nearest.topSetReps) (1RM \(AppFormatting.formatNumber(nearest.estimated1RM)) \(store.weightUnit.rawValue))"
+                            "\(nearest.date.formatted(date: .abbreviated, time: .omitted)): \(AppFormatting.formatWeightNumber(nearest.topSetWeight, unit: store.weightUnit)) × \(nearest.topSetReps) (1RM \(AppFormatting.formatWeightNumber(nearest.estimated1RM, unit: store.weightUnit)) \(store.weightUnit.rawValue))"
                         )
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
@@ -345,15 +347,15 @@ struct StatisticsView: View {
             {
                 LabeledContent(
                     String(localized: "Best weight"),
-                    value: "\(AppFormatting.formatNumber(rec.bestWeight)) \(store.weightUnit.rawValue) × \(rec.bestWeightReps)"
+                    value: "\(AppFormatting.formatWeightNumber(rec.bestWeight, unit: store.weightUnit)) \(store.weightUnit.rawValue) × \(rec.bestWeightReps)"
                 )
                 LabeledContent(
                     String(localized: "Most reps at weight"),
-                    value: "\(rec.bestRepsAtWeight.reps) × \(AppFormatting.formatNumber(rec.bestRepsAtWeight.weight)) \(store.weightUnit.rawValue)"
+                    value: "\(rec.bestRepsAtWeight.reps) × \(AppFormatting.formatWeightNumber(rec.bestRepsAtWeight.weight, unit: store.weightUnit)) \(store.weightUnit.rawValue)"
                 )
                 LabeledContent(
                     String(localized: "Best est. 1RM"),
-                    value: "\(AppFormatting.formatNumber(rec.bestEstimated1RM)) \(store.weightUnit.rawValue)"
+                    value: "\(AppFormatting.formatWeightNumber(rec.bestEstimated1RM, unit: store.weightUnit)) \(store.weightUnit.rawValue)"
                 )
             } else {
                 Text(String(localized: "Log working sets to compute records."))
@@ -377,8 +379,8 @@ struct StatisticsView: View {
             ForEach(stagnating) { item in
                 let variant = store.snapshot.variants.first { $0.id == item.variantId }
                 let kind = variant?.weightKind ?? .absolute
-                let load = AppFormatting.formatWeight(item.workingWeight, kind: kind, unit: store.weightUnit)
-                let suggested = AppFormatting.formatWeight(item.resetWeight, kind: kind, unit: store.weightUnit)
+                let load = AppFormatting.formatWeight(item.workingWeight, kind: kind, unit: item.weightUnit)
+                let suggested = AppFormatting.formatWeight(item.resetWeight, kind: kind, unit: item.weightUnit)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(variant.map(variantDisplayName) ?? String(localized: "Variant"))
                         .font(.subheadline.weight(.semibold))
@@ -403,13 +405,13 @@ struct StatisticsView: View {
 /// VoiceOver Audio Graph descriptor for the Swift Charts progress view.
 private struct ProgressChartDescriptor: AXChartDescriptorRepresentable {
     let title: String
-    let unitLabel: String
+    let unit: WeightUnit
     let points: [VariantProgressPoint]
     let use1RM: Bool
 
     func makeChartDescriptor() -> AXChartDescriptor {
         let xLabels = points.map { $0.date.formatted(date: .abbreviated, time: .omitted) }
-        let values = points.map { use1RM ? $0.estimated1RM : $0.topSetWeight }
+        let values = points.map { unit.value(fromKilograms: use1RM ? $0.estimated1RM : $0.topSetWeight) }
         let minVal = values.min() ?? 0
         let maxVal = max(minVal + 1, values.max() ?? 1)
 
@@ -419,12 +421,12 @@ private struct ProgressChartDescriptor: AXChartDescriptorRepresentable {
         )
         let yAxis = AXNumericDataAxisDescriptor(
             title: use1RM
-                ? String(localized: "Estimated 1RM (\(unitLabel))")
-                : String(localized: "Top set (\(unitLabel))"),
+                ? String(localized: "Estimated 1RM (\(unit.rawValue))")
+                : String(localized: "Top set (\(unit.rawValue))"),
             range: minVal...maxVal,
             gridlinePositions: []
         ) { value in
-            "\(AppFormatting.formatNumber(value)) \(unitLabel)"
+            "\(AppFormatting.formatNumber(value)) \(unit.rawValue)"
         }
         let dataPoints = zip(xLabels, values).map { label, val in
             AXDataPoint(x: label, y: val)

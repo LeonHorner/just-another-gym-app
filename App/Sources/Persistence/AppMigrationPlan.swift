@@ -3,7 +3,7 @@ import SwiftData
 /// Ordered migration plan for all released SwiftData schema versions.
 enum AppMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self]
     }
 
     static var stages: [MigrationStage] {
@@ -11,6 +11,12 @@ enum AppMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
             .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
             .lightweight(fromVersion: SchemaV3.self, toVersion: SchemaV4.self),
+            .custom(
+                fromVersion: SchemaV4.self,
+                toVersion: SchemaV5.self,
+                willMigrate: nil,
+                didMigrate: { try SchemaV5.convertWeightsToKilograms(in: $0) }
+            ),
         ]
     }
 }

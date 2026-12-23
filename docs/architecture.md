@@ -217,3 +217,15 @@ Dated entries; newest last. Each states the decision and its rationale.
   which exercises belong together; labels are derived from the order. Linked
   exercises are kept next to each other. The stored data and the export format
   are unchanged.
+- **2026-12-23 — Weights are stored in kilograms and shown in the unit of the
+  gym.** The unit used to be a global label, so switching it changed the meaning
+  of every stored number. A unit per set would need conversions in every rule and
+  statistic. Now all stored weights are kilograms in full precision, and a weight
+  entered in pounds is stored as its exact equivalent, so switching back and forth
+  never changes data. Progression rules run on numbers in the unit of the gym:
+  steps map 2.5 kg to 5 lb instead of 5.51 lb, and weights from the other unit
+  count as the nearest loadable weight. Exports always contain kilograms, with
+  the optional `defaultWeightUnit` and `weightUnit` of a gym (format version
+  unchanged). `SchemaV5` stores the unit of a gym in one independent model; its
+  custom migration stage converts the numbers of stores that were used in pounds
+  and leaves stores in kilograms untouched.

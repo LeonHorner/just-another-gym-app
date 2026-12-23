@@ -6,11 +6,14 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.round
 
-/** Unit used to display and persist weights in exports. */
+/** Unit in which weights are shown and entered. Stored weights are always in kilograms. */
 @Serializable
 enum class WeightUnit(val rawValue: String) {
     kg("kg"),
     lb("lb"),
+    ;
+
+    companion object
 }
 
 /** How load is interpreted for a variant. */

@@ -47,6 +47,8 @@ import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.model.toKilograms
+import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.variantOptions
@@ -82,6 +84,7 @@ fun SessionDetailSheet(
     var showDiscardConfirmation by remember { mutableStateOf(false) }
     val variantById = state.snapshot.variants.associateBy { it.id }
     val exerciseById = state.snapshot.exercises.associateBy { it.id }
+    val weightUnit = state.snapshot.weightUnitForGym(session.gymId)
 
     fun goBack() = when {
         !editing.isEditing -> onDismiss()
@@ -127,13 +130,13 @@ fun SessionDetailSheet(
                 val variant = variantById[entry.variantId]
                 GymSectionCard(header = variant?.let { exerciseById[it.exerciseId]?.name } ?: "—") {
                     if (editing.isEditing) {
-                        EditableExercise(entry, state.weightUnit) { changed ->
+                        EditableExercise(entry, weightUnit) { changed ->
                             editing = editing.update { current ->
                                 current.copy(exercises = current.exercises.toMutableList().apply { this[index] = changed })
                             }
                         }
                     } else {
-                        ReadOnlyExercise(entry, variant?.weightKind ?: WeightKind.absolute, state.weightUnit)
+                        ReadOnlyExercise(entry, variant?.weightKind ?: WeightKind.absolute, weightUnit)
                     }
                 }
             }
@@ -264,16 +267,20 @@ private fun EditableExercise(entry: SessionExercise, unit: WeightUnit, onChange:
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     val isWarmUp = set.type == SetType.warmUp
+                    val shownWeight = remember { set.weight }
                     FilterChip(
                         selected = isWarmUp,
                         onClick = { changeSet(index, set.copy(type = if (isWarmUp) SetType.working else SetType.warmUp)) },
                         label = { Text(if (isWarmUp) "W" else "${workingOrdinal(entry.sets, index)}") },
                     )
                     NumberField(
-                        initialText = set.weight?.let { AppFormatting.formatNumber(it) } ?: "",
+                        initialText = shownWeight?.let { AppFormatting.formatWeightNumber(it, unit) } ?: "",
                         label = unit.rawValue,
                         keyboardType = KeyboardType.Decimal,
-                        onTextChange = { changeSet(index, set.copy(weight = AppFormatting.parseDecimalInput(it))) },
+                        onTextChange = { text ->
+                            val weight = AppFormatting.parseDecimalInput(text)?.let { unit.toKilograms(it, replacing = shownWeight) }
+                            changeSet(index, set.copy(weight = weight))
+                        },
                         modifier = Modifier.weight(1f),
                     )
                     NumberField(

@@ -268,6 +268,46 @@ struct PersistenceTests {
         #expect(store.snapshot.plans.first?.durationCycles == 8)
     }
 
+    @Test(
+        "A store created with SchemaV4 keeps weights in kilograms and converts weights in pounds",
+        arguments: [
+            (WeightUnit.kg, 135.0, 5.0, 45.0),
+            (.lb, 135 * 0.45359237, 2.5, 45 * 0.45359237),
+        ]
+    )
+    func migratesFromSchemaV4(unit: WeightUnit, weight: Double, step: Double, base: Double) throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let exercise = Exercise(name: "Bench Press")
+        let variant = Variant(exerciseId: exercise.id, equipment: "Barbell", weightStep: 5, baseWeight: 45)
+        let session = WorkoutSession(
+            startedAt: fixedNow,
+            exercises: [SessionExercise(variantId: variant.id, sets: [WorkoutSet(type: .working, weight: 135, reps: 8)])]
+        )
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV4.self)
+            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            container.mainContext.insert(SchemaV1.SDAppSettings(weightUnitRaw: unit.rawValue))
+            container.mainContext.insert(GymCoreMapper.makeExerciseModel(exercise))
+            container.mainContext.insert(GymCoreMapper.makeVariantModel(variant))
+            container.mainContext.insert(GymCoreMapper.makeSessionModel(session))
+            try container.mainContext.save()
+        }
+
+        // Opening the migrated store again must not convert a second time.
+        for _ in 1...2 {
+            let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(storeURL: url), now: { fixedNow })
+            #expect(store.lastError == nil)
+            #expect(store.weightUnit == unit)
+            #expect(store.snapshot.sessions.first?.exercises.first?.sets.first?.weight == weight)
+            #expect(store.snapshot.variants.first?.weightStep == step)
+            #expect(store.snapshot.variants.first?.baseWeight == base)
+        }
+    }
+
     @Test("A duration is kept by new versions, restored from a backup and removed with its plan")
     func durationFollowsItsPlan() throws {
         let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })

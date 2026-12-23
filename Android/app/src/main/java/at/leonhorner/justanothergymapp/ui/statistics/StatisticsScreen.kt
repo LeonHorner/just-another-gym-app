@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.statistics.StatisticsEngine
 import at.leonhorner.justanothergymapp.core.statistics.StatisticsPeriod
 import at.leonhorner.justanothergymapp.core.statistics.VariantProgressPoint
@@ -284,7 +285,7 @@ fun StatisticsScreen(
                                     Spacer(Modifier.width(8.dp))
                                     Text(
                                         text = "${stringResource(R.string.stats_sets_format, AppFormatting.formatNumber(entry.workingSets))} · ${
-                                            AppFormatting.formatNumber(entry.tonnage)
+                                            AppFormatting.formatWeightNumber(entry.tonnage, state.weightUnit)
                                         } ${state.weightUnit.rawValue}",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -382,8 +383,8 @@ fun StatisticsScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                     Text(
-                                        text = "${AppFormatting.formatNumber(point.topSetWeight)} × ${point.topSetReps} · 1RM ${
-                                            AppFormatting.formatNumber(point.estimated1RM)
+                                        text = "${AppFormatting.formatWeightNumber(point.topSetWeight, state.weightUnit)} × ${point.topSetReps} · 1RM ${
+                                            AppFormatting.formatWeightNumber(point.estimated1RM, state.weightUnit)
                                         }",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -401,7 +402,7 @@ fun StatisticsScreen(
                         ProgressLineChart(
                             points = progressPoints,
                             use1RM = use1RM,
-                            unitLabel = state.weightUnit.rawValue,
+                            unit = state.weightUnit,
                             selectedIndex = selectedPointIndex,
                             onSelectIndex = { selectedPointIndex = it },
                             modifier = Modifier
@@ -415,8 +416,8 @@ fun StatisticsScreen(
                         val pt = progressPoints[highlightIndex]
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "${shortDateFormatter.format(pt.date)}: ${AppFormatting.formatNumber(pt.topSetWeight)} × ${pt.topSetReps} (1RM ${
-                                AppFormatting.formatNumber(pt.estimated1RM)
+                            text = "${shortDateFormatter.format(pt.date)}: ${AppFormatting.formatWeightNumber(pt.topSetWeight, state.weightUnit)} × ${pt.topSetReps} (1RM ${
+                                AppFormatting.formatWeightNumber(pt.estimated1RM, state.weightUnit)
                             } ${state.weightUnit.rawValue})",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -438,17 +439,17 @@ fun StatisticsScreen(
                     val unit = state.weightUnit.rawValue
                     RecordRow(
                         label = stringResource(R.string.stats_record_best_weight),
-                        value = "${AppFormatting.formatNumber(records.bestWeight)} $unit × ${records.bestWeightReps}",
+                        value = "${AppFormatting.formatWeightNumber(records.bestWeight, state.weightUnit)} $unit × ${records.bestWeightReps}",
                     )
                     Spacer(Modifier.height(6.dp))
                     RecordRow(
                         label = stringResource(R.string.stats_record_best_reps),
-                        value = "${records.bestRepsAtWeight.reps} × ${AppFormatting.formatNumber(records.bestRepsAtWeight.weight)} $unit",
+                        value = "${records.bestRepsAtWeight.reps} × ${AppFormatting.formatWeightNumber(records.bestRepsAtWeight.weight, state.weightUnit)} $unit",
                     )
                     Spacer(Modifier.height(6.dp))
                     RecordRow(
                         label = stringResource(R.string.stats_record_best_1rm),
-                        value = "${AppFormatting.formatNumber(records.bestEstimated1RM)} $unit",
+                        value = "${AppFormatting.formatWeightNumber(records.bestEstimated1RM, state.weightUnit)} $unit",
                     )
                 } else {
                     Text(
@@ -493,12 +494,12 @@ fun StatisticsScreen(
                             val formattedLoad = AppFormatting.formatWeight(
                                 value = item.workingWeight,
                                 kind = variant?.weightKind ?: WeightKind.absolute,
-                                unit = state.weightUnit,
+                                unit = item.weightUnit,
                             )
                             val suggestedLoad = AppFormatting.formatWeight(
                                 value = item.resetWeight,
                                 kind = variant?.weightKind ?: WeightKind.absolute,
-                                unit = state.weightUnit,
+                                unit = item.weightUnit,
                             )
                             Surface(
                                 color = warningBg,
@@ -581,7 +582,7 @@ private fun RecordRow(
 private fun ProgressLineChart(
     points: List<VariantProgressPoint>,
     use1RM: Boolean,
-    unitLabel: String,
+    unit: WeightUnit,
     selectedIndex: Int?,
     onSelectIndex: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -605,12 +606,12 @@ private fun ProgressLineChart(
             horizontalAlignment = Alignment.End,
         ) {
             Text(
-                text = "${AppFormatting.formatNumber(rawMax)} $unitLabel",
+                text = "${AppFormatting.formatWeight(rawMax, unit = unit)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "${AppFormatting.formatNumber(rawMin)} $unitLabel",
+                text = "${AppFormatting.formatWeight(rawMin, unit = unit)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

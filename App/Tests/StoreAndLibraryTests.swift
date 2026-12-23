@@ -24,6 +24,42 @@ struct StoreAndLibraryTests {
         #expect(store.showRIRColumn == true)
     }
 
+    @Test("switching the unit of a gym or the default unit keeps the stored weights")
+    func switchingUnitsKeepsWeights() throws {
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let gym = try #require(store.addGym(name: "Hotel Gym"))
+        let session = WorkoutSession(
+            gymId: gym.id,
+            startedAt: fixedNow,
+            exercises: [SessionExercise(variantId: UUID(), sets: [WorkoutSet(type: .working, weight: 82.5, reps: 8)])]
+        )
+        store.saveSession(session)
+
+        store.setWeightUnit(.lb, ofGym: gym.id)
+        store.setWeightUnit(.lb)
+        store.setWeightUnit(.kg)
+        store.reload()
+        #expect(store.weightUnit(forGym: gym.id) == .lb)
+        #expect(store.weightUnit(forGym: nil) == .kg)
+        #expect(store.snapshot.sessions == [session])
+
+        store.setWeightUnit(nil, ofGym: gym.id)
+        #expect(store.weightUnit(forGym: gym.id) == .kg)
+        #expect(store.lastError == nil)
+    }
+
+    @Test("imported gyms keep their unit without changing the default unit of a used app")
+    func importKeepsGymUnit() throws {
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        store.saveSession(WorkoutSession(startedAt: fixedNow))
+        let gym = Gym(name: "Hotel Gym")
+
+        store.mergeImportedSnapshot(GymDataSnapshot(weightUnit: .lb, gyms: [gym]))
+
+        #expect(store.weightUnit == .kg)
+        #expect(store.weightUnit(forGym: gym.id) == .lb)
+    }
+
     @Test("adding a gym takes only a name and deleting it clears variant references")
     func gymLifecycle() throws {
         let container = try ModelContainerFactory.makeContainer(inMemory: true)

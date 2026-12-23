@@ -5,7 +5,12 @@ import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightMath
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.model.expressedIn
+import at.leonhorner.justanothergymapp.core.model.loadableSets
+import at.leonhorner.justanothergymapp.core.model.loadableValue
+import at.leonhorner.justanothergymapp.core.model.toKilograms
 import kotlinx.serialization.Serializable
 import kotlin.math.max
 import kotlin.math.min
@@ -254,5 +259,55 @@ object ProgressionEngine {
             availableWeights = variant.availableWeights,
         ) ?: WeightMath.normalized(workingWeight * ratio)
         return WarmUpSuggestion(weight = rounded, reps = reps)
+    }
+
+    /**
+     * Suggestion for training in [unit]. History, result and variant are in kilograms; the rules run on
+     * the numbers of [unit], so that the suggested weights can be loaded there.
+     */
+    fun suggestNextSession(
+        variant: Variant,
+        repRange: RepRange,
+        plannedSets: Int,
+        history: List<List<WorkoutSet>>,
+        unit: WeightUnit,
+    ): ProgressionSuggestion {
+        val suggestion = suggestNextSession(
+            variant = variant.expressedIn(unit),
+            repRange = repRange,
+            plannedSets = plannedSets,
+            history = history.map { variant.loadableSets(it, unit) },
+        )
+        return suggestion.copy(
+            workingWeight = suggestion.workingWeight?.let { variant.toKilograms(it, unit) },
+            resetWeight = suggestion.resetWeight?.let { variant.toKilograms(it, unit) },
+        )
+    }
+
+    /** Rule 4 for training in [unit], with all weights in kilograms. */
+    fun suggestNextSetWeight(
+        variant: Variant,
+        repRange: RepRange,
+        currentSessionSets: List<WorkoutSet>,
+        unit: WeightUnit,
+    ): Double? = suggestNextSetWeight(
+        variant = variant.expressedIn(unit),
+        repRange = repRange,
+        currentSessionSets = variant.loadableSets(currentSessionSets, unit),
+    )?.let { variant.toKilograms(it, unit) }
+
+    /** Warm-up set for training in [unit]. [workingWeight] and the result are in kilograms. */
+    fun suggestWarmUpSet(
+        workingWeight: Double,
+        variant: Variant,
+        existingWarmUpCount: Int,
+        unit: WeightUnit,
+    ): WarmUpSuggestion {
+        val suggestion = suggestWarmUpSet(
+            workingWeight = variant.loadableValue(workingWeight, unit),
+            variant = variant.expressedIn(unit),
+            existingWarmUpCount = existingWarmUpCount,
+        )
+        return suggestion.copy(weight = variant.toKilograms(suggestion.weight, unit))
     }
 }

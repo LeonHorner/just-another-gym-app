@@ -17,8 +17,10 @@ version.
   schema.
 - Identity is the `id` (UUID) of each object; imports merge or skip by `id`,
   never by name.
-- Times are ISO 8601 in UTC; weights are numbers in the unit stated in the
-  export (`kg` or `lb`), never localized strings.
+- Times are ISO 8601 in UTC; weights are numbers in kilograms, never localized
+  strings. `weightUnit` states the unit of the numbers (older files may use
+  `lb`); `defaultWeightUnit` and the `weightUnit` of a gym only state what the
+  app shows.
 
 ## Changing the format
 

@@ -193,10 +193,11 @@
     <string name="settings_share_backup">JSON-Backup teilen</string>
     <string name="settings_show_rir">RIR-Spalte im Training anzeigen</string>
     <string name="settings_system">System</string>
-    <string name="settings_unit_change_confirm">Umstellen</string>
-    <string name="settings_unit_change_message">Gespeicherte Gewichte werden nicht umgerechnet. Aus 80 %1$s werden 80 %2$s, auch in deinem Verlauf und den Vorschlägen.</string>
-    <string name="settings_unit_change_title">Auf %1$s umstellen?</string>
     <string name="settings_weight_unit">Gewichtseinheit</string>
+    <string name="settings_default_weight_unit">Standard-Einheit</string>
+    <string name="settings_weight_unit_hint">Gilt ohne Gym, in der Statistik und für Gyms ohne eigene Einheit. Gewichte werden umgerechnet, deine Einträge bleiben gleich.</string>
+    <string name="gyms_weight_unit_default">Standard (%1$s)</string>
+    <string name="gyms_weight_unit_hint">In diesem Gym werden Gewichte in dieser Einheit angezeigt und eingegeben. Beim Wechsel wird umgerechnet, deine Einträge bleiben gleich.</string>
 
     <string name="gyms_add">Gym hinzufügen</string>
     <string name="gyms_adopt">Hinzufügen</string>

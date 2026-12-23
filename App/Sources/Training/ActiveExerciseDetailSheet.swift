@@ -55,6 +55,11 @@ struct ActiveExerciseDetailSheet: View {
             .map { $0 }
     }
 
+    /// Unit of the gym of this workout.
+    private var weightUnit: WeightUnit {
+        store.weightUnit(forGym: viewModel.gymId)
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -111,7 +116,8 @@ struct ActiveExerciseDetailSheet: View {
                             VariantEditorView(
                                 exerciseId: exercise.id,
                                 existingVariant: nil,
-                                isPresentedModally: true
+                                isPresentedModally: true,
+                                weightUnit: weightUnit
                             ) { saved in
                                 createdVariant = saved
                             }
@@ -185,18 +191,18 @@ struct ActiveExerciseDetailSheet: View {
             if let weights = variant.availableWeights {
                 LabeledContent(
                     String(localized: "Fixed weights"),
-                    value: "\(weights.map(AppFormatting.formatNumber).joined(separator: " · ")) \(store.weightUnit.rawValue)"
+                    value: "\(weights.map { AppFormatting.formatWeightNumber($0, unit: weightUnit) }.joined(separator: " · ")) \(weightUnit.rawValue)"
                 )
             } else if let step = variant.weightStep {
                 LabeledContent(
                     String(localized: "Weight step"),
-                    value: "\(AppFormatting.formatNumber(step)) \(store.weightUnit.rawValue)"
+                    value: "\(AppFormatting.formatNumber(weightUnit.step(fromKilograms: step))) \(weightUnit.rawValue)"
                 )
             }
             if let base = variant.baseWeight {
                 LabeledContent(
                     String(localized: "Base weight"),
-                    value: "\(AppFormatting.formatNumber(base)) \(store.weightUnit.rawValue)"
+                    value: "\(AppFormatting.formatWeightNumber(base, unit: weightUnit)) \(weightUnit.rawValue)"
                 )
             }
             LabeledContent(
@@ -227,7 +233,8 @@ struct ActiveExerciseDetailSheet: View {
             NavigationLink {
                 VariantEditorView(
                     exerciseId: variant.exerciseId,
-                    existingVariant: variant
+                    existingVariant: variant,
+                    weightUnit: weightUnit
                 ) { saved in
                     viewModel.refreshVariant(saved, forExerciseAt: exerciseIndex, store: store)
                 }
@@ -368,7 +375,7 @@ struct ActiveExerciseDetailSheet: View {
                             .foregroundStyle(.secondary)
                         Text(
                             entry.sets
-                                .map { AppFormatting.formatSetCompact($0, unit: store.weightUnit, kind: kind) }
+                                .map { AppFormatting.formatSetCompact($0, unit: weightUnit, kind: kind) }
                                 .joined(separator: "  ·  ")
                         )
                         .font(.subheadline.monospacedDigit())

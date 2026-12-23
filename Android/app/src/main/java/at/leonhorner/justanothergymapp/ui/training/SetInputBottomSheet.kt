@@ -42,6 +42,10 @@ import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightMath
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.expressedIn
+import at.leonhorner.justanothergymapp.core.model.fromKilograms
+import at.leonhorner.justanothergymapp.core.model.stepFromKilograms
+import at.leonhorner.justanothergymapp.core.model.toKilograms
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.training.ActiveSetRow
 import at.leonhorner.justanothergymapp.training.SetInputProblem
@@ -60,18 +64,22 @@ fun SetInputBottomSheet(
     weightUnit: WeightUnit,
     showRIR: Boolean,
     isNextUnlogged: Boolean,
-    /** Usual weight of this set, to ask before a probably mistyped one is stored. */
+    /** Usual weight of this set in kilograms, to ask before a probably mistyped one is stored. */
     referenceWeight: Double?,
+    /** Receives the weight in kilograms. */
     onSave: (weight: Double?, reps: Int?, rir: Int?, checkOff: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val isGerman = AppFormatting.isGermanLocale()
     val kind = variant?.weightKind ?: WeightKind.absolute
     val isBodyweight = kind == WeightKind.bodyweight
-    val step = variant?.weightStep ?: 2.5
+    // The sheet works with numbers in the unit of the gym and converts them only when saving.
+    val shownVariant = remember(variant, weightUnit) { variant?.expressedIn(weightUnit) }
+    val step = shownVariant?.weightStep ?: weightUnit.stepFromKilograms(2.5)
+    val storedWeight = remember { row.weight ?: row.suggestedWeight }
 
     var weightText by remember {
-        mutableStateOf((row.weight ?: row.suggestedWeight)?.let { AppFormatting.formatNumber(it) } ?: "")
+        mutableStateOf(storedWeight?.let { AppFormatting.formatWeightNumber(it, weightUnit) } ?: "")
     }
     var problem by remember { mutableStateOf<SetInputProblem?>(null) }
     var isConfirmingWeight by remember { mutableStateOf(false) }
@@ -79,16 +87,20 @@ fun SetInputBottomSheet(
     var rirText by remember { mutableStateOf(row.rir?.toString() ?: "") }
 
     val parsedWeight = if (isBodyweight) null else AppFormatting.parseDecimalInput(weightText)
-    val breakdown = remember(variant, parsedWeight) {
-        variant?.machineLoadBreakdown(parsedWeight)
+    val parsedKilograms = parsedWeight?.let {
+        variant?.toKilograms(it, weightUnit, replacing = storedWeight) ?: weightUnit.toKilograms(it, replacing = storedWeight)
+    }
+    val breakdown = remember(variant, parsedKilograms) {
+        variant?.machineLoadBreakdown(parsedKilograms)
     }
 
     val quickWeights = remember(variant, row.suggestedWeight) {
-        SetInputRules.quickWeights(row.suggestedWeight ?: parsedWeight ?: referenceWeight, step, variant?.availableWeights)
+        val base = (row.suggestedWeight ?: parsedKilograms ?: referenceWeight)?.let(weightUnit::fromKilograms)
+        SetInputRules.quickWeights(base, step, shownVariant?.availableWeights)
     }
 
     fun save() {
-        onSave(parsedWeight, repsText.toIntOrNull(), rirText.toIntOrNull(), isNextUnlogged)
+        onSave(parsedKilograms, repsText.toIntOrNull(), rirText.toIntOrNull(), isNextUnlogged)
         onDismiss()
     }
 
@@ -96,9 +108,9 @@ fun SetInputBottomSheet(
     fun moveWeight(isUp: Boolean) {
         val current = AppFormatting.parseDecimalInput(weightText) ?: 0.0
         val next = if (isUp) {
-            WeightMath.nextLoadWeight(current, WeightKind.absolute, step, variant?.availableWeights)
+            WeightMath.nextLoadWeight(current, WeightKind.absolute, step, shownVariant?.availableWeights)
         } else {
-            WeightMath.previousLoadWeight(current, WeightKind.absolute, step, variant?.availableWeights)
+            WeightMath.previousLoadWeight(current, WeightKind.absolute, step, shownVariant?.availableWeights)
         }
         weightText = AppFormatting.formatNumber(next ?: current)
         problem = null
@@ -176,7 +188,7 @@ fun SetInputBottomSheet(
                                     weightText = AppFormatting.formatNumber(w)
                                     problem = null
                                 },
-                                label = { Text(AppFormatting.formatSignedWeightCell(w, kind)) },
+                                label = { Text(AppFormatting.formatSignedWeightCell(weightUnit.toKilograms(w), kind, weightUnit)) },
                             )
                         }
                     }
@@ -240,7 +252,7 @@ fun SetInputBottomSheet(
                     problem = if (isLogging) SetInputRules.problem(parsedWeight, repsText.toIntOrNull(), kind) else null
                     when {
                         problem != null -> Unit
-                        parsedWeight != null && WeightMath.isUnusuallyHigh(parsedWeight, referenceWeight) -> isConfirmingWeight = true
+                        parsedKilograms != null && WeightMath.isUnusuallyHigh(parsedKilograms, referenceWeight) -> isConfirmingWeight = true
                         else -> save()
                     }
                 },
@@ -258,10 +270,10 @@ fun SetInputBottomSheet(
         }
     }
 
-    if (isConfirmingWeight && parsedWeight != null) {
+    if (isConfirmingWeight && parsedKilograms != null) {
         AlertDialog(
             onDismissRequest = { isConfirmingWeight = false },
-            title = { Text(stringResource(R.string.input_unusual_title, AppFormatting.formatWeight(parsedWeight, kind, weightUnit))) },
+            title = { Text(stringResource(R.string.input_unusual_title, AppFormatting.formatWeight(parsedKilograms, kind, weightUnit))) },
             text = { Text(stringResource(R.string.input_unusual_message)) },
             confirmButton = { TextButton(onClick = ::save) { Text(stringResource(R.string.input_unusual_confirm)) } },
             dismissButton = {

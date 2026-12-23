@@ -4,8 +4,11 @@ import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightMath
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.model.loadableSets
+import at.leonhorner.justanothergymapp.core.model.toKilograms
 import java.util.UUID
 import kotlin.math.max
 
@@ -17,6 +20,14 @@ sealed interface WorkoutImprovement {
             is MoreWeight, is MoreReps -> false
             is RecordWeight, is RecordReps, is RecordEstimated1RM -> true
         }
+
+    /** Converts numbers in [unit] to kilograms. */
+    fun toKilograms(unit: WeightUnit): WorkoutImprovement = when (this) {
+        is MoreWeight -> MoreWeight(unit.toKilograms(from), unit.toKilograms(to))
+        is RecordWeight -> RecordWeight(unit.toKilograms(weight))
+        is RecordEstimated1RM -> RecordEstimated1RM(unit.toKilograms(weight))
+        is MoreReps, is RecordReps -> this
+    }
 
     /** Heavier top set than in the previous session (for assisted variants: less assistance). */
     data class MoreWeight(val from: Double, val to: Double) : WorkoutImprovement
@@ -58,13 +69,18 @@ data class WorkoutSummary(
 
 /** Compares a finished workout with the earlier sessions of the same variants. */
 object WorkoutSummaryEngine {
-    /** [sessions] are all logged sessions; [session] itself and later sessions are ignored. */
+    /**
+     * [sessions] are all logged sessions; [session] itself and later sessions are ignored.
+     * [unit] is the unit of the gym. Weights entered in the other unit are compared by what can be loaded
+     * there, so that rounding between units is no improvement. All results are in kilograms.
+     */
     fun summarize(
         session: WorkoutSession,
         sessions: List<WorkoutSession>,
         variants: List<Variant>,
+        unit: WeightUnit = WeightUnit.kg,
     ): WorkoutSummary {
-        val kindByVariant = variants.associate { it.id to it.weightKind }
+        val variantById = variants.associateBy { it.id }
         val earlier = sessions
             .filter { it.id != session.id && it.startedAt.isBefore(session.startedAt) }
             .sortedBy { it.startedAt }
@@ -72,15 +88,22 @@ object WorkoutSummaryEngine {
         val exercises = mutableListOf<ExerciseSummary>()
         var tonnage = 0.0
         for (variantId in session.exercises.map { it.variantId }.distinct()) {
-            val kind = kindByVariant[variantId] ?: WeightKind.absolute
+            val kind = variantById[variantId]?.weightKind ?: WeightKind.absolute
             val sets = workingSets(variantId, session)
             if (sets.isEmpty()) continue
             val history = earlier.map { workingSets(variantId, it) }.filter { it.isNotEmpty() }
+            val variant = variantById[variantId]
+            val improvements = if (variant == null) {
+                improvements(sets, history, kind)
+            } else {
+                improvements(variant.loadableSets(sets, unit), history.map { variant.loadableSets(it, unit) }, kind)
+                    .map { it.toKilograms(unit) }
+            }
             exercises += ExerciseSummary(
                 variantId = variantId,
                 workingSets = sets,
                 hasPreviousSession = history.isNotEmpty(),
-                improvements = improvements(sets, history, kind),
+                improvements = improvements,
             )
             if (kind == WeightKind.absolute || kind == WeightKind.added) {
                 tonnage += sets.sumOf { max(0.0, it.weight ?: 0.0) * max(0, it.reps ?: 0) }

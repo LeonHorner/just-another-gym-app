@@ -1,17 +1,23 @@
 package at.leonhorner.justanothergymapp.training
 
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutSummary
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutSummaryEngine
 
 /** A saved workout whose result is shown before returning to the Training tab. */
-data class CompletedWorkout(val title: String, val summary: WorkoutSummary) {
+data class CompletedWorkout(val title: String, val summary: WorkoutSummary, val weightUnit: WeightUnit) {
     companion object {
-        fun from(session: WorkoutSession, title: String, snapshot: GymDataSnapshot): CompletedWorkout = CompletedWorkout(
-            title = title,
-            summary = WorkoutSummaryEngine.summarize(session, snapshot.sessions, snapshot.variants),
-        )
+        fun from(session: WorkoutSession, title: String, snapshot: GymDataSnapshot): CompletedWorkout {
+            val unit = snapshot.weightUnitForGym(session.gymId)
+            return CompletedWorkout(
+                title = title,
+                summary = WorkoutSummaryEngine.summarize(session, snapshot.sessions, snapshot.variants, unit),
+                weightUnit = unit,
+            )
+        }
     }
 }
 

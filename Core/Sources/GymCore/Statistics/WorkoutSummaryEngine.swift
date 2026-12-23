@@ -20,6 +20,20 @@ public enum WorkoutImprovement: Sendable, Equatable, Hashable {
         case .recordWeight, .recordReps, .recordEstimated1RM: return true
         }
     }
+
+    /// Converts numbers in `unit` to kilograms.
+    func inKilograms(from unit: WeightUnit) -> WorkoutImprovement {
+        switch self {
+        case .moreWeight(let from, let to):
+            return .moreWeight(from: unit.kilograms(fromValue: from), to: unit.kilograms(fromValue: to))
+        case .recordWeight(let weight):
+            return .recordWeight(unit.kilograms(fromValue: weight))
+        case .recordEstimated1RM(let weight):
+            return .recordEstimated1RM(unit.kilograms(fromValue: weight))
+        case .moreReps, .recordReps:
+            return self
+        }
+    }
 }
 
 /// What was logged for one variant in a finished workout and what improved.
@@ -67,13 +81,17 @@ public struct WorkoutSummary: Sendable, Equatable {
 
 /// Compares a finished workout with the earlier sessions of the same variants.
 public enum WorkoutSummaryEngine {
-    /// - Parameter sessions: All logged sessions. `session` itself and later sessions are ignored.
+    /// - Parameters:
+    ///   - sessions: All logged sessions. `session` itself and later sessions are ignored.
+    ///   - unit: Unit of the gym. Weights entered in the other unit are compared by what can be loaded there,
+    ///     so that rounding between units is no improvement. All results are in kilograms.
     public static func summarize(
         _ session: WorkoutSession,
         sessions: [WorkoutSession],
-        variants: [Variant]
+        variants: [Variant],
+        unit: WeightUnit = .kg
     ) -> WorkoutSummary {
-        let kindByVariant = Dictionary(variants.map { ($0.id, $0.weightKind) }, uniquingKeysWith: { first, _ in first })
+        let variantById = Dictionary(variants.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let earlier = sessions
             .filter { $0.id != session.id && $0.startedAt < session.startedAt }
             .sorted { $0.startedAt < $1.startedAt }
@@ -81,16 +99,20 @@ public enum WorkoutSummaryEngine {
         var exercises: [ExerciseSummary] = []
         var tonnage = 0.0
         for variantId in orderedVariantIds(in: session) {
-            let kind = kindByVariant[variantId] ?? .absolute
+            let variant = variantById[variantId]
+            let kind = variant?.weightKind ?? .absolute
             let sets = workingSets(of: variantId, in: session)
             guard !sets.isEmpty else { continue }
+            let loadable = { (sets: [WorkoutSet]) in variant?.loadableSets(sets, in: unit) ?? sets }
+            let resultUnit = variant == nil ? .kg : unit
             let history = earlier.map { workingSets(of: variantId, in: $0) }.filter { !$0.isEmpty }
             exercises.append(
                 ExerciseSummary(
                     variantId: variantId,
                     workingSets: sets,
                     hasPreviousSession: !history.isEmpty,
-                    improvements: improvements(of: sets, over: history, kind: kind)
+                    improvements: improvements(of: loadable(sets), over: history.map(loadable), kind: kind)
+                        .map { $0.inKilograms(from: resultUnit) }
                 )
             )
             if kind == .absolute || kind == .added {

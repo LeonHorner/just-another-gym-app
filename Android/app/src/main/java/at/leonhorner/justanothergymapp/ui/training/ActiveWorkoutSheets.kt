@@ -68,6 +68,7 @@ import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
@@ -87,6 +88,7 @@ fun ActiveExerciseDetailSheet(
     exercise: Exercise,
     variant: Variant?,
     item: ActiveExerciseItem,
+    weightUnit: WeightUnit,
     store: GymStore,
     onDismiss: () -> Unit,
 ) {
@@ -180,7 +182,7 @@ fun ActiveExerciseDetailSheet(
                     GymSectionCard(header = stringResource(R.string.workout_recent_history)) {
                         recentSessions.forEachIndexed { idx, sets ->
                             val summary = sets.joinToString("  ·  ") {
-                                AppFormatting.formatSetCompact(it, variant?.weightKind ?: WeightKind.absolute)
+                                AppFormatting.formatSetCompact(it, variant?.weightKind ?: WeightKind.absolute, weightUnit)
                             }
                             Text(
                                 text = "${idx + 1}. $summary",
@@ -207,6 +209,7 @@ fun ActiveExerciseDetailSheet(
             store = store,
             exerciseId = exercise.id,
             existingVariant = variant,
+            weightUnit = weightUnit,
             onDismiss = { showVariantEditor = false },
         )
     }

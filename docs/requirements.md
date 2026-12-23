@@ -48,7 +48,7 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 
 | Object | Content |
 |---|---|
-| Gym | Name |
+| Gym | Name, optional weight unit |
 | Exercise | Name, primary and secondary muscle groups, description (movement, focus, common mistakes) |
 | Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, weight kind, either a weight step or a list of fixed weights, machine settings (free text), optional own setup and execution text, optional photo, video and external link |
 
@@ -70,6 +70,12 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   are available automatically in every gym. Variants marked `selectedGyms` can
   belong to one or several gyms and share one progression history across those
   gyms.
+- Each gym has its own weight unit (kg or lb) or follows the default unit. The
+  default unit also applies without a gym and in statistics. Workouts at a gym,
+  their history and suggestions use the unit of that gym.
+- Weights are stored in kilograms, so switching a unit or a gym only changes the
+  shown number. Suggestions use weights that can be loaded in the unit of the
+  gym: a step of 2.5 kg counts as 5 lb.
 - Starting a session optionally selects a gym (preselected: the last one).
   "No gym" offers all variants.
 - The preselected variant of an exercise is the one last trained on the same
@@ -247,8 +253,8 @@ logs it. The normative examples are in
   [`spec/export.schema.json`](../spec/export.schema.json), as a file through the
   Files app and the share sheet. Settings show when a backup was last saved or
   shared.
-- Changing the weight unit does not convert stored weights and asks for
-  confirmation once workouts exist.
+- An import takes over the default weight unit only while no workout is logged.
+  Otherwise the imported gyms keep the unit of the backup as their own.
 - One-time CSV history import compatible with Alpha Progression's CSV export
   (see below) with a preview; labeled neutrally in the UI ("Import CSV
   history") with factual compatibility text.

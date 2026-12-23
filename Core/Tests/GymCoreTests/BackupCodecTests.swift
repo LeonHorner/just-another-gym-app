@@ -109,7 +109,7 @@ struct BackupCodecTests {
         #expect(preview.addedExercises.count == 1)
         #expect(preview.addedVariants.count == 2)
         #expect(preview.addedSessions.count == 1)
-        #expect(!preview.warnings.isEmpty)
+        #expect(preview.warnings.isEmpty)
 
         let merged = BackupCodec.applyImport(preview: preview, to: existing)
         #expect(merged.gyms.count == 1)

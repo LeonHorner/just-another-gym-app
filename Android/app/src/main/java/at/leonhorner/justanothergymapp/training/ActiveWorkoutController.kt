@@ -7,10 +7,12 @@ import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.VariantResolver
 import at.leonhorner.justanothergymapp.core.model.WeightKind
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.model.linkingSuperset
 import at.leonhorner.justanothergymapp.core.model.supersetLabels
+import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -78,6 +80,10 @@ class ActiveWorkoutController(
     val state: StateFlow<ActiveWorkoutState> = _state.asStateFlow()
 
     var onWorkingSetRestEvent: ((CompletedSetRestEvent) -> Unit)? = null
+
+    /** Unit of the gym of this workout. */
+    private fun weightUnit(store: GymStore): WeightUnit =
+        store.state.value.snapshot.weightUnitForGym(_state.value.gymId)
 
     fun selectExercise(index: Int) {
         val current = _state.value
@@ -160,7 +166,7 @@ class ActiveWorkoutController(
         }
         val snapshot = store.state.value.snapshot
         val suggestion = snapshot.variants.firstOrNull { it.id == item.variantId }?.let { variant ->
-            ProgressionEngine.suggestNextSession(variant, repRange, item.plannedSets, variantHistory(variant.id, snapshot.sessions))
+            ProgressionEngine.suggestNextSession(variant, repRange, item.plannedSets, variantHistory(variant.id, snapshot.sessions), weightUnit(store))
         }
         var workingIndex = -1
         val updatedSets = item.sets.map { row ->
@@ -228,7 +234,7 @@ class ActiveWorkoutController(
         val workingWeight = item.sets.firstOrNull { it.type == SetType.working }?.let { it.weight ?: it.suggestedWeight }
 
         val suggested = if (variant != null && variant.weightKind != WeightKind.bodyweight && workingWeight != null && workingWeight > 0.0) {
-            ProgressionEngine.suggestWarmUpSet(workingWeight, variant, existingWarmUps)
+            ProgressionEngine.suggestWarmUpSet(workingWeight, variant, existingWarmUps, weightUnit(store))
         } else {
             null
         }
@@ -389,7 +395,7 @@ class ActiveWorkoutController(
         val item = current.exercises.getOrNull(exerciseIndex) ?: return
         val variant = store.state.value.snapshot.variants.firstOrNull { it.id == variantId } ?: return
         val history = variantHistory(variant.id, store.state.value.snapshot.sessions)
-        val suggestion = ProgressionEngine.suggestNextSession(variant, item.repRange, item.plannedSets, history)
+        val suggestion = ProgressionEngine.suggestNextSession(variant, item.repRange, item.plannedSets, history, weightUnit(store))
         val previousSets = history.lastOrNull().orEmpty()
         var workingIdx = 0
         val updatedSets = item.sets.map { row ->
@@ -466,6 +472,7 @@ class ActiveWorkoutController(
             supersetGroup = item.supersetGroup,
             note = if (logged.isEmpty()) item.note else "",
             isPlanned = item.isPlanned,
+            gymId = _state.value.gymId,
             store = store,
         )
         val list = current.exercises.toMutableList()
@@ -510,6 +517,7 @@ class ActiveWorkoutController(
             supersetGroup = null,
             note = "",
             isPlanned = false,
+            gymId = current.gymId,
             store = store,
         )
         val updated = current.exercises + item
@@ -582,7 +590,7 @@ class ActiveWorkoutController(
         val summary = if (kind == WeightKind.bodyweight) {
             "BW × ${reps ?: item.repRange.min}"
         } else {
-            val wText = AppFormatting.formatWeight(weight, kind, store.state.value.weightUnit)
+            val wText = AppFormatting.formatWeight(weight, kind, weightUnit(store))
             if (reps != null) "$wText × $reps" else wText
         }
         val canCheckOff = variant != null && (kind == WeightKind.bodyweight || weight != null) && reps != null
@@ -682,7 +690,7 @@ class ActiveWorkoutController(
         val completedWorking = item.sets
             .filter { it.type == SetType.working && it.isCompleted }
             .map { WorkoutSet(type = SetType.working, weight = it.weight, reps = it.reps, rir = it.rir) }
-        val reducedWeight = ProgressionEngine.suggestNextSetWeight(variant, item.repRange, completedWorking)
+        val reducedWeight = ProgressionEngine.suggestNextSetWeight(variant, item.repRange, completedWorking, weightUnit(store))
         if (reducedWeight == null && item.rationaleBeforeReduction == null) return
 
         val updatedSets = item.sets.map { row ->
@@ -787,7 +795,7 @@ class ActiveWorkoutController(
         val kind = variant?.weightKind ?: WeightKind.absolute
         val w = row.weight ?: row.suggestedWeight
         val r = row.reps ?: row.suggestedReps
-        val wText = AppFormatting.formatWeight(w, kind, store.state.value.weightUnit)
+        val wText = AppFormatting.formatWeight(w, kind, weightUnit(store))
         return if (r != null) "$wText × $r" else wText
     }
 
@@ -832,6 +840,7 @@ class ActiveWorkoutController(
                     supersetGroup = ex.supersetGroup,
                     note = ex.note ?: "",
                     isPlanned = true,
+                    gymId = gymId,
                     store = store,
                 )
             }
@@ -895,12 +904,14 @@ class ActiveWorkoutController(
             supersetGroup: Int?,
             note: String,
             isPlanned: Boolean,
+            gymId: UUID?,
             store: GymStore,
         ): ActiveExerciseItem {
             val snapshot = store.state.value.snapshot
+            val unit = snapshot.weightUnitForGym(gymId)
             val history = variant?.let { variantHistory(it.id, snapshot.sessions) }.orEmpty()
             val suggestion = if (variant != null) {
-                ProgressionEngine.suggestNextSession(variant, repRange, setsCount, history)
+                ProgressionEngine.suggestNextSession(variant, repRange, setsCount, history, unit)
             } else {
                 null
             }

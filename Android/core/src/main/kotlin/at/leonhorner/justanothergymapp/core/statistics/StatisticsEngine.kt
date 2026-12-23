@@ -5,8 +5,14 @@ import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightMath
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.model.entryUnit
+import at.leonhorner.justanothergymapp.core.model.expressedIn
+import at.leonhorner.justanothergymapp.core.model.fromKilograms
+import at.leonhorner.justanothergymapp.core.model.loadableSets
+import at.leonhorner.justanothergymapp.core.model.toKilograms
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import java.time.Instant
 import java.time.ZoneId
@@ -30,7 +36,7 @@ data class MuscleVolume(
     val muscle: String,
     /** Effective weekly working sets (primary counts `1.0`, secondary counts `0.5`). */
     val workingSets: Double,
-    /** Effective weekly tonnage in the session unit (primary counts `1.0`, secondary counts `0.5`). */
+    /** Effective weekly tonnage in kilograms (primary counts `1.0`, secondary counts `0.5`). */
     val tonnage: Double,
 )
 
@@ -77,6 +83,8 @@ data class StagnatingVariant(
     val workingWeight: Double,
     val resetWeight: Double?,
     val sessionsWithoutProgress: Int,
+    /** Unit in which the working weight was entered and the reset weight can be loaded. */
+    val weightUnit: WeightUnit = WeightUnit.kg,
 )
 
 /** Pure, clock-injected statistical calculations over training history. */
@@ -278,14 +286,17 @@ object StatisticsEngine {
                     .flatMap { ex -> ex.sets.filter { it.type == SetType.working } }
                 working.ifEmpty { null }
             }
-            if (!ProgressionEngine.detectStagnation(history)) continue
             val lastWeight = history.lastOrNull()?.firstOrNull()?.weight ?: continue
+            val unit = WeightUnit.entryUnit(lastWeight)
+            if (!ProgressionEngine.detectStagnation(history.map { variant.loadableSets(it, unit) })) continue
+            val resetWeight = ProgressionEngine.computeResetWeight(unit.fromKilograms(lastWeight), variant.expressedIn(unit))
             result.add(
                 StagnatingVariant(
                     variantId = variant.id,
-                    workingWeight = WeightMath.normalized(lastWeight),
-                    resetWeight = ProgressionEngine.computeResetWeight(lastWeight, variant),
+                    workingWeight = lastWeight,
+                    resetWeight = resetWeight?.let { variant.toKilograms(it, unit) },
                     sessionsWithoutProgress = ProgressionEngine.STAGNATION_SESSION_COUNT,
+                    weightUnit = unit,
                 ),
             )
         }

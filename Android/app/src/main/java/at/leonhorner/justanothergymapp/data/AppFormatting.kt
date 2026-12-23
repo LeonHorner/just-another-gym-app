@@ -5,6 +5,7 @@ import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.model.fromKilograms
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutImprovement
 import java.text.NumberFormat
@@ -14,6 +15,11 @@ import kotlin.math.max
 
 /** Locale-aware formatting helpers matching iOS `AppFormatting.swift`. */
 object AppFormatting {
+    /** Number to show in [unit] for a weight stored in kilograms. */
+    fun formatWeightNumber(kilograms: Double, unit: WeightUnit, locale: Locale = Locale.getDefault()): String =
+        formatNumber(unit.fromKilograms(kilograms), locale)
+
+    /** [value] is in kilograms, like every weight passed to these helpers, and shown in [unit]. */
     fun formatWeight(
         value: Double?,
         kind: WeightKind = WeightKind.absolute,
@@ -23,7 +29,7 @@ object AppFormatting {
     ): String {
         if (kind == WeightKind.bodyweight) return bwLabel
         if (value == null) return "—"
-        val formatted = formatNumber(value, locale)
+        val formatted = formatWeightNumber(value, unit, locale)
         return when (kind) {
             WeightKind.absolute -> "$formatted ${unit.rawValue}"
             WeightKind.added -> "+$formatted ${unit.rawValue}"
@@ -35,12 +41,13 @@ object AppFormatting {
     fun formatSignedWeightCell(
         value: Double?,
         kind: WeightKind,
+        unit: WeightUnit,
         locale: Locale = Locale.getDefault(),
         bwLabel: String = "BW",
     ): String {
         if (kind == WeightKind.bodyweight) return bwLabel
         if (value == null) return "—"
-        val formatted = formatNumber(value, locale)
+        val formatted = formatWeightNumber(value, unit, locale)
         return when (kind) {
             WeightKind.assisted -> "−$formatted"
             WeightKind.added -> "+$formatted"
@@ -55,7 +62,7 @@ object AppFormatting {
         isGerman: Boolean,
         locale: Locale = Locale.getDefault(),
     ): String {
-        val value = formatNumber(breakdown.value, locale)
+        val value = formatWeightNumber(breakdown.value, unit, locale)
         return when (breakdown.kind) {
             Variant.MachineLoadBreakdown.Kind.assistedMachineSetting ->
                 if (isGerman) "Am Gerät: −$value ${unit.rawValue}" else "On machine: −$value ${unit.rawValue}"
@@ -63,18 +70,6 @@ object AppFormatting {
                 if (isGerman) "Scheiben laden: $value ${unit.rawValue}" else "Load plates: $value ${unit.rawValue}"
             Variant.MachineLoadBreakdown.Kind.totalAddedWithBase ->
                 if (isGerman) "Mit Basis: +$value ${unit.rawValue}" else "With base: +$value ${unit.rawValue}"
-        }
-    }
-
-    fun formatMachineLoadShort(
-        breakdown: Variant.MachineLoadBreakdown,
-        locale: Locale = Locale.getDefault(),
-    ): String {
-        val value = formatNumber(breakdown.value, locale)
-        return when (breakdown.kind) {
-            Variant.MachineLoadBreakdown.Kind.assistedMachineSetting -> "−$value"
-            Variant.MachineLoadBreakdown.Kind.additionalPlates -> value
-            Variant.MachineLoadBreakdown.Kind.totalAddedWithBase -> "+$value"
         }
     }
 
@@ -104,12 +99,13 @@ object AppFormatting {
     fun formatSetCompact(
         set: WorkoutSet,
         kind: WeightKind = WeightKind.absolute,
+        unit: WeightUnit,
         locale: Locale = Locale.getDefault(),
     ): String {
         val repsPart = set.reps?.toString() ?: "—"
         if (kind == WeightKind.bodyweight) return "BW × $repsPart"
         val weight = set.weight ?: return "— × $repsPart"
-        val w = formatNumber(weight, locale)
+        val w = formatWeightNumber(weight, unit, locale)
         return when (kind) {
             WeightKind.added -> "+$w × $repsPart"
             WeightKind.assisted -> "−$w × $repsPart"

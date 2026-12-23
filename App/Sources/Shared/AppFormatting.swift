@@ -4,6 +4,12 @@ import SwiftUI
 
 /// Locale-aware formatting helpers for weights, sets, durations, and progression copy.
 enum AppFormatting {
+    /// Number to show in `unit` for a weight stored in kilograms.
+    static func formatWeightNumber(_ kilograms: Double, unit: WeightUnit) -> String {
+        formatNumber(unit.value(fromKilograms: kilograms))
+    }
+
+    /// `value` is in kilograms, like every weight passed to these helpers, and shown in `unit`.
     static func formatWeight(_ value: Double?, kind: WeightKind = .absolute, unit: WeightUnit) -> String {
         if kind == .bodyweight {
             return String(localized: "BW")
@@ -11,7 +17,7 @@ enum AppFormatting {
         guard let value else {
             return "—"
         }
-        let formatted = formatNumber(value)
+        let formatted = formatWeightNumber(value, unit: unit)
         switch kind {
         case .absolute:
             return "\(formatted) \(unit.rawValue)"
@@ -24,12 +30,12 @@ enum AppFormatting {
         }
     }
 
-    static func formatSignedWeightCell(_ value: Double?, kind: WeightKind) -> String {
+    static func formatSignedWeightCell(_ value: Double?, kind: WeightKind, unit: WeightUnit) -> String {
         if kind == .bodyweight {
             return String(localized: "BW")
         }
         guard let value else { return "—" }
-        let formatted = formatNumber(value)
+        let formatted = formatWeightNumber(value, unit: unit)
         switch kind {
         case .assisted: return "−\(formatted)"
         case .added: return "+\(formatted)"
@@ -39,7 +45,7 @@ enum AppFormatting {
     }
 
     static func formatMachineLoadCue(_ breakdown: Variant.MachineLoadBreakdown, unit: WeightUnit) -> String {
-        let val = formatNumber(breakdown.value)
+        let val = formatWeightNumber(breakdown.value, unit: unit)
         switch breakdown.kind {
         case .assistedMachineSetting:
             return String(localized: "On machine: −\(val) \(unit.rawValue)")
@@ -47,15 +53,6 @@ enum AppFormatting {
             return String(localized: "Load plates: \(val) \(unit.rawValue)")
         case .totalAddedWithBase:
             return String(localized: "With base: +\(val) \(unit.rawValue)")
-        }
-    }
-
-    static func formatMachineLoadShort(_ breakdown: Variant.MachineLoadBreakdown) -> String {
-        let val = formatNumber(breakdown.value)
-        switch breakdown.kind {
-        case .assistedMachineSetting: return "−\(val)"
-        case .additionalPlates: return val
-        case .totalAddedWithBase: return "+\(val)"
         }
     }
 
@@ -97,7 +94,7 @@ enum AppFormatting {
         guard let weight = set.weight else {
             return "— × \(repsPart)"
         }
-        let w = formatNumber(weight)
+        let w = formatWeightNumber(weight, unit: unit)
         switch kind {
         case .added: return "+\(w) × \(repsPart)"
         case .assisted: return "−\(w) × \(repsPart)"

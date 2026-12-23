@@ -6166,6 +6166,70 @@
         }
       }
     },
+    "Default weight unit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard-Einheit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default weight unit"
+          }
+        }
+      }
+    },
+    "Default (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default (%@)"
+          }
+        }
+      }
+    },
+    "Used without a gym, in statistics and for gyms without their own unit. Weights are converted; what you logged stays the same.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt ohne Gym, in der Statistik und für Gyms ohne eigene Einheit. Gewichte werden umgerechnet, deine Einträge bleiben gleich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used without a gym, in statistics and for gyms without their own unit. Weights are converted; what you logged stays the same."
+          }
+        }
+      }
+    },
+    "Weights in this gym are shown and entered in this unit. Switching converts them; what you logged stays the same.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In diesem Gym werden Gewichte in dieser Einheit angezeigt und eingegeben. Beim Wechsel wird umgerechnet, deine Einträge bleiben gleich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weights in this gym are shown and entered in this unit. Switching converts them; what you logged stays the same."
+          }
+        }
+      }
+    },
     "Weight unit": {
       "localizations": {
         "de": {
@@ -7036,54 +7100,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add set"
-          }
-        }
-      }
-    },
-    "Switch to %@?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf %@ umstellen?"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Switch to %@?"
-          }
-        }
-      }
-    },
-    "Switch": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Umstellen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Switch"
-          }
-        }
-      }
-    },
-    "Saved weights are not converted. 80 %@ becomes 80 %@, also in your history and suggestions.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gespeicherte Gewichte werden nicht umgerechnet. Aus 80 %1$@ werden 80 %2$@, auch in deinem Verlauf und den Vorschlägen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved weights are not converted. 80 %1$@ becomes 80 %2$@, also in your history and suggestions."
           }
         }
       }

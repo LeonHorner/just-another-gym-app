@@ -76,7 +76,7 @@ fun SetTable(
     onDelete: (Int) -> Unit,
     onEditValues: (Int) -> Unit,
 ) {
-    val rows = setRowTexts(item, weightKind)
+    val rows = setRowTexts(item, weightKind, weightUnit)
     val headerStyle = MaterialTheme.typography.labelMedium
     val headerColor = MaterialTheme.colorScheme.onSurfaceVariant
     val valueStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
@@ -225,7 +225,7 @@ fun SetTable(
 @Composable
 private fun weightUnitLabel(unit: WeightUnit): String = "${stringResource(R.string.workout_weight)} (${unit.rawValue})"
 
-private fun setRowTexts(item: ActiveExerciseItem, weightKind: WeightKind): List<SetRowTexts> {
+private fun setRowTexts(item: ActiveExerciseItem, weightKind: WeightKind, unit: WeightUnit): List<SetRowTexts> {
     var workingCount = 0
     return item.sets.map { row ->
         val isWorking = row.type == SetType.working
@@ -233,8 +233,8 @@ private fun setRowTexts(item: ActiveExerciseItem, weightKind: WeightKind): List<
         val previous = if (isWorking) item.previousSets.getOrNull(workingCount - 1) else null
         SetRowTexts(
             label = if (isWorking) "$workingCount" else "W",
-            previous = previous?.let { AppFormatting.formatSetCompact(it, weightKind) } ?: NO_VALUE,
-            weight = AppFormatting.formatSignedWeightCell(row.weight ?: row.suggestedWeight, weightKind),
+            previous = previous?.let { AppFormatting.formatSetCompact(it, weightKind, unit) } ?: NO_VALUE,
+            weight = AppFormatting.formatSignedWeightCell(row.weight ?: row.suggestedWeight, weightKind, unit),
             reps = (row.reps ?: row.suggestedReps)?.toString() ?: NO_VALUE,
             rir = row.rir?.toString() ?: NO_VALUE,
         )

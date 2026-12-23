@@ -1,6 +1,6 @@
 import Foundation
 
-/// Unit used to display and persist weights in exports.
+/// Unit in which weights are shown and entered. Stored weights are always in kilograms.
 public enum WeightUnit: String, Codable, Sendable, CaseIterable, Equatable {
     case kg
     case lb

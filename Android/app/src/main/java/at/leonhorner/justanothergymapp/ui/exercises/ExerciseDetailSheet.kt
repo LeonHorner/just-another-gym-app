@@ -46,6 +46,7 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.weightUnitForVariant
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.MuscleCatalog
@@ -161,7 +162,7 @@ fun ExerciseDetailSheet(
                         Text(
                             text = stringResource(
                                 R.string.variants_base_weight_summary,
-                                AppFormatting.formatWeight(base, unit = state.weightUnit),
+                                AppFormatting.formatWeight(base, unit = state.snapshot.weightUnitForVariant(variant)),
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
