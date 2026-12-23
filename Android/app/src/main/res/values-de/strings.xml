@@ -29,6 +29,7 @@
     <string name="common_paste_clipboard">Aus Zwischenablage einfügen</string>
     <string name="common_save">Speichern</string>
     <string name="common_search">Suchen</string>
+    <string name="common_selected">Ausgewählt</string>
     <string name="common_share">Teilen</string>
 
     <string name="plans_active_badge">Aktiv</string>
@@ -40,6 +41,7 @@
     <string name="plans_day_done">Erledigt</string>
     <string name="plans_day_empty">Keine Übungen an diesem Tag.</string>
     <string name="picker_empty_subtitle">Gib oben einen Namen ein, um deine erste Übung anzulegen.</string>
+    <string name="picker_variants_no_matches">Versuche eine andere Übung oder ein anderes Gerät.</string>
     <string name="plans_day_header">Tag %1$d</string>
     <string name="plans_day_name_label">Tagname</string>
     <string name="plans_day_next">Als Nächstes</string>
@@ -359,6 +361,7 @@
     <string name="notif_workout_complete">Alle geplanten Sätze erledigt</string>
 
     <string name="stats_chart_a11y">Fortschrittsdiagramm für %1$s mit %2$d Einheiten</string>
+    <string name="stats_choose_variant">Übung auswählen</string>
     <string name="stats_days_ago">vor %1$d Tg.</string>
     <string name="stats_empty_subtitle">Schließe ein Training ab oder importiere deinen Verlauf, um Volumen, Fortschritt und Rekorde zu sehen.</string>
     <string name="stats_empty_title">Noch keine Statistiken</string>
@@ -379,16 +382,11 @@
     <string name="stats_record_best_weight">Höchstes Gewicht</string>
     <string name="stats_records_empty">Arbeitssätze loggen, um Rekorde zu berechnen.</string>
     <string name="stats_records_title">Persönliche Rekorde</string>
-    <string name="stats_reset_button">Reset</string>
-    <string name="stats_reset_confirm">Reset-Notiz speichern</string>
-    <string name="stats_reset_dialog_message">Speichert eine Reset-Notiz mit %1$s für deine nächste Einheit an dieser Variante. Dein Verlauf bleibt unverändert.</string>
-    <string name="stats_reset_dialog_title">Manueller Gewichts-Reset</string>
-    <string name="stats_reset_note_text">Manueller Reset empfohlen: %1$s</string>
-    <string name="stats_reset_saved_message">Reset-Notiz (%1$s) an %2$s gespeichert.</string>
-    <string name="stats_reset_saved_title">Reset gespeichert</string>
     <string name="stats_sessions_per_week">Einheiten / Woche</string>
     <string name="stats_sets_format">%1$s Sätze</string>
+    <string name="stats_stagnation_hint">Im nächsten Training kannst du das empfohlene Gewicht mit einem Tipp übernehmen.</string>
     <string name="stats_stagnation_title">Stagnation erkannt</string>
+    <string name="stats_suggested_weight">Empfohlenes Gewicht: %1$s</string>
     <string name="stats_table_toggle">Tabelle</string>
     <string name="stats_total_sessions">Einheiten gesamt</string>
     <string name="stats_variant_fallback">Variante</string>
