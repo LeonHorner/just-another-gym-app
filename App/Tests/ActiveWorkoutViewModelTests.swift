@@ -755,6 +755,26 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.exercises.map(\.supersetGroup) == [1, 1, nil])
     }
 
+    @Test("a superset in the middle of a workout continues the numbering")
+    func supersetNumbering() throws {
+        let (_, vm) = try startThreeExercises(supersetGroups: [nil, 1, 1])
+
+        #expect(vm.exercises.indices.map { vm.pillLabel(for: $0) } == ["1", "2A", "2B"])
+    }
+
+    @Test("linking moves the partner next to the exercise and keeps the selection")
+    func linkingMovesPartner() throws {
+        let (_, vm) = try startThreeExercises()
+        let ids = vm.exercises.map(\.id)
+        vm.selectedExerciseIndex = 1
+
+        vm.linkSuperset(indexA: 0, indexB: 2)
+
+        #expect(vm.exercises.map(\.id) == [ids[0], ids[2], ids[1]])
+        #expect(vm.exercises.map(\.supersetGroup) == [1, 1, nil])
+        #expect(vm.currentExercise?.id == ids[1])
+    }
+
     @Test("removing one of three superset exercises keeps the other two linked")
     func removalFromTriple() throws {
         let (_, vm) = try startThreeExercises(supersetGroups: [1, 1, 1])

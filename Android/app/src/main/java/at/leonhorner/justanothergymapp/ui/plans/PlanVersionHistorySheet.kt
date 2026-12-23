@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.Plan
+import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
@@ -79,11 +80,11 @@ fun PlanVersionHistorySheet(
                             text = day.name,
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                         )
+                        val labels = day.exercises.supersetLabels()
                         day.exercises.forEachIndexed { idx, ex ->
                             val name = exerciseById[ex.exerciseId]?.name ?: "—"
-                            val supersetSuffix = ex.supersetGroup?.let { " · S$it" } ?: ""
                             Text(
-                                text = "${idx + 1}. $name · ${ex.sets}×${AppFormatting.formatRepRange(ex.repRange)}$supersetSuffix",
+                                text = "${labels[idx]}. $name · ${ex.sets}×${AppFormatting.formatRepRange(ex.repRange)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

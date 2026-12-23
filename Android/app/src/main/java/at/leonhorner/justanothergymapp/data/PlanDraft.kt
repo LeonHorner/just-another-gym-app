@@ -4,7 +4,14 @@ import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.RepRange
+import at.leonhorner.justanothergymapp.core.model.SupersetMember
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
+import at.leonhorner.justanothergymapp.core.model.gatheringSupersets
+import at.leonhorner.justanothergymapp.core.model.isLinkedToNext
+import at.leonhorner.justanothergymapp.core.model.linkingSuperset
+import at.leonhorner.justanothergymapp.core.model.movingSupersetMember
+import at.leonhorner.justanothergymapp.core.model.removingSupersetMember
+import at.leonhorner.justanothergymapp.core.model.splittingSupersetAfter
 import java.time.Instant
 import java.util.UUID
 
@@ -28,9 +35,9 @@ data class PlanDraft(
         val repMinText: String = "8",
         val repMaxText: String = "12",
         val restSecondsText: String = "90",
-        val supersetGroup: Int? = null,
+        override val supersetGroup: Int? = null,
         val note: String = "",
-    ) {
+    ) : SupersetMember<Exercise> {
         /** Null while the two fields do not describe a range. */
         val repRange: RepRange?
             get() {
@@ -38,6 +45,8 @@ data class PlanDraft(
                 val max = repMaxText.toIntOrNull()?.takeIf { it >= min } ?: return null
                 return RepRange(min = min, max = max)
             }
+
+        override fun withSupersetGroup(group: Int?) = copy(supersetGroup = group)
     }
 
     val isValid: Boolean
@@ -53,13 +62,25 @@ data class PlanDraft(
 
     fun moveDay(from: Int, to: Int): PlanDraft = copy(days = days.moved(from, to))
 
-    fun moveExercise(dayIndex: Int, from: Int, to: Int): PlanDraft =
-        updateDay(dayIndex) { it.copy(exercises = it.exercises.moved(from, to)) }
+    fun moveExercise(dayIndex: Int, exerciseIndex: Int, later: Boolean): PlanDraft =
+        updateExercises(dayIndex) { it.movingSupersetMember(exerciseIndex, later) }
+
+    /** Links the exercise with the next one of the day, or separates them if they are linked. */
+    fun toggleSupersetWithNext(dayIndex: Int, exerciseIndex: Int): PlanDraft = updateExercises(dayIndex) {
+        if (it.isLinkedToNext(exerciseIndex)) {
+            it.splittingSupersetAfter(exerciseIndex)
+        } else {
+            it.linkingSuperset(exerciseIndex, exerciseIndex + 1)
+        }
+    }
 
     fun removeDay(index: Int): PlanDraft = copy(days = days.filterIndexed { i, _ -> i != index })
 
     fun removeExercise(dayIndex: Int, exerciseIndex: Int): PlanDraft =
-        updateDay(dayIndex) { day -> day.copy(exercises = day.exercises.filterIndexed { i, _ -> i != exerciseIndex }) }
+        updateExercises(dayIndex) { it.removingSupersetMember(exerciseIndex) }
+
+    private fun updateExercises(dayIndex: Int, change: (List<Exercise>) -> List<Exercise>): PlanDraft =
+        updateDay(dayIndex) { it.copy(exercises = change(it.exercises)) }
 
     /** [dayFallback] names days whose name was left empty, so that their exercises are never dropped. */
     fun toVersion(createdAt: Instant, reasonFallback: String, dayFallback: (Int) -> String): PlanVersion = PlanVersion(
@@ -90,7 +111,8 @@ data class PlanDraft(
                 Day(
                     id = day.id,
                     name = day.name,
-                    exercises = day.exercises.map { exercise ->
+                    // Linked exercises are edited as neighbors, also in plans that stored them apart.
+                    exercises = day.exercises.gatheringSupersets().map { exercise ->
                         Exercise(
                             exerciseId = exercise.exerciseId,
                             sets = exercise.sets,

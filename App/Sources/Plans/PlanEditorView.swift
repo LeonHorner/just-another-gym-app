@@ -166,7 +166,7 @@ struct PlanEditorView: View {
                 draft.removeExercises(at: offsets, fromDay: dayIdx)
             }
             .onMove { source, destination in
-                draft.days[dayIdx].exercises.move(fromOffsets: source, toOffset: destination)
+                draft.moveExercise(from: source, to: destination, inDay: dayIdx)
             }
 
             Button {
@@ -234,32 +234,19 @@ struct PlanEditorView: View {
 
     private func exerciseEditorRow(dayIndex: Int, exerciseIndex: Int) -> some View {
         let exId = draft.days[dayIndex].exercises[exerciseIndex].exerciseId
-        let name = store.snapshot.exercises.first { $0.id == exId }?.name ?? String(localized: "Exercise")
+        let exerciseName = store.snapshot.exercises.first { $0.id == exId }?.name ?? String(localized: "Exercise")
+        let name = "\(draft.days[dayIndex].exercises.supersetLabels[exerciseIndex]). \(exerciseName)"
         let setCount = draft.days[dayIndex].exercises[exerciseIndex].sets
         let range = draft.days[dayIndex].exercises[exerciseIndex].repRange
         let rest = draft.days[dayIndex].exercises[exerciseIndex].restSeconds ?? 90
-        let group = draft.days[dayIndex].exercises[exerciseIndex].supersetGroup
 
         return VStack(alignment: .leading, spacing: 10) {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(name)
-                        .font(.headline)
-                    HStack(spacing: 8) {
-                        supersetMenu(dayIndex: dayIndex, exerciseIndex: exerciseIndex, group: group)
-                        Spacer()
-                        exerciseActionsMenu(dayIndex: dayIndex, exerciseIndex: exerciseIndex)
-                    }
-                }
-            } else {
-                HStack(alignment: .center, spacing: 8) {
-                    Text(name)
-                        .font(.headline)
-                        .lineLimit(2)
-                    Spacer()
-                    supersetMenu(dayIndex: dayIndex, exerciseIndex: exerciseIndex, group: group)
-                    exerciseActionsMenu(dayIndex: dayIndex, exerciseIndex: exerciseIndex)
-                }
+            HStack(alignment: .center, spacing: 8) {
+                Text(name)
+                    .font(.headline)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                Spacer()
+                exerciseActionsMenu(dayIndex: dayIndex, exerciseIndex: exerciseIndex)
             }
 
             Stepper(
@@ -332,51 +319,46 @@ struct PlanEditorView: View {
                 step: 15
             )
             .font(.subheadline)
+
+            if exerciseIndex < draft.days[dayIndex].exercises.count - 1 {
+                supersetLinkButton(dayIndex: dayIndex, exerciseIndex: exerciseIndex)
+            }
         }
         .padding(.vertical, 6)
     }
 
-    private func supersetMenu(dayIndex: Int, exerciseIndex: Int, group: Int?) -> some View {
-        Menu {
-            Section(String(localized: "Exercises of a day with the same number are done in alternation.")) {
-                Button(String(localized: "No superset")) {
-                    draft.days[dayIndex].exercises[exerciseIndex].supersetGroup = nil
-                }
-                ForEach(1...4, id: \.self) { g in
-                    Button(String(localized: "Superset \(g)")) {
-                        draft.days[dayIndex].exercises[exerciseIndex].supersetGroup = g
-                    }
-                }
-            }
+    /// Links or separates exactly this exercise and the one below it.
+    private func supersetLinkButton(dayIndex: Int, exerciseIndex: Int) -> some View {
+        let isLinked = draft.days[dayIndex].exercises.isLinkedToNext(exerciseIndex)
+        return Button {
+            withAnimation { draft.toggleSupersetWithNext(at: exerciseIndex, inDay: dayIndex) }
         } label: {
             Label(
-                group.map { "S\($0)" } ?? String(localized: "Solo"),
-                systemImage: "link"
+                isLinked ? String(localized: "Split superset") : String(localized: "Superset with next exercise"),
+                systemImage: isLinked ? "link.badge.minus" : "link"
             )
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 44)
             .background(
                 Capsule()
-                    .fill(group != nil ? Color.accentColor.opacity(0.16) : Color(.tertiarySystemFill))
+                    .fill(isLinked ? Color.accentColor.opacity(0.16) : Color(.tertiarySystemFill))
             )
-            .foregroundStyle(group != nil ? Color.accentColor : Color.secondary)
         }
-        .accessibilityLabel(String(localized: "Superset"))
+        .buttonStyle(.borderless)
     }
 
     private func exerciseActionsMenu(dayIndex: Int, exerciseIndex: Int) -> some View {
         Menu {
             if exerciseIndex > 0 {
                 Button {
-                    draft.days[dayIndex].exercises.swapAt(exerciseIndex, exerciseIndex - 1)
+                    draft.moveExercise(at: exerciseIndex, later: false, inDay: dayIndex)
                 } label: {
                     Label(String(localized: "Move up"), systemImage: "arrow.up")
                 }
             }
             if exerciseIndex < draft.days[dayIndex].exercises.count - 1 {
                 Button {
-                    draft.days[dayIndex].exercises.swapAt(exerciseIndex, exerciseIndex + 1)
+                    draft.moveExercise(at: exerciseIndex, later: true, inDay: dayIndex)
                 } label: {
                     Label(String(localized: "Move down"), systemImage: "arrow.down")
                 }
