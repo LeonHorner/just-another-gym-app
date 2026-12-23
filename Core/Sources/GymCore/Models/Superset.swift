@@ -82,67 +82,45 @@ extension Array where Element: SupersetMember {
         }
     }
 
-    /// Moves the exercise at `index` one place earlier or later. Inside a superset the exercises swap;
-    /// across its edge the whole superset moves, so that supersets never get torn apart.
-    public mutating func moveSupersetMember(at index: Int, later: Bool) {
-        let first = later ? index : index - 1
-        guard indices.contains(first), indices.contains(first + 1) else { return }
-        var start = first
-        var end = first + 1
-        if !isLinkedToNext(first) {
-            while isLinkedToNext(start - 1) { start -= 1 }
-            while isLinkedToNext(end) { end += 1 }
-        }
-        let swapped = Array(self[(first + 1)...end]) + Array(self[start...first])
-        replaceSubrange(start...end, with: swapped)
-    }
-
-    /// Moves one exercise freely, for example by drag and drop. Dropped between two linked exercises it joins
-    /// their superset; dropped away from its own superset it leaves it.
-    public mutating func moveSupersetMember(from source: Int, to target: Int) {
+    /// Moves one exercise to `target`; nothing else moves with it. Linked exercises stay linked only while they are
+    /// next to each other, so an exercise between them dissolves their link and never joins them.
+    public mutating func moveExercise(from source: Int, to target: Int) {
         guard indices.contains(source), indices.contains(target), source != target else { return }
-        let item = remove(at: source)
-        insert(item, at: target)
-        let previous = target > 0 ? self[target - 1].supersetGroup : nil
-        let next = target + 1 < count ? self[target + 1].supersetGroup : nil
-        let own = item.supersetGroup
-        if let previous, previous == next {
-            self[target].supersetGroup = previous
-        } else if own != previous && own != next {
-            self[target].supersetGroup = nil
+        insert(remove(at: source), at: target)
+        unlinkSeparatedExercises()
+    }
+
+    /// Where the exercise at `index` goes when it moves one step: it swaps with a linked neighbor and passes
+    /// another exercise or a complete superset. Nil at the edge of the list.
+    public func stepTarget(from index: Int, later: Bool) -> Int? {
+        let neighbor = later ? index + 1 : index - 1
+        guard indices.contains(index), indices.contains(neighbor) else { return nil }
+        guard !isLinkedToNext(Swift.min(index, neighbor)) else { return neighbor }
+        var target = neighbor
+        while isLinkedToNext(later ? target : target - 1) { target += later ? 1 : -1 }
+        return target
+    }
+
+    /// Dissolves supersets where other exercises are in between. Two or more neighbors stay a superset.
+    public mutating func unlinkSeparatedExercises() {
+        var seen: Set<Int> = []
+        var start = 0
+        while start < count {
+            var end = start
+            while isLinkedToNext(end) { end += 1 }
+            if let group = self[start].supersetGroup {
+                if start == end {
+                    self[start].supersetGroup = nil
+                } else if !seen.insert(group).inserted {
+                    let newGroup = unusedSupersetGroup
+                    seen.insert(newGroup)
+                    for index in start...end {
+                        self[index].supersetGroup = newGroup
+                    }
+                }
+            }
+            start = end + 1
         }
-        clearSingleSuperset(own)
-    }
-
-    /// Positions of the exercise at `index` and the linked exercises next to it.
-    public func supersetBlock(at index: Int) -> ClosedRange<Int> {
-        var start = index
-        var end = index
-        while isLinkedToNext(start - 1) { start -= 1 }
-        while isLinkedToNext(end) { end += 1 }
-        return start...end
-    }
-
-    /// The list as single exercises and complete supersets, in order.
-    public var supersetBlocks: [ClosedRange<Int>] {
-        var blocks: [ClosedRange<Int>] = []
-        while (blocks.last?.upperBound ?? -1) < count - 1 {
-            blocks.append(supersetBlock(at: (blocks.last?.upperBound ?? -1) + 1))
-        }
-        return blocks
-    }
-
-    /// Moves the exercise at `source` and its whole superset to the place of the exercise at `target`.
-    /// A superset at the target is passed completely, so that no superset is ever torn apart.
-    public mutating func moveSuperset(from source: Int, to target: Int) {
-        guard indices.contains(source), indices.contains(target) else { return }
-        let block = supersetBlock(at: source)
-        guard !block.contains(target) else { return }
-        let passed = supersetBlock(at: target)
-        let moved = Array(self[block])
-        let insertion = target > source ? passed.upperBound + 1 - block.count : passed.lowerBound
-        removeSubrange(block)
-        insert(contentsOf: moved, at: insertion)
     }
 
     private func supersetIndices(of index: Int) -> [Int] {

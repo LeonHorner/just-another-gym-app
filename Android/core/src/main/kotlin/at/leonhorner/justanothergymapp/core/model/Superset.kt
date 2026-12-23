@@ -81,53 +81,47 @@ fun <T : SupersetMember<T>> List<T>.gatheringSupersets(): List<T> {
 }
 
 /**
- * Moves the exercise at [index] one place earlier or later. Inside a superset the exercises swap;
- * across its edge the whole superset moves, so that supersets never get torn apart.
+ * Moves one exercise to [target]; nothing else moves with it. Linked exercises stay linked only while they are
+ * next to each other, so an exercise between them dissolves their link and never joins them.
  */
-fun <T : SupersetMember<T>> List<T>.movingSupersetMember(index: Int, later: Boolean): List<T> {
-    val neighbor = if (later) index + 1 else index - 1
-    if (index !in indices || neighbor !in indices) return this
-    val first = minOf(index, neighbor)
-    val (front, back) = if (isLinkedToNext(first)) {
-        first..first to first + 1..first + 1
-    } else {
-        var start = first
-        while (start > 0 && isLinkedToNext(start - 1)) start--
-        var end = first + 1
-        while (isLinkedToNext(end)) end++
-        start..first to first + 1..end
-    }
-    return take(front.first) + slice(back) + slice(front) + drop(back.last + 1)
-}
-
-/** Positions of the exercise at [index] and the linked exercises next to it. */
-fun List<SupersetMember<*>>.supersetBlock(index: Int): IntRange {
-    var start = index
-    var end = index
-    while (isLinkedToNext(start - 1)) start--
-    while (isLinkedToNext(end)) end++
-    return start..end
-}
-
-/** The list as single exercises and complete supersets, in order. */
-fun List<SupersetMember<*>>.supersetBlocks(): List<IntRange> = buildList {
-    while ((lastOrNull()?.last ?: -1) < this@supersetBlocks.lastIndex) {
-        add(this@supersetBlocks.supersetBlock((lastOrNull()?.last ?: -1) + 1))
-    }
+fun <T : SupersetMember<T>> List<T>.movingExercise(source: Int, target: Int): List<T> {
+    if (source !in indices || target !in indices || source == target) return this
+    return toMutableList().apply { add(target, removeAt(source)) }.unlinkingSeparatedExercises()
 }
 
 /**
- * Moves the exercise at [source] and its whole superset to the place of the exercise at [target].
- * A superset at the target is passed completely, so that no superset is ever torn apart.
+ * Where the exercise at [index] goes when it moves one step: it swaps with a linked neighbor and passes another
+ * exercise or a complete superset. Null at the edge of the list.
  */
-fun <T : SupersetMember<T>> List<T>.movingSuperset(source: Int, target: Int): List<T> {
-    if (source !in indices || target !in indices) return this
-    val block = supersetBlock(source)
-    if (target in block) return this
-    val passed = supersetBlock(target)
-    val rest = filterIndexed { i, _ -> i !in block }
-    val insertion = if (target > source) passed.last + 1 - block.count() else passed.first
-    return rest.take(insertion) + slice(block) + rest.drop(insertion)
+fun List<SupersetMember<*>>.stepTarget(index: Int, later: Boolean): Int? {
+    val neighbor = if (later) index + 1 else index - 1
+    if (index !in indices || neighbor !in indices) return null
+    if (isLinkedToNext(minOf(index, neighbor))) return neighbor
+    var target = neighbor
+    while (isLinkedToNext(if (later) target else target - 1)) target += if (later) 1 else -1
+    return target
+}
+
+/** Dissolves supersets where other exercises are in between. Two or more neighbors stay a superset. */
+fun <T : SupersetMember<T>> List<T>.unlinkingSeparatedExercises(): List<T> {
+    val result = toMutableList()
+    val seen = mutableSetOf<Int>()
+    var start = 0
+    while (start < size) {
+        var end = start
+        while (result.isLinkedToNext(end)) end++
+        val group = result[start].supersetGroup
+        if (group != null) {
+            val kept = when {
+                start == end -> null
+                seen.add(group) -> group
+                else -> result.unusedSupersetGroup().also { seen.add(it) }
+            }
+            for (i in start..end) result[i] = result[i].withSupersetGroup(kept)
+        }
+        start = end + 1
+    }
+    return result
 }
 
 private fun List<SupersetMember<*>>.supersetIndices(index: Int): List<Int> {

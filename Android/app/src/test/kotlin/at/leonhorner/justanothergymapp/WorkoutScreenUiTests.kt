@@ -102,11 +102,12 @@ class WorkoutScreenUiTests {
     }
 
     @Test
-    fun theOverviewMovesASupersetTogether() {
+    fun theOverviewMovesOnlyOneExercise() {
         compose.onNodeWithContentDescription("Exercise overview").performClick()
         compose.onAllNodesWithContentDescription("Move up")[1].performClick()
         compose.waitForIdle()
 
-        assertEquals(listOf("Row", "Curl", "Bench", "Squat"), order)
+        assertEquals(listOf("Row", "Bench", "Curl", "Squat"), order)
+        assertEquals(listOf(null, null, null, null), workout.exercises.map { it.supersetGroup })
     }
 }

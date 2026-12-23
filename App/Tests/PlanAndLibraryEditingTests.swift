@@ -47,7 +47,7 @@ struct PlanAndLibraryEditingTests {
         #expect(edited.needsNewVersion(comparedTo: original))
     }
 
-    @Test("Exercises are linked and separated with their neighbor and moved as one superset")
+    @Test("Exercises are linked and separated with their neighbor and moved one at a time")
     func supersets() {
         let original = draft(TrainingDay(name: "Legs", exercises: [exercise(), exercise(), exercise()]))
         let ids = original.days[0].exercises.map(\.exerciseId)

@@ -12,8 +12,9 @@ import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.model.gatheringSupersets
 import at.leonhorner.justanothergymapp.core.model.linkingSuperset
-import at.leonhorner.justanothergymapp.core.model.movingSuperset
+import at.leonhorner.justanothergymapp.core.model.movingExercise
 import at.leonhorner.justanothergymapp.core.model.supersetLabels
+import at.leonhorner.justanothergymapp.core.model.unlinkingSeparatedExercises
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
@@ -349,11 +350,11 @@ class ActiveWorkoutController(
         }
         val index = undo.index.coerceIn(0, list.size)
         list.add(index, item)
-        // The superset can have moved away from the old place in the meantime.
-        val gathered = list.gatheringSupersets()
+        // The partners can have moved away from the old place in the meantime.
+        val restored = list.unlinkingSeparatedExercises()
         _state.value = current.copy(
-            exercises = gathered,
-            selectedExerciseIndex = gathered.indexOfFirst { it.id == item.id },
+            exercises = restored,
+            selectedExerciseIndex = restored.indexOfFirst { it.id == item.id },
             undoRemovedExercise = null,
             stateRevision = current.stateRevision + 1,
         )
@@ -495,8 +496,8 @@ class ActiveWorkoutController(
         )
     }
 
-    /** Moves an exercise, always together with its superset, and keeps the same exercise selected. */
-    fun moveExercise(fromIndex: Int, toIndex: Int) = reorder { it.movingSuperset(fromIndex, toIndex) }
+    /** Moves only this exercise; a superset with another exercise in between dissolves. Keeps the selection. */
+    fun moveExercise(fromIndex: Int, toIndex: Int) = reorder { it.movingExercise(fromIndex, toIndex) }
 
     /** Applies a new order or grouping of the same exercises. */
     private fun reorder(change: (List<ActiveExerciseItem>) -> List<ActiveExerciseItem>) {
