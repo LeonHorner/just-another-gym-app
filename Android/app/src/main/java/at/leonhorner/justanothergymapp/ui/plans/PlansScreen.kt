@@ -86,7 +86,7 @@ class PlansScreenState {
     var planToDelete by mutableStateOf<Plan?>(null)
 }
 
-/** Top bar of the plans tab: the way to all plans and the menu for the active one. */
+/** Top bar of the plans tab: the way to all plans, and editing the active one. */
 @Composable
 fun PlansTopBarActions(store: GymStore, screenState: PlansScreenState) {
     val state by store.state.collectAsState()
@@ -94,10 +94,12 @@ fun PlansTopBarActions(store: GymStore, screenState: PlansScreenState) {
     TextButton(onClick = { screenState.isListOpen = true }) {
         Text(stringResource(R.string.plans_all), fontWeight = FontWeight.SemiBold)
     }
-    PlanMenu(activePlan, screenState)
+    IconButton(onClick = { screenState.editingPlan = activePlan }) {
+        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.plans_edit_title))
+    }
 }
 
-/** Edits or deletes [plan]. Version history and AI exchange are in its card. */
+/** Menu on the page of [plan]. Version history and AI exchange are in its card. */
 @Composable
 private fun PlanMenu(plan: Plan, screenState: PlansScreenState) {
     var isOpen by remember { mutableStateOf(false) }

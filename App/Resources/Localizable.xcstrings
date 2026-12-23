@@ -3794,16 +3794,6 @@
         }
       }
     },
-    "Plan": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan"
-          }
-        }
-      }
-    },
     "Plan details": {
       "localizations": {
         "de": {
@@ -6670,6 +6660,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use as active plan"
+          }
+        }
+      }
+    },
+    "All plans": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Pläne"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All plans"
           }
         }
       }

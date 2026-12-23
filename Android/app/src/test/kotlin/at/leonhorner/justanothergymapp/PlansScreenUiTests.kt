@@ -7,9 +7,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -67,11 +66,6 @@ class PlansScreenUiTests {
         compose.waitForIdle()
     }
 
-    /** The menu of the opened plan; the one of the tab stays behind it. */
-    private fun openPlanMenu() {
-        compose.onAllNodesWithContentDescription("More plan actions").onLast().performClick()
-    }
-
     private fun version(day: String) = PlanVersion(createdAt = store.now(), days = listOf(TrainingDay(name = day)))
 
     @Test
@@ -92,7 +86,7 @@ class PlansScreenUiTests {
 
     @Test
     fun savingTheShownPlanLeavesTheOtherOneActive() {
-        openPlanMenu()
+        compose.onNodeWithContentDescription("More plan actions").performClick()
         compose.onNodeWithText("Edit plan").performClick()
         compose.onNode(hasSetTextAction() and hasText("Winter")).performTextReplacement("Cold")
         compose.onNodeWithText("Save").performClick()
@@ -103,7 +97,7 @@ class PlansScreenUiTests {
 
     @Test
     fun deletingTheShownPlanGoesBackToTheActiveOne() {
-        openPlanMenu()
+        compose.onNodeWithContentDescription("More plan actions").performClick()
         compose.onNodeWithText("Delete plan").performClick()
         compose.onNodeWithText("Delete").performClick()
 
