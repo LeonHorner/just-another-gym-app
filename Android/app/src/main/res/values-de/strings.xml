@@ -43,6 +43,7 @@
     <string name="plans_day_header">Tag %1$d</string>
     <string name="plans_day_name_label">Tagname</string>
     <string name="plans_day_next">Als Nächstes</string>
+    <string name="plans_day_removed">Tag entfernt</string>
     <string name="plans_delete">Plan löschen</string>
     <string name="plans_delete_message">Deine gespeicherten Trainings bleiben erhalten.</string>
     <string name="plans_delete_title">„%1$s“ löschen?</string>
@@ -56,9 +57,12 @@
     <string name="plans_name_label">Planname</string>
     <string name="plans_new">Neuer Plan</string>
     <string name="plans_note">Notiz (optional)</string>
+    <string name="plans_reason_edited">Plan aktualisiert</string>
+    <string name="plans_reason_initial">Erster Plan</string>
     <string name="plans_reason_label">Änderungsgrund (optional)</string>
     <string name="plans_rep_max">Max. Wdh.</string>
     <string name="plans_rep_min">Min. Wdh.</string>
+    <string name="plans_rep_range_error">Gib mindestens 1 Wiederholung an und ein Maximum, das nicht unter dem Minimum liegt.</string>
     <string name="plans_rest_seconds">Pause (s)</string>
     <string name="plans_set_active">Aktiv setzen</string>
     <string name="plans_fewer_sets">Weniger Sätze</string>
@@ -66,7 +70,9 @@
     <string name="plans_sets_count">%1$d Sätze</string>
     <string name="plans_show_days">Tage und Übungen anzeigen</string>
     <string name="plans_summary">%1$d Tage · %2$d Übungen · v%3$d</string>
-    <string name="plans_superset_group">Supersatz</string>
+    <string name="plans_superset_hint">Übungen eines Tages mit derselben Nummer machst du im Wechsel.</string>
+    <string name="plans_superset_none">Kein Supersatz</string>
+    <string name="plans_superset_numbered">Supersatz %1$d</string>
 
     <string name="ai_apply_button">Als neue Version übernehmen</string>
     <string name="ai_change_added">Neu</string>
@@ -136,7 +142,8 @@
     <string name="variants_step_hint">Vorschläge steigen und sinken um diesen Schritt.</string>
     <string name="variants_step_label">Gewichtsschritt (%1$s)</string>
     <string name="variants_step_mode">Gewichtsschritt</string>
-    <string name="variants_unassigned">Nicht zugeordnet</string>
+    <string name="variants_unassigned">Kein Gym zugeordnet</string>
+    <string name="variants_unassigned_hint">Ohne Gym wird diese Variante im Training in einem Gym erst angeboten, wenn du sie dort zuordnest.</string>
     <string name="variants_video_url_label">Externer Videolink (optional)</string>
     <string name="variants_weight_header">Gewicht &amp; Progression</string>
 
@@ -250,10 +257,6 @@
     <string name="session_delete_button">Training löschen</string>
     <string name="session_delete_message">Dieses Training wird dauerhaft aus dem Verlauf entfernt.</string>
     <string name="session_delete_title">Training löschen?</string>
-    <string name="session_discard_confirm">Verwerfen</string>
-    <string name="session_discard_keep">Weiter bearbeiten</string>
-    <string name="session_discard_message">Deine Änderungen an diesem Training sind noch nicht gespeichert.</string>
-    <string name="session_discard_title">Änderungen verwerfen?</string>
     <string name="session_free_title">Freies Training</string>
     <string name="session_generic_title">Training</string>
     <string name="history_empty_title">Noch keine Trainings</string>
@@ -408,4 +411,8 @@
         <item quantity="one">%1$d Variante</item>
         <item quantity="other">%1$d Varianten</item>
     </plurals>
+    <string name="discard_confirm">Verwerfen</string>
+    <string name="discard_keep">Weiter bearbeiten</string>
+    <string name="discard_message">Deine Änderungen sind noch nicht gespeichert.</string>
+    <string name="discard_title">Änderungen verwerfen?</string>
 </resources>

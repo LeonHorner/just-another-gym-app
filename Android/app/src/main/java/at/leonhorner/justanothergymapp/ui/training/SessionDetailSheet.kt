@@ -49,6 +49,7 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.SessionEditing
 import at.leonhorner.justanothergymapp.training.trainingDayName
+import at.leonhorner.justanothergymapp.ui.components.DiscardChangesDialog
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
@@ -90,7 +91,7 @@ fun SessionDetailSheet(
         showClose = !editing.isEditing,
         actions = {
             if (editing.isEditing) {
-                TextButton(onClick = { editing = editing.cancel() }) {
+                TextButton(onClick = ::goBack) {
                     Text(stringResource(R.string.common_cancel))
                 }
                 TextButton(
@@ -160,16 +161,12 @@ fun SessionDetailSheet(
     }
 
     if (showDiscardConfirmation) {
-        GymConfirmDialog(
-            title = stringResource(R.string.session_discard_title),
-            message = stringResource(R.string.session_discard_message),
-            confirmLabel = stringResource(R.string.session_discard_confirm),
-            cancelLabel = stringResource(R.string.session_discard_keep),
-            onConfirm = {
+        DiscardChangesDialog(
+            onDiscard = {
                 showDiscardConfirmation = false
                 editing = editing.cancel()
             },
-            onDismiss = { showDiscardConfirmation = false },
+            onKeep = { showDiscardConfirmation = false },
         )
     }
 }

@@ -43,6 +43,7 @@
     <string name="plans_day_header">Day %1$d</string>
     <string name="plans_day_name_label">Day name</string>
     <string name="plans_day_next">Next</string>
+    <string name="plans_day_removed">Day removed</string>
     <string name="plans_delete">Delete plan</string>
     <string name="plans_delete_message">Your logged workouts stay intact.</string>
     <string name="plans_delete_title">Delete \"%1$s\"?</string>
@@ -56,9 +57,12 @@
     <string name="plans_name_label">Plan name</string>
     <string name="plans_new">New plan</string>
     <string name="plans_note">Note (optional)</string>
+    <string name="plans_reason_edited">Updated plan</string>
+    <string name="plans_reason_initial">Initial plan</string>
     <string name="plans_reason_label">Change reason (optional)</string>
     <string name="plans_rep_max">Max reps</string>
     <string name="plans_rep_min">Min reps</string>
+    <string name="plans_rep_range_error">Enter at least 1 repetition and a maximum that is not below the minimum.</string>
     <string name="plans_rest_seconds">Rest (s)</string>
     <string name="plans_set_active">Set active</string>
     <string name="plans_fewer_sets">Fewer sets</string>
@@ -66,7 +70,9 @@
     <string name="plans_sets_count">%1$d sets</string>
     <string name="plans_show_days">Show days and exercises</string>
     <string name="plans_summary">%1$d days · %2$d exercises · v%3$d</string>
-    <string name="plans_superset_group">Superset</string>
+    <string name="plans_superset_hint">Exercises of a day with the same number are done in alternation.</string>
+    <string name="plans_superset_none">No superset</string>
+    <string name="plans_superset_numbered">Superset %1$d</string>
 
     <string name="ai_apply_button">Apply as new version</string>
     <string name="ai_change_added">Added</string>
@@ -136,7 +142,8 @@
     <string name="variants_step_hint">Suggestions go up and down by this step.</string>
     <string name="variants_step_label">Weight step (%1$s)</string>
     <string name="variants_step_mode">Weight step</string>
-    <string name="variants_unassigned">Unassigned</string>
+    <string name="variants_unassigned">No gym assigned</string>
+    <string name="variants_unassigned_hint">Without a gym this variant is not offered in workouts at a gym until you assign it.</string>
     <string name="variants_video_url_label">External video link (optional)</string>
     <string name="variants_weight_header">Load &amp; progression</string>
 
@@ -250,10 +257,6 @@
     <string name="session_delete_button">Delete workout</string>
     <string name="session_delete_message">This workout will be permanently removed from your history.</string>
     <string name="session_delete_title">Delete workout?</string>
-    <string name="session_discard_confirm">Discard</string>
-    <string name="session_discard_keep">Keep editing</string>
-    <string name="session_discard_message">Your changes to this workout have not been saved.</string>
-    <string name="session_discard_title">Discard changes?</string>
     <string name="session_free_title">Free workout</string>
     <string name="session_generic_title">Workout</string>
     <string name="history_empty_title">No workouts yet</string>
@@ -408,4 +411,8 @@
         <item quantity="one">%1$d variant</item>
         <item quantity="other">%1$d variants</item>
     </plurals>
+    <string name="discard_confirm">Discard</string>
+    <string name="discard_keep">Keep editing</string>
+    <string name="discard_message">Your changes have not been saved yet.</string>
+    <string name="discard_title">Discard changes?</string>
 </resources>

@@ -9,6 +9,7 @@ struct SessionEditorView: View {
 
     @State private var editing: SessionEditing
     @State private var confirmDelete = false
+    @State private var confirmDiscard = false
 
     init(session: WorkoutSession) {
         _editing = State(initialValue: SessionEditing(session: session))
@@ -40,6 +41,12 @@ struct SessionEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
             .interactiveDismissDisabled(editing.isEditing)
+            .alert(String(localized: "Discard changes?"), isPresented: $confirmDiscard) {
+                Button(String(localized: "Discard"), role: .destructive) { editing.cancel() }
+                Button(String(localized: "Keep editing"), role: .cancel) {}
+            } message: {
+                Text(String(localized: "Your changes have not been saved yet."))
+            }
             .confirmationDialog(
                 String(localized: "Delete this workout?"),
                 isPresented: $confirmDelete,
@@ -59,8 +66,13 @@ struct SessionEditorView: View {
         if editing.isEditing {
             ToolbarItem(placement: .cancellationAction) {
                 Button(String(localized: "Cancel")) {
+                    // Commits the focused number field before the draft is compared.
                     Keyboard.dismiss()
-                    editing.cancel()
+                    if editing.hasChanges {
+                        confirmDiscard = true
+                    } else {
+                        editing.cancel()
+                    }
                 }
             }
             ToolbarItem(placement: .confirmationAction) {

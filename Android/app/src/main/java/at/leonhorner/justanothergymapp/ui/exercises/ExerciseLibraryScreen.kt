@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.data.AppFormatting
+import at.leonhorner.justanothergymapp.data.ExerciseSearch
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.MuscleCatalog
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
@@ -62,16 +63,9 @@ fun ExerciseLibraryScreen(store: GymStore) {
     var newExerciseName by remember { mutableStateOf("") }
 
     val filtered = remember(state.snapshot.exercises, query, selectedMuscle) {
-        val q = query.trim().lowercase()
-        state.snapshot.exercises
-            .filter { ex ->
-                val matchesQuery = q.isEmpty() || ex.name.lowercase().contains(q)
-                val matchesMuscle = selectedMuscle == null ||
-                    selectedMuscle in ex.primaryMuscles ||
-                    selectedMuscle in ex.secondaryMuscles
-                matchesQuery && matchesMuscle
-            }
-            .sortedBy { it.name.lowercase() }
+        ExerciseSearch.filter(state.snapshot.exercises, query, isGerman).filter { ex ->
+            selectedMuscle == null || selectedMuscle in ex.primaryMuscles || selectedMuscle in ex.secondaryMuscles
+        }
     }
 
     Scaffold(

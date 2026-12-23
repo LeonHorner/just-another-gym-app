@@ -8,10 +8,6 @@ struct ExerciseDetailView: View {
     @State private var showNewVariant = false
     @State private var variantToDelete: Variant?
     @State private var showEditExercise = false
-    @State private var editName = ""
-    @State private var editPrimary = ""
-    @State private var editSecondary = ""
-    @State private var editDescription = ""
 
     private var exercise: Exercise? {
         store.snapshot.exercises.first { $0.id == exerciseId }
@@ -89,10 +85,6 @@ struct ExerciseDetailView: View {
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         Button(String(localized: "Edit")) {
-                            editName = exercise.name
-                            editPrimary = exercise.primaryMuscles.joined(separator: ", ")
-                            editSecondary = exercise.secondaryMuscles.joined(separator: ", ")
-                            editDescription = exercise.description
                             showEditExercise = true
                         }
                     }
@@ -119,76 +111,13 @@ struct ExerciseDetailView: View {
                     }
                 }
                 .sheet(isPresented: $showEditExercise) {
-                    editExerciseSheet(exercise: exercise)
+                    ExerciseFormView(exercise: exercise)
                 }
             } else {
                 ContentUnavailableView(
                     String(localized: "Exercise not found"),
                     systemImage: "questionmark.circle"
                 )
-            }
-        }
-    }
-
-    private func editExerciseSheet(exercise: Exercise) -> some View {
-        NavigationStack {
-            Form {
-                Section(String(localized: "Details")) {
-                    LabeledTextField(
-                        title: String(localized: "Exercise name"),
-                        placeholder: String(localized: "e.g., Incline Chest Press"),
-                        text: $editName
-                    )
-                    LabeledTextField(
-                        title: String(localized: "Primary muscles"),
-                        placeholder: String(localized: "Comma separated"),
-                        text: $editPrimary
-                    )
-                    LabeledTextField(
-                        title: String(localized: "Secondary muscles (optional)"),
-                        placeholder: String(localized: "Comma separated"),
-                        text: $editSecondary
-                    )
-                }
-                Section(String(localized: "Description")) {
-                    LabeledTextField(
-                        title: String(localized: "Description / cues"),
-                        placeholder: String(localized: "Notes or cues"),
-                        text: $editDescription,
-                        axis: .vertical,
-                        lineLimit: 3...6
-                    )
-                }
-            }
-            .dismissibleKeyboard()
-            .navigationTitle(String(localized: "Edit exercise"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Cancel")) { showEditExercise = false }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Save")) {
-                        let primary = editPrimary
-                            .split(separator: ",")
-                            .map { $0.trimmingCharacters(in: .whitespaces) }
-                            .filter { !$0.isEmpty }
-                        let secondary = editSecondary
-                            .split(separator: ",")
-                            .map { $0.trimmingCharacters(in: .whitespaces) }
-                            .filter { !$0.isEmpty }
-                        let updated = Exercise(
-                            id: exercise.id,
-                            name: editName.trimmingCharacters(in: .whitespacesAndNewlines),
-                            primaryMuscles: primary,
-                            secondaryMuscles: secondary,
-                            description: editDescription.trimmingCharacters(in: .whitespacesAndNewlines)
-                        )
-                        store.saveExercise(updated)
-                        showEditExercise = false
-                    }
-                    .disabled(editName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
             }
         }
     }

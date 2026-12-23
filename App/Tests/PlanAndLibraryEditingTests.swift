@@ -1,0 +1,114 @@
+import Foundation
+import GymCore
+import Testing
+
+@testable import JustAnotherGymApp
+
+@Suite("Editing plans and exercises")
+@MainActor
+struct PlanAndLibraryEditingTests {
+    private let fixedNow = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func draft(_ days: TrainingDay...) -> PlanDraft {
+        let version = PlanVersion(createdAt: fixedNow, reason: "Start", days: days)
+        return PlanDraft(plan: Plan(name: "Sample", versions: [version]), firstDayName: "Day 1")
+    }
+
+    private func exercise() -> PlanExercise {
+        PlanExercise(exerciseId: UUID(), sets: 3, repRange: RepRange(min: 8, max: 12))
+    }
+
+    @Test("Only entered changes count as unsaved")
+    func unsavedChanges() {
+        let original = draft(TrainingDay(name: "Push"), TrainingDay(name: "Pull"))
+        var edited = original
+        #expect(!edited.hasChanges(from: original))
+
+        edited.moveDay(at: 0, by: 1)
+        #expect(edited.days.map(\.name) == ["Pull", "Push"])
+        #expect(edited.hasChanges(from: original))
+
+        edited.moveDay(at: 1, by: -1)
+        edited.moveDay(at: 1, by: 1)
+        #expect(!edited.hasChanges(from: original))
+    }
+
+    @Test("A removed day comes back with its exercises until the days change again")
+    func undoRemovedDay() {
+        let first = TrainingDay(name: "Push", exercises: [exercise()])
+        var edited = draft(first, TrainingDay(name: "Pull"))
+
+        edited.removeDay(at: 0)
+        #expect(edited.days.map(\.name) == ["Pull"])
+        #expect(edited.canUndoRemoval)
+        #expect(edited.removedDay)
+
+        edited.undoRemoval()
+        #expect(edited.days.first == first)
+        #expect(!edited.canUndoRemoval)
+
+        edited.removeExercises(at: IndexSet(integer: 0), fromDay: 0)
+        #expect(edited.canUndoRemoval)
+        #expect(!edited.removedDay)
+        edited.days[1].name = "Legs"
+        #expect(!edited.canUndoRemoval)
+    }
+
+    @Test("A day without a name gets its number and an empty reason the fallback")
+    func fallbacks() {
+        var edited = draft(TrainingDay(name: "Push", exercises: [exercise()]))
+        edited.days[0].name = "  "
+
+        let version = edited.version(createdAt: fixedNow, reasonFallback: "Changed") { "Day \($0 + 1)" }
+
+        #expect(version.reason == "Changed")
+        #expect(version.days.map(\.name) == ["Day 1"])
+        #expect(version.days[0].exercises == edited.days[0].exercises)
+    }
+
+    @Test("Exercises are found by name and by muscle in both languages")
+    func search() {
+        let row = Exercise(name: "Rudern", primaryMuscles: ["Back"], secondaryMuscles: ["Biceps"])
+        let thrust = Exercise(name: "Hip Thrust", primaryMuscles: ["Glutes"])
+        let german = ["Back": "Rücken", "Biceps": "Bizeps", "Glutes": "Gesäß"]
+        func find(_ query: String) -> [String] {
+            ExerciseSearch.filter([row, thrust], query: query) { german[$0] ?? $0 }.map(\.name)
+        }
+
+        #expect(find(" ") == ["Hip Thrust", "Rudern"])
+        #expect(find("rud") == ["Rudern"])
+        #expect(find("rucken") == ["Rudern"])
+        #expect(find("bizeps") == ["Rudern"])
+        #expect(find("glutes") == ["Hip Thrust"])
+        #expect(find("waden").isEmpty)
+    }
+
+    @Test("A new exercise is only offered for an unknown name")
+    func newExerciseName() {
+        let exercises = [Exercise(name: "Rudern")]
+        #expect(ExerciseSearch.newExerciseName(for: " Rudern eng ", in: exercises) == "Rudern eng")
+        #expect(ExerciseSearch.newExerciseName(for: "rudern", in: exercises) == nil)
+        #expect(ExerciseSearch.newExerciseName(for: " ", in: exercises) == nil)
+    }
+
+    @Test("Imported muscle groups stay selectable")
+    func importedMuscles() {
+        #expect(MuscleCatalog.including(["Chest", "Neck", "Neck"]) == MuscleCatalog.all + ["Neck"])
+    }
+
+    @Test("Attachments are deleted only after saving or discarding")
+    func attachments() {
+        var draft = AttachmentDraft(saved: ["old.jpg", "kept.jpg"])
+        #expect(!draft.hasChanges)
+
+        draft.remove("old.jpg")
+        draft.add("new.jpg")
+        draft.add("mistake.jpg")
+        draft.remove("mistake.jpg")
+
+        #expect(draft.hasChanges)
+        #expect(draft.current == ["kept.jpg", "new.jpg"])
+        #expect(draft.obsoleteAfterSaving == ["old.jpg", "mistake.jpg"])
+        #expect(draft.obsoleteAfterDiscarding == ["new.jpg", "mistake.jpg"])
+    }
+}

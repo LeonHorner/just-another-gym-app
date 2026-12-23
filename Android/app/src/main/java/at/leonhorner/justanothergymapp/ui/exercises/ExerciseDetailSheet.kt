@@ -77,17 +77,22 @@ fun ExerciseDetailSheet(
     var variantToDelete by remember { mutableStateOf<Variant?>(null) }
 
     val variants = state.snapshot.variants.filter { it.exerciseId == exercise.id }
+    val muscles = MuscleCatalog.including(exercise.primaryMuscles + exercise.secondaryMuscles)
     val gymNameById = state.snapshot.gyms.associate { it.id to it.name }
+
+    val hasUnsavedChanges = name != exercise.name || description != exercise.description ||
+        primaryMuscles != exercise.primaryMuscles.toSet() || secondaryMuscles != exercise.secondaryMuscles.toSet()
 
     GymFullScreenSheet(
         title = exercise.name,
         onDismiss = onDismiss,
+        hasUnsavedChanges = hasUnsavedChanges,
         actions = {
             IconButton(onClick = { showDeleteExerciseDialog = true }) {
                 Icon(
                     Icons.Filled.Delete,
                     contentDescription = stringResource(R.string.common_delete),
-                    tint = MaterialTheme.colorScheme.error,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             TextButton(
@@ -205,8 +210,13 @@ fun ExerciseDetailSheet(
                                 Text(stringResource(R.string.variants_open_video))
                             }
                         }
-                        TextButton(onClick = { variantToDelete = variant }) {
-                            Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = { variantToDelete = variant }) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = stringResource(R.string.common_delete),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
@@ -251,7 +261,7 @@ fun ExerciseDetailSheet(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        MuscleCatalog.all.forEach { muscle ->
+                        muscles.forEach { muscle ->
                             val selected = muscle in primaryMuscles
                             FilterChip(
                                 selected = selected,
@@ -272,7 +282,7 @@ fun ExerciseDetailSheet(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        MuscleCatalog.all
+                        muscles
                             .filter { it !in primaryMuscles }
                             .forEach { muscle ->
                                 val selected = muscle in secondaryMuscles
