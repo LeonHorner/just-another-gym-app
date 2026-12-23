@@ -42,6 +42,7 @@ struct BackupImportPreviewSheet: View {
                         onConfirm()
                         dismiss()
                     }
+                    .disabled(preview.totalAdditions == 0)
                 }
             }
         }

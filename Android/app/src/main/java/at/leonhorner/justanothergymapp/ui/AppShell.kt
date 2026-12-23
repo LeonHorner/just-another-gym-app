@@ -92,12 +92,14 @@ import kotlinx.coroutines.launch
 enum class AppTab(
     @StringRes val labelRes: Int,
     val icon: ImageVector,
+    /** Shorter text for the navigation bar, where a long title does not fit. */
+    @StringRes val tabLabelRes: Int = labelRes,
 ) {
     TRAINING(R.string.tab_training, Icons.Filled.PlayCircle),
     PLANS(R.string.tab_plans, Icons.AutoMirrored.Filled.ListAlt),
     STATISTICS(R.string.tab_statistics, Icons.AutoMirrored.Filled.ShowChart),
     EXERCISES(R.string.tab_exercises, Icons.Filled.FitnessCenter),
-    SETTINGS(R.string.tab_settings, Icons.Filled.Settings),
+    SETTINGS(R.string.tab_settings, Icons.Filled.Settings, R.string.tab_settings_short),
 }
 
 @Composable
@@ -179,7 +181,7 @@ private fun AppContent(
                     tonalElevation = 0.dp,
                 ) {
                     AppTab.entries.forEach { tab ->
-                        val label = stringResource(tab.labelRes)
+                        val label = stringResource(tab.tabLabelRes)
                         NavigationBarItem(
                             selected = tab == selectedTab,
                             onClick = { selectedTab = tab },

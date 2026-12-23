@@ -230,8 +230,11 @@ logs it. The normative examples are in
 ## Data, import and export
 
 - Full JSON export and import (backup), versioned by
-  [`spec/export.schema.json`](../spec/export.schema.json), through the Files app
-  and the share sheet.
+  [`spec/export.schema.json`](../spec/export.schema.json), as a file through the
+  Files app and the share sheet. Settings show when a backup was last saved or
+  shared.
+- Changing the weight unit does not convert stored weights and asks for
+  confirmation once workouts exist.
 - One-time CSV history import compatible with Alpha Progression's CSV export
   (see below) with a preview; labeled neutrally in the UI ("Import CSV
   history") with factual compatibility text.

@@ -7,10 +7,15 @@ import at.leonhorner.justanothergymapp.data.AppAppearance
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.AppLanguage
 import at.leonhorner.justanothergymapp.data.AppPreferences
+import at.leonhorner.justanothergymapp.data.BackupSharing
 import at.leonhorner.justanothergymapp.data.InMemoryPreferenceBackend
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.Locale
 import java.util.UUID
 
@@ -34,6 +39,31 @@ class AppPreferencesAndFormattingTests {
 
         prefs.setLanguage(AppLanguage.SYSTEM)
         assertNull(appliedTags.last())
+    }
+
+    @Test
+    fun remembersTheLastBackup() {
+        val backend = InMemoryPreferenceBackend()
+        val prefs = AppPreferences(backend)
+        assertNull(prefs.state.value.lastBackupAt)
+
+        val savedAt = Instant.ofEpochSecond(1_800_000_000)
+        prefs.setLastBackup(savedAt)
+
+        assertEquals(savedAt, prefs.state.value.lastBackupAt)
+        assertEquals(savedAt, AppPreferences(backend).state.value.lastBackupAt)
+    }
+
+    @Test
+    fun aSharedBackupIsWrittenCompletelyAndReplacesTheEarlierFile(@TempDir dir: File) {
+        val large = "x".repeat(3_000_000)
+        val directory = File(dir, "backup")
+
+        BackupSharing.writeFile(directory, "old.json", "old")
+        val file = BackupSharing.writeFile(directory, BackupSharing.fileName(Instant.ofEpochSecond(1_800_000_000), ZoneOffset.UTC), large)
+
+        assertEquals(listOf("just-another-gym-app-backup-2027-01-15.json"), directory.list()?.toList())
+        assertEquals(large, file.readText())
     }
 
     @Test

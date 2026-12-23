@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.time.Instant
 
 enum class AppAppearance(val rawValue: String) {
     SYSTEM("system"),
@@ -53,9 +54,10 @@ class InMemoryPreferenceBackend : PreferenceBackend {
 data class AppPreferencesState(
     val appearance: AppAppearance = AppAppearance.SYSTEM,
     val language: AppLanguage = AppLanguage.SYSTEM,
+    val lastBackupAt: Instant? = null,
 )
 
-/** Persists System/Light/Dark appearance and System/EN/DE language preferences locally. */
+/** Persists appearance, language and the time of the last backup locally. */
 class AppPreferences(
     private val backend: PreferenceBackend,
     private val onApplyLocaleTag: (String?) -> Unit = {},
@@ -64,6 +66,7 @@ class AppPreferences(
         AppPreferencesState(
             appearance = AppAppearance.fromRaw(backend.getString(APPEARANCE_KEY)),
             language = AppLanguage.fromRaw(backend.getString(LANGUAGE_KEY)),
+            lastBackupAt = backend.getString(LAST_BACKUP_KEY)?.toLongOrNull()?.let(Instant::ofEpochSecond),
         ),
     )
     val state: StateFlow<AppPreferencesState> = _state.asStateFlow()
@@ -79,7 +82,14 @@ class AppPreferences(
         onApplyLocaleTag(language.languageTag)
     }
 
+    /** Remembers when a backup was last saved or shared. */
+    fun setLastBackup(at: Instant) {
+        backend.putString(LAST_BACKUP_KEY, at.epochSecond.toString())
+        _state.value = _state.value.copy(lastBackupAt = Instant.ofEpochSecond(at.epochSecond))
+    }
+
     companion object {
+        const val LAST_BACKUP_KEY = "backup.last"
         const val APPEARANCE_KEY = "app.appearance"
         const val LANGUAGE_KEY = "app.language"
     }

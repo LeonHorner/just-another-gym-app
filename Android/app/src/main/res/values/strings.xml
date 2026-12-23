@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Just Another Gym App</string>
+    <string name="tab_settings_short">More</string>
     <string name="tab_training">Training</string>
     <string name="tab_plans">Plans</string>
     <string name="tab_statistics">Statistics</string>
@@ -35,7 +36,7 @@
     <string name="plans_active_badge">Active</string>
     <string name="plans_add_day">Add day</string>
     <string name="plans_add_exercise">Add exercise</string>
-    <string name="plans_ai_review">AI review</string>
+    <string name="plans_ai_review">AI plan exchange</string>
     <string name="plans_create_exercise_named">Create \"%1$s\"</string>
     <string name="plans_cycle_progress">Cycle %1$d · %2$d of %3$d days done</string>
     <string name="plans_day_done">Done</string>
@@ -83,7 +84,7 @@
     <string name="ai_change_reordered">Moved</string>
     <string name="ai_change_unchanged">Unchanged</string>
     <string name="ai_diff_header">Proposed changes</string>
-    <string name="ai_exchange_title">AI plan review</string>
+    <string name="ai_exchange_title">AI plan exchange</string>
     <string name="ai_history_window">History window</string>
     <string name="ai_json_label">Paste AI JSON proposal</string>
     <string name="ai_paste_header">Import proposal</string>
@@ -171,6 +172,8 @@
     <string name="settings_import_backup">Import JSON backup</string>
     <string name="settings_import_csv">Import CSV history</string>
     <string name="settings_language">Language</string>
+    <string name="settings_last_backup">Last backup: %1$s</string>
+    <string name="settings_last_backup_none">No backup yet</string>
     <string name="settings_light">Light</string>
     <string name="settings_manage_workouts">Manage workouts</string>
     <string name="settings_privacy_body">All training data stays strictly on your device. No account, no analytics, and no automatic cloud sync.</string>
@@ -182,6 +185,9 @@
     <string name="settings_share_backup">Share JSON backup</string>
     <string name="settings_show_rir">Show RIR column in workout</string>
     <string name="settings_system">System</string>
+    <string name="settings_unit_change_confirm">Switch</string>
+    <string name="settings_unit_change_message">Saved weights are not converted. 80 %1$s becomes 80 %2$s, also in your history and suggestions.</string>
+    <string name="settings_unit_change_title">Switch to %1$s?</string>
     <string name="settings_weight_unit">Weight unit</string>
 
     <string name="gyms_add">Add gym</string>
@@ -228,7 +234,7 @@
     <string name="home_create_plan_sub">Build your training days, exercises, and rep ranges.</string>
     <string name="home_day_skipped">%1$s skipped</string>
     <string name="home_exercise_count">%1$d exercises</string>
-    <string name="home_free_short">Free</string>
+    <string name="home_free_short">Free workout</string>
     <string name="home_import_backup_sub">Restore from a Just Another Gym App JSON backup.</string>
     <string name="home_import_csv_sub">Bring in plans, workouts, and custom exercises from Alpha Progression.</string>
     <string name="home_in_progress">In progress: %1$s</string>

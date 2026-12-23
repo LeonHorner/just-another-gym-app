@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Just Another Gym App</string>
+    <string name="tab_settings_short">Mehr</string>
     <string name="tab_training">Training</string>
     <string name="tab_plans">Pläne</string>
     <string name="tab_statistics">Statistiken</string>
@@ -35,7 +36,7 @@
     <string name="plans_active_badge">Aktiv</string>
     <string name="plans_add_day">Tag hinzufügen</string>
     <string name="plans_add_exercise">Übung hinzufügen</string>
-    <string name="plans_ai_review">KI-Review</string>
+    <string name="plans_ai_review">KI-Planaustausch</string>
     <string name="plans_create_exercise_named">„%1$s“ anlegen</string>
     <string name="plans_cycle_progress">Trainingszyklus %1$d · %2$d von %3$d Tagen erledigt</string>
     <string name="plans_day_done">Erledigt</string>
@@ -83,7 +84,7 @@
     <string name="ai_change_reordered">Verschoben</string>
     <string name="ai_change_unchanged">Unverändert</string>
     <string name="ai_diff_header">Vorgeschlagene Änderungen</string>
-    <string name="ai_exchange_title">KI-Planprüfung</string>
+    <string name="ai_exchange_title">KI-Planaustausch</string>
     <string name="ai_history_window">Verlaufszeitraum</string>
     <string name="ai_json_label">KI-JSON-Vorschlag einfügen</string>
     <string name="ai_paste_header">Vorschlag importieren</string>
@@ -144,8 +145,8 @@
     <string name="variants_step_hint">Vorschläge steigen und sinken um diesen Schritt.</string>
     <string name="variants_step_label">Gewichtsschritt (%1$s)</string>
     <string name="variants_step_mode">Gewichtsschritt</string>
-    <string name="variants_unassigned">Kein Gym zugeordnet</string>
-    <string name="variants_unassigned_hint">Ohne Gym wird diese Variante im Training in einem Gym erst angeboten, wenn du sie dort zuordnest.</string>
+    <string name="variants_unassigned">Kein Gym zugewiesen</string>
+    <string name="variants_unassigned_hint">Ohne Gym wird diese Variante im Training in einem Gym erst angeboten, wenn du sie dort zuweist.</string>
     <string name="variants_video_url_label">Externer Videolink (optional)</string>
     <string name="variants_weight_header">Gewicht &amp; Progression</string>
 
@@ -171,6 +172,8 @@
     <string name="settings_import_backup">JSON-Backup importieren</string>
     <string name="settings_import_csv">CSV-Verlauf importieren</string>
     <string name="settings_language">Sprache</string>
+    <string name="settings_last_backup">Letztes Backup: %1$s</string>
+    <string name="settings_last_backup_none">Noch kein Backup</string>
     <string name="settings_light">Hell</string>
     <string name="settings_manage_workouts">Trainings verwalten</string>
     <string name="settings_privacy_body">Alle Trainingsdaten bleiben ausschließlich auf deinem Gerät. Kein Konto, keine Analyse-Tools und keine automatische Cloud-Synchronisation.</string>
@@ -182,6 +185,9 @@
     <string name="settings_share_backup">JSON-Backup teilen</string>
     <string name="settings_show_rir">RIR-Spalte im Training anzeigen</string>
     <string name="settings_system">System</string>
+    <string name="settings_unit_change_confirm">Umstellen</string>
+    <string name="settings_unit_change_message">Gespeicherte Gewichte werden nicht umgerechnet. Aus 80 %1$s werden 80 %2$s, auch in deinem Verlauf und den Vorschlägen.</string>
+    <string name="settings_unit_change_title">Auf %1$s umstellen?</string>
     <string name="settings_weight_unit">Gewichtseinheit</string>
 
     <string name="gyms_add">Gym hinzufügen</string>
@@ -228,7 +234,7 @@
     <string name="home_create_plan_sub">Erstelle Trainingstage, Übungen und Wiederholungsbereiche.</string>
     <string name="home_day_skipped">%1$s übersprungen</string>
     <string name="home_exercise_count">%1$d Übungen</string>
-    <string name="home_free_short">Frei</string>
+    <string name="home_free_short">Freies Training</string>
     <string name="home_import_backup_sub">Aus einem Just-Another-Gym-App-JSON-Backup wiederherstellen.</string>
     <string name="home_import_csv_sub">Pläne, Trainings und eigene Übungen aus Alpha Progression übernehmen.</string>
     <string name="home_in_progress">Läuft gerade: %1$s</string>
@@ -244,7 +250,7 @@
     <string name="home_start_workout">Training starten</string>
     <string name="home_this_week">Diese Woche</string>
     <string name="home_undo_skip">Überspringen von %1$s rückgängig machen</string>
-    <string name="home_welcome_subtitle">Alle Daten bleiben lokal auf deinem Gerät. Wähle Einheit und Startoption.</string>
+    <string name="home_welcome_subtitle">Alle Daten bleiben lokal auf deinem Gerät. Wähle Gewichtseinheit und Startoption.</string>
     <string name="home_welcome_title">Bereit fürs Training</string>
 
     <string name="calendar_no_sessions">An diesem Tag kein Training gespeichert.</string>
@@ -252,8 +258,8 @@
     <string name="calendar_title">Trainingskalender</string>
     <string name="calendar_today">Heute</string>
     <plurals name="calendar_workout_count">
-        <item quantity="one">%1$d Einheit</item>
-        <item quantity="other">%1$d Einheiten</item>
+        <item quantity="one">%1$d Training</item>
+        <item quantity="other">%1$d Trainings</item>
     </plurals>
 
     <string name="session_delete_button">Training löschen</string>
@@ -313,7 +319,7 @@
     <string name="workout_overview_title">Übungsübersicht</string>
     <string name="workout_prev">Vorher</string>
     <string name="workout_previous_set_first">Vorherigen Satz zuerst abhaken</string>
-    <string name="workout_recent_history">Letzte Einheiten</string>
+    <string name="workout_recent_history">Letzte Trainings</string>
     <string name="workout_remove_exercise">Übung entfernen</string>
     <string name="workout_replace_message">Es läuft bereits ein Training (%1$s). Möchtest du es fortsetzen oder verwerfen und ein neues starten?</string>
     <string name="workout_replace_title">Training bereits aktiv</string>
@@ -360,13 +366,13 @@
     <string name="notif_sets_progress">%1$d/%2$d Sätze</string>
     <string name="notif_workout_complete">Alle geplanten Sätze erledigt</string>
 
-    <string name="stats_chart_a11y">Fortschrittsdiagramm für %1$s mit %2$d Einheiten</string>
+    <string name="stats_chart_a11y">Fortschrittsdiagramm für %1$s mit %2$d Trainings</string>
     <string name="stats_choose_variant">Übung auswählen</string>
     <string name="stats_days_ago">vor %1$d Tg.</string>
     <string name="stats_empty_subtitle">Schließe ein Training ab oder importiere deinen Verlauf, um Volumen, Fortschritt und Rekorde zu sehen.</string>
     <string name="stats_empty_title">Noch keine Statistiken</string>
     <string name="stats_exercise_fallback">Übung</string>
-    <string name="stats_flat_sessions">%1$d Einheiten ohne Steigerung bei %2$s</string>
+    <string name="stats_flat_sessions">%1$d Trainings ohne Steigerung bei %2$s</string>
     <string name="stats_frequency_title">Häufigkeit (12 Wochen)</string>
     <string name="stats_metric_1rm">Gesch. 1RM</string>
     <string name="stats_metric_top_set">Top-Satz</string>
@@ -382,13 +388,13 @@
     <string name="stats_record_best_weight">Höchstes Gewicht</string>
     <string name="stats_records_empty">Arbeitssätze loggen, um Rekorde zu berechnen.</string>
     <string name="stats_records_title">Persönliche Rekorde</string>
-    <string name="stats_sessions_per_week">Einheiten / Woche</string>
+    <string name="stats_sessions_per_week">Trainings / Woche</string>
     <string name="stats_sets_format">%1$s Sätze</string>
     <string name="stats_stagnation_hint">Im nächsten Training kannst du das empfohlene Gewicht mit einem Tipp übernehmen.</string>
     <string name="stats_stagnation_title">Stagnation erkannt</string>
     <string name="stats_suggested_weight">Empfohlenes Gewicht: %1$s</string>
     <string name="stats_table_toggle">Tabelle</string>
-    <string name="stats_total_sessions">Einheiten gesamt</string>
+    <string name="stats_total_sessions">Trainings gesamt</string>
     <string name="stats_variant_fallback">Variante</string>
 
     <string name="summary_duration">Dauer</string>

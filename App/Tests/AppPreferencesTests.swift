@@ -26,6 +26,30 @@ struct AppPreferencesTests {
         #expect(prefs.requiresRestartForLanguageChange == false)
     }
 
+    @Test("remembers when the last backup was saved or shared")
+    func lastBackup() {
+        let (defaults, suiteName) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let prefs = AppPreferences(userDefaults: defaults, launchLanguageCode: "en")
+        #expect(prefs.lastBackupAt == nil)
+
+        let savedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        prefs.lastBackupAt = savedAt
+        #expect(AppPreferences(userDefaults: defaults, launchLanguageCode: "en").lastBackupAt == savedAt)
+    }
+
+    @Test("a shared backup is written to a file with its date")
+    func backupFile() throws {
+        let savedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(BackupFile.name(at: savedAt, timeZone: .gmt) == "just-another-gym-app-backup-2027-01-15.json")
+
+        let content = Data("backup".utf8)
+        let url = try BackupFile.writeTemporary(content, at: savedAt)
+        defer { try? FileManager.default.removeItem(at: url) }
+        #expect(try Data(contentsOf: url) == content)
+    }
+
     @Test("persists appearance changes across instances")
     func persistsAppearance() {
         let (defaults, suiteName) = makeIsolatedDefaults()
