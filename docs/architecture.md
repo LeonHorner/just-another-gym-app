@@ -255,3 +255,8 @@ Dated entries; newest last. Each states the decision and its rationale.
   with plates of 25 and 20. It never changes a suggested weight. The export has
   new optional fields (format version unchanged). `SchemaV6` stores everything in
   independent models, so existing stores migrate with a lightweight stage.
+- **2026-12-23 — `main` reuses the result of the merged pull request.** Building
+  and testing the same files twice delays releases without finding anything new.
+  Pull requests record the parent commit and file tree they tested as the name of
+  an artifact, and `main` skips its platform jobs only if both match. Pull
+  requests therefore have to be up to date with `main` before they are merged.

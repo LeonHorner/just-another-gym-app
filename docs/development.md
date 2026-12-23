@@ -37,8 +37,9 @@ node tools/sync-claude-skills.mjs --check  # what CI runs
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every pull request and on `main`. Pull
-requests run the platform jobs only when their files changed; `main` always runs
-all of them:
+requests run the platform jobs (Core, App, Android) only when their files changed;
+`main` runs all of them unless the pull request already tested the same files, see
+below:
 
 | Job | Runner | What it checks | Pull requests touching |
 |---|---|---|---|
@@ -51,7 +52,16 @@ all of them:
 | Dependency review | `ubuntu-24.04` | pull requests only: no vulnerable or AGPL-incompatible runtime dependencies (release tooling excluded, see the config) | all |
 | `ci` | `ubuntu-24.04` | aggregates all jobs; required status check | all |
 
-A change to `ci.yml` itself runs every job. The App job builds
+After a merge, `main` does not repeat the platform jobs if the squash commit has
+exactly the files and the parent commit that the last CI run of the pull request
+tested, and that run succeeded with every job the changed files need. Jobs that
+the pull request skipped are covered by the commit before, so its CI run on `main`
+must have succeeded too. In every other case, also when GitHub does not answer,
+`main` runs all platform jobs. The summary of the CI run says which case applied.
+This works only for pull requests that were up to date with `main` when they were
+tested. `ci` succeeds on the `main` commit in both cases, so a release can start.
+
+A change to `ci.yml` or `tools/ci/` runs every job. The App job builds
 only for the Simulator it tests on. Do not boot the Simulator during the build:
 on the runners that slows the build down by more than the boot takes.
 
