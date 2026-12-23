@@ -133,6 +133,11 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   every tab with a haptic pattern and a highlighted timer or mini-bar. Without
   a running timer, a rest with the duration of the current exercise can be
   started manually.
+- On Android the workout notification takes the place of the Live Activity. From
+  Android 16 on it is a Live Update: it stays at the top of the lock screen, and
+  a chip in the status bar shows the countdown, `0:00` when the rest is over, or
+  the completed and planned sets. A dismissed Live Update stays a normal
+  notification for the rest of the workout.
 - Sessions can be minimized to a persistent mini-bar above the tab bar,
   finished, cancelled while incomplete, and edited later; duration is recorded.
   A workout is finished from the overview; once no working set is open, a

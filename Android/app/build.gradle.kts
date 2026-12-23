@@ -13,7 +13,7 @@ val releaseKeystore = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orN
 
 android {
     namespace = "at.leonhorner.justanothergymapp"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "at.leonhorner.justanothergymapp"
@@ -88,7 +88,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")

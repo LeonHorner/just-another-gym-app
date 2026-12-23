@@ -193,3 +193,14 @@ Dated entries; newest last. Each states the decision and its rationale.
   still follows the app language and later corrections. On iOS, `SchemaV3` adds
   an independent model for these texts and reuses all earlier models, so
   existing stores migrate with a lightweight stage.
+- **2026-12-23 — The Android workout notification is a Live Update.** Android 16
+  promotes ongoing notifications to the lock screen and a status bar chip, the
+  closest counterpart to the Live Activity. The existing foreground service
+  notification requests promotion instead of a second notification. Android does
+  not promote colorized notifications, so the green background remains only where
+  Live Updates are unavailable, turned off or dismissed. The API needs
+  `compileSdk 36`; `targetSdk` stays 35, so the app's behavior is otherwise
+  unchanged. The system decides whether to promote: the first Android 16 release
+  does not yet, and manufacturers may add their own conditions. The channel has
+  default importance without sound or vibration, because Android can hide
+  silent channels on the lock screen.

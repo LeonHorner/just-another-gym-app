@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher mark without its safe zone, so it stays readable in the status bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="66"
+    android:viewportHeight="66">
+    <group
+        android:translateX="-21"
+        android:translateY="-21">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M24,42h8v24h-8zM35,34h9v40h-9zM44,50h20v8H44zM64,34h9v40h-9zM76,42h8v24h-8z" />
+    </group>
+</vector>
