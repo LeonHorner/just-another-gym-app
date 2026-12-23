@@ -33,11 +33,13 @@
     <string name="common_selected">Ausgewählt</string>
     <string name="common_share">Teilen</string>
 
-    <string name="plans_active_badge">Aktiv</string>
+    <string name="plans_active_plan">Aktiver Plan</string>
     <string name="plans_add_day">Tag hinzufügen</string>
     <string name="plans_add_exercise">Übung hinzufügen</string>
+    <string name="plans_ai_export_import">Für KI exportieren / Vorschlag importieren</string>
     <string name="plans_ai_review">KI-Planaustausch</string>
     <string name="plans_create_exercise_named">„%1$s“ anlegen</string>
+    <string name="plans_cycle_number">Trainingszyklus %1$d</string>
     <string name="plans_cycle_progress">Trainingszyklus %1$d · %2$d von %3$d Tagen erledigt</string>
     <string name="plans_cycle_progress_of">Trainingszyklus %1$d von %2$d · %3$d von %4$d Tagen erledigt</string>
     <string name="plans_duration">Laufzeit</string>
@@ -59,11 +61,13 @@
     <string name="plans_delete">Plan löschen</string>
     <string name="plans_delete_message">Deine gespeicherten Trainings bleiben erhalten.</string>
     <string name="plans_delete_title">„%1$s“ löschen?</string>
+    <string name="plans_edit_active">Aktiven Plan bearbeiten</string>
+    <string name="plans_edit_new_version">Plan bearbeiten (neue Version)</string>
     <string name="plans_edit_title">Plan bearbeiten</string>
     <string name="plans_empty_subtitle">Erstelle einen rotierenden Trainingsplan mit Tagen, Wiederholungsbereichen und optionalen Supersets.</string>
     <string name="plans_empty_title">Noch keine Trainingspläne</string>
-    <string name="plans_hide_days">Tage und Übungen ausblenden</string>
     <string name="plans_history">Verlauf</string>
+    <string name="plans_history_count">Versionsverlauf (%1$d)</string>
     <string name="plans_latest_badge">Aktuell</string>
     <string name="plans_more_actions">Weitere Planaktionen</string>
     <string name="plans_name_label">Planname</string>
@@ -76,12 +80,11 @@
     <string name="plans_rep_min">Min. Wdh.</string>
     <string name="plans_rep_range_error">Gib mindestens 1 Wiederholung an und ein Maximum, das nicht unter dem Minimum liegt.</string>
     <string name="plans_rest_seconds">Pause (s)</string>
-    <string name="plans_set_active">Aktiv setzen</string>
     <string name="plans_fewer_sets">Weniger Sätze</string>
     <string name="plans_more_sets">Mehr Sätze</string>
+    <string name="plans_switch">Plan wechseln</string>
     <string name="plans_sets_count">%1$d Sätze</string>
-    <string name="plans_show_days">Tage und Übungen anzeigen</string>
-    <string name="plans_summary">%1$d Tage · %2$d Übungen · v%3$d</string>
+    <string name="plans_version_info">Version %1$d · %2$s</string>
     <string name="plans_superset_hint">Übungen eines Tages mit derselben Nummer machst du im Wechsel.</string>
     <string name="plans_superset_none">Kein Supersatz</string>
     <string name="plans_superset_numbered">Supersatz %1$d</string>

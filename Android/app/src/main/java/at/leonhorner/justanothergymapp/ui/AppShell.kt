@@ -46,6 +46,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,7 +79,9 @@ import at.leonhorner.justanothergymapp.ui.components.GymFullScreen
 import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import at.leonhorner.justanothergymapp.ui.components.gymTopBarColors
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseLibraryScreen
+import at.leonhorner.justanothergymapp.ui.plans.PlansMenu
 import at.leonhorner.justanothergymapp.ui.plans.PlansScreen
+import at.leonhorner.justanothergymapp.ui.plans.PlansScreenState
 import at.leonhorner.justanothergymapp.ui.settings.SettingsScreen
 import at.leonhorner.justanothergymapp.ui.statistics.StatisticsScreen
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
@@ -141,7 +144,7 @@ private fun AppContent(
     }
 
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.TRAINING) }
-    var openCreatePlan by rememberSaveable { mutableStateOf(false) }
+    val plansScreenState = remember { PlansScreenState() }
     var openCSVImport by rememberSaveable { mutableStateOf(false) }
     var openBackupImport by rememberSaveable { mutableStateOf(false) }
 
@@ -162,6 +165,7 @@ private fun AppContent(
                         modifier = Modifier.semantics { heading() },
                     )
                 },
+                actions = { if (selectedTab == AppTab.PLANS) PlansMenu(store, plansScreenState) },
                 colors = gymTopBarColors(),
             )
         },
@@ -216,7 +220,7 @@ private fun AppContent(
                     activeWorkoutTitle = activeController?.state?.collectAsState()?.value?.title,
                     onResumeWorkout = { sessionManager.openWorkoutScreen() },
                     onOpenCreatePlan = {
-                        openCreatePlan = true
+                        plansScreenState.isCreating = true
                         selectedTab = AppTab.PLANS
                     },
                     onOpenCSVImport = {
@@ -245,11 +249,7 @@ private fun AppContent(
                         )
                     },
                 )
-                AppTab.PLANS -> PlansScreen(
-                    store = store,
-                    openCreatePlanTrigger = openCreatePlan,
-                    onConsumeCreatePlanTrigger = { openCreatePlan = false },
-                )
+                AppTab.PLANS -> PlansScreen(store = store, screenState = plansScreenState)
                 AppTab.EXERCISES -> ExerciseLibraryScreen(store = store)
                 AppTab.SETTINGS -> SettingsScreen(
                     store = store,
