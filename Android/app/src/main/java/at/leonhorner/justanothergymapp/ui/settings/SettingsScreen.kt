@@ -371,6 +371,7 @@ fun SettingsScreen(
             preview = preview,
             onConfirm = {
                 store.mergeImportedSnapshot(preview.document.snapshot)
+                store.localizeStandardExercises(useGerman = AppFormatting.isGermanLocale())
                 backupPreview = null
                 scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_backup_imported)) }
             },

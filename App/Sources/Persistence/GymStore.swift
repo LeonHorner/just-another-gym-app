@@ -332,6 +332,26 @@ final class GymStore {
         return missing.count
     }
 
+    /// Switches the standard exercises to the app language. Names and descriptions the user changed stay.
+    func localizeStandardExercises(useGerman: Bool) {
+        guard lastError == nil else { return }
+        let catalog = StandardExerciseCatalog.bundled
+        let changed = snapshot.exercises.compactMap { exercise -> (UUID, Exercise)? in
+            let localized = catalog.localized(exercise, german: useGerman)
+            return localized == exercise ? nil : (exercise.id, localized)
+        }
+        guard !changed.isEmpty else { return }
+        let changedById = Dictionary(changed, uniquingKeysWith: { first, _ in first })
+        perform { context in
+            for model in try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()) {
+                guard let exercise = changedById[model.id] else { continue }
+                model.name = exercise.name
+                model.exerciseDescription = exercise.description
+            }
+            try context.save()
+        }
+    }
+
     /// Setup and execution to show for `variant`: the user's own texts, completed by the standard ones.
     func instructions(for variant: Variant) -> ExerciseInstructions? {
         StandardExerciseCatalog.bundled.instructions(

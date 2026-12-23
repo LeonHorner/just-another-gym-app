@@ -155,6 +155,27 @@ struct PersistenceTests {
         #expect(new.snapshot.variants.first { $0.id == changed.id }?.settings == "Sitz 4")
     }
 
+    @Test("standard exercises follow the app language unless they were changed")
+    func standardExercisesFollowLanguage() throws {
+        let store = try makeStoreWithOwnDefaults().store
+        store.addStandardExercises(useGerman: true)
+        let german = store.snapshot.exercises
+        var own = try #require(german.first)
+        own.name = "Meine Übung"
+        own.description = "Meine Notiz"
+        store.saveExercise(own)
+
+        store.localizeStandardExercises(useGerman: false)
+        #expect(store.lastError == nil)
+        let english = StandardExerciseCatalog.bundled.exercises
+            .filter { $0.id != own.id }
+            .map { $0.exercise(german: false) }
+        #expect(Set(store.snapshot.exercises) == Set(english + [own]))
+
+        store.localizeStandardExercises(useGerman: true)
+        #expect(Set(store.snapshot.exercises) == Set(german.dropFirst() + [own]))
+    }
+
     @Test("own exercises with localized equipment get the instructions of the standard exercise")
     func instructionsForOwnExercise() throws {
         let store = try makeStoreWithOwnDefaults().store

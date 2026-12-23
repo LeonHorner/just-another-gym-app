@@ -11,6 +11,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import at.leonhorner.justanothergymapp.data.AppAppearance
+import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.ui.AppShell
 import at.leonhorner.justanothergymapp.ui.theme.JustAnotherGymAppTheme
 
@@ -19,6 +20,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as GymApplication
+        // Every change of the app or system language recreates the activity.
+        app.store.localizeStandardExercises(useGerman = AppFormatting.isGermanLocale())
         setContent {
             val prefState by app.preferences.state.collectAsState()
             val darkTheme = when (prefState.appearance) {

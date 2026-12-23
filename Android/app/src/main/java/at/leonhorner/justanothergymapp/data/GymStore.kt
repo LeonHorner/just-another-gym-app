@@ -284,6 +284,15 @@ class GymStore(
         return missing.size
     }
 
+    /** Switches the standard exercises to the app language. Names and descriptions the user changed stay. */
+    fun localizeStandardExercises(useGerman: Boolean) {
+        val current = _state.value
+        if (current.lastError != null) return
+        val localized = current.snapshot.exercises.map { standardExercises.localized(it, useGerman) }
+        if (localized == current.snapshot.exercises) return
+        updateState { state -> state.copy(snapshot = state.snapshot.copy(exercises = localized)) }
+    }
+
     /** Setup and execution to show for [variant]: the user's own texts, completed by the standard ones. */
     fun instructions(variant: Variant): ExerciseInstructions? = standardExercises.instructions(
         variant = variant,

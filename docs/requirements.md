@@ -229,6 +229,8 @@ logs it. The normative examples are in
 - Setup and execution can be changed per variant, also for own exercises without
   a standard text. "Reset to default" returns to the standard text. Own texts
   are part of the backup.
+- Names and descriptions of standard exercises follow the app language. Text the
+  user changed keeps its wording.
 - Importing a backup replaces standard exercises and variants the user has not
   changed with the version in the backup. An unused standard exercise gives way
   to an imported own exercise with the same name.

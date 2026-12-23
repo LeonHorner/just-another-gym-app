@@ -152,6 +152,43 @@ struct StandardExercisesTests {
         #expect(catalog.importBase(existing: edited, incoming: original) == edited)
     }
 
+    // MARK: - Language
+
+    @Test("untouched standard exercises switch to the other language and back")
+    func languageSwitch() {
+        for entry in catalog.exercises {
+            let german = entry.exercise(german: true)
+            let english = entry.exercise(german: false)
+            #expect(catalog.localized(german, german: false) == english)
+            #expect(catalog.localized(english, german: true) == german)
+            #expect(catalog.localized(german, german: true) == german)
+        }
+    }
+
+    @Test("a language switch keeps the texts the user changed")
+    func languageSwitchKeepsOwnTexts() throws {
+        let bench = try entry("Bench Press")
+        var renamed = bench.exercise(german: true)
+        renamed.name = "Meine Bank"
+        let switched = catalog.localized(renamed, german: false)
+        #expect(switched.name == "Meine Bank")
+        #expect(switched.description == bench.description.en)
+
+        var englishName = bench.exercise(german: true)
+        englishName.name = bench.name.en
+        #expect(catalog.localized(englishName, german: true) == englishName)
+
+        let own = Exercise(name: bench.name.de)
+        #expect(catalog.localized(own, german: false) == own)
+    }
+
+    @Test("a backup in the other language does not replace untouched standard exercises")
+    func backupInOtherLanguage() throws {
+        let bench = try entry("Bench Press")
+        let existing = seeded([bench], german: false)
+        #expect(catalog.importBase(existing: existing, incoming: seeded([bench], german: true)) == existing)
+    }
+
     // MARK: - Import
 
     @Test("a backup replaces untouched standard exercises and variants with its own version")
