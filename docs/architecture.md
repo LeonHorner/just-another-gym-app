@@ -222,4 +222,5 @@ Dated entries; newest last. Each states the decision and its rationale.
   uses the dark one. All of them and the Android launcher vectors share the same
   geometry, so a change to one is made in all. Themed and notification icons
   use a one-color version of the same mark. The dark iOS variant keeps its own
-  dark blue background instead of the system's, to match Android.
+  dark blue background instead of the system's, to match Android. The light one
+  is turquoise and uses darker blues, so the mark stays readable when small.
