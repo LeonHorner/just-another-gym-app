@@ -198,6 +198,7 @@ struct PlansView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         } else {
+                            let labels = day.exercises.supersetLabels
                             ForEach(Array(day.exercises.enumerated()), id: \.offset) { idx, ex in
                                 let name = store.snapshot.exercises.first { $0.id == ex.exerciseId }?.name
                                     ?? String(localized: "Exercise")
@@ -206,17 +207,18 @@ struct PlansView: View {
                                 } label: {
                                     HStack {
                                         VStack(alignment: .leading, spacing: 2) {
-                                            Text(name)
+                                            Text("\(labels[idx]). \(name)")
                                                 .font(.body.weight(.medium))
                                             Text(exerciseSubtitle(ex))
                                                 .font(.caption)
                                                 .foregroundStyle(.secondary)
                                         }
                                         Spacer()
-                                        if let group = ex.supersetGroup {
-                                            Label("S\(group)", systemImage: "link")
+                                        if labels[idx].last?.isLetter == true {
+                                            Image(systemName: "link")
                                                 .font(.caption2.weight(.semibold))
                                                 .foregroundStyle(.tint)
+                                                .accessibilityLabel(String(localized: "Superset"))
                                         }
                                     }
                                     .padding(.vertical, 2)

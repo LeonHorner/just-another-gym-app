@@ -9,6 +9,8 @@ import at.leonhorner.justanothergymapp.core.model.VariantResolver
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.model.linkingSuperset
+import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -526,17 +528,7 @@ class ActiveWorkoutController(
         return exercises.indices.filter { exercises[it].supersetGroup == group && !exercises[it].isSkipped }
     }
 
-    fun pillLabel(index: Int): String {
-        val exercises = _state.value.exercises
-        val item = exercises.getOrNull(index) ?: return ""
-        val group = item.supersetGroup ?: return "${index + 1}"
-        val members = exercises.indices.filter { exercises[it].supersetGroup == group }
-        if (members.size < 2) return "${index + 1}"
-        val pos = members.indexOf(index)
-        val letters = listOf("A", "B", "C", "D")
-        val letter = letters.getOrElse(pos) { "${pos + 1}" }
-        return "$group$letter"
-    }
+    fun pillLabel(index: Int): String = _state.value.exercises.supersetLabels().getOrElse(index) { "" }
 
     fun splitSuperset(exerciseIndex: Int) {
         val current = _state.value
@@ -550,16 +542,17 @@ class ActiveWorkoutController(
         _state.value = current.copy(exercises = list, stateRevision = current.stateRevision + 1)
     }
 
+    /** Links two exercises and brings them next to each other, so that the order matches how they are done. */
     fun linkSuperset(indexA: Int, indexB: Int) {
         val current = _state.value
-        if (indexA !in current.exercises.indices || indexB !in current.exercises.indices || indexA == indexB) return
-        val targetGroup = current.exercises[indexA].supersetGroup
-            ?: current.exercises[indexB].supersetGroup
-            ?: ((current.exercises.mapNotNull { it.supersetGroup }.maxOrNull() ?: 0) + 1)
-        val list = current.exercises.toMutableList()
-        list[indexA] = list[indexA].copy(supersetGroup = targetGroup)
-        list[indexB] = list[indexB].copy(supersetGroup = targetGroup)
-        _state.value = current.copy(exercises = list, stateRevision = current.stateRevision + 1)
+        val list = current.exercises.linkingSuperset(indexA, indexB)
+        if (list == current.exercises) return
+        val selectedId = current.currentExercise?.id
+        _state.value = current.copy(
+            exercises = list,
+            selectedExerciseIndex = list.indexOfFirst { it.id == selectedId }.coerceAtLeast(0),
+            stateRevision = current.stateRevision + 1,
+        )
     }
 
     // MARK: - Ongoing notification snapshot & direct check-off
