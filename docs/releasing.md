@@ -35,7 +35,7 @@ Only the repository owner can run it. The workflow
 2. builds the unsigned iOS IPA and the signed Android APK with that version
    (iOS uses the numeric base `X.Y.Z` as `CFBundleShortVersionString` because
    Apple rejects pre-release suffixes there, while the commit-count build number
-   stays unique),
+   stays unique; the settings show the full version from `AppDisplayVersion`),
 3. creates the tag and a GitHub Release with generated notes and both files.
 
 If a check or build fails, nothing is published. The workflow never commits to
@@ -43,8 +43,9 @@ If a check or build fails, nothing is published. The workflow never commits to
 before publishing and has to be started again.
 
 The version comes from the release, not from the source: the values in
-`App/project.yml` and `Android/app/build.gradle.kts` apply to local builds
-only. The build number is the number of commits on `main`.
+`App/project.yml` and `Android/app/build.gradle.kts` apply to other
+builds only, which show the suffix `-dev`. The build number is the number of
+commits on `main`.
 
 ## Release assets
 

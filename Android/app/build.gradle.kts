@@ -7,7 +7,7 @@ plugins {
 
 // CI passes the version and the release key; local builds use the defaults and
 // the debug key.
-val appVersionName = providers.gradleProperty("appVersionName").orElse("1.0.0")
+val appVersionName = providers.gradleProperty("appVersionName").orElse("1.0.0-dev")
 val appVersionCode = providers.gradleProperty("appVersionCode").orElse("1")
 val releaseKeystore = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orNull
 

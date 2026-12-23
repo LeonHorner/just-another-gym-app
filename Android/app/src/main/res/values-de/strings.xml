@@ -186,6 +186,8 @@
     <string name="settings_light">Hell</string>
     <string name="settings_manage_workouts">Trainings verwalten</string>
     <string name="settings_privacy_body">Alle Trainingsdaten bleiben ausschließlich auf deinem Gerät. Kein Konto, keine Analyse-Tools und keine automatische Cloud-Synchronisation.</string>
+    <string name="settings_section_about">Über die App</string>
+    <string name="settings_version">Version</string>
     <string name="settings_section_appearance_language">Darstellung &amp; Sprache</string>
     <string name="settings_section_backup">Backup &amp; Daten</string>
     <string name="settings_section_delete">Daten löschen</string>

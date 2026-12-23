@@ -225,6 +225,13 @@ struct SettingsView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+
+                Section(String(localized: "About")) {
+                    LabeledContent(
+                        String(localized: "Version"),
+                        value: AppVersion.label(infoDictionary: Bundle.main.infoDictionary)
+                    )
+                }
             }
             .navigationTitle(String(localized: "Settings"))
             .sheet(item: $sharedBackup) { backup in

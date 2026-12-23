@@ -257,6 +257,8 @@ logs it. The normative examples are in
 - Language can be set to System, English or German. Number formatting updates
   immediately; restarting the app applies the selected language across all
   labels (Settings displays a hint when a restart is needed).
+- Settings show the installed version with its build number, including the beta
+  suffix, for example `1.0.0-beta.2 (318)`.
 
 ## Distribution
 
