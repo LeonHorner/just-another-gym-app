@@ -339,10 +339,11 @@ final class GymStore {
     // MARK: - Plans & Versions
 
     @discardableResult
-    func createPlan(name: String, initialVersion: PlanVersion) -> Plan {
-        let plan = Plan(name: name, versions: [initialVersion])
+    func createPlan(name: String, initialVersion: PlanVersion, durationCycles: Int? = nil) -> Plan {
+        let plan = Plan(name: name, versions: [initialVersion], durationCycles: durationCycles)
         perform { context in
             context.insert(GymCoreMapper.makePlanModel(plan))
+            try GymCoreMapper.saveDuration(durationCycles, ofPlan: plan.id, in: context)
             let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
             if settings.activePlanId == nil {
                 settings.activePlanId = plan.id
@@ -368,6 +369,14 @@ final class GymStore {
         }
     }
 
+    /// Plans the number of cycles, or removes the end of the plan with nil.
+    func setPlanDuration(_ cycles: Int?, ofPlan planId: UUID) {
+        perform { context in
+            try GymCoreMapper.saveDuration(cycles, ofPlan: planId, in: context)
+            try context.save()
+        }
+    }
+
     func deletePlan(id: UUID) {
         perform { context in
             if let model = try context.fetch(FetchDescriptor<SchemaV1.SDPlan>())
@@ -378,6 +387,7 @@ final class GymStore {
             for skip in try context.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>()) where skip.planId == id {
                 context.delete(skip)
             }
+            try GymCoreMapper.saveDuration(nil, ofPlan: id, in: context)
             let remaining = try context.fetch(FetchDescriptor<SchemaV1.SDPlan>())
                 .filter { $0.id != id }
             let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
@@ -396,6 +406,9 @@ final class GymStore {
             }
             for skip in try context.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>()) {
                 context.delete(skip)
+            }
+            for duration in try context.fetch(FetchDescriptor<SchemaV4.SDPlanDuration>()) {
+                context.delete(duration)
             }
             let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
             settings.activePlanId = nil
@@ -482,6 +495,9 @@ final class GymStore {
             }
             for skip in try context.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>()) {
                 context.delete(skip)
+            }
+            for duration in try context.fetch(FetchDescriptor<SchemaV4.SDPlanDuration>()) {
+                context.delete(duration)
             }
             for variant in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()) {
                 context.delete(variant)

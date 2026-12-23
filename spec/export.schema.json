@@ -69,6 +69,11 @@
           "description": "Training days left out of a cycle without a session. Optional; absent in older exports.",
           "type": "array",
           "items": { "$ref": "#/$defs/skippedTrainingDay" }
+        },
+        "durationCycles": {
+          "description": "Planned number of cycles. Optional; absent for plans without an end and in older exports.",
+          "type": "integer",
+          "minimum": 1
         }
       }
     },

@@ -10,6 +10,7 @@ import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -173,6 +174,43 @@ class PlanCycleTests {
         val shortened = PlanCycle.status(shorter, sessions)!!
         assertEquals(2, shortened.number)
         assertEquals(push, shortened.nextDay)
+    }
+
+    @Test
+    fun planWithoutADurationNeverCompletes() {
+        val (plan, sessions) = run(Step.Train(push), Step.Train(legs), Step.Train(pull))
+        val status = PlanCycle.status(plan, sessions)!!
+        assertNull(status.durationCycles)
+        assertFalse(status.isDurationCompleted)
+    }
+
+    @Test
+    fun durationCompletesWithTheLastDayOfTheLastPlannedCycle() {
+        val plan = Plan(name = "PPL", versions = listOf(version), durationCycles = 1)
+        val (openPlan, openSessions) = run(Step.Train(push), Step.Train(legs), plan = plan)
+        val open = PlanCycle.status(openPlan, openSessions)!!
+        assertEquals(1, open.durationCycles)
+        assertFalse(open.isDurationCompleted)
+
+        val (donePlan, doneSessions) = run(Step.Train(push), Step.Train(legs), Step.Skip(pull), plan = plan)
+        val done = PlanCycle.status(donePlan, doneSessions)!!
+        assertTrue(done.isDurationCompleted)
+        assertEquals(push, done.nextDay)
+        assertFalse(PlanCycle.status(donePlan.copy(durationCycles = 2), doneSessions)!!.isDurationCompleted)
+    }
+
+    @Test
+    fun aDurationBelowOneCycleCountsAsNoDuration() {
+        val plan = Plan(name = "PPL", versions = listOf(version), durationCycles = 0)
+        assertNull(PlanCycle.status(plan, emptyList())!!.durationCycles)
+    }
+
+    @Test
+    fun durationIsOptionalInBackups() {
+        val plan = Plan(name = "PPL", versions = listOf(version), durationCycles = 8)
+        assertEquals(plan, Json.decodeFromString<Plan>(Json.encodeToString(plan)))
+        val legacy = """{"id":"${UUID.randomUUID()}","name":"Old","versions":[]}"""
+        assertNull(Json.decodeFromString<Plan>(legacy).durationCycles)
     }
 
     @Test

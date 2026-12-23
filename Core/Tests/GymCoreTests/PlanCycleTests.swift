@@ -152,6 +152,42 @@ struct PlanCycleTests {
         #expect(PlanCycle.status(of: updated, sessions: sessions)?.number == 3)
     }
 
+    // MARK: - Duration
+
+    @Test("A plan without a duration never completes")
+    func noDuration() throws {
+        let status = try status(.train(push), .train(legs), .train(pull))
+        #expect(status.durationCycles == nil)
+        #expect(!status.isDurationCompleted)
+    }
+
+    @Test("The duration completes with the last day of the last planned cycle")
+    func durationCompletes() throws {
+        var plan = makePlan()
+        plan.durationCycles = 1
+        let (openPlan, openSessions) = run([.train(push), .train(legs)], plan: plan)
+        let open = try #require(PlanCycle.status(of: openPlan, sessions: openSessions))
+        #expect(open.durationCycles == 1)
+        #expect(!open.isDurationCompleted)
+
+        let (skippedPlan, doneSessions) = run([.train(push), .train(legs), .skip(pull)], plan: plan)
+        let done = try #require(PlanCycle.status(of: skippedPlan, sessions: doneSessions))
+        #expect(done.isDurationCompleted)
+        #expect(done.nextDay == push)
+
+        var longer = skippedPlan
+        longer.durationCycles = 2
+        #expect(PlanCycle.status(of: longer, sessions: doneSessions)?.isDurationCompleted == false)
+    }
+
+    @Test("A duration below one cycle counts as no duration")
+    func invalidDuration() throws {
+        var plan = makePlan()
+        plan.durationCycles = 0
+        let status = try #require(PlanCycle.status(of: plan, sessions: []))
+        #expect(status.durationCycles == nil)
+    }
+
     // MARK: - Versions
 
     @Test("Editing a plan keeps the cycle; removing the last open day completes it")
@@ -183,14 +219,16 @@ struct PlanCycleTests {
 
     // MARK: - Backup
 
-    @Test("Skipped days survive a backup and are optional")
+    @Test("Skipped days and the duration survive a backup and are optional")
     func backupRoundTrip() throws {
-        let (plan, _) = run([.skip(push)])
+        var (plan, _) = run([.skip(push)])
+        plan.durationCycles = 8
         let encoder = JSONEncoder()
         let decoder = JSONDecoder()
         #expect(try decoder.decode(Plan.self, from: encoder.encode(plan)) == plan)
 
         let legacy = Data(#"{"id":"\#(UUID().uuidString)","name":"Old","versions":[]}"#.utf8)
         #expect(try decoder.decode(Plan.self, from: legacy).skippedDays.isEmpty)
+        #expect(try decoder.decode(Plan.self, from: legacy).durationCycles == nil)
     }
 }

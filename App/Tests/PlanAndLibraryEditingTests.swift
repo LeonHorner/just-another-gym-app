@@ -33,6 +33,16 @@ struct PlanAndLibraryEditingTests {
         #expect(!edited.hasChanges(from: original))
     }
 
+    @Test("Changing the duration counts as unsaved")
+    func durationIsPartOfTheDraft() {
+        let original = draft(TrainingDay(name: "Push"))
+        #expect(original.durationCycles == nil)
+
+        var edited = original
+        edited.durationCycles = 8
+        #expect(edited.hasChanges(from: original))
+    }
+
     @Test("A removed day comes back with its exercises until the days change again")
     func undoRemovedDay() {
         let first = TrainingDay(name: "Push", exercises: [exercise()])

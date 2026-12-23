@@ -39,6 +39,15 @@
     <string name="plans_ai_review">KI-Planaustausch</string>
     <string name="plans_create_exercise_named">„%1$s“ anlegen</string>
     <string name="plans_cycle_progress">Trainingszyklus %1$d · %2$d von %3$d Tagen erledigt</string>
+    <string name="plans_cycle_progress_of">Trainingszyklus %1$d von %2$d · %3$d von %4$d Tagen erledigt</string>
+    <string name="plans_duration">Laufzeit</string>
+    <string name="plans_duration_completed">Geplante Laufzeit abgeschlossen. Du kannst weitermachen oder den Plan wechseln.</string>
+    <string name="plans_duration_hint">In Trainingszyklen. Ein Zyklus endet, wenn jeder Trainingstag trainiert oder übersprungen ist.</string>
+    <string name="plans_duration_unlimited">Unbegrenzt</string>
+    <plurals name="plans_cycle_count">
+        <item quantity="one">%d Zyklus</item>
+        <item quantity="other">%d Zyklen</item>
+    </plurals>
     <string name="plans_day_done">Erledigt</string>
     <string name="plans_day_empty">Keine Übungen an diesem Tag.</string>
     <string name="picker_empty_subtitle">Gib oben einen Namen ein, um deine erste Übung anzulegen.</string>

@@ -12,6 +12,7 @@ import at.leonhorner.justanothergymapp.data.MuscleCatalog
 import at.leonhorner.justanothergymapp.data.PlanDraft
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Instant
@@ -37,6 +38,16 @@ class PlanAndLibraryEditingTests {
 
         assertEquals(PlanDraft.of(plan, "Day 1"), draft)
         assertEquals(listOf(day), draft.toDays())
+    }
+
+    @Test
+    fun theDurationOfAPlanIsPartOfTheDraft() {
+        val plan = plan(TrainingDay(name = "Push")).copy(durationCycles = 8)
+
+        val draft = PlanDraft.of(plan, "Day 1")
+
+        assertEquals(8, draft.durationCycles)
+        assertNull(PlanDraft.of(null, "Day 1").durationCycles)
     }
 
     @Test

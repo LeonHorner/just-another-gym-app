@@ -293,8 +293,8 @@ class GymStore(
 
     // MARK: - Plans & Versions
 
-    fun createPlan(name: String, initialVersion: PlanVersion): Plan {
-        val plan = Plan(name = name.trim(), versions = listOf(initialVersion))
+    fun createPlan(name: String, initialVersion: PlanVersion, durationCycles: Int? = null): Plan {
+        val plan = Plan(name = name.trim(), versions = listOf(initialVersion), durationCycles = durationCycles)
         updateState { current ->
             current.copy(
                 snapshot = current.snapshot.copy(plans = current.snapshot.plans + plan),
@@ -316,6 +316,11 @@ class GymStore(
             }
             current.copy(snapshot = current.snapshot.copy(plans = updatedPlans))
         }
+    }
+
+    /** Plans the number of cycles, or removes the end of the plan with null. */
+    fun setPlanDuration(cycles: Int?, planId: UUID) {
+        updatePlan(planId) { it.copy(durationCycles = cycles) }
     }
 
     /** Leaves the day out of the current cycle without logging a session. */

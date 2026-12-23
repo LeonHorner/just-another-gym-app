@@ -342,6 +342,9 @@ struct HomeView: View {
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
+            if cycle.isDurationCompleted {
+                PlanDurationCompletedText()
+            }
 
             if let activeWorkoutTitle {
                 resumeWorkoutButton(title: activeWorkoutTitle)

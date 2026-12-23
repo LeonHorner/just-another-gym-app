@@ -13,6 +13,8 @@ data class PlanDraft(
     val name: String = "",
     val reason: String = "",
     val days: List<Day> = emptyList(),
+    /** Planned number of cycles; null for a plan without an end. */
+    val durationCycles: Int? = null,
 ) {
     data class Day(
         val id: UUID = UUID.randomUUID(),
@@ -101,7 +103,11 @@ data class PlanDraft(
                     },
                 )
             }
-            return PlanDraft(name = plan?.name.orEmpty(), days = days.ifEmpty { listOf(Day(name = firstDayName)) })
+            return PlanDraft(
+                name = plan?.name.orEmpty(),
+                days = days.ifEmpty { listOf(Day(name = firstDayName)) },
+                durationCycles = plan?.durationCycles,
+            )
         }
 
         private fun <T> List<T>.moved(from: Int, to: Int): List<T> {

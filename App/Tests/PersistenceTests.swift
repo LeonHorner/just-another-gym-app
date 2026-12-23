@@ -245,6 +245,50 @@ struct PersistenceTests {
         #expect(store.snapshot.variants == [variant])
     }
 
+    @Test("A store created with SchemaV3 keeps its plans and accepts a duration after the migration")
+    func migratesFromSchemaV3() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let plan = makePlan()
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV3.self)
+            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            container.mainContext.insert(GymCoreMapper.makePlanModel(plan))
+            try container.mainContext.save()
+        }
+
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(storeURL: url), now: { fixedNow })
+        #expect(store.snapshot.plans == [plan])
+
+        store.setPlanDuration(8, ofPlan: plan.id)
+        #expect(store.lastError == nil)
+        #expect(store.snapshot.plans.first?.durationCycles == 8)
+    }
+
+    @Test("A duration is kept by new versions, restored from a backup and removed with its plan")
+    func durationFollowsItsPlan() throws {
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let version = PlanVersion(createdAt: fixedNow, days: [TrainingDay(name: "Push")])
+        let plan = store.createPlan(name: "Split", initialVersion: version, durationCycles: 8)
+        store.appendPlanVersion(PlanVersion(createdAt: fixedNow.addingTimeInterval(60), days: version.days), toPlan: plan.id)
+        #expect(store.snapshot.plans.first?.durationCycles == 8)
+
+        let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
+        store.setPlanDuration(nil, ofPlan: plan.id)
+        #expect(store.snapshot.plans.first?.durationCycles == nil)
+
+        store.deleteAllData()
+        store.mergeImportedSnapshot(backup)
+        #expect(store.snapshot.plans.first?.durationCycles == 8)
+
+        store.deletePlan(id: plan.id)
+        let context = store.modelContainer.mainContext
+        #expect(try context.fetch(FetchDescriptor<SchemaV4.SDPlanDuration>()).isEmpty)
+    }
+
     @Test("Own instructions are saved, reset, restored from a backup and removed with their variant")
     func ownInstructionsFollowTheirVariant() throws {
         let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })

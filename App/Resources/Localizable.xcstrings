@@ -141,6 +141,16 @@
         }
       }
     },
+    "%lld cycles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Trainingszyklen"
+          }
+        }
+      }
+    },
     "%lld d ago": {
       "localizations": {
         "de": {
@@ -291,6 +301,16 @@
         }
       }
     },
+    "1 cycle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Trainingszyklus"
+          }
+        }
+      }
+    },
     "1 exercise": {
       "localizations": {
         "de": {
@@ -401,6 +421,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "4 Wochen"
+          }
+        }
+      }
+    },
+    "A cycle ends once every training day is trained or skipped.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Trainingszyklus endet, wenn jeder Trainingstag trainiert oder übersprungen ist."
           }
         }
       }
@@ -1685,6 +1715,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trainingszyklus %lld"
+          }
+        }
+      }
+    },
+    "Cycle %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainingszyklus %1$lld von %2$lld"
           }
         }
       }
@@ -4176,6 +4216,26 @@
         }
       }
     },
+    "Plan duration": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufzeit"
+          }
+        }
+      }
+    },
+    "Planned duration completed. You can keep going or switch plans.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplante Laufzeit abgeschlossen. Du kannst weitermachen oder den Plan wechseln."
+          }
+        }
+      }
+    },
     "PREV": {
       "localizations": {
         "de": {
@@ -5848,6 +5908,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Überspringen von %@ rückgängig machen"
+          }
+        }
+      }
+    },
+    "Unlimited": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbegrenzt"
           }
         }
       }

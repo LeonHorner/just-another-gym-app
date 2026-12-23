@@ -8,6 +8,9 @@ struct PlanEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Longest duration offered; an imported plan can have a longer one.
+    private static let maxDurationCycles = 52
+
     let existingPlan: Plan?
 
     private let original: PlanDraft
@@ -42,6 +45,17 @@ struct PlanEditorView: View {
                             : String(localized: "Saved with this plan version"),
                         text: $draft.reason
                     )
+                }
+
+                Section {
+                    Picker(String(localized: "Plan duration"), selection: $draft.durationCycles) {
+                        Text(AppFormatting.formatPlanDuration(nil)).tag(Int?.none)
+                        ForEach(1...max(Self.maxDurationCycles, draft.durationCycles ?? 0), id: \.self) { cycles in
+                            Text(AppFormatting.formatPlanDuration(cycles)).tag(Int?.some(cycles))
+                        }
+                    }
+                } footer: {
+                    Text(String(localized: "A cycle ends once every training day is trained or skipped."))
                 }
 
                 ForEach(Array(draft.days.enumerated()), id: \.element.id) { dayIdx, day in
@@ -403,8 +417,9 @@ struct PlanEditorView: View {
         )
         if let existingPlan {
             store.appendPlanVersion(version, toPlan: existingPlan.id, newName: name)
+            store.setPlanDuration(draft.durationCycles, ofPlan: existingPlan.id)
         } else {
-            let created = store.createPlan(name: name, initialVersion: version)
+            let created = store.createPlan(name: name, initialVersion: version, durationCycles: draft.durationCycles)
             store.setActivePlan(created.id)
         }
         dismiss()

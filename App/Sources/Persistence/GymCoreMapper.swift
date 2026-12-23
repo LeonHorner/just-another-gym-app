@@ -58,7 +58,13 @@ enum GymCoreMapper {
             FetchDescriptor<SchemaV2.SDSkippedTrainingDay>(sortBy: [SortDescriptor(\.skippedAt)])
         )
         let skipsByPlan = Dictionary(grouping: skips, by: \.planId)
-        let plans = planModels.map { mapPlan($0, skippedDays: skipsByPlan[$0.id] ?? []) }
+        let durations = Dictionary(
+            try context.fetch(FetchDescriptor<SchemaV4.SDPlanDuration>()).map { ($0.planId, $0.cycles) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let plans = planModels.map {
+            mapPlan($0, skippedDays: skipsByPlan[$0.id] ?? [], durationCycles: durations[$0.id])
+        }
 
         let sessionModels = try context.fetch(FetchDescriptor<SchemaV1.SDSession>(sortBy: [SortDescriptor(\.startedAt)]))
         let sessions = sessionModels.map { mapSession($0) }
@@ -95,7 +101,8 @@ enum GymCoreMapper {
 
     private static func mapPlan(
         _ model: SchemaV1.SDPlan,
-        skippedDays: [SchemaV2.SDSkippedTrainingDay]
+        skippedDays: [SchemaV2.SDSkippedTrainingDay],
+        durationCycles: Int?
     ) -> Plan {
         let sortedVersions = model.versions.sorted { $0.orderIndex < $1.orderIndex }
         let versions = sortedVersions.map { version -> PlanVersion in
@@ -127,7 +134,8 @@ enum GymCoreMapper {
             versions: versions,
             skippedDays: skippedDays.map {
                 SkippedTrainingDay(id: $0.id, trainingDayId: $0.trainingDayId, skippedAt: $0.skippedAt)
-            }
+            },
+            durationCycles: durationCycles
         )
     }
 
@@ -172,6 +180,16 @@ enum GymCoreMapper {
             trainingDayId: skip.trainingDayId,
             skippedAt: skip.skippedAt
         )
+    }
+
+    /// Stores the planned number of cycles, or removes it with nil. The caller saves.
+    static func saveDuration(_ cycles: Int?, ofPlan planId: UUID, in context: ModelContext) throws {
+        for model in try context.fetch(FetchDescriptor<SchemaV4.SDPlanDuration>()) where model.planId == planId {
+            context.delete(model)
+        }
+        if let cycles {
+            context.insert(SchemaV4.SDPlanDuration(planId: planId, cycles: cycles))
+        }
     }
 
     static func makeExerciseModel(_ exercise: Exercise) -> SchemaV1.SDExercise {
@@ -333,6 +351,7 @@ enum GymCoreMapper {
             for skip in plan.skippedDays {
                 context.insert(makeSkippedDayModel(skip, planId: plan.id))
             }
+            try saveDuration(plan.durationCycles, ofPlan: plan.id, in: context)
         }
 
         let existingSessionIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDSession>()).map(\.id))

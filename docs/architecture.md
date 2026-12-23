@@ -204,3 +204,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   does not yet, and manufacturers may add their own conditions. The channel has
   default importance without sound or vibration, because Android can hide
   silent channels on the lock screen.
+- **2026-12-23 — The duration of a plan is counted in cycles.** Cycles already
+  describe progress independent of the calendar, so breaks do not use up the
+  duration. It belongs to the plan and not to a version, because extending a plan
+  does not change its training days. Exports carry it as the optional
+  `durationCycles` field (format version unchanged). `SchemaV4` stores it in one
+  independent model, so existing stores migrate with a lightweight stage.
