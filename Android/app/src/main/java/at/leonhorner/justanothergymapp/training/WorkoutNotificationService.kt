@@ -72,13 +72,15 @@ class WorkoutNotificationService : Service() {
             }
             ACTION_STOP -> {
                 liveUpdateDismissed = false
+                cancelFinishedAlert()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
             }
             ACTION_UPDATE -> {
                 ensureChannels()
-                val notification = buildNotification(intent)
+                val presentation = presentationFor(intent)
+                val notification = buildNotification(intent, presentation)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     startForeground(
                         NOTIFICATION_ID,
@@ -88,6 +90,7 @@ class WorkoutNotificationService : Service() {
                 } else {
                     startForeground(NOTIFICATION_ID, notification)
                 }
+                if (!presentation.keepsFinishedAlert) cancelFinishedAlert()
                 if (intent.getBooleanExtra(EXTRA_PLAY_FINISHED_ALERT, false)) {
                     postFinishedAlert(
                         title = intent.getStringExtra(EXTRA_EXERCISE_NAME).orEmpty(),
@@ -99,7 +102,15 @@ class WorkoutNotificationService : Service() {
         return START_STICKY
     }
 
-    private fun buildNotification(intent: Intent): Notification {
+    private fun presentationFor(intent: Intent) = WorkoutNotificationPresentation.of(
+        phase = intent.getStringExtra(EXTRA_PHASE) ?: PHASE_READY,
+        completedSets = intent.getIntExtra(EXTRA_COMPLETED_SETS, 0),
+        totalSets = intent.getIntExtra(EXTRA_TOTAL_SETS, 0),
+        canPostLiveUpdates = NotificationManagerCompat.from(this).canPostPromotedNotifications(),
+        wasDismissed = liveUpdateDismissed,
+    )
+
+    private fun buildNotification(intent: Intent, presentation: WorkoutNotificationPresentation): Notification {
         val phase = intent.getStringExtra(EXTRA_PHASE) ?: PHASE_READY
         val exerciseName = intent.getStringExtra(EXTRA_EXERCISE_NAME).orEmpty().ifEmpty { getString(R.string.app_name) }
         val setLabel = intent.getStringExtra(EXTRA_SET_LABEL).orEmpty()
@@ -136,14 +147,6 @@ class WorkoutNotificationService : Service() {
             PHASE_WORKOUT_COMPLETE -> getString(R.string.notif_workout_complete)
             else -> targetSummary.ifBlank { getString(R.string.notif_ready_fallback) }
         }
-
-        val presentation = WorkoutNotificationPresentation.of(
-            phase = phase,
-            completedSets = completedSets,
-            totalSets = totalSets,
-            canPostLiveUpdates = NotificationManagerCompat.from(this).canPostPromotedNotifications(),
-            wasDismissed = liveUpdateDismissed,
-        )
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ONGOING_ID)
             .setSmallIcon(R.drawable.ic_notification)
@@ -208,6 +211,10 @@ class WorkoutNotificationService : Service() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
         manager.notify(ALERT_NOTIFICATION_ID, alert)
+    }
+
+    private fun cancelFinishedAlert() {
+        NotificationManagerCompat.from(this).cancel(ALERT_NOTIFICATION_ID)
     }
 
     private fun serviceActionPending(requestCode: Int, action: String): PendingIntent {

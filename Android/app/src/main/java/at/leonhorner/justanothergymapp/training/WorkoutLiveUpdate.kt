@@ -9,6 +9,8 @@ internal data class WorkoutNotificationPresentation(
     /** Text of the status bar chip. `null` leaves the chip to the countdown or to the icon alone. */
     val chipText: String?,
     val isColorized: Boolean,
+    /** Whether the separate alert about the end of the rest is still true. */
+    val keepsFinishedAlert: Boolean,
 ) {
     companion object {
         fun of(
@@ -31,6 +33,7 @@ internal data class WorkoutNotificationPresentation(
                 },
                 // Android does not promote colorized notifications.
                 isColorized = isFinished && !isLiveUpdate,
+                keepsFinishedAlert = phase == WorkoutNotificationService.PHASE_REST_FINISHED,
             )
         }
     }
