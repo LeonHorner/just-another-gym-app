@@ -87,6 +87,7 @@ public struct BackupDocument: Codable, Sendable, Equatable {
         var result = self
         result.weightUnit = .kg
         result.defaultWeightUnit = converted.weightUnit
+        result.gyms = converted.gyms
         result.variants = converted.variants
         result.sessions = converted.sessions
         return result

@@ -1,0 +1,748 @@
+{
+  "formatVersion": 1,
+  "description": "Normative examples of the plate calculator. All weights are in the unit of the case. Expected plates are per side for perSide and all plates for total, heaviest first. count is the number of plates that exist, absent for enough.",
+  "cases": [
+    {
+      "id": "bar-per-side",
+      "description": "The bar is subtracted and the rest is split between both sides.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 20
+      },
+      "plates": [
+        {
+          "weight": 25
+        },
+        {
+          "weight": 20
+        },
+        {
+          "weight": 15
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        },
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 1.25
+        }
+      ],
+      "weight": 85,
+      "expected": {
+        "plates": [
+          {
+            "weight": 25,
+            "count": 1
+          },
+          {
+            "weight": 5,
+            "count": 1
+          },
+          {
+            "weight": 2.5,
+            "count": 1
+          }
+        ],
+        "achievableWeight": 85,
+        "isExact": true
+      }
+    },
+    {
+      "id": "repeated-plates",
+      "description": "The heaviest plate is used as often as it fits.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 20
+      },
+      "plates": [
+        {
+          "weight": 25
+        },
+        {
+          "weight": 20
+        },
+        {
+          "weight": 15
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        },
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 1.25
+        }
+      ],
+      "weight": 180,
+      "expected": {
+        "plates": [
+          {
+            "weight": 25,
+            "count": 3
+          },
+          {
+            "weight": 5,
+            "count": 1
+          }
+        ],
+        "achievableWeight": 180,
+        "isExact": true
+      }
+    },
+    {
+      "id": "total-load",
+      "description": "A dip belt takes all plates in one place, without a base weight.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "added",
+        "plateLoading": "total"
+      },
+      "plates": [
+        {
+          "weight": 25
+        },
+        {
+          "weight": 20
+        },
+        {
+          "weight": 15
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        },
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 1.25
+        }
+      ],
+      "weight": 32.5,
+      "expected": {
+        "plates": [
+          {
+            "weight": 25,
+            "count": 1
+          },
+          {
+            "weight": 5,
+            "count": 1
+          },
+          {
+            "weight": 2.5,
+            "count": 1
+          }
+        ],
+        "achievableWeight": 32.5,
+        "isExact": true
+      }
+    },
+    {
+      "id": "added-ignores-base",
+      "description": "Added weight is loaded directly, also with a base weight.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "added",
+        "plateLoading": "total",
+        "baseWeight": 5
+      },
+      "plates": [
+        {
+          "weight": 25
+        },
+        {
+          "weight": 20
+        },
+        {
+          "weight": 15
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        },
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 1.25
+        }
+      ],
+      "weight": 20,
+      "expected": {
+        "plates": [
+          {
+            "weight": 20,
+            "count": 1
+          }
+        ],
+        "achievableWeight": 20,
+        "isExact": true
+      }
+    },
+    {
+      "id": "no-base",
+      "description": "Without a base weight all of the weight is plates.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide"
+      },
+      "plates": [
+        {
+          "weight": 25
+        },
+        {
+          "weight": 20
+        },
+        {
+          "weight": 15
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        },
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 1.25
+        }
+      ],
+      "weight": 40,
+      "expected": {
+        "plates": [
+          {
+            "weight": 20,
+            "count": 1
+          }
+        ],
+        "achievableWeight": 40,
+        "isExact": true
+      }
+    },
+    {
+      "id": "bar-only",
+      "description": "At the base weight no plates are needed.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 20
+      },
+      "plates": [
+        {
+          "weight": 25
+        },
+        {
+          "weight": 20
+        },
+        {
+          "weight": 15
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        },
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 1.25
+        }
+      ],
+      "weight": 20,
+      "expected": {
+        "plates": [],
+        "achievableWeight": 20,
+        "isExact": true
+      }
+    },
+    {
+      "id": "below-bar",
+      "description": "Less than the base weight is not possible.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 20
+      },
+      "plates": [
+        {
+          "weight": 25
+        },
+        {
+          "weight": 20
+        },
+        {
+          "weight": 15
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        },
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 1.25
+        }
+      ],
+      "weight": 15,
+      "expected": {
+        "plates": [],
+        "achievableWeight": 20,
+        "isExact": false
+      }
+    },
+    {
+      "id": "nearest-below",
+      "description": "The nearest possible weight is lower.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 20
+      },
+      "plates": [
+        {
+          "weight": 20
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        }
+      ],
+      "weight": 72,
+      "expected": {
+        "plates": [
+          {
+            "weight": 20,
+            "count": 1
+          },
+          {
+            "weight": 5,
+            "count": 1
+          }
+        ],
+        "achievableWeight": 70,
+        "isExact": false
+      }
+    },
+    {
+      "id": "nearest-above",
+      "description": "The nearest possible weight is higher.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 20
+      },
+      "plates": [
+        {
+          "weight": 20
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        }
+      ],
+      "weight": 78,
+      "expected": {
+        "plates": [
+          {
+            "weight": 20,
+            "count": 1
+          },
+          {
+            "weight": 10,
+            "count": 1
+          }
+        ],
+        "achievableWeight": 80,
+        "isExact": false
+      }
+    },
+    {
+      "id": "tie-goes-down",
+      "description": "Between two equally near weights the lower one is used.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 20
+      },
+      "plates": [
+        {
+          "weight": 20
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        }
+      ],
+      "weight": 75,
+      "expected": {
+        "plates": [
+          {
+            "weight": 20,
+            "count": 1
+          },
+          {
+            "weight": 5,
+            "count": 1
+          }
+        ],
+        "achievableWeight": 70,
+        "isExact": false
+      }
+    },
+    {
+      "id": "largest-first-would-fail",
+      "description": "The heaviest plate is left out when only smaller ones reach the weight.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 20
+      },
+      "plates": [
+        {
+          "weight": 25
+        },
+        {
+          "weight": 20
+        }
+      ],
+      "weight": 100,
+      "expected": {
+        "plates": [
+          {
+            "weight": 20,
+            "count": 2
+          }
+        ],
+        "achievableWeight": 100,
+        "isExact": true
+      }
+    },
+    {
+      "id": "limited-count",
+      "description": "A plate is used only as often as it exists, half of them per side.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 20
+      },
+      "plates": [
+        {
+          "weight": 20,
+          "count": 2
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        }
+      ],
+      "weight": 100,
+      "expected": {
+        "plates": [
+          {
+            "weight": 20,
+            "count": 1
+          },
+          {
+            "weight": 10,
+            "count": 2
+          }
+        ],
+        "achievableWeight": 100,
+        "isExact": true
+      }
+    },
+    {
+      "id": "odd-count",
+      "description": "An odd plate cannot be used on both sides.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 20
+      },
+      "plates": [
+        {
+          "weight": 20,
+          "count": 3
+        },
+        {
+          "weight": 10,
+          "count": 2
+        }
+      ],
+      "weight": 120,
+      "expected": {
+        "plates": [
+          {
+            "weight": 20,
+            "count": 1
+          },
+          {
+            "weight": 10,
+            "count": 1
+          }
+        ],
+        "achievableWeight": 80,
+        "isExact": false
+      }
+    },
+    {
+      "id": "limited-count-total",
+      "description": "With a single place every plate can be used.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "added",
+        "plateLoading": "total"
+      },
+      "plates": [
+        {
+          "weight": 10,
+          "count": 3
+        },
+        {
+          "weight": 5,
+          "count": 1
+        }
+      ],
+      "weight": 35,
+      "expected": {
+        "plates": [
+          {
+            "weight": 10,
+            "count": 3
+          },
+          {
+            "weight": 5,
+            "count": 1
+          }
+        ],
+        "achievableWeight": 35,
+        "isExact": true
+      }
+    },
+    {
+      "id": "counts-exhausted",
+      "description": "The weight is higher than all plates together.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 20
+      },
+      "plates": [
+        {
+          "weight": 20,
+          "count": 2
+        },
+        {
+          "weight": 10,
+          "count": 2
+        }
+      ],
+      "weight": 200,
+      "expected": {
+        "plates": [
+          {
+            "weight": 20,
+            "count": 1
+          },
+          {
+            "weight": 10,
+            "count": 1
+          }
+        ],
+        "achievableWeight": 80,
+        "isExact": false
+      }
+    },
+    {
+      "id": "no-plates",
+      "description": "An empty plate set leaves the base weight.",
+      "unit": "kg",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 20
+      },
+      "plates": [],
+      "weight": 60,
+      "expected": {
+        "plates": [],
+        "achievableWeight": 20,
+        "isExact": false
+      }
+    },
+    {
+      "id": "pounds",
+      "description": "Plates and bar in pounds are exact although weights are stored in kilograms.",
+      "unit": "lb",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 45
+      },
+      "plates": [
+        {
+          "weight": 45
+        },
+        {
+          "weight": 35
+        },
+        {
+          "weight": 25
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        },
+        {
+          "weight": 2.5
+        }
+      ],
+      "weight": 225,
+      "expected": {
+        "plates": [
+          {
+            "weight": 45,
+            "count": 2
+          }
+        ],
+        "achievableWeight": 225,
+        "isExact": true
+      }
+    },
+    {
+      "id": "pounds-small-plates",
+      "description": "Small plates in pounds add up without rounding errors.",
+      "unit": "lb",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 45
+      },
+      "plates": [
+        {
+          "weight": 45
+        },
+        {
+          "weight": 35
+        },
+        {
+          "weight": 25
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        },
+        {
+          "weight": 2.5
+        }
+      ],
+      "weight": 190,
+      "expected": {
+        "plates": [
+          {
+            "weight": 45,
+            "count": 1
+          },
+          {
+            "weight": 25,
+            "count": 1
+          },
+          {
+            "weight": 2.5,
+            "count": 1
+          }
+        ],
+        "achievableWeight": 190,
+        "isExact": true
+      }
+    },
+    {
+      "id": "pounds-nearest",
+      "description": "The nearest weight in pounds.",
+      "unit": "lb",
+      "variant": {
+        "weightKind": "absolute",
+        "plateLoading": "perSide",
+        "baseWeight": 45
+      },
+      "plates": [
+        {
+          "weight": 45
+        },
+        {
+          "weight": 35
+        },
+        {
+          "weight": 25
+        },
+        {
+          "weight": 10
+        },
+        {
+          "weight": 5
+        },
+        {
+          "weight": 2.5
+        }
+      ],
+      "weight": 137,
+      "expected": {
+        "plates": [
+          {
+            "weight": 45,
+            "count": 1
+          }
+        ],
+        "achievableWeight": 135,
+        "isExact": false
+      }
+    }
+  ]
+}
