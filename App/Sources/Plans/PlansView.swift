@@ -1,27 +1,23 @@
 import GymCore
 import SwiftUI
 
-/// Plans tab displaying the active plan, days/exercises, plan switcher, editor, version history, and AI exchange.
+/// Plans tab with the active plan. All other plans are in their own list.
 struct PlansView: View {
     @Environment(GymStore.self) private var store
     @Binding var openCreatePlanTrigger: Bool
     @State private var showCreatePlan = false
-    @State private var showEditPlan = false
     @State private var showAIExchange = false
-    @State private var planToDelete: Plan?
 
     init(openCreatePlanTrigger: Binding<Bool> = .constant(false)) {
         _openCreatePlanTrigger = openCreatePlanTrigger
     }
 
-    private var activePlan: Plan? {
-        store.activePlan
-    }
-
     var body: some View {
         NavigationStack {
             Group {
-                if store.snapshot.plans.isEmpty {
+                if let plan = store.activePlan {
+                    PlanContentView(plan: plan)
+                } else {
                     ContentUnavailableView {
                         Label(String(appLocalized: "No training plans yet"), systemImage: "list.clipboard")
                     } description: {
@@ -36,67 +32,28 @@ struct PlansView: View {
                         }
                         .buttonStyle(.bordered)
                     }
-                } else if let plan = activePlan {
-                    planContent(plan: plan)
                 }
             }
             .navigationTitle(String(appLocalized: "Plans"))
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Menu {
+                if store.activePlan != nil {
+                    ToolbarItemGroup(placement: .primaryAction) {
+                        NavigationLink(String(appLocalized: "All plans")) {
+                            AllPlansView()
+                        }
                         Button {
                             showCreatePlan = true
                         } label: {
                             Label(String(appLocalized: "New plan"), systemImage: "plus")
                         }
-                        if let plan = activePlan {
-                            Button {
-                                showEditPlan = true
-                            } label: {
-                                Label(String(appLocalized: "Edit plan"), systemImage: "pencil")
-                            }
-                            Divider()
-                            Button(role: .destructive) {
-                                planToDelete = plan
-                            } label: {
-                                Label(String(appLocalized: "Delete plan"), systemImage: "trash")
-                            }
-                        }
-                    } label: {
-                        Label(String(appLocalized: "Actions"), systemImage: "ellipsis.circle")
                     }
                 }
             }
             .sheet(isPresented: $showCreatePlan) {
                 PlanEditorView(existingPlan: nil)
             }
-            .sheet(isPresented: $showEditPlan) {
-                if let plan = activePlan {
-                    PlanEditorView(existingPlan: plan)
-                }
-            }
             .sheet(isPresented: $showAIExchange) {
-                AIExchangeSheet(activePlan: activePlan)
-            }
-            .confirmationDialog(
-                String(appLocalized: "Delete this plan?"),
-                isPresented: Binding(
-                    get: { planToDelete != nil },
-                    set: { if !$0 { planToDelete = nil } }
-                ),
-                titleVisibility: .visible
-            ) {
-                Button(String(appLocalized: "Delete plan"), role: .destructive) {
-                    if let target = planToDelete {
-                        store.deletePlan(id: target.id)
-                    }
-                    planToDelete = nil
-                }
-                Button(String(appLocalized: "Cancel"), role: .cancel) {
-                    planToDelete = nil
-                }
-            } message: {
-                Text(String(appLocalized: "Logged workouts and exercises stay intact."))
+                AIExchangeSheet(plan: nil)
             }
             .onAppear {
                 if openCreatePlanTrigger {
@@ -112,31 +69,143 @@ struct PlansView: View {
             }
         }
     }
+}
 
-    private func planContent(plan: Plan) -> some View {
+/// Every plan with its days. The active one comes first and is marked.
+struct AllPlansView: View {
+    @Environment(GymStore.self) private var store
+    @State private var showCreatePlan = false
+
+    private var plans: [Plan] {
+        let activeId = store.activePlan?.id
+        return store.snapshot.plans.filter { $0.id == activeId } + store.snapshot.plans.filter { $0.id != activeId }
+    }
+
+    var body: some View {
         List {
-            if store.snapshot.plans.count > 1 {
-                Section(String(appLocalized: "Active plan")) {
-                    Picker(
-                        String(appLocalized: "Plan"),
-                        selection: Binding(
-                            get: { plan.id },
-                            set: { store.setActivePlan($0) }
-                        )
-                    ) {
-                        ForEach(store.snapshot.plans) { item in
-                            Text(planOptionTitle(item)).tag(item.id)
+            ForEach(plans) { plan in
+                NavigationLink {
+                    PlanDetailView(planId: plan.id)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(plan.name)
+                            Text((plan.latestVersion?.days ?? []).map(\.name).joined(separator: " · "))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if plan.id == store.activePlan?.id {
+                            Text(String(appLocalized: "Active"))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tint)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(Color.accentColor.opacity(0.12), in: Capsule())
                         }
                     }
                 }
             }
+        }
+        .overlay {
+            // Only after the last plan was deleted from here.
+            if plans.isEmpty {
+                ContentUnavailableView(String(appLocalized: "No training plans yet"), systemImage: "list.clipboard")
+            }
+        }
+        .navigationTitle(String(appLocalized: "All plans"))
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showCreatePlan = true
+                } label: {
+                    Label(String(appLocalized: "New plan"), systemImage: "plus")
+                }
+            }
+        }
+        .sheet(isPresented: $showCreatePlan) {
+            PlanEditorView(existingPlan: nil)
+        }
+    }
+}
 
+/// Page of one plan, active or not. Opening it does not activate the plan.
+struct PlanDetailView: View {
+    @Environment(GymStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let planId: UUID
+    @State private var showDeleteConfirmation = false
+
+    private var plan: Plan? {
+        store.snapshot.plans.first { $0.id == planId }
+    }
+
+    var body: some View {
+        Group {
+            if let plan {
+                PlanContentView(plan: plan)
+            }
+        }
+        .navigationTitle(plan?.name ?? "")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button(role: .destructive) {
+                        showDeleteConfirmation = true
+                    } label: {
+                        Label(String(appLocalized: "Delete plan"), systemImage: "trash")
+                    }
+                } label: {
+                    Label(String(appLocalized: "Actions"), systemImage: "ellipsis.circle")
+                }
+            }
+        }
+        .confirmationDialog(
+            String(appLocalized: "Delete this plan?"),
+            isPresented: $showDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button(String(appLocalized: "Delete plan"), role: .destructive) {
+                store.deletePlan(id: planId)
+                dismiss()
+            }
+            Button(String(appLocalized: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(String(appLocalized: "Logged workouts and exercises stay intact."))
+        }
+    }
+}
+
+/// Card and days of a plan, the same for the active plan and for every other one.
+private struct PlanContentView: View {
+    @Environment(GymStore.self) private var store
+    let plan: Plan
+    @State private var showEditPlan = false
+    @State private var showAIExchange = false
+
+    var body: some View {
+        List {
             if let version = plan.latestVersion {
                 let cycle = store.cycleStatus(of: plan)
+                let isActive = plan.id == store.activePlan?.id
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(plan.name)
-                            .font(.headline)
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(plan.name)
+                                .font(.headline)
+                            Spacer()
+                            Button {
+                                showEditPlan = true
+                            } label: {
+                                Label(String(appLocalized: "Edit plan"), systemImage: "pencil")
+                                    .labelStyle(.iconOnly)
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            // Without this the whole row of the list would act as the button.
+                            .buttonStyle(.borderless)
+                        }
                         Text(
                             String(
                                 appLocalized: "Version \(plan.versions.count) · \(AppFormatting.formatDate(version.createdAt, date: .abbreviated, time: .omitted))"
@@ -144,6 +213,11 @@ struct PlansView: View {
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        if isActive {
+                            Label(String(appLocalized: "Active plan"), systemImage: "checkmark.circle.fill")
+                                .font(.subheadline)
+                                .foregroundStyle(.tint)
+                        }
                         if let cycle {
                             Label(
                                 AppFormatting.formatCycle(cycle),
@@ -162,6 +236,14 @@ struct PlansView: View {
                         }
                     }
                     .padding(.vertical, 2)
+
+                    if !isActive {
+                        Button {
+                            store.setActivePlan(plan.id)
+                        } label: {
+                            Label(String(appLocalized: "Use as active plan"), systemImage: "checkmark.circle")
+                        }
+                    }
 
                     NavigationLink {
                         PlanVersionHistoryView(plan: plan)
@@ -214,24 +296,26 @@ struct PlansView: View {
                             }
                         }
                     } header: {
-                        dayHeader(day, cycle: cycle)
+                        dayHeader(day, cycle: cycle, isActive: isActive)
                     }
                 }
             }
         }
+        .sheet(isPresented: $showEditPlan) {
+            PlanEditorView(existingPlan: plan)
+        }
+        .sheet(isPresented: $showAIExchange) {
+            AIExchangeSheet(plan: plan)
+        }
     }
 
-    private func planOptionTitle(_ plan: Plan) -> String {
-        guard let cycle = store.cycleStatus(of: plan) else { return plan.name }
-        return "\(plan.name) · \(String(appLocalized: "Cycle \(cycle.number)"))"
-    }
-
-    private func dayHeader(_ day: TrainingDay, cycle: PlanCycleStatus?) -> some View {
+    private func dayHeader(_ day: TrainingDay, cycle: PlanCycleStatus?, isActive: Bool) -> some View {
         HStack {
             Text(day.name)
             Spacer()
-            if let cycle {
-                PlanDayStateLabel(state: cycle.state(ofDay: day.id))
+            // Only the active plan has a day that is trained next.
+            if let state = cycle?.state(ofDay: day.id), isActive || state != .next {
+                PlanDayStateLabel(state: state)
             }
         }
         .accessibilityElement(children: .combine)

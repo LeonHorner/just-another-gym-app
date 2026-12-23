@@ -79,7 +79,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymFullScreen
 import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import at.leonhorner.justanothergymapp.ui.components.gymTopBarColors
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseLibraryScreen
-import at.leonhorner.justanothergymapp.ui.plans.PlansMenu
+import at.leonhorner.justanothergymapp.ui.plans.PlansTopBarActions
 import at.leonhorner.justanothergymapp.ui.plans.PlansScreen
 import at.leonhorner.justanothergymapp.ui.plans.PlansScreenState
 import at.leonhorner.justanothergymapp.ui.settings.SettingsScreen
@@ -164,7 +164,7 @@ private fun AppContent(
                         modifier = Modifier.semantics { heading() },
                     )
                 },
-                actions = { if (selectedTab == AppTab.PLANS) PlansMenu(store, plansScreenState) },
+                actions = { if (selectedTab == AppTab.PLANS) PlansTopBarActions(store, plansScreenState) },
                 colors = gymTopBarColors(),
             )
         },
