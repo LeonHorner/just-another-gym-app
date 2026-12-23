@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp
 
 import android.app.Application
 import android.content.Context
+import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -14,6 +15,7 @@ import at.leonhorner.justanothergymapp.data.SharedPreferencesBackend
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutDraftStore
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
 import java.io.File
+import java.util.Locale
 
 class GymApplication : Application() {
     lateinit var store: GymStore
@@ -42,6 +44,7 @@ class GymApplication : Application() {
             },
         )
 
+        applyLanguageToDefaultLocale()
         store.addStandardExercises(useGerman = usesGerman())
 
         val draftStore = ActiveWorkoutDraftStore(File(filesDir, "active-workout-draft.json"))
@@ -50,6 +53,15 @@ class GymApplication : Application() {
             store = store,
             draftStore = draftStore,
         )
+    }
+
+    /**
+     * Before Android 13 the app language only reaches the default locale with the first activity.
+     * The notification of a restored workout is built earlier than that.
+     */
+    private fun applyLanguageToDefaultLocale() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
+        preferences.state.value.language.languageTag?.let { Locale.setDefault(Locale.forLanguageTag(it)) }
     }
 
     /** The app language chosen in Settings. It may not be applied to the default locale this early. */
