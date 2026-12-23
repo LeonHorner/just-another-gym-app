@@ -332,6 +332,72 @@ struct PersistenceTests {
         }
     }
 
+    @Test("A store created with SchemaV5 keeps its gyms and variants and accepts plate sets after the migration")
+    func migratesFromSchemaV5() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let gym = Gym(name: "North", weightUnit: .lb)
+        let exercise = Exercise(name: "Bench Press")
+        let variant = Variant(exerciseId: exercise.id, equipment: "Barbell", weightStep: 2.5, baseWeight: 20)
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV5.self)
+            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            container.mainContext.insert(SchemaV1.SDGym(id: gym.id, name: gym.name, createdAt: fixedNow))
+            container.mainContext.insert(SchemaV5.SDGymWeightUnit(gymId: gym.id, weightUnitRaw: "lb"))
+            container.mainContext.insert(GymCoreMapper.makeExerciseModel(exercise))
+            container.mainContext.insert(GymCoreMapper.makeVariantModel(variant))
+            try container.mainContext.save()
+        }
+
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(storeURL: url), now: { fixedNow })
+        #expect(store.snapshot.gyms == [gym])
+        #expect(store.snapshot.variants == [variant])
+
+        let rack = PlateSet(name: "Rack", plates: [Plate(weight: 20, count: 4), Plate(weight: 5)])
+        store.updatePlates(ofGym: gym.id) { $0.savePlateSet(rack) }
+        #expect(store.lastError == nil)
+        #expect(store.snapshot.gyms.first?.defaultPlateSet == rack)
+    }
+
+    @Test("Plate sets keep order, default and assignments, are restored from a backup and removed with gym and variant")
+    func plateSetsFollowGymAndVariant() throws {
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let gym = try #require(store.addGym(name: "North"))
+        let exercise = store.saveExercise(Exercise(name: "Leg Press"))
+        let variant = store.saveVariant(
+            Variant(exerciseId: exercise.id, equipment: "Plate Machine", baseWeight: 40, plateLoading: .perSide)
+        )
+        let rack = PlateSet(name: "Rack", plates: [Plate(weight: 20), Plate(weight: 2.5)])
+        let heavy = PlateSet(name: "Heavy", plates: [Plate(weight: 50, count: 6)])
+        store.updatePlates(ofGym: gym.id) {
+            $0.savePlateSet(rack)
+            $0.savePlateSet(heavy)
+            $0.assignPlateSet(heavy.id, toVariant: variant.id)
+        }
+        let saved = try #require(store.snapshot.gyms.first)
+        #expect(saved.plateSets == [rack, heavy])
+        #expect(saved.defaultPlateSetId == rack.id)
+        #expect(saved.plateSet(forVariant: variant.id) == heavy)
+        #expect(store.snapshot.variants == [variant])
+
+        let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
+        store.deleteAllData()
+        let context = store.modelContainer.mainContext
+        #expect(try context.fetch(FetchDescriptor<SchemaV6.SDPlateSet>()).isEmpty)
+        store.mergeImportedSnapshot(backup)
+        #expect(store.snapshot.gyms == [saved])
+        #expect(store.snapshot.variants == [variant])
+
+        store.deleteVariant(id: variant.id)
+        #expect(store.snapshot.gyms.first?.plateSetAssignments.isEmpty == true)
+        #expect(try context.fetch(FetchDescriptor<SchemaV6.SDVariantPlateLoading>()).isEmpty)
+        store.deleteGym(id: gym.id)
+        #expect(try context.fetch(FetchDescriptor<SchemaV6.SDPlateSet>()).isEmpty)
+    }
+
     @Test("A duration is kept by new versions, restored from a backup and removed with its plan")
     func durationFollowsItsPlan() throws {
         let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })

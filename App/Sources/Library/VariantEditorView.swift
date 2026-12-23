@@ -26,6 +26,8 @@ struct VariantEditorView: View {
     @State private var weightIncrement = WeightIncrementForm()
     @FocusState private var focusedWeightEntry: UUID?
     @State private var baseWeightText = ""
+    @State private var usesPlates = false
+    @State private var plateLoading: PlateLoading = .perSide
     @State private var settings = ""
     /// Own instruction texts; nil stands for the standard text, which is shown until it is changed.
     @State private var ownSetup: String?
@@ -44,6 +46,7 @@ struct VariantEditorView: View {
         let weightKind: WeightKind
         let weightIncrement: WeightIncrementForm
         let baseWeightText: String
+        let plateLoading: PlateLoading?
         let settings: String
         let ownSetup: String?
         let ownExecution: String?
@@ -59,6 +62,7 @@ struct VariantEditorView: View {
             weightKind: weightKind,
             weightIncrement: weightIncrement,
             baseWeightText: baseWeightText,
+            plateLoading: selectedPlateLoading,
             settings: settings,
             ownSetup: ownSetup,
             ownExecution: ownExecution,
@@ -106,6 +110,9 @@ struct VariantEditorView: View {
 
             if weightKind != .bodyweight {
                 weightIncrementSection
+            }
+            if canUsePlates {
+                platesSection
             }
 
             Section {
@@ -258,6 +265,8 @@ struct VariantEditorView: View {
                     availableWeights: shown.availableWeights
                 )
                 baseWeightText = shown.baseWeight.map { AppFormatting.formatNumber($0) } ?? ""
+                usesPlates = existing.plateLoading != nil
+                plateLoading = existing.plateLoading ?? .perSide
                 settings = existing.settings
                 ownSetup = existing.setup
                 ownExecution = existing.execution
@@ -378,6 +387,43 @@ struct VariantEditorView: View {
         )
     }
 
+    // MARK: - Plates
+
+    /// Assisted and body weight variants have no plates to load.
+    private var canUsePlates: Bool {
+        weightKind == .absolute || weightKind == .added
+    }
+
+    private var selectedPlateLoading: PlateLoading? {
+        canUsePlates && usesPlates ? plateLoading : nil
+    }
+
+    private var platesSection: some View {
+        Section {
+            Toggle(String(appLocalized: "Use plate calculator"), isOn: $usesPlates)
+            if usesPlates {
+                Picker(String(appLocalized: "Plates are loaded"), selection: $plateLoading) {
+                    ForEach(PlateLoading.allCases, id: \.self) { loading in
+                        Text(AppFormatting.plateLoadingLabel(loading)).tag(loading)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+        } header: {
+            Text(String(appLocalized: "Plates"))
+        } footer: {
+            if usesPlates, weightKind == .absolute {
+                Text(
+                    String(
+                        appLocalized: "The workout shows the plates to load from the plate set of your gym. The base weight, such as the bar, is subtracted first."
+                    )
+                )
+            } else {
+                Text(String(appLocalized: "The workout shows the plates to load from the plate set of your gym."))
+            }
+        }
+    }
+
     // MARK: - Weight increment
 
     private var weightIncrementSection: some View {
@@ -490,7 +536,8 @@ struct VariantEditorView: View {
             settings: settings.trimmingCharacters(in: .whitespacesAndNewlines),
             externalVideoURL: externalURL,
             setup: ExerciseInstructions.ownText(ownSetup, standard: standard?.setup),
-            execution: ExerciseInstructions.ownText(ownExecution, standard: standard?.execution)
+            execution: ExerciseInstructions.ownText(ownExecution, standard: standard?.execution),
+            plateLoading: selectedPlateLoading
         )
         .stored(from: unit, original: existingVariant)
         store.saveVariant(variant, localMediaFilenames: attachments.current)

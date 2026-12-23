@@ -38,6 +38,7 @@ struct ActiveWorkoutView: View {
     @State private var showLinkSuperset = false
     @State private var showCreateVariant = false
     @State private var showExerciseDetails = false
+    @State private var showPlateSets = false
     @State private var isEditingSets = false
     @State private var hapticSuccessCount = 0
     @State private var reorderHapticCount = 0
@@ -188,6 +189,11 @@ struct ActiveWorkoutView: View {
                     ActiveExerciseDetailSheet(viewModel: viewModel, exerciseIndex: index)
                 }
             }
+            .sheet(isPresented: $showPlateSets) {
+                if let gymId = viewModel.gymId, let variantId = viewModel.currentExercise?.variantId {
+                    PlateSetPickerSheet(gymId: gymId, variantId: variantId)
+                }
+            }
             .sheet(isPresented: $showDayOverview, onDismiss: showFinishSheetIfRequested) {
                 DayOverviewSheet(viewModel: viewModel) {
                     finishAfterOverview = true
@@ -255,10 +261,12 @@ struct ActiveWorkoutView: View {
         showFinishSheet = true
     }
 
+    private var currentGym: Gym? {
+        store.snapshot.gyms.first { $0.id == viewModel.gymId }
+    }
+
     private var toolbarTitle: String {
-        if let gymId = viewModel.gymId,
-            let gym = store.snapshot.gyms.first(where: { $0.id == gymId })
-        {
+        if let gym = currentGym {
             return "\(viewModel.title) · \(gym.name)"
         }
         return viewModel.title
@@ -664,7 +672,16 @@ struct ActiveWorkoutView: View {
                 .buttonStyle(.plain)
             }
 
-            if let variant,
+            if let variant, variant.usesPlateCalculator, let gym = currentGym {
+                PlateLoadButton(
+                    variant: variant,
+                    gym: gym,
+                    weight: nextDisplayWeight(for: item, exerciseIndex: index),
+                    unit: weightUnit
+                ) {
+                    showPlateSets = true
+                }
+            } else if let variant,
                 let cueWeight = nextDisplayWeight(for: item, exerciseIndex: index),
                 let breakdown = variant.machineLoadBreakdown(forLoggedWeight: cueWeight)
             {

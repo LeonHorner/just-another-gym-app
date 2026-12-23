@@ -155,6 +155,16 @@ final class GymStore {
         }
     }
 
+    /// Changes the plate sets of the gym or which variant uses them.
+    func updatePlates(ofGym gymId: UUID, _ change: (inout Gym) -> Void) {
+        guard var gym = snapshot.gyms.first(where: { $0.id == gymId }) else { return }
+        change(&gym)
+        perform { context in
+            try GymCoreMapper.savePlates(of: gym, in: context)
+            try context.save()
+        }
+    }
+
     func deleteGym(id: UUID) {
         perform { context in
             let gyms = try context.fetch(FetchDescriptor<SchemaV1.SDGym>())
@@ -162,6 +172,7 @@ final class GymStore {
                 context.delete(gym)
             }
             try GymCoreMapper.saveWeightUnit(nil, ofGym: id, in: context)
+            try GymCoreMapper.deletePlates(ofGym: id, from: context)
             let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
             for variant in variants where variant.gymIds.contains(id) {
                 variant.gymIds.removeAll { $0 == id }
@@ -210,7 +221,7 @@ final class GymStore {
             }
             let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
             let removed = variants.filter { $0.exerciseId == id }
-            try GymCoreMapper.deleteInstructions(ofVariants: Set(removed.map(\.id)), from: context)
+            try GymCoreMapper.deleteDetails(ofVariants: Set(removed.map(\.id)), from: context)
             for variant in removed {
                 context.delete(variant)
             }
@@ -264,6 +275,7 @@ final class GymStore {
                 )
             }
             try GymCoreMapper.saveInstructions(of: variant, in: context)
+            try GymCoreMapper.savePlateLoading(of: variant, in: context)
             try context.save()
         }
         return variant
@@ -301,7 +313,7 @@ final class GymStore {
                 .first(where: { $0.id == id })
             {
                 context.delete(target)
-                try GymCoreMapper.deleteInstructions(ofVariants: [id], from: context)
+                try GymCoreMapper.deleteDetails(ofVariants: [id], from: context)
                 try context.save()
             }
         }
@@ -561,6 +573,15 @@ final class GymStore {
             }
             for unit in try context.fetch(FetchDescriptor<SchemaV5.SDGymWeightUnit>()) {
                 context.delete(unit)
+            }
+            for plateSet in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSet>()) {
+                context.delete(plateSet)
+            }
+            for assignment in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSetAssignment>()) {
+                context.delete(assignment)
+            }
+            for loading in try context.fetch(FetchDescriptor<SchemaV6.SDVariantPlateLoading>()) {
+                context.delete(loading)
             }
             let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
             settings.activePlanId = nil

@@ -50,6 +50,15 @@ struct SetInputOverlayView: View {
         variant?.expressed(in: weightUnit)
     }
 
+    /// Plates for the entered weight, or nil without the plate calculator or a plate set.
+    private var plateBreakdown: PlateBreakdown? {
+        guard let variant,
+            let gym = store.snapshot.gyms.first(where: { $0.id == viewModel.gymId }),
+            let plateSet = gym.plateSet(forVariant: variant.id)
+        else { return nil }
+        return variant.plateBreakdown(forLoggedWeight: enteredWeight, plateSet: plateSet)
+    }
+
     private var isNextUnloggedSet: Bool {
         guard let row, !row.isCompleted else { return false }
         return viewModel.nextUnloggedSetIndex(for: exerciseIndex) == setIndex
@@ -187,7 +196,9 @@ struct SetInputOverlayView: View {
                     .accessibilityLabel(String(appLocalized: "Increase"))
                 }
 
-                if activeField == .weight,
+                if activeField == .weight, let variant, let plateBreakdown {
+                    PlateBreakdownView(breakdown: plateBreakdown, kind: variant.weightKind, unit: weightUnit)
+                } else if activeField == .weight,
                     let breakdown = variant?.machineLoadBreakdown(forLoggedWeight: enteredWeight)
                 {
                     Label(

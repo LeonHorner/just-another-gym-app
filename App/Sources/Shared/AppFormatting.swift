@@ -61,6 +61,39 @@ enum AppFormatting {
         }
     }
 
+    /// The plates to load, for example "20 + 2 × 2.5 kg per side".
+    static func formatPlates(_ breakdown: PlateBreakdown, unit: WeightUnit) -> String {
+        guard !breakdown.plates.isEmpty else { return String(appLocalized: "No plates") }
+        let plates = breakdown.plates
+            .map { stack in
+                let weight = formatWeightNumber(stack.weight, unit: unit)
+                return stack.count > 1 ? "\(stack.count) × \(weight)" : weight
+            }
+            .joined(separator: " + ")
+        switch breakdown.loading {
+        case .perSide: return String(appLocalized: "\(plates) \(unit.rawValue) per side")
+        case .total: return "\(plates) \(unit.rawValue)"
+        }
+    }
+
+    /// Names the weight the plates can reach and how far it is from the target.
+    static func formatNearestWeight(_ breakdown: PlateBreakdown, kind: WeightKind, unit: WeightUnit) -> String {
+        let nearest = formatWeight(breakdown.achievableWeight, kind: kind, unit: unit)
+        let difference = "\(breakdown.difference < 0 ? "−" : "+")\(formatWeight(abs(breakdown.difference), unit: unit))"
+        return String(appLocalized: "Nearest possible weight: \(nearest) (\(difference))")
+    }
+
+    static func formatPlateSummary(_ plateSet: PlateSet, unit: WeightUnit) -> String {
+        "\(plateSet.plates.map { formatWeightNumber($0.weight, unit: unit) }.joined(separator: " · ")) \(unit.rawValue)"
+    }
+
+    static func plateLoadingLabel(_ loading: PlateLoading) -> String {
+        switch loading {
+        case .perSide: return String(appLocalized: "Per side")
+        case .total: return String(appLocalized: "In total")
+        }
+    }
+
     static func effectiveLocale() -> Locale {
         AppLocalization.shared.current.locale
     }
