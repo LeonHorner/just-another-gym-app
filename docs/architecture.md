@@ -14,6 +14,7 @@ GymCore (Swift package, no Apple APIs)     Android/core (pure Kotlin JVM module)
 spec/ (platform-neutral contracts)
   ├─ export.schema.json
   ├─ ai-plan-proposal.schema.json
+  ├─ plates/cases.json
   └─ progression/cases.json
 ```
 
@@ -35,7 +36,7 @@ spec/ (platform-neutral contracts)
 
 ## Data model (outline)
 
-Gym · Exercise (muscle groups, description) · Variant (exercise, gym
+Gym (plate sets, plate set per variant) · Exercise (muscle groups, description) · Variant (exercise, gym
 availability `allGyms`/`selectedGyms`, gyms, equipment, weight kind, weight
 step or available weights, settings, media) · Plan → PlanVersion → TrainingDay
 → PlanExercise (sets, rep range, rest, superset group) · Session (optional plan
@@ -246,3 +247,11 @@ Dated entries; newest last. Each states the decision and its rationale.
   equal the catalog text of the other language. No marker for changed exercises
   is stored, so this also works for existing libraries and imported backups. An
   import ignores differences that are only the language of the standard text.
+- **2026-12-23 — Plate sets and their assignments belong to the gym.** Which
+  plates exist depends on the gym, also for variants that are shared between
+  gyms, so a variant only stores whether plates go on both sides or in one place.
+  The calculator searches all reachable sums instead of only taking the largest
+  plate that fits, because that misses exact combinations, for example 2 × 20
+  with plates of 25 and 20. It never changes a suggested weight. The export has
+  new optional fields (format version unchanged). `SchemaV6` stores everything in
+  independent models, so existing stores migrate with a lightweight stage.

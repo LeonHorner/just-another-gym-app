@@ -430,4 +430,31 @@
     <string name="discard_keep">Keep editing</string>
     <string name="discard_message">Your changes have not been saved yet.</string>
     <string name="discard_title">Discard changes?</string>
+
+    <!-- Plate calculator -->
+    <string name="plates_header">Plates</string>
+    <string name="plates_set">Plate set</string>
+    <string name="plates_sets">Plate sets</string>
+    <string name="plates_new_set">New plate set</string>
+    <string name="plates_edit_set">Edit plate set</string>
+    <string name="plates_edit_named">Edit %1$s</string>
+    <string name="plates_delete_named">Delete %1$s</string>
+    <string name="plates_delete_message">Variants that use it will use the default plate set of the gym.</string>
+    <string name="plates_default_set">Default plate set</string>
+    <string name="plates_gym_default">Default of the gym</string>
+    <string name="plates_suggested_name">Free weights</string>
+    <string name="plates_name_label">Name</string>
+    <string name="plates_name_placeholder">e.g., Leg press</string>
+    <string name="plates_count_label">Count</string>
+    <string name="plates_add">Add plate</string>
+    <string name="plates_editor_hint">Remove what this area does not have. The count means single plates; leave it empty if there are always enough.</string>
+    <string name="plates_gym_hint">Optional. For variants with the plate calculator, the workout shows which of these plates to load.</string>
+    <string name="plates_picker_hint">Applies to this exercise variant in this gym, also in later workouts.</string>
+    <string name="plates_open_sets">Open plate sets</string>
+    <string name="plates_set_up">Set up plates for this gym</string>
+    <string name="plates_use">Use plate calculator</string>
+    <string name="plates_per_side">Per side</string>
+    <string name="plates_total">In total</string>
+    <string name="plates_variant_hint">The workout shows the plates to load from the plate set of your gym.</string>
+    <string name="plates_variant_hint_base">The workout shows the plates to load from the plate set of your gym. The base weight, such as the bar, is subtracted first.</string>
 </resources>

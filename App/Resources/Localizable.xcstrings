@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ %@ per side": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ pro Seite"
+          }
+        }
+      }
+    },
     "%@ less assistance than last time": {
       "localizations": {
         "de": {
@@ -603,6 +613,16 @@
         }
       }
     },
+    "Add plate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheibe hinzufügen"
+          }
+        }
+      }
+    },
     "Add training day": {
       "localizations": {
         "de": {
@@ -873,6 +893,16 @@
         }
       }
     },
+    "Applies to this exercise variant in this gym, also in later workouts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt für diese Übungsvariante in diesem Gym, auch in späteren Trainings."
+          }
+        }
+      }
+    },
     "Apply as new plan version": {
       "localizations": {
         "de": {
@@ -1077,6 +1107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Grundgewicht wird zu deiner Unterstützung addiert, um die Geräteeinstellung anzuzeigen (z. B. 35 + 25 = −60)."
+          }
+        }
+      }
+    },
+    "Base weight: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grundgewicht: %@"
           }
         }
       }
@@ -1407,6 +1447,16 @@
         }
       }
     },
+    "Count": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzahl"
+          }
+        }
+      }
+    },
     "Create a plan": {
       "localizations": {
         "de": {
@@ -1607,6 +1657,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Standard"
+          }
+        }
+      }
+    },
+    "Default of the gym": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard des Gyms"
+          }
+        }
+      }
+    },
+    "Default plate set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard-Scheibensatz"
           }
         }
       }
@@ -1825,6 +1895,16 @@
         }
       }
     },
+    "Delete this plate set?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Scheibensatz löschen?"
+          }
+        }
+      }
+    },
     "Delete this variant?": {
       "localizations": {
         "de": {
@@ -2029,6 +2109,16 @@
         }
       }
     },
+    "Edit %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bearbeiten"
+          }
+        }
+      }
+    },
     "Edit exercise": {
       "localizations": {
         "de": {
@@ -2051,6 +2141,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plan bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit plate set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheibensatz bearbeiten"
           }
         }
       }
@@ -2371,6 +2471,16 @@
         }
       }
     },
+    "Free weights": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freihantelbereich"
+          }
+        }
+      }
+    },
     "Free workout": {
       "localizations": {
         "de": {
@@ -2597,6 +2707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Läuft gerade: %@"
+          }
+        }
+      }
+    },
+    "In total": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamt"
           }
         }
       }
@@ -3134,6 +3254,26 @@
         }
       }
     },
+    "Name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "Nearest possible: %@ (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächstmöglich: %1$@ (%2$@)"
+          }
+        }
+      }
+    },
     "New best estimated 1RM: %@": {
       "localizations": {
         "de": {
@@ -3200,6 +3340,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neuer Plan"
+          }
+        }
+      }
+    },
+    "New plate set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Scheibensatz"
           }
         }
       }
@@ -3366,6 +3516,16 @@
         }
       }
     },
+    "No plates": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Scheiben"
+          }
+        }
+      }
+    },
     "No previous session yet — log your starting weight.": {
       "localizations": {
         "de": {
@@ -3408,6 +3568,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch keine Statistik"
+          }
+        }
+      }
+    },
+    "Opens the plate sets of this gym": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet die Scheibensätze dieses Gyms"
+          }
+        }
+      }
+    },
+    "Optional. For variants with the plate calculator, the workout shows which of these plates to load.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional. Bei Varianten mit Scheibenrechner zeigt das Training, welche dieser Scheiben du auflegst."
+          }
+        }
+      }
+    },
+    "Per side": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro Seite"
+          }
+        }
+      }
+    },
+    "Plate set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheibensatz"
+          }
+        }
+      }
+    },
+    "Plate sets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheibensätze"
+          }
+        }
+      }
+    },
+    "Plates": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheiben"
+          }
+        }
+      }
+    },
+    "Plates are loaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheiben auflegen"
+          }
+        }
+      }
+    },
+    "Remove what this area does not have. The count means single plates; leave it empty if there are always enough.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entferne, was es in diesem Bereich nicht gibt. Die Anzahl zählt einzelne Scheiben; lass sie leer, wenn immer genug da sind."
+          }
+        }
+      }
+    },
+    "Set up plates for this gym": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheiben für dieses Gym festlegen"
           }
         }
       }
@@ -3900,6 +4150,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hauptmuskeln (durch Komma getrennt)"
+          }
+        }
+      }
+    },
+    "The workout shows the plates to load from the plate set of your gym.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Training zeigt, welche Scheiben aus dem Scheibensatz deines Gyms du auflegst."
+          }
+        }
+      }
+    },
+    "The workout shows the plates to load from the plate set of your gym. The base weight, such as the bar, is subtracted first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Training zeigt, welche Scheiben aus dem Scheibensatz deines Gyms du auflegst. Das Grundgewicht, zum Beispiel die Stange, wird vorher abgezogen."
+          }
+        }
+      }
+    },
+    "Use plate calculator": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheibenrechner verwenden"
+          }
+        }
+      }
+    },
+    "Variants that use “%@” will use the default plate set of the gym.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varianten mit „%@“ verwenden dann den Standard-Scheibensatz des Gyms."
           }
         }
       }
@@ -5856,6 +6146,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "z. B. Landmine"
+          }
+        }
+      }
+    },
+    "e.g., Leg press": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "z. B. Beinpresse"
           }
         }
       }

@@ -13,6 +13,7 @@ struct GymDetailView: View {
     @State private var didLoad = false
     @State private var showAssignSheet = false
     @State private var confirmDelete = false
+    @State private var plateSetToDelete: PlateSet?
 
     private var gym: Gym? {
         store.snapshot.gyms.first { $0.id == gymId }
@@ -46,6 +47,7 @@ struct GymDetailView: View {
                 List {
                     detailsSection(gym: gym)
                     weightUnitSection(gym: gym)
+                    plateSetsSection(gym: gym)
                     assignedMachinesSection(gym: gym)
                     allGymsSection
                     deleteSection
@@ -126,6 +128,78 @@ struct GymDetailView: View {
             }
         } footer: {
             Text(String(appLocalized: "Weights in this gym are shown and entered in this unit. Switching converts them; what you logged stays the same."))
+        }
+    }
+
+    private func plateSetsSection(gym: Gym) -> some View {
+        Section {
+            ForEach(gym.plateSets) { plateSet in
+                NavigationLink {
+                    PlateSetEditorView(gym: gym, plateSet: plateSet, unit: weightUnit)
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(plateSet.name)
+                            .font(.body.weight(.medium))
+                        Text(AppFormatting.formatPlateSummary(plateSet, unit: weightUnit))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 2)
+                }
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    // Without the destructive role the row stays in place until the deletion is confirmed.
+                    Button {
+                        plateSetToDelete = plateSet
+                    } label: {
+                        Label(String(appLocalized: "Delete"), systemImage: "trash")
+                    }
+                    .tint(.red)
+                }
+            }
+
+            NavigationLink {
+                PlateSetEditorView(gym: gym, plateSet: nil, unit: weightUnit)
+            } label: {
+                Label(String(appLocalized: "New plate set"), systemImage: "plus.circle")
+            }
+
+            if gym.plateSets.count > 1 {
+                Picker(
+                    String(appLocalized: "Default plate set"),
+                    selection: Binding(
+                        get: { gym.defaultPlateSet?.id },
+                        set: { id in store.updatePlates(ofGym: gym.id) { $0.defaultPlateSetId = id } }
+                    )
+                ) {
+                    ForEach(gym.plateSets) { plateSet in
+                        Text(plateSet.name).tag(Optional(plateSet.id))
+                    }
+                }
+            }
+        } header: {
+            Text(String(appLocalized: "Plate sets"))
+        } footer: {
+            Text(
+                String(
+                    appLocalized: "Optional. For variants with the plate calculator, the workout shows which of these plates to load."
+                )
+            )
+        }
+        .confirmationDialog(
+            String(appLocalized: "Delete this plate set?"),
+            isPresented: Binding(
+                get: { plateSetToDelete != nil },
+                set: { if !$0 { plateSetToDelete = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: plateSetToDelete
+        ) { target in
+            Button(String(appLocalized: "Delete"), role: .destructive) {
+                store.updatePlates(ofGym: gym.id) { $0.removePlateSet(id: target.id) }
+            }
+            Button(String(appLocalized: "Cancel"), role: .cancel) {}
+        } message: { target in
+            Text(String(appLocalized: "Variants that use “\(target.name)” will use the default plate set of the gym."))
         }
     }
 

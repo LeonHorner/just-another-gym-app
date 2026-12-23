@@ -5,6 +5,9 @@ import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.Plan
+import at.leonhorner.justanothergymapp.core.model.Plate
+import at.leonhorner.justanothergymapp.core.model.PlateLoading
+import at.leonhorner.justanothergymapp.core.model.PlateSet
 import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.SessionExercise
@@ -16,6 +19,9 @@ import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.model.assigningPlateSet
+import at.leonhorner.justanothergymapp.core.model.plateSetFor
+import at.leonhorner.justanothergymapp.core.model.savingPlateSet
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
@@ -38,6 +44,33 @@ class GymStoreTests {
         mediaStorage = LocalMediaStorage(dir),
         now = { fixedNow },
     )
+
+    @Test
+    fun plateSetsPersistAreRestoredFromABackupAndFollowTheirVariant(@TempDir tempDir: File, @TempDir otherDir: File) {
+        val store = makeStore(tempDir)
+        val gym = store.addGym("North")!!
+        val exercise = store.saveExercise(Exercise(name = "Leg Press"))
+        val variant = store.saveVariant(
+            Variant(exerciseId = exercise.id, equipment = "Plate Machine", baseWeight = 40.0, plateLoading = PlateLoading.perSide),
+        )
+        val rack = PlateSet(name = "Rack", plates = listOf(Plate(20.0), Plate(2.5)))
+        val heavy = PlateSet(name = "Heavy", plates = listOf(Plate(50.0, count = 6)))
+        store.updateGym(gym.id) { it.savingPlateSet(rack).savingPlateSet(heavy).assigningPlateSet(heavy.id, variant.id) }
+
+        val reloaded = makeStore(tempDir)
+        val saved = reloaded.state.value.snapshot.gyms.single()
+        assertEquals(listOf(rack, heavy), saved.plateSets)
+        assertEquals(rack.id, saved.defaultPlateSetId)
+        assertEquals(heavy, saved.plateSetFor(variant.id))
+        assertEquals(PlateLoading.perSide, reloaded.state.value.snapshot.variants.single().plateLoading)
+
+        val restored = makeStore(otherDir)
+        restored.mergeImportedSnapshot(restored.previewBackup(reloaded.exportBackupJson()).document.snapshot)
+        assertEquals(listOf(saved), restored.state.value.snapshot.gyms)
+
+        restored.deleteVariant(variant.id)
+        assertTrue(restored.state.value.snapshot.gyms.single().plateSetAssignments.isEmpty())
+    }
 
     @Test
     fun persistsGymsExercisesVariantsPlansAndSessionsAcrossReload(@TempDir tempDir: File) {

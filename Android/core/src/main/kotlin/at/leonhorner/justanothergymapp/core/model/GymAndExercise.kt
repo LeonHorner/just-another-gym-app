@@ -14,6 +14,10 @@ data class Gym(
     val name: String,
     /** Unit of the equipment in this gym, or `null` to follow the default unit. */
     val weightUnit: WeightUnit? = null,
+    val plateSets: List<PlateSet> = emptyList(),
+    /** The plate set for variants without their own one. See [defaultPlateSet]. */
+    val defaultPlateSetId: UUID? = null,
+    val plateSetAssignments: List<PlateSetAssignment> = emptyList(),
 )
 
 /** Abstract movement referenced by training plans, independent of a gym or machine. */
@@ -54,6 +58,8 @@ data class Variant(
     val setup: String? = null,
     /** The user's own execution text, or `null` to show the text of the matching standard exercise. */
     val execution: String? = null,
+    /** Where plates are loaded, or `null` without the plate calculator. */
+    val plateLoading: PlateLoading? = null,
 ) {
     data class MachineLoadBreakdown(
         val kind: Kind,

@@ -1,5 +1,8 @@
 package at.leonhorner.justanothergymapp.data
 
+import at.leonhorner.justanothergymapp.core.model.PlateBreakdown
+import at.leonhorner.justanothergymapp.core.model.PlateLoading
+import at.leonhorner.justanothergymapp.core.model.PlateSet
 import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
@@ -77,6 +80,44 @@ object AppFormatting {
                 if (isGerman) "Mit Basis: +$value ${unit.rawValue}" else "With base: +$value ${unit.rawValue}"
         }
     }
+
+    /** The plates to load, for example "20 + 2 × 2.5 kg per side". */
+    fun formatPlates(
+        breakdown: PlateBreakdown,
+        unit: WeightUnit,
+        isGerman: Boolean,
+        locale: Locale = Locale.getDefault(),
+    ): String {
+        if (breakdown.plates.isEmpty()) return if (isGerman) "Keine Scheiben" else "No plates"
+        val plates = breakdown.plates.joinToString(" + ") { stack ->
+            val weight = formatWeightNumber(stack.weight, unit, locale)
+            if (stack.count > 1) "${stack.count} × $weight" else weight
+        }
+        val side = when {
+            breakdown.loading == PlateLoading.total -> ""
+            isGerman -> " pro Seite"
+            else -> " per side"
+        }
+        return "$plates ${unit.rawValue}$side"
+    }
+
+    /** Names the weight the plates can reach and how far it is from the target. */
+    fun formatNearestWeight(
+        breakdown: PlateBreakdown,
+        kind: WeightKind,
+        unit: WeightUnit,
+        isGerman: Boolean,
+        locale: Locale = Locale.getDefault(),
+    ): String {
+        val nearest = formatWeight(breakdown.achievableWeight, kind, unit, locale)
+        val sign = if (breakdown.difference < 0) "−" else "+"
+        val difference = formatWeight(abs(breakdown.difference), unit = unit, locale = locale)
+        val label = if (isGerman) "Nächstmöglich" else "Nearest possible"
+        return "$label: $nearest ($sign$difference)"
+    }
+
+    fun formatPlateSummary(plateSet: PlateSet, unit: WeightUnit, locale: Locale = Locale.getDefault()): String =
+        "${plateSet.usablePlates.joinToString(" · ") { formatWeightNumber(it.weight, unit, locale) }} ${unit.rawValue}"
 
     fun formatNumber(value: Double, locale: Locale = Locale.getDefault()): String {
         val formatter = NumberFormat.getNumberInstance(locale).apply {

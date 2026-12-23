@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -33,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,12 +51,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.ExerciseInstructions
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.PlateLoading
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
@@ -125,6 +129,11 @@ fun VariantEditorSheet(
             },
         )
     }
+    var usesPlates by remember { mutableStateOf(existingVariant?.plateLoading != null) }
+    var plateLoading by remember { mutableStateOf(existingVariant?.plateLoading ?: PlateLoading.perSide) }
+    // Assisted and body weight variants have no plates to load.
+    val canUsePlates = weightKind == WeightKind.absolute || weightKind == WeightKind.added
+    val selectedPlateLoading = plateLoading.takeIf { canUsePlates && usesPlates }
     val usesWeight = weightKind != WeightKind.bodyweight
 
     fun selectEquipment(type: String) {
@@ -190,6 +199,7 @@ fun VariantEditorSheet(
 
     val input = listOf(
         equipment, availability, selectedGymIds, weightKind, baseWeightText, increment, settings, videoUrl, ownSetup, ownExecution,
+        selectedPlateLoading,
     )
     val initialInput = remember { input }
 
@@ -219,6 +229,7 @@ fun VariantEditorSheet(
                         externalVideoURL = videoUrl.trim().ifEmpty { null },
                         setup = ExerciseInstructions.ownText(ownSetup, standardInstructions?.setup),
                         execution = ExerciseInstructions.ownText(ownExecution, standardInstructions?.execution),
+                        plateLoading = selectedPlateLoading,
                     ).storedFrom(unit, original = existingVariant)
                     val saved = store.saveVariant(variant, localMediaFilenames = attachments.current)
                     attachments.obsoleteAfterSaving.forEach(store.mediaStorage::delete)
@@ -366,6 +377,18 @@ fun VariantEditorSheet(
                 }
             }
 
+            if (canUsePlates) {
+                item {
+                    PlatesCard(
+                        usesPlates = usesPlates,
+                        loading = plateLoading,
+                        hasBaseWeight = weightKind == WeightKind.absolute,
+                        onUsesPlatesChange = { usesPlates = it },
+                        onLoadingChange = { plateLoading = it },
+                    )
+                }
+            }
+
             item {
                 GymSectionCard(header = stringResource(R.string.exercises_instructions)) {
                     InstructionFields(standardInstructions, ownSetup, ownExecution) { setup, execution ->
@@ -437,6 +460,43 @@ fun VariantEditorSheet(
             },
             onDismiss = { showNewEquipmentDialog = false },
         )
+    }
+}
+
+@Composable
+private fun PlatesCard(
+    usesPlates: Boolean,
+    loading: PlateLoading,
+    hasBaseWeight: Boolean,
+    onUsesPlatesChange: (Boolean) -> Unit,
+    onLoadingChange: (PlateLoading) -> Unit,
+) {
+    val perSideLabel = stringResource(R.string.plates_per_side)
+    val totalLabel = stringResource(R.string.plates_total)
+    GymSectionCard(
+        header = stringResource(R.string.plates_header),
+        footer = stringResource(
+            if (usesPlates && hasBaseWeight) R.string.plates_variant_hint_base else R.string.plates_variant_hint,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = usesPlates, role = Role.Switch, onValueChange = onUsesPlatesChange),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.plates_use), modifier = Modifier.weight(1f))
+            Switch(checked = usesPlates, onCheckedChange = null)
+        }
+        if (usesPlates) {
+            Spacer(Modifier.height(10.dp))
+            GymSegmentedSelector(
+                options = PlateLoading.entries,
+                selected = loading,
+                labelFor = { if (it == PlateLoading.perSide) perSideLabel else totalLabel },
+                onSelect = onLoadingChange,
+            )
+        }
     }
 }
 

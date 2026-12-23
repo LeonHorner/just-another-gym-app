@@ -154,6 +154,14 @@ class GymStore(
         }
     }
 
+    /** Changes the plate sets of the gym or which variant uses them. */
+    fun updateGym(id: UUID, change: (Gym) -> Gym) {
+        updateState { current ->
+            val updatedGyms = current.snapshot.gyms.map { if (it.id == id) change(it) else it }
+            current.copy(snapshot = current.snapshot.copy(gyms = updatedGyms))
+        }
+    }
+
     fun deleteGym(id: UUID) {
         updateState { current ->
             val updatedGyms = current.snapshot.gyms.filterNot { it.id == id }
@@ -192,6 +200,7 @@ class GymStore(
                 snapshot = current.snapshot.copy(
                     exercises = current.snapshot.exercises.filterNot { it.id == id },
                     variants = current.snapshot.variants.filterNot { it.exerciseId == id },
+                    gyms = current.snapshot.gyms.withoutPlatesOf(removedVariantIds),
                 ),
                 localMediaByVariant = current.localMediaByVariant.filterKeys { it !in removedVariantIds },
             )
@@ -253,7 +262,10 @@ class GymStore(
         updateState { current ->
             current.localMediaByVariant[id].orEmpty().forEach { mediaStorage.delete(it) }
             current.copy(
-                snapshot = current.snapshot.copy(variants = current.snapshot.variants.filterNot { it.id == id }),
+                snapshot = current.snapshot.copy(
+                    variants = current.snapshot.variants.filterNot { it.id == id },
+                    gyms = current.snapshot.gyms.withoutPlatesOf(setOf(id)),
+                ),
                 localMediaByVariant = current.localMediaByVariant - id,
             )
         }
@@ -462,6 +474,10 @@ class GymStore(
                 activePlanId = current.activePlanId ?: mergedPlans.newest?.id,
             )
         }
+    }
+
+    private fun List<Gym>.withoutPlatesOf(variantIds: Set<UUID>): List<Gym> = map { gym ->
+        gym.copy(plateSetAssignments = gym.plateSetAssignments.filterNot { it.variantId in variantIds })
     }
 
     private fun updateState(transform: (GymStoreState) -> GymStoreState) {

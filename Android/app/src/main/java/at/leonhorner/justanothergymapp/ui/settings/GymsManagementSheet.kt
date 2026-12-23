@@ -2,6 +2,8 @@ package at.leonhorner.justanothergymapp.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,11 +43,15 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.PlateSet
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.defaultPlateSet
+import at.leonhorner.justanothergymapp.core.model.removingPlateSet
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
+import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
@@ -261,6 +268,8 @@ private fun GymDetailSheet(
                 }
             }
 
+            item { PlateSetsCard(store, gym, unit = gym.weightUnit ?: state.weightUnit) }
+
             item {
                 GymSectionCard(header = stringResource(R.string.gyms_assigned_variants)) {
                     if (available.isEmpty()) {
@@ -327,5 +336,77 @@ private fun GymDetailSheet(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlateSetsCard(store: GymStore, gym: Gym, unit: WeightUnit) {
+    var editedPlateSet by remember { mutableStateOf<PlateSet?>(null) }
+    var showNewPlateSet by remember { mutableStateOf(false) }
+    var deletedPlateSet by remember { mutableStateOf<PlateSet?>(null) }
+
+    GymSectionCard(
+        header = stringResource(R.string.plates_sets),
+        footer = stringResource(R.string.plates_gym_hint),
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        gym.plateSets.forEach { plateSet ->
+            GymListRow(
+                title = plateSet.name,
+                subtitle = AppFormatting.formatPlateSummary(plateSet, unit),
+                onClick = { editedPlateSet = plateSet },
+                trailing = {
+                    IconButton(onClick = { deletedPlateSet = plateSet }) {
+                        Icon(
+                            Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.plates_delete_named, plateSet.name),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+            )
+        }
+        GymListRow(
+            title = stringResource(R.string.plates_new_set),
+            titleColor = MaterialTheme.colorScheme.primary,
+            onClick = { showNewPlateSet = true },
+            leading = { Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            trailing = {},
+        )
+        if (gym.plateSets.size > 1) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(stringResource(R.string.plates_default_set), style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    gym.plateSets.forEach { plateSet ->
+                        FilterChip(
+                            selected = gym.defaultPlateSet?.id == plateSet.id,
+                            onClick = { store.updateGym(gym.id) { it.copy(defaultPlateSetId = plateSet.id) } },
+                            label = { Text(plateSet.name) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    editedPlateSet?.let { plateSet ->
+        PlateSetEditorSheet(store, gym, plateSet, unit, onDismiss = { editedPlateSet = null })
+    }
+    if (showNewPlateSet) {
+        PlateSetEditorSheet(store, gym, plateSet = null, unit, onDismiss = { showNewPlateSet = false })
+    }
+    deletedPlateSet?.let { plateSet ->
+        GymConfirmDialog(
+            title = stringResource(R.string.gyms_delete_title, plateSet.name),
+            message = stringResource(R.string.plates_delete_message),
+            confirmLabel = stringResource(R.string.common_delete),
+            cancelLabel = stringResource(R.string.common_cancel),
+            onConfirm = {
+                store.updateGym(gym.id) { it.removingPlateSet(plateSet.id) }
+                deletedPlateSet = null
+            },
+            onDismiss = { deletedPlateSet = null },
+        )
     }
 }

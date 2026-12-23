@@ -6,11 +6,36 @@ public struct Gym: Codable, Sendable, Equatable, Identifiable, Hashable {
     public var name: String
     /// Unit of the equipment in this gym, or nil to follow the default unit.
     public var weightUnit: WeightUnit?
+    public var plateSets: [PlateSet]
+    /// The plate set for variants without their own one. See `defaultPlateSet`.
+    public var defaultPlateSetId: UUID?
+    public var plateSetAssignments: [PlateSetAssignment]
 
-    public init(id: UUID = UUID(), name: String, weightUnit: WeightUnit? = nil) {
+    public init(
+        id: UUID = UUID(),
+        name: String,
+        weightUnit: WeightUnit? = nil,
+        plateSets: [PlateSet] = [],
+        defaultPlateSetId: UUID? = nil,
+        plateSetAssignments: [PlateSetAssignment] = []
+    ) {
         self.id = id
         self.name = name
         self.weightUnit = weightUnit
+        self.plateSets = plateSets
+        self.defaultPlateSetId = defaultPlateSetId
+        self.plateSetAssignments = plateSetAssignments
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        weightUnit = try container.decodeIfPresent(WeightUnit.self, forKey: .weightUnit)
+        plateSets = try container.decodeIfPresent([PlateSet].self, forKey: .plateSets) ?? []
+        defaultPlateSetId = try container.decodeIfPresent(UUID.self, forKey: .defaultPlateSetId)
+        plateSetAssignments =
+            try container.decodeIfPresent([PlateSetAssignment].self, forKey: .plateSetAssignments) ?? []
     }
 }
 
@@ -62,6 +87,8 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
     public var setup: String?
     /// The user's own execution text, or nil to show the text of the matching standard exercise.
     public var execution: String?
+    /// Where plates are loaded, or nil without the plate calculator.
+    public var plateLoading: PlateLoading?
 
     public struct MachineLoadBreakdown: Sendable, Equatable {
         public enum Kind: Sendable, Equatable {
@@ -97,7 +124,8 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         settings: String = "",
         externalVideoURL: URL? = nil,
         setup: String? = nil,
-        execution: String? = nil
+        execution: String? = nil,
+        plateLoading: PlateLoading? = nil
     ) {
         self.id = id
         self.exerciseId = exerciseId
@@ -112,6 +140,7 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         self.externalVideoURL = externalVideoURL
         self.setup = setup
         self.execution = execution
+        self.plateLoading = plateLoading
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -128,6 +157,7 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         case externalVideoURL
         case setup
         case execution
+        case plateLoading
     }
 
     public init(from decoder: Decoder) throws {
@@ -149,6 +179,7 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         externalVideoURL = try container.decodeIfPresent(URL.self, forKey: .externalVideoURL)
         setup = try container.decodeIfPresent(String.self, forKey: .setup)
         execution = try container.decodeIfPresent(String.self, forKey: .execution)
+        plateLoading = try container.decodeIfPresent(PlateLoading.self, forKey: .plateLoading)
     }
 
     /// Computes the derived machine/plate setting from a logged net weight when `baseWeight` is configured.

@@ -128,6 +128,16 @@ extension GymDataSnapshot {
     public func convertedToKilograms(from unit: WeightUnit) -> GymDataSnapshot {
         guard unit != .kg else { return self }
         var result = self
+        result.gyms = gyms.map { gym in
+            var gym = gym
+            gym.plateSets = gym.plateSets.map { set in
+                let plates = set.plates.map {
+                    Plate(weight: unit.kilograms(fromValue: $0.weight), count: $0.count)
+                }
+                return PlateSet(id: set.id, name: set.name, plates: plates)
+            }
+            return gym
+        }
         result.variants = variants.map { $0.stored(from: unit) }
         for session in result.sessions.indices {
             for exercise in result.sessions[session].exercises.indices {

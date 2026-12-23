@@ -33,6 +33,50 @@
         "weightUnit": {
           "description": "Unit shown in this gym. Absent if the gym follows the default unit. Never the unit of numbers in this file.",
           "enum": ["kg", "lb"]
+        },
+        "plateSets": {
+          "description": "Plates for the plate calculator. Absent in older exports.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/plateSet" }
+        },
+        "defaultPlateSetId": {
+          "description": "Plate set of variants without an assignment. The first plate set if absent or unknown.",
+          "$ref": "#/$defs/id"
+        },
+        "plateSetAssignments": {
+          "description": "Variants that use another plate set of this gym than the default one. Unknown ids are ignored.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["variantId", "plateSetId"],
+            "properties": {
+              "variantId": { "$ref": "#/$defs/id" },
+              "plateSetId": { "$ref": "#/$defs/id" }
+            }
+          }
+        }
+      }
+    },
+    "plateSet": {
+      "type": "object",
+      "required": ["id", "name", "plates"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "plates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["weight"],
+            "properties": {
+              "weight": { "description": "Weight of a single plate.", "type": "number", "exclusiveMinimum": 0 },
+              "count": {
+                "description": "Number of single plates. Absent if there are always enough.",
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
         }
       }
     },
@@ -66,7 +110,11 @@
           "description": "The user's own setup text. Absent if the variant shows the text of the matching standard exercise or none. Absent in older exports.",
           "type": "string"
         },
-        "execution": { "description": "The user's own execution text. Same rules as setup.", "type": "string" }
+        "execution": { "description": "The user's own execution text. Same rules as setup.", "type": "string" },
+        "plateLoading": {
+          "description": "Where plates are loaded: the same on both sides, or all in one place. Absent without the plate calculator and in older exports.",
+          "enum": ["perSide", "total"]
+        }
       }
     },
     "plan": {

@@ -58,9 +58,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 
 | Object | Content |
 |---|---|
-| Gym | Name, optional weight unit |
+| Gym | Name, optional weight unit, optional plate sets |
 | Exercise | Name, primary and secondary muscle groups, description (movement, focus, common mistakes) |
-| Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, weight kind, either a weight step or a list of fixed weights, machine settings (free text), optional own setup and execution text, optional photo, video and external link |
+| Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, weight kind, either a weight step or a list of fixed weights, machine settings (free text), optional own setup and execution text, optional plate calculator, optional photo, video and external link |
 
 - A plan refers to exercises; a session uses a variant of each exercise.
 - History and progression belong to the variant, not to the gym.
@@ -106,6 +106,21 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   (assisted: `baseWeight + assistance`, e.g., `−25` logged → **On machine:
   −60 kg**; absolute: `max(0, total − baseWeight)` plates; added:
   `baseWeight + added`).
+- A gym can have named **plate sets** (German: *Scheibensätze*), for example one
+  for free weights and one for the leg press. Each lists its plate weights and
+  optionally how many single plates exist. One of them is the default of the gym.
+- Variants with absolute or added weight can turn on the **plate calculator**,
+  loaded per side or in total. A variant uses the default plate set of the gym
+  unless another one is chosen for it there.
+- With the calculator on, a workout at a gym shows the plates for the next set
+  and for an entered weight, for example "25 + 5 + 2.5 kg per side". The base
+  weight is subtracted from absolute weights; added weight is loaded directly.
+  If the plates cannot reach the weight, the nearest possible weight and the
+  difference are named. Of several combinations, the one with the heaviest
+  plates is shown. The normative examples are in
+  [`spec/plates/cases.json`](../spec/plates/cases.json).
+- Tapping the plates during a workout switches, edits or creates a plate set. A
+  new one is assigned to the variant in this gym right away.
 - Metric kinds: weight × repetitions; distance × time (stored, no UI in 1.0).
 
 ## Guided training

@@ -119,6 +119,13 @@ fun GymDataSnapshot.weightUnitForVariant(variant: Variant): WeightUnit {
 fun GymDataSnapshot.convertedToKilograms(unit: WeightUnit): GymDataSnapshot {
     if (unit == WeightUnit.kg) return this
     return copy(
+        gyms = gyms.map { gym ->
+            gym.copy(
+                plateSets = gym.plateSets.map { set ->
+                    set.copy(plates = set.plates.map { it.copy(weight = unit.toKilograms(it.weight)) })
+                },
+            )
+        },
         variants = variants.map { it.storedFrom(unit) },
         sessions = sessions.map { session ->
             session.copy(

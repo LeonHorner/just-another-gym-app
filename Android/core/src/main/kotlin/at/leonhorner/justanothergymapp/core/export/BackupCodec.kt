@@ -62,6 +62,7 @@ data class BackupDocument(
         return copy(
             weightUnit = WeightUnit.kg,
             defaultWeightUnit = converted.weightUnit,
+            gyms = converted.gyms,
             variants = converted.variants,
             sessions = converted.sessions,
         )

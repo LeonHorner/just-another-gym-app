@@ -22,6 +22,7 @@ enum GymCoreMapper {
         )
         let gyms = try context.fetch(FetchDescriptor<SchemaV1.SDGym>(sortBy: [SortDescriptor(\.createdAt)]))
             .map { Gym(id: $0.id, name: $0.name, weightUnit: gymUnits[$0.id].flatMap(WeightUnit.init(rawValue:))) }
+        let gymsWithPlates = try addPlates(to: gyms, from: context)
 
         let exercises = try context.fetch(FetchDescriptor<SchemaV1.SDExercise>(sortBy: [SortDescriptor(\.name)]))
             .map {
@@ -36,6 +37,10 @@ enum GymCoreMapper {
 
         let instructions = Dictionary(
             try context.fetch(FetchDescriptor<SchemaV3.SDVariantInstructions>()).map { ($0.variantId, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let plateLoadings = Dictionary(
+            try context.fetch(FetchDescriptor<SchemaV6.SDVariantPlateLoading>()).map { ($0.variantId, $0.plateLoadingRaw) },
             uniquingKeysWith: { first, _ in first }
         )
         let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>(sortBy: [SortDescriptor(\.equipment)]))
@@ -53,7 +58,8 @@ enum GymCoreMapper {
                     settings: model.settings,
                     externalVideoURL: model.externalVideoURLString.flatMap(URL.init(string:)),
                     setup: instructions[model.id]?.setup,
-                    execution: instructions[model.id]?.execution
+                    execution: instructions[model.id]?.execution,
+                    plateLoading: plateLoadings[model.id].flatMap(PlateLoading.init(rawValue:))
                 )
             }
 
@@ -75,12 +81,36 @@ enum GymCoreMapper {
 
         return GymDataSnapshot(
             weightUnit: unit,
-            gyms: gyms,
+            gyms: gymsWithPlates,
             exercises: exercises,
             variants: variants,
             plans: plans,
             sessions: sessions
         )
+    }
+
+    private static func addPlates(to gyms: [Gym], from context: ModelContext) throws -> [Gym] {
+        let sets = Dictionary(
+            grouping: try context.fetch(FetchDescriptor<SchemaV6.SDPlateSet>(sortBy: [SortDescriptor(\.orderIndex)])),
+            by: \.gymId
+        )
+        let assignments = Dictionary(
+            grouping: try context.fetch(FetchDescriptor<SchemaV6.SDPlateSetAssignment>()),
+            by: \.gymId
+        )
+        return gyms.map { gym in
+            var gym = gym
+            let models = sets[gym.id] ?? []
+            gym.plateSets = models.map { model in
+                let plates = zip(model.plateWeights, model.plateCounts).map { Plate(weight: $0, count: $1 > 0 ? $1 : nil) }
+                return PlateSet(id: model.id, name: model.name, plates: plates)
+            }
+            gym.defaultPlateSetId = models.first(where: \.isDefault)?.id
+            gym.plateSetAssignments = (assignments[gym.id] ?? []).map {
+                PlateSetAssignment(variantId: $0.variantId, plateSetId: $0.plateSetId)
+            }
+            return gym
+        }
     }
 
     static func loadLocalMedia(from context: ModelContext) throws -> [UUID: VariantLocalMedia] {
@@ -203,6 +233,69 @@ enum GymCoreMapper {
         }
         if let unit {
             context.insert(SchemaV5.SDGymWeightUnit(gymId: gymId, weightUnitRaw: unit.rawValue))
+        }
+    }
+
+    /// Stores the plate sets of the gym and their assignments in place of the former ones. The caller saves.
+    static func savePlates(of gym: Gym, in context: ModelContext) throws {
+        try deletePlates(ofGym: gym.id, from: context)
+        for (index, plateSet) in gym.plateSets.enumerated() {
+            context.insert(
+                SchemaV6.SDPlateSet(
+                    id: plateSet.id,
+                    gymId: gym.id,
+                    orderIndex: index,
+                    name: plateSet.name,
+                    isDefault: plateSet.id == gym.defaultPlateSetId,
+                    plateWeights: plateSet.plates.map(\.weight),
+                    plateCounts: plateSet.plates.map { $0.count ?? 0 }
+                )
+            )
+        }
+        for assignment in gym.plateSetAssignments {
+            context.insert(
+                SchemaV6.SDPlateSetAssignment(
+                    gymId: gym.id,
+                    variantId: assignment.variantId,
+                    plateSetId: assignment.plateSetId
+                )
+            )
+        }
+    }
+
+    /// The caller saves.
+    static func deletePlates(ofGym gymId: UUID, from context: ModelContext) throws {
+        for model in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSet>()) where model.gymId == gymId {
+            context.delete(model)
+        }
+        for model in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSetAssignment>()) where model.gymId == gymId {
+            context.delete(model)
+        }
+    }
+
+    /// Stores where the plates of the variant go, or removes it without the plate calculator. The caller saves.
+    static func savePlateLoading(of variant: Variant, in context: ModelContext) throws {
+        try deletePlateLoadings(ofVariants: [variant.id], from: context)
+        if let loading = variant.plateLoading {
+            context.insert(SchemaV6.SDVariantPlateLoading(variantId: variant.id, plateLoadingRaw: loading.rawValue))
+        }
+    }
+
+    /// The caller saves.
+    static func deletePlateLoadings(ofVariants variantIds: Set<UUID>, from context: ModelContext) throws {
+        for model in try context.fetch(FetchDescriptor<SchemaV6.SDVariantPlateLoading>())
+        where variantIds.contains(model.variantId) {
+            context.delete(model)
+        }
+    }
+
+    /// Removes what deleted variants stored besides their own model. The caller saves.
+    static func deleteDetails(ofVariants variantIds: Set<UUID>, from context: ModelContext) throws {
+        try deleteInstructions(ofVariants: variantIds, from: context)
+        try deletePlateLoadings(ofVariants: variantIds, from: context)
+        for model in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSetAssignment>())
+        where variantIds.contains(model.variantId) {
+            context.delete(model)
         }
     }
 
@@ -333,6 +426,7 @@ enum GymCoreMapper {
             context.delete(model)
         }
         try deleteInstructions(ofVariants: variantIds, from: context)
+        try deletePlateLoadings(ofVariants: variantIds, from: context)
     }
 
     /// Merges a `GymDataSnapshot` into the context strictly by UUID (never overwriting existing records by name).
@@ -345,6 +439,7 @@ enum GymCoreMapper {
         for (idx, gym) in snapshot.gyms.enumerated() where !existingGymIds.contains(gym.id) {
             context.insert(SchemaV1.SDGym(id: gym.id, name: gym.name, createdAt: now.addingTimeInterval(Double(idx))))
             try saveWeightUnit(gym.weightUnit, ofGym: gym.id, in: context)
+            try savePlates(of: gym, in: context)
         }
 
         let existingExerciseIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()).map(\.id))
@@ -357,6 +452,9 @@ enum GymCoreMapper {
             context.insert(makeVariantModel(variant))
             if variant.setup != nil || variant.execution != nil {
                 try saveInstructions(of: variant, in: context)
+            }
+            if variant.plateLoading != nil {
+                try savePlateLoading(of: variant, in: context)
             }
         }
 

@@ -8,6 +8,7 @@ possibly others later) must satisfy them.
 | [`export.schema.json`](export.schema.json) | Export and backup format (JSON Schema 2020-12) | Yes; version 1 is a draft until the first release |
 | [`standard-exercises.json`](standard-exercises.json) | Exercises, variants and instructions that ship with the app. Ids never change; a removed id is never reused | Yes |
 | [`progression/cases.json`](progression/cases.json) | Weight suggestion test cases | Yes |
+| [`plates/cases.json`](plates/cases.json) | Plate calculator test cases | Yes |
 
 Rules for changing them are in the
 [progression-rules](../.agents/skills/progression-rules/SKILL.md) and
