@@ -98,6 +98,10 @@ fun SettingsScreen(
         DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault())
     }
     var showDeleteAllDialog by remember { mutableStateOf(false) }
+    val appVersion = remember {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        "${info.versionName} (${info.longVersionCode})"
+    }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
@@ -345,6 +349,25 @@ fun SettingsScreen(
                         text = stringResource(R.string.settings_privacy_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            // About
+            item {
+                GymSectionCard(
+                    header = stringResource(R.string.settings_section_about),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    GymListRow(
+                        title = stringResource(R.string.settings_version),
+                        trailing = {
+                            Text(
+                                text = appVersion,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
                     )
                 }
             }

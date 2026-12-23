@@ -16,6 +16,9 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
+    # Shown in the settings. Releases override it, because MARKETING_VERSION
+    # cannot contain a beta suffix.
+    APP_DISPLAY_VERSION: "$(MARKETING_VERSION)-dev"
 
 packages:
   GymCore:
@@ -40,6 +43,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: at.leonhorner.justanothergymapp
         PRODUCT_NAME: JustAnotherGymApp
         GENERATE_INFOPLIST_FILE: YES
+        # Only holds keys that Xcode cannot generate; both are merged.
+        INFOPLIST_FILE: Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: Just Another Gym App
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait

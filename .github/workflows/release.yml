@@ -113,6 +113,7 @@ jobs:
     uses: ./.github/workflows/build-ipa.yml
     with:
       version: ${{ needs.prepare.outputs.ios_version }}
+      display_version: ${{ needs.prepare.outputs.version }}
 
   apk:
     name: Android

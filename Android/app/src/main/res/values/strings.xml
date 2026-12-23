@@ -188,6 +188,8 @@
     <string name="settings_light">Light</string>
     <string name="settings_manage_workouts">Manage workouts</string>
     <string name="settings_privacy_body">All training data stays strictly on your device. No account, no analytics, and no automatic cloud sync.</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_version">Version</string>
     <string name="settings_section_appearance_language">Appearance &amp; Language</string>
     <string name="settings_section_backup">Backup &amp; Data</string>
     <string name="settings_section_delete">Delete data</string>

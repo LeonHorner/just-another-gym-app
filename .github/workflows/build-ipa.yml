@@ -7,6 +7,10 @@ on:
         description: Marketing version of the app, without a leading v
         required: true
         type: string
+      display_version:
+        description: Version shown in the app, including a beta suffix
+        required: true
+        type: string
   workflow_dispatch:
   push:
     branches: [main]
@@ -46,10 +50,14 @@ jobs:
       - name: Archive unsigned iOS app
         env:
           VERSION: ${{ inputs.version }}
+          DISPLAY_VERSION: ${{ inputs.display_version }}
         run: |
           args=("CURRENT_PROJECT_VERSION=$(git rev-list --count HEAD)")
           if [ -n "$VERSION" ]; then
             args+=("MARKETING_VERSION=$VERSION")
+          fi
+          if [ -n "$DISPLAY_VERSION" ]; then
+            args+=("APP_DISPLAY_VERSION=$DISPLAY_VERSION")
           fi
           xcodebuild \
             -project App/JustAnotherGymApp.xcodeproj \
@@ -65,6 +73,7 @@ jobs:
       - name: Package unsigned IPA
         env:
           VERSION: ${{ inputs.version }}
+          DISPLAY_VERSION: ${{ inputs.display_version }}
         run: |
           APP_PATH="build/JustAnotherGymApp.xcarchive/Products/Applications/JustAnotherGymApp.app"
           if [ ! -d "$APP_PATH" ]; then
@@ -83,6 +92,12 @@ jobs:
               exit 1
             fi
           done
+          ACTUAL=$(plutil -extract AppDisplayVersion raw "$APP_PATH/Info.plist")
+          echo "Version shown in the app: $ACTUAL"
+          if [ -n "$DISPLAY_VERSION" ] && [ "$ACTUAL" != "$DISPLAY_VERSION" ]; then
+            echo "::error::Expected display version $DISPLAY_VERSION, got $ACTUAL"
+            exit 1
+          fi
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/
           (cd build/ipa && zip -qry ../JustAnotherGymApp.ipa Payload)
