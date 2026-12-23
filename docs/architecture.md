@@ -201,4 +201,6 @@ Dated entries; newest last. Each states the decision and its rationale.
   Live Updates are unavailable, turned off or dismissed. The API needs
   `compileSdk 36`; `targetSdk` stays 35, so the app's behavior is otherwise
   unchanged. The system decides whether to promote: the first Android 16 release
-  does not yet, and manufacturers may add their own conditions.
+  does not yet, and manufacturers may add their own conditions. The channel has
+  default importance without sound or vibration, because Android can hide
+  silent channels on the lock screen.

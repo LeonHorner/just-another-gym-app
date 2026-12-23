@@ -154,7 +154,6 @@ class WorkoutNotificationService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_WORKOUT)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setRequestPromotedOngoing(presentation.requestsPromotion)
             .setShortCriticalText(presentation.chipText)
 
@@ -223,13 +222,18 @@ class WorkoutNotificationService : Service() {
 
     private fun ensureChannels() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        // An app cannot raise the importance of an existing channel, so the silent one is replaced.
+        manager.deleteNotificationChannel(LEGACY_CHANNEL_ONGOING_ID)
         if (manager.getNotificationChannel(CHANNEL_ONGOING_ID) == null) {
             val ongoing = NotificationChannel(
                 CHANNEL_ONGOING_ID,
                 getString(R.string.notif_channel_ongoing),
-                NotificationManager.IMPORTANCE_LOW,
+                // Android can hide channels of low importance on the lock screen.
+                NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
                 setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
             }
             manager.createNotificationChannel(ongoing)
         }
@@ -244,7 +248,8 @@ class WorkoutNotificationService : Service() {
     }
 
     companion object {
-        private const val CHANNEL_ONGOING_ID = "workout_ongoing"
+        private const val CHANNEL_ONGOING_ID = "workout_live"
+        private const val LEGACY_CHANNEL_ONGOING_ID = "workout_ongoing"
         private const val CHANNEL_ALERT_ID = "rest_finished"
         private const val NOTIFICATION_ID = 1001
         private const val ALERT_NOTIFICATION_ID = 1002
