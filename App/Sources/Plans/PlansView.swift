@@ -313,14 +313,9 @@ private struct PlanContentView: View {
         HStack {
             Text(day.name)
             Spacer()
-            if let cycle {
-                if cycle.trainedDayIds.contains(day.id) {
-                    Label(String(appLocalized: "Done"), systemImage: "checkmark.circle.fill")
-                } else if cycle.skippedDayIds.contains(day.id) {
-                    Label(String(appLocalized: "Skipped"), systemImage: "forward.end.fill")
-                } else if isActive && cycle.nextDay.id == day.id {
-                    Label(String(appLocalized: "Next"), systemImage: "arrow.right.circle")
-                }
+            // Only the active plan has a day that is trained next.
+            if let state = cycle?.state(ofDay: day.id), isActive || state != .next {
+                PlanDayStateLabel(state: state)
             }
         }
         .accessibilityElement(children: .combine)

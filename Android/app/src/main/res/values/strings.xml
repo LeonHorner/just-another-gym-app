@@ -241,9 +241,13 @@
     <string name="home_free_short">Free workout</string>
     <string name="home_import_backup_sub">Restore from a Just Another Gym App JSON backup.</string>
     <string name="home_in_progress">In progress: %1$s</string>
+    <string name="home_make_up_day_message">You skipped this day. Training it now makes it up.</string>
+    <string name="home_make_up_day_title">Make up %1$s?</string>
     <string name="home_no_gym">No gym selected</string>
     <string name="home_other_days">Other days</string>
     <string name="home_recent_workouts">Recent workouts</string>
+    <string name="home_repeat_day_message">Already done in cycle %1$d. The workout is logged as usual but does not advance the cycle.</string>
+    <string name="home_repeat_day_title">Train %1$s again?</string>
     <string name="home_resume_workout">Resume workout</string>
     <string name="home_see_all">See all</string>
     <string name="home_skip_day">Skip %1$s in this cycle</string>

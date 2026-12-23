@@ -1,5 +1,21 @@
 import Foundation
 
+/// State of a training day in the current cycle.
+public enum PlanDayState: Sendable, Equatable {
+    case trained
+    case skipped
+    case next
+    case open
+}
+
+/// What starting a day means that was already finished before.
+public enum PlanDayRestart: Sendable, Equatable {
+    /// The day was already trained in the current cycle, so the cycle does not advance.
+    case alreadyTrained
+    /// The day was skipped, so training it now makes it up.
+    case makesUpSkip
+}
+
 /// Where the user is in the rotation of a plan.
 public struct PlanCycleStatus: Sendable, Equatable {
     /// Number of the current cycle, starting at 1.
@@ -22,6 +38,21 @@ public struct PlanCycleStatus: Sendable, Equatable {
     /// True once all planned cycles are complete. The plan can still be continued.
     public var isDurationCompleted: Bool {
         durationCycles.map { completedCycleCount >= $0 } ?? false
+    }
+
+    public func state(ofDay dayId: UUID) -> PlanDayState {
+        if trainedDayIds.contains(dayId) { return .trained }
+        if skippedDayIds.contains(dayId) { return .skipped }
+        return nextDay.id == dayId ? .next : .open
+    }
+
+    /// Nil for a day that simply counts for the current cycle. Includes the day whose skip completed
+    /// the previous cycle: training it next still belongs to that cycle.
+    public func restart(ofDay dayId: UUID) -> PlanDayRestart? {
+        if trainedDayIds.contains(dayId) { return .alreadyTrained }
+        if skippedDayIds.contains(dayId) { return .makesUpSkip }
+        // With a single training day, a workout after the skip counts for the new cycle.
+        return totalDayCount > 1 && undoableSkip?.trainingDayId == dayId ? .makesUpSkip : nil
     }
 
     public init(

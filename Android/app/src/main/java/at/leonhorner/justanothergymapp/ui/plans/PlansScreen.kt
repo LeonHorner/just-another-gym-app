@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -25,7 +24,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -52,6 +50,7 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanCycleStatus
+import at.leonhorner.justanothergymapp.core.model.PlanDayState
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -67,6 +66,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
+import at.leonhorner.justanothergymapp.ui.components.PlanDayStateLabel
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseDetailSheet
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -390,12 +390,8 @@ private fun PlanDaySection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            when {
-                cycle == null -> Unit
-                day.id in cycle.trainedDayIds -> DayState(Icons.Filled.CheckCircle, R.string.plans_day_done)
-                day.id in cycle.skippedDayIds -> DayState(Icons.Filled.SkipNext, R.string.workout_skipped)
-                isActive && day.id == cycle.nextDay.id -> DayState(Icons.AutoMirrored.Filled.ArrowForward, R.string.plans_day_next)
-            }
+            // Only the active plan has a day that is trained next.
+            cycle?.dayState(day.id)?.takeIf { isActive || it != PlanDayState.NEXT }?.let { PlanDayStateLabel(it) }
         }
         GymSectionCard(contentPadding = PaddingValues(0.dp)) {
             if (day.exercises.isEmpty()) {
@@ -432,12 +428,4 @@ private fun PlanDaySection(
             }
         }
     }
-}
-
-/** State of a day in the current cycle. */
-@Composable
-private fun DayState(icon: ImageVector, @StringRes label: Int) {
-    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-    Spacer(Modifier.width(4.dp))
-    Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

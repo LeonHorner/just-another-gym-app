@@ -1467,6 +1467,46 @@
         }
       }
     },
+    "Make up %@?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nachholen?"
+          }
+        }
+      }
+    },
+    "You skipped this day. Training it now makes it up.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast diesen Tag übersprungen. Wenn du ihn jetzt trainierst, gilt er als nachgeholt."
+          }
+        }
+      }
+    },
+    "Train %@ again?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ noch einmal trainieren?"
+          }
+        }
+      }
+    },
+    "Already done in cycle %lld. The workout is logged as usual but does not advance the cycle.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Trainingszyklus %lld schon erledigt. Das Training wird normal gespeichert, bringt den Zyklus aber nicht weiter."
+          }
+        }
+      }
+    },
     "Dark": {
       "localizations": {
         "de": {
