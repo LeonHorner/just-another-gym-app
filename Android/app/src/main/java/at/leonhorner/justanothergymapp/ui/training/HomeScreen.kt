@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.PlanCycle
+import at.leonhorner.justanothergymapp.core.model.PlanDayRestart
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
@@ -72,12 +73,14 @@ import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
 import at.leonhorner.justanothergymapp.ui.components.CycleProgress
 import at.leonhorner.justanothergymapp.ui.components.GymChevron
+import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymIconBadge
 import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymSectionTitle
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
+import at.leonhorner.justanothergymapp.ui.components.PlanDayStateLabel
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.Instant
 import java.util.UUID
@@ -100,6 +103,7 @@ fun HomeScreen(
     var showHistorySheet by remember { mutableStateOf(false) }
     var showCalendarSheet by remember { mutableStateOf(false) }
     var openedSession by remember { mutableStateOf<WorkoutSession?>(null) }
+    var dayToRestart by remember { mutableStateOf<TrainingDay?>(null) }
 
     val selectedGym = state.lastSelectedGymId?.let { id -> state.snapshot.gyms.firstOrNull { it.id == id } }
     val activePlan = state.activePlan
@@ -254,8 +258,15 @@ fun HomeScreen(
                             GymListRow(
                                 title = day.name,
                                 subtitle = pluralStringResource(R.plurals.exercise_count, day.exercises.size, day.exercises.size),
-                                onClick = { onStartPlanDay(latestVersion, day, selectedGym?.id) },
+                                onClick = {
+                                    if (cycle?.restart(day.id) == null) {
+                                        onStartPlanDay(latestVersion, day, selectedGym?.id)
+                                    } else {
+                                        dayToRestart = day
+                                    }
+                                },
                                 trailing = {
+                                    cycle?.let { PlanDayStateLabel(it.dayState(day.id)) }
                                     Icon(
                                         Icons.Outlined.PlayCircle,
                                         contentDescription = startLabel,
@@ -281,6 +292,19 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    dayToRestart?.let { day ->
+        RestartDayDialog(
+            day = day,
+            restart = cycle?.restart(day.id),
+            cycleNumber = cycle?.number ?: 1,
+            onStart = {
+                dayToRestart = null
+                latestVersion?.let { onStartPlanDay(it, day, selectedGym?.id) }
+            },
+            onDismiss = { dayToRestart = null },
+        )
     }
 
     if (showNewGymDialog) {
@@ -473,6 +497,33 @@ private fun HomeChoiceCard(icon: ImageVector, title: String, subtitle: String, o
     GymSectionCard(contentPadding = PaddingValues(vertical = 4.dp)) {
         GymListRow(title = title, subtitle = subtitle, onClick = onClick, leading = { GymIconBadge(icon, size = 40.dp) })
     }
+}
+
+/** Says before the start what training a finished day again means for the cycle. */
+@Composable
+private fun RestartDayDialog(
+    day: TrainingDay,
+    restart: PlanDayRestart?,
+    cycleNumber: Int,
+    onStart: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val (title, message) = when (restart) {
+        PlanDayRestart.ALREADY_TRAINED ->
+            stringResource(R.string.home_repeat_day_title, day.name) to stringResource(R.string.home_repeat_day_message, cycleNumber)
+        PlanDayRestart.MAKES_UP_SKIP ->
+            stringResource(R.string.home_make_up_day_title, day.name) to stringResource(R.string.home_make_up_day_message)
+        null -> return
+    }
+    GymConfirmDialog(
+        title = title,
+        message = message,
+        confirmLabel = stringResource(R.string.home_start_day, day.name),
+        cancelLabel = stringResource(R.string.common_cancel),
+        isDestructive = false,
+        onConfirm = onStart,
+        onDismiss = onDismiss,
+    )
 }
 
 /** Names the day left out of the cycle and offers to take the skip back. */

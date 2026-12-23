@@ -3,6 +3,8 @@ package at.leonhorner.justanothergymapp.core
 import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanCycleStatus
+import at.leonhorner.justanothergymapp.core.model.PlanDayRestart
+import at.leonhorner.justanothergymapp.core.model.PlanDayState
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.SkippedTrainingDay
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
@@ -154,6 +156,58 @@ class PlanCycleTests {
         val single = Plan(name = "Full body", versions = listOf(PlanVersion(createdAt = start, days = listOf(push))))
         val (plan, sessions) = run(Step.Skip(push), Step.Train(push), plan = single)
         assertEquals(3, PlanCycle.status(plan, sessions)?.number)
+    }
+
+    @Test
+    fun everyDayHasAStateInTheCurrentCycle() {
+        val status = status(Step.Train(push), Step.Skip(legs))
+        assertEquals(PlanDayState.TRAINED, status.dayState(push.id))
+        assertEquals(PlanDayState.SKIPPED, status.dayState(legs.id))
+        assertEquals(PlanDayState.NEXT, status.dayState(pull.id))
+        assertEquals(PlanDayState.OPEN, status().dayState(pull.id))
+    }
+
+    @Test
+    fun startingAnOpenDayNeedsNoNotice() {
+        val status = status(Step.Train(push))
+        assertNull(status.restart(legs.id))
+        assertNull(status.restart(pull.id))
+    }
+
+    @Test
+    fun startingATrainedDayAgainDoesNotAdvanceTheCycle() {
+        assertEquals(PlanDayRestart.ALREADY_TRAINED, status(Step.Train(push)).restart(push.id))
+        assertEquals(PlanDayRestart.ALREADY_TRAINED, status(Step.Skip(push), Step.Train(push)).restart(push.id))
+    }
+
+    @Test
+    fun startingASkippedDayMakesItUp() {
+        assertEquals(PlanDayRestart.MAKES_UP_SKIP, status(Step.Train(push), Step.Skip(legs)).restart(legs.id))
+    }
+
+    @Test
+    fun theDayWhoseSkipCompletedTheCycleCanBeMadeUpUntilTheNextWorkout() {
+        val completed = status(Step.Train(push), Step.Train(legs), Step.Skip(pull))
+        assertEquals(PlanDayRestart.MAKES_UP_SKIP, completed.restart(pull.id))
+        assertEquals(PlanDayState.OPEN, completed.dayState(pull.id))
+        assertNull(completed.restart(push.id))
+
+        val continued = status(Step.Train(push), Step.Train(legs), Step.Skip(pull), Step.Train(push))
+        assertNull(continued.restart(pull.id))
+    }
+
+    @Test
+    fun aNewCycleHasNoFinishedDays() {
+        val status = status(Step.Train(push), Step.Train(legs), Step.Train(pull))
+        assertNull(status.restart(push.id))
+        assertNull(status.restart(pull.id))
+    }
+
+    @Test
+    fun aSingleTrainingDayIsNeverMadeUp() {
+        val single = Plan(name = "Full body", versions = listOf(PlanVersion(createdAt = start, days = listOf(push))))
+        val (plan, sessions) = run(Step.Skip(push), plan = single)
+        assertNull(PlanCycle.status(plan, sessions)!!.restart(push.id))
     }
 
     @Test

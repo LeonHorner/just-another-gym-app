@@ -239,9 +239,13 @@
     <string name="home_free_short">Freies Training</string>
     <string name="home_import_backup_sub">Aus einem Just-Another-Gym-App-JSON-Backup wiederherstellen.</string>
     <string name="home_in_progress">Läuft gerade: %1$s</string>
+    <string name="home_make_up_day_message">Du hast diesen Tag übersprungen. Wenn du ihn jetzt trainierst, gilt er als nachgeholt.</string>
+    <string name="home_make_up_day_title">%1$s nachholen?</string>
     <string name="home_no_gym">Kein Gym gewählt</string>
     <string name="home_other_days">Weitere Tage</string>
     <string name="home_recent_workouts">Letzte Trainings</string>
+    <string name="home_repeat_day_message">In Trainingszyklus %1$d schon erledigt. Das Training wird normal gespeichert, bringt den Zyklus aber nicht weiter.</string>
+    <string name="home_repeat_day_title">%1$s noch einmal trainieren?</string>
     <string name="home_resume_workout">Training fortsetzen</string>
     <string name="home_see_all">Alle anzeigen</string>
     <string name="home_skip_day">%1$s in diesem Trainingszyklus überspringen</string>

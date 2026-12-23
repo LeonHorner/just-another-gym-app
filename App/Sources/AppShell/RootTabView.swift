@@ -16,6 +16,14 @@ private enum PendingWorkoutStart {
     case free(UUID?)
 }
 
+/// Start of a day that was already trained or skipped, held while telling the user what it means for the cycle.
+private struct DayRestartRequest {
+    let start: PendingWorkoutStart
+    let dayName: String
+    let title: String
+    let message: String
+}
+
 /// Root five-tab iOS 26 navigation shell hosting the active workout fullScreenCover
 /// and persistent `.tabViewBottomAccessory` mini-bar when minimized.
 struct RootTabView: View {
@@ -32,13 +40,19 @@ struct RootTabView: View {
     @State private var showWorkoutCover = false
     @State private var completedWorkout: CompletedWorkout?
     @State private var pendingWorkoutStart: PendingWorkoutStart?
+    @State private var dayRestart: DayRestartRequest?
     @State private var editingSession: WorkoutSession?
     @State private var didRestoreDraft = false
 
     private var replaceWorkoutMessage: String {
-        let question = String(appLocalized: "You already have an active workout. Resume it or replace it with a new one?")
-        guard let count = activeWorkout?.completedSetCount, count > 0 else { return question }
-        return question + "\n\n" + String(appLocalized: "\(count) logged sets will be lost.")
+        var parts = [String(appLocalized: "You already have an active workout. Resume it or replace it with a new one?")]
+        if let count = activeWorkout?.completedSetCount, count > 0 {
+            parts.append(String(appLocalized: "\(count) logged sets will be lost."))
+        }
+        if let pendingWorkoutStart, let restart = dayRestartRequest(for: pendingWorkoutStart) {
+            parts.append(restart.message)
+        }
+        return parts.joined(separator: "\n\n")
     }
 
     var body: some View {
@@ -165,6 +179,24 @@ struct RootTabView: View {
             Text(replaceWorkoutMessage)
         }
         .alert(
+            dayRestart?.title ?? "",
+            isPresented: Binding(
+                get: { dayRestart != nil },
+                set: { if !$0 { dayRestart = nil } }
+            ),
+            presenting: dayRestart
+        ) { restart in
+            Button(String(appLocalized: "Start \(restart.dayName)")) {
+                dayRestart = nil
+                launchWorkout(restart.start)
+            }
+            Button(String(appLocalized: "Cancel"), role: .cancel) {
+                dayRestart = nil
+            }
+        } message: { restart in
+            Text(restart.message)
+        }
+        .alert(
             String(appLocalized: "Something went wrong"),
             isPresented: Binding(
                 get: { store.lastError != nil },
@@ -189,6 +221,7 @@ struct RootTabView: View {
             showWorkoutCover = false
             activeWorkout = nil
             pendingWorkoutStart = nil
+            dayRestart = nil
             editingSession = nil
         }
         .onChange(of: preferences.language) { _, _ in
@@ -233,9 +266,25 @@ struct RootTabView: View {
     private func requestStart(_ request: PendingWorkoutStart) {
         if activeWorkout != nil {
             pendingWorkoutStart = request
+        } else if let restart = dayRestartRequest(for: request) {
+            dayRestart = restart
         } else {
             launchWorkout(request)
         }
+    }
+
+    private func dayRestartRequest(for request: PendingWorkoutStart) -> DayRestartRequest? {
+        guard
+            case .planDay(_, let day, _) = request,
+            let cycle = store.activePlan.flatMap({ store.cycleStatus(of: $0) }),
+            let restart = cycle.restart(ofDay: day.id)
+        else { return nil }
+        return DayRestartRequest(
+            start: request,
+            dayName: day.name,
+            title: AppFormatting.restartTitle(restart, dayName: day.name),
+            message: AppFormatting.restartMessage(restart, cycleNumber: cycle.number)
+        )
     }
 
     private func launchWorkout(_ request: PendingWorkoutStart) {
