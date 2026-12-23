@@ -260,7 +260,7 @@
     <string name="home_welcome_subtitle">Everything stays locally on your device. Choose your unit and how you want to start.</string>
     <string name="home_welcome_title">Ready to train</string>
 
-    <string name="calendar_no_sessions">No workouts recorded on this day.</string>
+    <string name="calendar_no_sessions">No workout</string>
     <string name="calendar_rest_day">%1$s, rest day</string>
     <string name="calendar_title">Training calendar</string>
     <string name="calendar_today">Today</string>

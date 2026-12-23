@@ -148,7 +148,9 @@ struct RootTabView: View {
             }
         }
         .sheet(item: $editingSession) { session in
-            SessionEditorView(session: session)
+            NavigationStack {
+                SessionEditorView(session: session)
+            }
         }
         .alert(
             String(appLocalized: "Workout in progress"),

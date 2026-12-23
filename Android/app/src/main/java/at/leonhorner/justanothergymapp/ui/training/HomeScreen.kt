@@ -345,10 +345,8 @@ fun HomeScreen(
     if (showCalendarSheet) {
         TrainingCalendarSheet(
             store = store,
-            onSelectSession = { session ->
-                showCalendarSheet = false
-                openedSession = session
-            },
+            // The workout opens above the calendar, which keeps its day and position for the way back.
+            onSelectSession = { openedSession = it },
             onDismiss = { showCalendarSheet = false },
         )
     }

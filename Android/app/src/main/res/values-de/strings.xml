@@ -260,7 +260,7 @@
     <string name="home_welcome_subtitle">Alle Daten bleiben lokal auf deinem Gerät. Wähle Gewichtseinheit und Startoption.</string>
     <string name="home_welcome_title">Bereit fürs Training</string>
 
-    <string name="calendar_no_sessions">An diesem Tag kein Training gespeichert.</string>
+    <string name="calendar_no_sessions">Kein Training</string>
     <string name="calendar_rest_day">%1$s, Ruhetag</string>
     <string name="calendar_title">Trainingskalender</string>
     <string name="calendar_today">Heute</string>

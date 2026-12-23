@@ -1,6 +1,7 @@
 package at.leonhorner.justanothergymapp
 
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.training.CalendarRow
 import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -18,12 +19,12 @@ class TrainingCalendarModelTests {
         LocalDate.of(year, month, day).atTime(12, 0).atZone(zone).toInstant()
 
     @Test
-    fun monthsCoverThePreviousElevenMonthsWithoutSessions() {
+    fun monthsCoverThePreviousElevenMonthsAndTheNextOneWithoutSessions() {
         val months = TrainingCalendarModel.months(now, emptyList(), zone)
 
-        assertEquals(12, months.size)
+        assertEquals(13, months.size)
         assertEquals(YearMonth.of(2026, 1), months.first())
-        assertEquals(YearMonth.of(2026, 12), months.last())
+        assertEquals(YearMonth.of(2027, 1), months.last())
     }
 
     @Test
@@ -45,13 +46,13 @@ class TrainingCalendarModelTests {
         val months = TrainingCalendarModel.months(now, sessions, zone)
 
         assertEquals(YearMonth.of(2024, 10), months.first())
-        assertEquals(YearMonth.of(2026, 12), months.last())
-        assertEquals(27, months.size)
+        assertEquals(YearMonth.of(2027, 1), months.last())
+        assertEquals(28, months.size)
         assertEquals(months.distinct().sorted(), months)
     }
 
     @Test
-    fun monthsIncludeSessionsDatedAfterToday() {
+    fun monthsIncludeSessionsDatedAfterTheNextMonth() {
         val sessions = listOf(WorkoutSession(startedAt = noon(2027, 2, 1)))
 
         val months = TrainingCalendarModel.months(now, sessions, zone)
@@ -76,6 +77,38 @@ class TrainingCalendarModelTests {
         // February 2027 fills exactly four weeks, August 2026 needs six.
         assertEquals(28, TrainingCalendarModel.monthGrid(YearMonth.of(2027, 2), now, emptyList(), zone).size)
         assertEquals(42, TrainingCalendarModel.monthGrid(YearMonth.of(2026, 8), now, emptyList(), zone).size)
+    }
+
+    @Test
+    fun rowsListEveryMonthTitleFollowedByItsWeeks() {
+        val months = listOf(YearMonth.of(2027, 1), YearMonth.of(2027, 2))
+
+        val rows = TrainingCalendarModel.rows(months, now, emptyList(), zone)
+
+        // January 2027 needs five weeks, February four.
+        assertEquals(listOf(0, 6), rows.indices.filter { rows[it] is CalendarRow.Title })
+        assertEquals(11, rows.size)
+        assertEquals(rows.size, rows.map { it.key }.distinct().size)
+    }
+
+    @Test
+    fun rowsContainEachDayExactlyOnceInItsOwnMonth() {
+        val months = listOf(YearMonth.of(2026, 12), YearMonth.of(2027, 1))
+
+        val weeks = TrainingCalendarModel.rows(months, now, emptyList(), zone).filterIsInstance<CalendarRow.Week>()
+
+        // The week from December 28 to January 3 is split between the two months.
+        assertEquals(1, weeks.count { it.contains(LocalDate.of(2026, 12, 31)) })
+        assertEquals(1, weeks.count { it.contains(LocalDate.of(2027, 1, 1)) })
+        assertEquals(62, weeks.sumOf { it.days.filterNotNull().size })
+        assertEquals(setOf(7), weeks.map { it.days.size }.toSet())
+    }
+
+    @Test
+    fun monthGridMarksOnlyDaysAfterTodayAsFuture() {
+        val days = TrainingCalendarModel.monthGrid(YearMonth.of(2026, 12), now, emptyList(), zone).filterNotNull()
+
+        assertEquals((23..31).toList(), days.filter { it.isFuture }.map { it.date.dayOfMonth })
     }
 
     @Test

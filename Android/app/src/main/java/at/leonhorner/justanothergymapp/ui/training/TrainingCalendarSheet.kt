@@ -1,9 +1,13 @@
 package at.leonhorner.justanothergymapp.ui.training
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,28 +18,36 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material3.Button
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -45,24 +57,30 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.CalendarDayCell
+import at.leonhorner.justanothergymapp.training.CalendarRow
 import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
+import at.leonhorner.justanothergymapp.ui.components.GymChevron
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
-import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlinx.coroutines.flow.collectIndexed
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
+/** Vertically scrolling calendar. Tapping a day shows its workouts below, tapping it again hides them. */
 @Composable
 fun TrainingCalendarSheet(
     store: GymStore,
@@ -71,19 +89,29 @@ fun TrainingCalendarSheet(
 ) {
     val state by store.state.collectAsState()
     val today = remember { store.now().atZone(ZoneId.systemDefault()).toLocalDate() }
-    var selectedDate by remember { mutableStateOf(today) }
+    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
 
-    val months = remember(state.snapshot.sessions) {
-        TrainingCalendarModel.months(store.now(), state.snapshot.sessions)
+    val rows = remember(state.snapshot.sessions) {
+        val months = TrainingCalendarModel.months(store.now(), state.snapshot.sessions)
+        TrainingCalendarModel.rows(months, store.now(), state.snapshot.sessions)
     }
-    val currentMonthIndex = months.indexOf(YearMonth.from(today))
-    val monthListState = rememberLazyListState(initialFirstVisibleItemIndex = currentMonthIndex)
+    fun rowOf(date: LocalDate) = rows.indexOfFirst { it is CalendarRow.Week && it.contains(date) }
+
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = rowOf(today).coerceAtLeast(0))
     val scope = rememberCoroutineScope()
     val weekdayLabels = remember { TrainingCalendarModel.weekdayLabels() }
-    val selectedSessions = remember(selectedDate, state.snapshot.sessions) {
-        TrainingCalendarModel.sessionsOn(selectedDate, state.snapshot.sessions)
+
+    LaunchedEffect(listState) {
+        val heights = snapshotFlow { listState.layoutInfo.viewportSize.height }.filter { it > 0 }.distinctUntilChanged()
+        heights.collectIndexed { index, _ ->
+            if (index == 0) {
+                listState.scrollToItem(rowOf(today), listState.centeringOffset(rowOf(today)))
+            } else {
+                // The workouts of the selected day take space from the calendar and must not cover the day.
+                selectedDate?.let { listState.reveal(rowOf(it)) }
+            }
+        }
     }
-    val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
 
     GymFullScreenSheet(
         title = stringResource(R.string.calendar_title),
@@ -92,89 +120,177 @@ fun TrainingCalendarSheet(
             TextButton(
                 onClick = {
                     selectedDate = today
-                    scope.launch { monthListState.animateScrollToItem(currentMonthIndex) }
+                    scope.launch {
+                        // Selecting today can change the height of the calendar.
+                        withFrameNanos {}
+                        listState.animateScrollToItem(rowOf(today), listState.centeringOffset(rowOf(today)))
+                    }
                 },
             ) {
                 Text(stringResource(R.string.calendar_today))
             }
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            WeekdayRow(weekdayLabels)
-            HorizontalDivider()
-            LazyColumn(
-                state = monthListState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(0.65f),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                items(months, key = { it.toString() }) { month ->
-                    val grid = remember(month, state.snapshot.sessions) {
-                        TrainingCalendarModel.monthGrid(month, store.now(), state.snapshot.sessions)
-                    }
-                    CalendarMonth(
-                        month = month,
-                        grid = grid,
-                        selectedDate = selectedDate,
-                        onSelectDate = { selectedDate = it },
-                    )
-                }
-            }
-            HorizontalDivider()
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(0.35f),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item {
-                    Text(
-                        text = selectedDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
-                }
-
-                if (selectedSessions.isEmpty()) {
-                    item {
-                        GymSectionCard {
-                            Text(
-                                text = stringResource(R.string.calendar_no_sessions),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                } else {
-                    items(selectedSessions, key = { it.id }) { session ->
-                        GymSectionCard(onClick = { onSelectSession(session) }) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = workoutTitle(session, state.snapshot),
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    )
-                                    Text(
-                                        text = "${timeFormatter.format(session.startedAt)} · ${pluralStringResource(R.plurals.exercise_count, session.exercises.size, session.exercises.size)} · ${
-                                            AppFormatting.formatDuration(session.durationSeconds)
-                                        }",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding())) {
+            val maxDetailHeight = maxHeight / 2
+            Column(modifier = Modifier.fillMaxSize()) {
+                WeekdayRow(weekdayLabels)
+                HorizontalDivider()
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .testTag(CALENDAR_LIST_TAG),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        // The calendar reaches the edge of the screen while no day is selected.
+                        bottom = 12.dp + if (selectedDate == null) innerPadding.calculateBottomPadding() else 0.dp,
+                    ),
+                ) {
+                    items(rows, key = { it.key }, contentType = { it::class }) { row ->
+                        when (row) {
+                            is CalendarRow.Title -> MonthTitle(row)
+                            is CalendarRow.Week -> WeekRow(row, selectedDate) { date ->
+                                selectedDate = date.takeIf { it != selectedDate }
                             }
                         }
                     }
+                }
+                selectedDate?.let { date ->
+                    HorizontalDivider()
+                    SelectedDay(
+                        date = date,
+                        snapshot = state.snapshot,
+                        onSelectSession = onSelectSession,
+                        modifier = Modifier
+                            .heightIn(max = maxDetailHeight)
+                            .testTag(CALENDAR_DAY_TAG),
+                        bottomInset = innerPadding.calculateBottomPadding(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+const val CALENDAR_LIST_TAG = "calendar-list"
+const val CALENDAR_DAY_TAG = "calendar-day"
+
+private const val MAX_VISIBLE_SESSIONS = 2
+
+/** Scroll offset that places the item at [index] in the middle of the list. */
+private fun LazyListState.centeringOffset(index: Int): Int {
+    val info = layoutInfo
+    val visible = info.visibleItemsInfo
+    val item = visible.firstOrNull { it.index == index } ?: visible.firstOrNull { it.contentType == CalendarRow.Week::class }
+    return ((item?.size ?: 0) - info.viewportStartOffset - info.viewportEndOffset) / 2
+}
+
+/** Scrolls only when the item at [index] is not completely visible. */
+private suspend fun LazyListState.reveal(index: Int) {
+    val info = layoutInfo
+    val item = info.visibleItemsInfo.firstOrNull { it.index == index }
+    if (item == null) {
+        scrollToItem(index, centeringOffset(index))
+        return
+    }
+    val hidden = item.offset + item.size - info.viewportEndOffset
+    if (hidden > 0) scrollBy(hidden.toFloat())
+}
+
+/** Workouts of the selected day: as high as needed, with at most two rows before it scrolls. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SelectedDay(
+    date: LocalDate,
+    snapshot: GymDataSnapshot,
+    onSelectSession: (WorkoutSession) -> Unit,
+    bottomInset: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val sessions = remember(date, snapshot.sessions) { TrainingCalendarModel.sessionsOn(date, snapshot.sessions) }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + bottomInset),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        // The count moves below the date when large fonts leave no room beside it.
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            )
+            Text(
+                text = if (sessions.isEmpty()) {
+                    stringResource(R.string.calendar_no_sessions)
+                } else {
+                    pluralStringResource(R.plurals.calendar_workout_count, sessions.size, sessions.size)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (sessions.size <= MAX_VISIBLE_SESSIONS) {
+            SessionRows(sessions, snapshot, onSelectSession)
+        } else {
+            Box {
+                // The first rows are only measured: they set the height in which all rows scroll.
+                Column(modifier = Modifier.alpha(0f).clearAndSetSemantics {}) {
+                    SessionRows(sessions.take(MAX_VISIBLE_SESSIONS), snapshot, onSelectSession)
+                }
+                key(date) {
+                    Column(modifier = Modifier.matchParentSize().verticalScroll(rememberScrollState())) {
+                        SessionRows(sessions, snapshot, onSelectSession)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SessionRows(
+    sessions: List<WorkoutSession>,
+    snapshot: GymDataSnapshot,
+    onSelectSession: (WorkoutSession) -> Unit,
+) {
+    val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        sessions.forEach { session ->
+            Surface(
+                onClick = { onSelectSession(session) },
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.background,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = workoutTitle(session, snapshot),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        )
+                        Text(
+                            text = "${timeFormatter.format(session.startedAt)} · ${pluralStringResource(R.plurals.exercise_count, session.exercises.size, session.exercises.size)} · ${
+                                AppFormatting.formatDuration(session.durationSeconds)
+                            }",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    GymChevron()
                 }
             }
         }
@@ -201,55 +317,50 @@ private fun WeekdayRow(labels: List<String>) {
 }
 
 @Composable
-private fun CalendarMonth(
-    month: YearMonth,
-    grid: List<CalendarDayCell?>,
-    selectedDate: LocalDate,
-    onSelectDate: (LocalDate) -> Unit,
-) {
-    val title = remember(month) {
-        month.format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault()))
+private fun MonthTitle(title: CalendarRow.Title) {
+    val name = remember(title.month) {
+        title.month.format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault()))
     }
-    val sessionCount = grid.sumOf { it?.sessionCount ?: 0 }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp)
-                .semantics(mergeDescendants = true) { heading() },
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 6.dp)
+            .semantics(mergeDescendants = true) { heading() },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.weight(1f),
+        )
+        if (title.sessionCount > 0) {
+            TrainingDot(visible = true)
+        }
+        // Nothing can be logged in a coming month yet, so an empty count would say nothing.
+        if (title.sessionCount > 0 || !title.isFuture) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                modifier = Modifier.weight(1f),
-            )
-            if (sessionCount > 0) {
-                TrainingDot(visible = true)
-            }
-            Text(
-                text = pluralStringResource(R.plurals.calendar_workout_count, sessionCount, sessionCount),
+                text = pluralStringResource(R.plurals.calendar_workout_count, title.sessionCount, title.sessionCount),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(Modifier.height(6.dp))
-        grid.chunked(7).forEach { week ->
-            Row(modifier = Modifier.fillMaxWidth()) {
-                week.forEach { cell ->
-                    if (cell == null) {
-                        Spacer(Modifier.weight(1f))
-                    } else {
-                        CalendarDay(
-                            cell = cell,
-                            isSelected = cell.date == selectedDate,
-                            onClick = { onSelectDate(cell.date) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
+    }
+}
+
+@Composable
+private fun WeekRow(week: CalendarRow.Week, selectedDate: LocalDate?, onTapDate: (LocalDate) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        week.days.forEach { cell ->
+            if (cell == null) {
+                Spacer(Modifier.weight(1f))
+            } else {
+                CalendarDay(
+                    cell = cell,
+                    isSelected = cell.date == selectedDate,
+                    onClick = { onTapDate(cell.date) },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -263,10 +374,11 @@ private fun CalendarDay(
     modifier: Modifier = Modifier,
 ) {
     val fullDate = cell.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
-    val description = if (cell.hasSession) {
-        "$fullDate, ${pluralStringResource(R.plurals.calendar_workout_count, cell.sessionCount, cell.sessionCount)}"
-    } else {
-        stringResource(R.string.calendar_rest_day, fullDate)
+    val description = when {
+        cell.hasSession ->
+            "$fullDate, ${pluralStringResource(R.plurals.calendar_workout_count, cell.sessionCount, cell.sessionCount)}"
+        cell.isFuture -> fullDate
+        else -> stringResource(R.string.calendar_rest_day, fullDate)
     }
 
     Column(
@@ -289,6 +401,7 @@ private fun CalendarDay(
             color = when {
                 isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
                 cell.isToday -> MaterialTheme.colorScheme.primary
+                cell.isFuture -> MaterialTheme.colorScheme.onSurfaceVariant
                 else -> MaterialTheme.colorScheme.onSurface
             },
         )
