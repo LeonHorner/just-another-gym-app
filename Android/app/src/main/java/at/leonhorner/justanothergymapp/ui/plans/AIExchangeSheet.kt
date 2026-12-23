@@ -83,7 +83,7 @@ fun AIExchangeSheet(
     }
 
     GymFullScreenSheet(
-        title = stringResource(R.string.ai_exchange_title),
+        title = stringResource(R.string.plans_ai_adapt),
         onDismiss = onDismiss,
     ) { innerPadding ->
         LazyColumn(

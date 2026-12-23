@@ -81,7 +81,7 @@ class PlansScreenState {
     var planToDelete by mutableStateOf<Plan?>(null)
 }
 
-/** Overflow menu for the top bar with the actions for the active plan. */
+/** Overflow menu for the top bar. Version history and AI exchange are in the card of the active plan. */
 @Composable
 fun PlansMenu(store: GymStore, screenState: PlansScreenState) {
     val state by store.state.collectAsState()
@@ -107,8 +107,7 @@ fun PlansMenu(store: GymStore, screenState: PlansScreenState) {
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             Item(R.string.plans_new, Icons.Filled.Add) { screenState.isCreating = true }
             if (activePlan != null) {
-                Item(R.string.plans_edit_active, Icons.Filled.Edit) { screenState.editingPlan = activePlan }
-                Item(R.string.plans_ai_review, Icons.Filled.AutoAwesome) { screenState.aiPlan = activePlan }
+                Item(R.string.plans_edit_title, Icons.Filled.Edit) { screenState.editingPlan = activePlan }
                 HorizontalDivider()
                 Item(R.string.plans_delete, Icons.Filled.Delete, MaterialTheme.colorScheme.error) {
                     screenState.planToDelete = activePlan
@@ -155,7 +154,6 @@ fun PlansScreen(store: GymStore, screenState: PlansScreenState) {
                 PlanCard(
                     plan = activePlan,
                     cycle = cycle,
-                    onEdit = { screenState.editingPlan = activePlan },
                     onHistory = { screenState.historyPlan = activePlan },
                     onAiExchange = { screenState.aiPlan = activePlan },
                 )
@@ -282,7 +280,6 @@ private fun ActivePlanPicker(
 private fun PlanCard(
     plan: Plan,
     cycle: PlanCycleStatus?,
-    onEdit: () -> Unit,
     onHistory: () -> Unit,
     onAiExchange: () -> Unit,
 ) {
@@ -309,9 +306,8 @@ private fun PlanCard(
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        PlanAction(Icons.Filled.Edit, stringResource(R.string.plans_edit_new_version), onEdit)
         PlanAction(Icons.Filled.History, stringResource(R.string.plans_history_count, plan.versions.size), onHistory)
-        PlanAction(Icons.Filled.AutoAwesome, stringResource(R.string.plans_ai_export_import), onAiExchange)
+        PlanAction(Icons.Filled.AutoAwesome, stringResource(R.string.plans_ai_adapt), onAiExchange)
     }
 }
 

@@ -275,7 +275,7 @@ final class ActiveWorkoutViewModel {
         gymId: UUID?,
         store: GymStore
     ) -> ActiveWorkoutViewModel {
-        let items = day.exercises.map { planEx in
+        var items = day.exercises.map { planEx in
             buildExerciseItem(
                 exerciseId: planEx.exerciseId,
                 repRange: planEx.repRange,
@@ -289,6 +289,7 @@ final class ActiveWorkoutViewModel {
                 store: store
             )
         }
+        items.gatherSupersets()
         return ActiveWorkoutViewModel(
             title: day.name,
             planVersionId: planVersionId,
@@ -681,6 +682,8 @@ final class ActiveWorkoutViewModel {
         let index = min(undo.index, exercises.count)
         exercises.insert(item, at: index)
         selectedExerciseIndex = index
+        // The superset can have moved away from the old place in the meantime.
+        keepingSelection { $0.gatherSupersets() }
         undoRemovedExercise = nil
     }
 
@@ -707,15 +710,12 @@ final class ActiveWorkoutViewModel {
         if remaining.count == 1 {
             exercises[remaining[0]].supersetGroup = nil
         }
+        keepingSelection { $0.gatherSupersets() }
     }
 
     /// Links two exercises and brings them next to each other, so that the order matches how they are done.
     func linkSuperset(indexA: Int, indexB: Int) {
-        let selectedId = currentExercise?.id
-        exercises.linkSuperset(indexA, with: indexB)
-        if let selectedId, let index = exercises.firstIndex(where: { $0.id == selectedId }) {
-            selectedExerciseIndex = index
-        }
+        keepingSelection { $0.linkSuperset(indexA, with: indexB) }
     }
 
     private func handleSupersetAlternationAndRest(exerciseIndex: Int, exerciseName: String, store: GymStore) {
@@ -1034,22 +1034,31 @@ final class ActiveWorkoutViewModel {
         }
     }
 
+    /// Drag and drop in a list; `destination` is the offset before the dragged exercise is taken out.
     func moveExercises(from source: IndexSet, to destination: Int) {
-        let currentId = currentExercise?.id
-        exercises.move(fromOffsets: source, toOffset: destination)
-        if let currentId, let newIndex = exercises.firstIndex(where: { $0.id == currentId }) {
-            selectedExerciseIndex = newIndex
-        }
+        guard let index = source.first else { return }
+        moveExercise(from: index, to: destination > index ? destination - 1 : destination)
     }
 
-    /// Moves a single exercise pill from `sourceIndex` to `targetIndex`, keeping the active selection on the same exercise.
+    /// Moves an exercise, always together with its superset, and keeps the same exercise selected.
     func moveExercise(from sourceIndex: Int, to targetIndex: Int) {
-        guard exercises.indices.contains(sourceIndex),
-            exercises.indices.contains(targetIndex),
-            sourceIndex != targetIndex
-        else { return }
-        let destination = targetIndex > sourceIndex ? targetIndex + 1 : targetIndex
-        moveExercises(from: IndexSet(integer: sourceIndex), to: destination)
+        keepingSelection { $0.moveSuperset(from: sourceIndex, to: targetIndex) }
+    }
+
+    /// Index to move to for one place earlier or later, past the own superset; nil at the edge of the workout.
+    func neighborIndex(of index: Int, later: Bool) -> Int? {
+        guard exercises.indices.contains(index) else { return nil }
+        let block = exercises.supersetBlock(at: index)
+        let neighbor = later ? block.upperBound + 1 : block.lowerBound - 1
+        return exercises.indices.contains(neighbor) ? neighbor : nil
+    }
+
+    private func keepingSelection(_ change: (inout [ActiveExerciseItem]) -> Void) {
+        let selectedId = currentExercise?.id
+        change(&exercises)
+        if let selectedId, let index = exercises.firstIndex(where: { $0.id == selectedId }) {
+            selectedExerciseIndex = index
+        }
     }
 
     // MARK: - Live Activity snapshot & direct check-off

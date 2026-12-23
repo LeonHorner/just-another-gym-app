@@ -27,7 +27,7 @@ open App/JustAnotherGymApp.xcodeproj
 
 # Android (any platform with JDK 21 and Android SDK)
 cd Android
-./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleDebug
+./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 
 # Agent skill pointers
 node tools/sync-claude-skills.mjs          # after changing .agents/skills
@@ -44,7 +44,7 @@ all of them:
 |---|---|---|---|
 | Core tests | `ubuntu-24.04`, Swift container | `swift build` and `swift test` in `Core/`, including the progression cases | `Core/`, `spec/` |
 | App build | `macos-26` | generates the project with XcodeGen, builds the app and runs `JustAnotherGymAppTests` | `App/`, `Core/` |
-| Android build & tests | `ubuntu-24.04` | runs `:core:test`, `:app:testDebugUnitTest` and `:app:assembleDebug` in `Android/` | `Android/`, `spec/`, `Core/Tests/` |
+| Android build & tests | `ubuntu-24.04` | runs `:core:test`, `:app:testDebugUnitTest` (with the Robolectric UI tests), `:app:lintDebug` and `:app:assembleDebug` in `Android/` | `Android/`, `spec/`, `Core/Tests/` |
 | Spec files | `ubuntu-24.04` | every JSON file in `spec/` parses | all |
 | Agent skill pointers | `ubuntu-24.04` | `.claude/skills` is in sync | all |
 | Release tools | `ubuntu-24.04` | tests of the approval for minor and major releases | all |

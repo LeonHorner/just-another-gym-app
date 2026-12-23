@@ -10,7 +10,9 @@ import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.model.gatheringSupersets
 import at.leonhorner.justanothergymapp.core.model.linkingSuperset
+import at.leonhorner.justanothergymapp.core.model.movingSuperset
 import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
@@ -347,9 +349,11 @@ class ActiveWorkoutController(
         }
         val index = undo.index.coerceIn(0, list.size)
         list.add(index, item)
+        // The superset can have moved away from the old place in the meantime.
+        val gathered = list.gatheringSupersets()
         _state.value = current.copy(
-            exercises = list,
-            selectedExerciseIndex = index,
+            exercises = gathered,
+            selectedExerciseIndex = gathered.indexOfFirst { it.id == item.id },
             undoRemovedExercise = null,
             stateRevision = current.stateRevision + 1,
         )
@@ -491,17 +495,18 @@ class ActiveWorkoutController(
         )
     }
 
-    fun moveExercise(fromIndex: Int, toIndex: Int) {
+    /** Moves an exercise, always together with its superset, and keeps the same exercise selected. */
+    fun moveExercise(fromIndex: Int, toIndex: Int) = reorder { it.movingSuperset(fromIndex, toIndex) }
+
+    /** Applies a new order or grouping of the same exercises. */
+    private fun reorder(change: (List<ActiveExerciseItem>) -> List<ActiveExerciseItem>) {
         val current = _state.value
-        if (fromIndex !in current.exercises.indices || toIndex !in current.exercises.indices || fromIndex == toIndex) return
+        val list = change(current.exercises)
+        if (list == current.exercises) return
         val selectedId = current.currentExercise?.id
-        val list = current.exercises.toMutableList()
-        val moved = list.removeAt(fromIndex)
-        list.add(toIndex, moved)
-        val newSelected = selectedId?.let { id -> list.indexOfFirst { it.id == id }.takeIf { it >= 0 } } ?: toIndex
         _state.value = current.copy(
             exercises = list,
-            selectedExerciseIndex = newSelected,
+            selectedExerciseIndex = list.indexOfFirst { it.id == selectedId }.coerceAtLeast(0),
             stateRevision = current.stateRevision + 1,
         )
     }
@@ -538,30 +543,19 @@ class ActiveWorkoutController(
 
     fun pillLabel(index: Int): String = _state.value.exercises.supersetLabels().getOrElse(index) { "" }
 
-    fun splitSuperset(exerciseIndex: Int) {
-        val current = _state.value
-        val group = current.exercises.getOrNull(exerciseIndex)?.supersetGroup ?: return
-        val list = current.exercises.toMutableList()
+    fun splitSuperset(exerciseIndex: Int) = reorder { exercises ->
+        val group = exercises.getOrNull(exerciseIndex)?.supersetGroup ?: return@reorder exercises
+        val list = exercises.toMutableList()
         list[exerciseIndex] = list[exerciseIndex].copy(supersetGroup = null)
         val remaining = list.indices.filter { list[it].supersetGroup == group }
         if (remaining.size == 1) {
             list[remaining[0]] = list[remaining[0]].copy(supersetGroup = null)
         }
-        _state.value = current.copy(exercises = list, stateRevision = current.stateRevision + 1)
+        list.gatheringSupersets()
     }
 
     /** Links two exercises and brings them next to each other, so that the order matches how they are done. */
-    fun linkSuperset(indexA: Int, indexB: Int) {
-        val current = _state.value
-        val list = current.exercises.linkingSuperset(indexA, indexB)
-        if (list == current.exercises) return
-        val selectedId = current.currentExercise?.id
-        _state.value = current.copy(
-            exercises = list,
-            selectedExerciseIndex = list.indexOfFirst { it.id == selectedId }.coerceAtLeast(0),
-            stateRevision = current.stateRevision + 1,
-        )
-    }
+    fun linkSuperset(indexA: Int, indexB: Int) = reorder { it.linkingSuperset(indexA, indexB) }
 
     // MARK: - Ongoing notification snapshot & direct check-off
 
@@ -851,7 +845,7 @@ class ActiveWorkoutController(
                     trainingDayId = day.id,
                     gymId = gymId,
                     startedAt = store.now(),
-                    exercises = items,
+                    exercises = items.gatheringSupersets(),
                 ),
                 now = store.now,
             )

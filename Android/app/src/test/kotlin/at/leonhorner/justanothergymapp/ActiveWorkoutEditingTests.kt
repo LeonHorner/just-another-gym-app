@@ -338,6 +338,20 @@ class ActiveWorkoutEditingTests {
 
         assertEquals(listOf(null, 1, 1), controller.supersetGroups)
         assertEquals(selectedId, controller.state.value.currentExercise?.id)
+
+        controller.moveExercise(2, 0)
+
+        assertEquals(listOf(1, 1, null), controller.supersetGroups)
+        assertEquals(selectedId, controller.state.value.currentExercise?.id)
+    }
+
+    @Test
+    fun aSplitExerciseNeverStaysInsideTheSupersetOfTheOthers() {
+        val controller = startWorkout(exerciseCount = 3, supersetGroups = listOf(1, 1, 1))
+
+        controller.splitSuperset(1)
+
+        assertEquals(listOf(1, 1, null), controller.supersetGroups)
     }
 
     /** Three pills of width 100 with a gap of 8: centers at 50, 158 and 266. */
@@ -346,13 +360,22 @@ class ActiveWorkoutEditingTests {
     fun draggedPillTakesASlotOnceItsLeadingEdgePassesTheCenter(source: Int, translation: Float, target: Int) {
         val pills = listOf(0f, 108f, 216f).map { PillBounds(it, it + 100f) }
 
-        assertEquals(target, ExerciseReorderLayout.targetIndex(source, translation, pills))
+        assertEquals(target, ExerciseReorderLayout.targetIndex(source..source, translation, pills, listOf(0..0, 1..1, 2..2)))
+    }
+
+    /** The second and third pill are a superset with its center at 212. */
+    @ParameterizedTest
+    @CsvSource("0,0,111,0", "0,0,113,2", "1,2,-57,1", "1,2,-59,0")
+    fun aSupersetIsDraggedAndPassedAsOne(first: Int, last: Int, translation: Float, target: Int) {
+        val pills = listOf(0f, 108f, 216f).map { PillBounds(it, it + 100f) }
+
+        assertEquals(target, ExerciseReorderLayout.targetIndex(first..last, translation, pills, listOf(0..0, 1..2)))
     }
 
     @Test
     fun onlyPillsBetweenSourceAndTargetMoveAside() {
-        val right = (0..3).map { ExerciseReorderLayout.displacement(it, source = 0, target = 2, draggedWidth = 100f, spacing = 8f) }
-        val left = (0..3).map { ExerciseReorderLayout.displacement(it, source = 3, target = 2, draggedWidth = 100f, spacing = 8f) }
+        val right = (0..3).map { ExerciseReorderLayout.displacement(it, source = 0..0, target = 2, draggedWidth = 100f, spacing = 8f) }
+        val left = (0..3).map { ExerciseReorderLayout.displacement(it, source = 3..3, target = 2, draggedWidth = 100f, spacing = 8f) }
 
         assertEquals(listOf(0f, -108f, -108f, 0f), right)
         assertEquals(listOf(0f, 0f, 108f, 0f), left)

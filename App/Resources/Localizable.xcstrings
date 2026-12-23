@@ -429,16 +429,6 @@
         }
       }
     },
-    "AI plan exchange": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "KI-Planaustausch"
-          }
-        }
-      }
-    },
     "AI-assisted plan": {
       "localizations": {
         "de": {
@@ -1999,16 +1989,6 @@
         }
       }
     },
-    "Edit active plan": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktiven Plan bearbeiten"
-          }
-        }
-      }
-    },
     "Edit exercise": {
       "localizations": {
         "de": {
@@ -2031,16 +2011,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plan bearbeiten"
-          }
-        }
-      }
-    },
-    "Edit plan (creates new version)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan bearbeiten (neue Version)"
           }
         }
       }
@@ -2255,16 +2225,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Für KI exportieren"
-          }
-        }
-      }
-    },
-    "Export for AI / Import proposal": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Für KI exportieren / Vorschlag importieren"
           }
         }
       }
@@ -6646,6 +6606,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version %lld"
+          }
+        }
+      }
+    },
+    "Adapt with AI": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit KI anpassen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adapt with AI"
+          }
+        }
+      }
+    },
+    "Create with AI": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit KI erstellen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create with AI"
           }
         }
       }

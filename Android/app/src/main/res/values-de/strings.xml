@@ -4,7 +4,7 @@
     <string name="tab_settings_short">Mehr</string>
     <string name="tab_training">Training</string>
     <string name="tab_plans">Pläne</string>
-    <string name="tab_statistics">Statistiken</string>
+    <string name="tab_statistics">Statistik</string>
     <string name="tab_exercises">Übungen</string>
     <string name="tab_settings">Einstellungen</string>
 
@@ -35,8 +35,7 @@
     <string name="plans_active_plan">Aktiver Plan</string>
     <string name="plans_add_day">Tag hinzufügen</string>
     <string name="plans_add_exercise">Übung hinzufügen</string>
-    <string name="plans_ai_export_import">Für KI exportieren / Vorschlag importieren</string>
-    <string name="plans_ai_review">KI-Planaustausch</string>
+    <string name="plans_ai_adapt">Mit KI anpassen</string>
     <string name="plans_create_exercise_named">„%1$s“ anlegen</string>
     <string name="plans_cycle_number">Trainingszyklus %1$d</string>
     <string name="plans_cycle_progress">Trainingszyklus %1$d · %2$d von %3$d Tagen erledigt</string>
@@ -60,8 +59,6 @@
     <string name="plans_delete">Plan löschen</string>
     <string name="plans_delete_message">Deine gespeicherten Trainings bleiben erhalten.</string>
     <string name="plans_delete_title">„%1$s“ löschen?</string>
-    <string name="plans_edit_active">Aktiven Plan bearbeiten</string>
-    <string name="plans_edit_new_version">Plan bearbeiten (neue Version)</string>
     <string name="plans_edit_title">Plan bearbeiten</string>
     <string name="plans_empty_subtitle">Erstelle einen rotierenden Trainingsplan mit Tagen, Wiederholungsbereichen und optionalen Supersets.</string>
     <string name="plans_empty_title">Noch keine Trainingspläne</string>
@@ -98,7 +95,6 @@
     <string name="ai_change_reordered">Verschoben</string>
     <string name="ai_change_unchanged">Unverändert</string>
     <string name="ai_diff_header">Vorgeschlagene Änderungen</string>
-    <string name="ai_exchange_title">KI-Planaustausch</string>
     <string name="ai_history_window">Verlaufszeitraum</string>
     <string name="ai_json_label">KI-JSON-Vorschlag einfügen</string>
     <string name="ai_paste_header">Vorschlag importieren</string>

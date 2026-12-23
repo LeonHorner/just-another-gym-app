@@ -113,7 +113,9 @@ struct AIExchangeSheet: View {
                 }
             }
             .dismissibleKeyboard()
-            .navigationTitle(String(localized: "AI plan exchange"))
+            .navigationTitle(
+                activePlan == nil ? String(localized: "Create with AI") : String(localized: "Adapt with AI")
+            )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(String(localized: "Close")) { dismiss() }

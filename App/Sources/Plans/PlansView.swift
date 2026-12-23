@@ -31,7 +31,7 @@ struct PlansView: View {
                             showCreatePlan = true
                         }
                         .buttonStyle(.borderedProminent)
-                        Button(String(localized: "AI plan exchange")) {
+                        Button(String(localized: "Create with AI")) {
                             showAIExchange = true
                         }
                         .buttonStyle(.bordered)
@@ -53,7 +53,7 @@ struct PlansView: View {
                             Button {
                                 showEditPlan = true
                             } label: {
-                                Label(String(localized: "Edit active plan"), systemImage: "pencil")
+                                Label(String(localized: "Edit plan"), systemImage: "pencil")
                             }
                             Divider()
                             Button(role: .destructive) {
@@ -61,12 +61,6 @@ struct PlansView: View {
                             } label: {
                                 Label(String(localized: "Delete plan"), systemImage: "trash")
                             }
-                        }
-                        Divider()
-                        Button {
-                            showAIExchange = true
-                        } label: {
-                            Label(String(localized: "AI plan exchange"), systemImage: "sparkles")
                         }
                     } label: {
                         Label(String(localized: "Actions"), systemImage: "ellipsis.circle")
@@ -169,12 +163,6 @@ struct PlansView: View {
                     }
                     .padding(.vertical, 2)
 
-                    Button {
-                        showEditPlan = true
-                    } label: {
-                        Label(String(localized: "Edit plan (creates new version)"), systemImage: "pencil")
-                    }
-
                     NavigationLink {
                         PlanVersionHistoryView(plan: plan)
                     } label: {
@@ -187,7 +175,7 @@ struct PlansView: View {
                     Button {
                         showAIExchange = true
                     } label: {
-                        Label(String(localized: "Export for AI / Import proposal"), systemImage: "sparkles")
+                        Label(String(localized: "Adapt with AI"), systemImage: "sparkles")
                     }
                 }
 
