@@ -1,10 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Same mark as the iOS AppIconDark.png, in its pixel size around the center. The scale maps the 1024 px iOS icon to the 72 dp that launcher masks show. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M24,42h8v24h-8zM35,34h9v40h-9zM44,50h20v8H44zM64,34h9v40h-9zM76,42h8v24h-8z" />
+    <group
+        android:rotation="-45"
+        android:scaleX="0.0703125"
+        android:scaleY="0.0703125"
+        android:translateX="54"
+        android:translateY="54">
+        <path
+            android:fillColor="#1A5FD6"
+            android:pathData="M-374,-46h748a30,30 0,0 1,30 30v32a30,30 0,0 1,-30 30h-748a30,30 0,0 1,-30 -30v-32a30,30 0,0 1,30 -30z" />
+        <path
+            android:fillColor="#1A5FD6"
+            android:pathData="M-328,-160h32a40,40 0,0 1,40 40v240a40,40 0,0 1,-40 40h-32a40,40 0,0 1,-40 -40v-240a40,40 0,0 1,40 -40z" />
+        <path
+            android:fillColor="#1A5FD6"
+            android:pathData="M296,-160h32a40,40 0,0 1,40 40v240a40,40 0,0 1,-40 40h-32a40,40 0,0 1,-40 -40v-240a40,40 0,0 1,40 -40z" />
+        <path
+            android:fillColor="#1F7BFF"
+            android:pathData="M-218,-235h36a46,46 0,0 1,46 46v378a46,46 0,0 1,-46 46h-36a46,46 0,0 1,-46 -46v-378a46,46 0,0 1,46 -46z" />
+        <path
+            android:fillColor="#1F7BFF"
+            android:pathData="M182,-235h36a46,46 0,0 1,46 46v378a46,46 0,0 1,-46 46h-36a46,46 0,0 1,-46 -46v-378a46,46 0,0 1,46 -46z" />
+    </group>
 </vector>

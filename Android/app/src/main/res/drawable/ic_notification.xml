@@ -1,15 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The launcher mark without its safe zone, so it stays readable in the status bar. -->
+<!-- The one-color launcher mark, filling the icon so it stays readable in the status bar. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="66"
-    android:viewportHeight="66">
+    android:viewportWidth="24"
+    android:viewportHeight="24">
     <group
-        android:translateX="-21"
-        android:translateY="-21">
+        android:rotation="-45"
+        android:scaleX="0.0305"
+        android:scaleY="0.0305"
+        android:translateX="12"
+        android:translateY="12">
         <path
             android:fillColor="#FFFFFF"
-            android:pathData="M24,42h8v24h-8zM35,34h9v40h-9zM44,50h20v8H44zM64,34h9v40h-9zM76,42h8v24h-8z" />
+            android:pathData="M-374,-46h748a30,30 0,0 1,30 30v32a30,30 0,0 1,-30 30h-748a30,30 0,0 1,-30 -30v-32a30,30 0,0 1,30 -30z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M-330,-160h0a38,38 0,0 1,38 38v244a38,38 0,0 1,-38 38h-0a38,38 0,0 1,-38 -38v-244a38,38 0,0 1,38 -38z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M330,-160h0a38,38 0,0 1,38 38v244a38,38 0,0 1,-38 38h-0a38,38 0,0 1,-38 -38v-244a38,38 0,0 1,38 -38z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M-218,-235h36a46,46 0,0 1,46 46v378a46,46 0,0 1,-46 46h-36a46,46 0,0 1,-46 -46v-378a46,46 0,0 1,46 -46z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M182,-235h36a46,46 0,0 1,46 46v378a46,46 0,0 1,-46 46h-36a46,46 0,0 1,-46 -46v-378a46,46 0,0 1,46 -46z" />
     </group>
 </vector>

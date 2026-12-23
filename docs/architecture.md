@@ -210,3 +210,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   does not change its training days. Exports carry it as the optional
   `durationCycles` field (format version unchanged). `SchemaV4` stores it in one
   independent model, so existing stores migrate with a lightweight stage.
+- **2026-12-23 — One app icon for iOS and Android.** A tilted dumbbell in two
+  blues. The iOS asset catalog has a light, a dark and a tinted variant; Android
+  uses the dark one. All of them and the Android launcher vectors share the same
+  geometry, so a change to one is made in all. Themed and notification icons
+  use a one-color version of the same mark. The dark iOS variant keeps its own
+  dark blue background instead of the system's, to match Android.
