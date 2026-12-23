@@ -689,8 +689,8 @@ final class ActiveWorkoutViewModel {
         let index = min(undo.index, exercises.count)
         exercises.insert(item, at: index)
         selectedExerciseIndex = index
-        // The superset can have moved away from the old place in the meantime.
-        keepingSelection { $0.gatherSupersets() }
+        // The partners can have moved away from the old place in the meantime.
+        exercises.unlinkSeparatedExercises()
         undoRemovedExercise = nil
     }
 
@@ -1047,17 +1047,9 @@ final class ActiveWorkoutViewModel {
         moveExercise(from: index, to: destination > index ? destination - 1 : destination)
     }
 
-    /// Moves an exercise, always together with its superset, and keeps the same exercise selected.
+    /// Moves only this exercise; a superset with another exercise in between dissolves. Keeps the selection.
     func moveExercise(from sourceIndex: Int, to targetIndex: Int) {
-        keepingSelection { $0.moveSuperset(from: sourceIndex, to: targetIndex) }
-    }
-
-    /// Index to move to for one place earlier or later, past the own superset; nil at the edge of the workout.
-    func neighborIndex(of index: Int, later: Bool) -> Int? {
-        guard exercises.indices.contains(index) else { return nil }
-        let block = exercises.supersetBlock(at: index)
-        let neighbor = later ? block.upperBound + 1 : block.lowerBound - 1
-        return exercises.indices.contains(neighbor) ? neighbor : nil
+        keepingSelection { $0.moveExercise(from: sourceIndex, to: targetIndex) }
     }
 
     private func keepingSelection(_ change: (inout [ActiveExerciseItem]) -> Void) {

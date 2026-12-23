@@ -819,13 +819,18 @@ struct ActiveWorkoutViewModelTests {
 
         #expect(vm.exercises.map(\.supersetGroup) == [nil, 1, 1])
         #expect(vm.currentExercise?.id == selectedId)
+    }
 
-        vm.moveExercise(from: 2, to: 0)
+    @Test("moving a linked exercise away takes only that exercise and dissolves the superset")
+    func movingLinkedExercise() throws {
+        let (_, vm) = try startThreeExercises(supersetGroups: [1, 1, nil])
+        let ids = vm.exercises.map(\.id)
 
-        #expect(vm.exercises.map(\.supersetGroup) == [1, 1, nil])
-        #expect(vm.currentExercise?.id == selectedId)
-        #expect(vm.neighborIndex(of: 0, later: true) == 2)
-        #expect(vm.neighborIndex(of: 1, later: false) == nil)
+        // As in the list of the overview: the offset before the exercise is taken out.
+        vm.moveExercises(from: IndexSet(integer: 0), to: 3)
+
+        #expect(vm.exercises.map(\.id) == [ids[1], ids[2], ids[0]])
+        #expect(vm.exercises.map(\.supersetGroup) == [nil, nil, nil])
     }
 }
 
@@ -848,34 +853,14 @@ struct ExerciseReorderLayoutTests {
     )
     func targetIndex(source: Int, translation: Double, target: Int) {
         #expect(
-            ExerciseReorderLayout.targetIndex(
-                source: source...source, translation: translation, frames: frames, blocks: [0...0, 1...1, 2...2]
-            ) == target
-        )
-    }
-
-    /// The second and third pill are a superset with its center at 212.
-    @Test(
-        "a superset is dragged as one and passed as one",
-        arguments: [
-            (source: 0...0, translation: 111.0, target: 0),
-            (source: 0...0, translation: 113.0, target: 2),
-            (source: 1...2, translation: -57.0, target: 1),
-            (source: 1...2, translation: -59.0, target: 0),
-        ]
-    )
-    func supersetTargetIndex(source: ClosedRange<Int>, translation: Double, target: Int) {
-        #expect(
-            ExerciseReorderLayout.targetIndex(
-                source: source, translation: translation, frames: frames, blocks: [0...0, 1...2]
-            ) == target
+            ExerciseReorderLayout.targetIndex(source: source, translation: translation, frames: frames) == target
         )
     }
 
     @Test("only the pills between source and target move aside")
     func displacement() {
-        let right = (0..<4).map { ExerciseReorderLayout.displacement(of: $0, source: 0...0, target: 2, draggedWidth: 100) }
-        let left = (0..<4).map { ExerciseReorderLayout.displacement(of: $0, source: 3...3, target: 2, draggedWidth: 100) }
+        let right = (0..<4).map { ExerciseReorderLayout.displacement(of: $0, source: 0, target: 2, draggedWidth: 100) }
+        let left = (0..<4).map { ExerciseReorderLayout.displacement(of: $0, source: 3, target: 2, draggedWidth: 100) }
 
         #expect(right == [0, -108, -108, 0])
         #expect(left == [0, 0, 108, 0])

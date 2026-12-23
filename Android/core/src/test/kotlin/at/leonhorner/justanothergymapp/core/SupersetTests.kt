@@ -3,12 +3,13 @@ package at.leonhorner.justanothergymapp.core
 import at.leonhorner.justanothergymapp.core.model.SupersetMember
 import at.leonhorner.justanothergymapp.core.model.gatheringSupersets
 import at.leonhorner.justanothergymapp.core.model.linkingSuperset
-import at.leonhorner.justanothergymapp.core.model.movingSuperset
-import at.leonhorner.justanothergymapp.core.model.movingSupersetMember
+import at.leonhorner.justanothergymapp.core.model.movingExercise
 import at.leonhorner.justanothergymapp.core.model.removingSupersetMember
 import at.leonhorner.justanothergymapp.core.model.splittingSupersetAfter
+import at.leonhorner.justanothergymapp.core.model.stepTarget
 import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class SupersetTests {
@@ -74,22 +75,26 @@ class SupersetTests {
     }
 
     @Test
-    fun movingNeverTearsASupersetApart() {
-        assertEquals("b1 c1 a", items("a b1 c1").movingSupersetMember(0, later = true).text())
-        assertEquals("b1 c1 a", items("a b1 c1").movingSupersetMember(1, later = false).text())
-        assertEquals("a c1 b1", items("a b1 c1").movingSupersetMember(1, later = true).text())
-        assertEquals("c2 d2 a1 b1", items("a1 b1 c2 d2").movingSupersetMember(1, later = true).text())
-        assertEquals("a1 b1", items("a1 b1").movingSupersetMember(1, later = true).text())
+    fun movingTakesOnlyOneExerciseAndDissolvesLinksWithSomethingInBetween() {
+        assertEquals("b c a", items("a1 b1 c").movingExercise(0, 2).text())
+        assertEquals("a c b", items("a1 b1 c").movingExercise(2, 1).text())
+        assertEquals("b1 a1 c", items("a1 b1 c").movingExercise(0, 1).text())
+        assertEquals("c a1 b1", items("a1 b1 c").movingExercise(2, 0).text())
+        assertEquals("a d b1 c1", items("a1 b1 c1 d").movingExercise(3, 1).text())
+        assertEquals("a1 b1 e c2 d2", items("a1 b1 c1 d1 e").movingExercise(4, 2).text())
+        assertEquals("b1 c1 d a", items("a1 b1 c1 d").movingExercise(0, 3).text())
+        assertEquals("b c a d", items("a1 b1 c2 d2").movingExercise(0, 2).text())
+        assertEquals("a b", items("a b").movingExercise(0, 5).text())
     }
 
     @Test
-    fun aSupersetMovesAsOneAndPassesOtherSupersetsCompletely() {
-        assertEquals("b1 c1 a", items("a b1 c1").movingSuperset(0, 1).text())
-        assertEquals("c a1 b1", items("a1 b1 c").movingSuperset(1, 2).text())
-        assertEquals("b1 c1 a", items("a b1 c1").movingSuperset(2, 0).text())
-        assertEquals("c d2 e2 a1 b1", items("a1 b1 c d2 e2").movingSuperset(0, 3).text())
-        assertEquals("c2 d2 a1 b1", items("a1 b1 c2 d2").movingSuperset(3, 1).text())
-        assertEquals("a1 b1 c", items("a1 b1 c").movingSuperset(0, 1).text())
-        assertEquals("b c a", items("a b c").movingSuperset(0, 2).text())
+    fun oneStepSwapsLinkedExercisesAndPassesAWholeSuperset() {
+        assertEquals(2, items("a b1 c1").stepTarget(0, later = true))
+        assertEquals(0, items("a b1 c1").stepTarget(1, later = false))
+        assertEquals(2, items("a b1 c1").stepTarget(1, later = true))
+        assertEquals(0, items("a1 b1 c").stepTarget(2, later = false))
+        assertEquals(3, items("a1 b1 c2 d2").stepTarget(1, later = true))
+        assertNull(items("a1 b1").stepTarget(1, later = true))
+        assertNull(items("a1 b1").stepTarget(0, later = false))
     }
 }

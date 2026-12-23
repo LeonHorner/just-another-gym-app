@@ -74,8 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.SetType
-import at.leonhorner.justanothergymapp.core.model.supersetBlock
-import at.leonhorner.justanothergymapp.core.model.supersetBlocks
+import at.leonhorner.justanothergymapp.core.model.stepTarget
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.ExerciseReorderLayout
 import at.leonhorner.justanothergymapp.training.PillBounds
@@ -91,16 +90,13 @@ private val AUTO_SCROLL_EDGE = 48.dp
 private val AUTO_SCROLL_STEP = 6.dp
 private const val SHIFT_MILLIS = 180
 
-/**
- * Live state while an exercise is dragged, always with its whole superset [source].
- * [grabX] is the finger position inside the pill [itemId] when the drag began.
- */
+/** Live state while a pill is dragged. [grabX] is the finger position inside the pill when the drag began. */
 private data class PillDrag(
     val itemId: UUID,
-    val source: IntRange,
+    val sourceIndex: Int,
     val grabX: Float,
     val translation: Float = 0f,
-    val targetIndex: Int = source.first,
+    val targetIndex: Int = sourceIndex,
 )
 
 /**
@@ -132,7 +128,7 @@ fun ExercisePillStrip(
     val bounds = remember { mutableStateMapOf<UUID, PillBounds>() }
     var drag by remember { mutableStateOf<PillDrag?>(null) }
     var menuItemId by remember { mutableStateOf<UUID?>(null) }
-    var settlingItemIds by remember { mutableStateOf(emptySet<UUID>()) }
+    var settlingItemId by remember { mutableStateOf<UUID?>(null) }
     val settleOffset = remember { Animatable(0f) }
 
     fun currentPillBounds() = controller.state.value.exercises.map { bounds[it.id] ?: PillBounds(0f, 0f) }
@@ -140,8 +136,7 @@ fun ExercisePillStrip(
     fun dragBy(delta: Float) {
         val current = drag ?: return
         val translation = current.translation + delta
-        val blocks = controller.state.value.exercises.supersetBlocks()
-        val target = ExerciseReorderLayout.targetIndex(current.source, translation, currentPillBounds(), blocks)
+        val target = ExerciseReorderLayout.targetIndex(current.sourceIndex, translation, currentPillBounds())
         if (target != current.targetIndex) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         drag = current.copy(translation = translation, targetIndex = target)
     }
@@ -150,22 +145,20 @@ fun ExercisePillStrip(
         val finished = drag ?: return
         drag = null
         val pills = currentPillBounds()
-        val source = ExerciseReorderLayout.boundsOf(finished.source, pills) ?: return
+        val source = pills.getOrNull(finished.sourceIndex) ?: return
         val target = pills.getOrNull(finished.targetIndex) ?: return
-        val isMoved = finished.targetIndex !in finished.source
-        if (!isMoved && abs(finished.translation) < touchSlop) {
+        if (finished.targetIndex == finished.sourceIndex && abs(finished.translation) < touchSlop) {
             menuItemId = finished.itemId
             return
         }
-        val movedIds = controller.state.value.exercises.slice(finished.source).map { it.id }.toSet()
-        controller.moveExercise(finished.source.first, finished.targetIndex)
+        controller.moveExercise(finished.sourceIndex, finished.targetIndex)
         if (reduceMotion) return
-        val slotLeft = if (finished.targetIndex > finished.source.last) target.right - source.width else target.left
-        settlingItemIds = movedIds
+        val slotLeft = if (finished.targetIndex > finished.sourceIndex) target.right - source.width else target.left
+        settlingItemId = finished.itemId
         scope.launch {
             settleOffset.snapTo(source.left + finished.translation - slotLeft)
             settleOffset.animateTo(0f, tween(SHIFT_MILLIS))
-            settlingItemIds = emptySet()
+            settlingItemId = null
         }
     }
 
@@ -191,16 +184,16 @@ fun ExercisePillStrip(
             key(item.id) {
                 val currentIndex by rememberUpdatedState(index)
                 val activeDrag = drag
-                val isDragged = activeDrag != null && index in activeDrag.source
+                val isDragged = activeDrag?.itemId == item.id
                 val shift by animateFloatAsState(
                     targetValue = if (activeDrag == null || isDragged) {
                         0f
                     } else {
                         ExerciseReorderLayout.displacement(
                             index = index,
-                            source = activeDrag.source,
+                            source = activeDrag.sourceIndex,
                             target = activeDrag.targetIndex,
-                            draggedWidth = ExerciseReorderLayout.boundsOf(activeDrag.source, currentPillBounds())?.width ?: 0f,
+                            draggedWidth = bounds[activeDrag.itemId]?.width ?: 0f,
                             spacing = spacingPx,
                         )
                     },
@@ -226,12 +219,11 @@ fun ExercisePillStrip(
                     exercises.getOrNull(index - 1)?.supersetGroup == item.supersetGroup
 
                 val skippedText = stringResource(R.string.workout_skipped)
+                val earlier = exercises.stepTarget(index, later = false)
+                val later = exercises.stepTarget(index, later = true)
                 val moveEarlier = stringResource(R.string.workout_move_earlier)
                 val moveLater = stringResource(R.string.workout_move_later)
                 val superset = stringResource(R.string.workout_superset_title)
-                val block = exercises.supersetBlock(index)
-                val canMoveEarlier = block.first > 0
-                val canMoveLater = block.last < exercises.lastIndex
                 val remove = stringResource(R.string.workout_remove_exercise)
 
                 Box(
@@ -241,12 +233,12 @@ fun ExercisePillStrip(
                             val placed = PillBounds(left, left + it.size.width)
                             if (bounds[item.id] != placed) bounds[item.id] = placed
                         }
-                        .zIndex(if (isDragged || item.id in settlingItemIds) 1f else 0f)
+                        .zIndex(if (isDragged || settlingItemId == item.id) 1f else 0f)
                         .offset {
                             val x = when {
                                 isDragged -> drag?.translation ?: 0f
                                 drag != null -> shift
-                                item.id in settlingItemIds -> settleOffset.value
+                                settlingItemId == item.id -> settleOffset.value
                                 else -> 0f
                             }
                             IntOffset(x.roundToInt(), 0)
@@ -260,11 +252,11 @@ fun ExercisePillStrip(
                                 selected = isSelected
                                 stateDescription = if (item.isSkipped) skippedText else "$doneCount/${workingSets.size}"
                                 customActions = buildList {
-                                    if (canMoveEarlier) {
-                                        add(CustomAccessibilityAction(moveEarlier) { controller.moveExercise(index, block.first - 1); true })
+                                    earlier?.let {
+                                        add(CustomAccessibilityAction(moveEarlier) { controller.moveExercise(index, it); true })
                                     }
-                                    if (canMoveLater) {
-                                        add(CustomAccessibilityAction(moveLater) { controller.moveExercise(index, block.last + 1); true })
+                                    later?.let {
+                                        add(CustomAccessibilityAction(moveLater) { controller.moveExercise(index, it); true })
                                     }
                                     add(CustomAccessibilityAction(superset) { onLinkSuperset(index); true })
                                     add(CustomAccessibilityAction(remove) { onRemove(index); true })
@@ -275,8 +267,7 @@ fun ExercisePillStrip(
                                 detectDragGesturesAfterLongPress(
                                     onDragStart = { position ->
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        val dragged = controller.state.value.exercises.supersetBlock(currentIndex)
-                                        drag = PillDrag(item.id, dragged, grabX = position.x)
+                                        drag = PillDrag(item.id, currentIndex, grabX = position.x)
                                     },
                                     onDrag = { _, amount -> dragBy(amount.x) },
                                     onDragEnd = { drop(viewConfiguration.touchSlop) },
@@ -326,19 +317,19 @@ fun ExercisePillStrip(
                         DropdownMenuItem(
                             text = { Text(moveEarlier) },
                             leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) },
-                            enabled = canMoveEarlier,
+                            enabled = earlier != null,
                             onClick = {
                                 menuItemId = null
-                                controller.moveExercise(index, block.first - 1)
+                                earlier?.let { controller.moveExercise(index, it) }
                             },
                         )
                         DropdownMenuItem(
                             text = { Text(moveLater) },
                             leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null) },
-                            enabled = canMoveLater,
+                            enabled = later != null,
                             onClick = {
                                 menuItemId = null
-                                controller.moveExercise(index, block.last + 1)
+                                later?.let { controller.moveExercise(index, it) }
                             },
                         )
                         DropdownMenuItem(

@@ -69,43 +69,34 @@ struct SupersetTests {
     }
 
     @Test(
-        "moving step by step never tears a superset apart",
+        "moving takes only one exercise and dissolves links with something in between",
         arguments: [
-            ("a b1 c1", 0, true, "b1 c1 a"),
-            ("a b1 c1", 1, false, "b1 c1 a"),
-            ("a b1 c1", 1, true, "a c1 b1"),
-            ("a1 b1 c2 d2", 1, true, "c2 d2 a1 b1"),
-            ("a1 b1", 1, true, "a1 b1"),
-            ("a1 b1", 0, false, "a1 b1"),
-        ])
-    func moving(list: String, index: Int, later: Bool, expected: String) {
-        #expect(text(list) { $0.moveSupersetMember(at: index, later: later) } == expected)
-    }
-
-    @Test(
-        "dragging joins a superset in its middle and leaves it outside",
-        arguments: [
-            ("a b1 c1", 0, 1, "b1 a1 c1"),
             ("a1 b1 c", 0, 2, "b c a"),
+            ("a1 b1 c", 2, 1, "a c b"),
             ("a1 b1 c", 0, 1, "b1 a1 c"),
-            ("a b1 c1", 0, 2, "b1 c1 a"),
+            ("a1 b1 c", 2, 0, "c a1 b1"),
+            ("a1 b1 c1 d", 3, 1, "a d b1 c1"),
+            ("a1 b1 c1 d1 e", 4, 2, "a1 b1 e c2 d2"),
+            ("a1 b1 c1 d", 0, 3, "b1 c1 d a"),
+            ("a1 b1 c2 d2", 0, 2, "b c a d"),
+            ("a b", 0, 5, "a b"),
         ])
-    func dragging(list: String, source: Int, target: Int, expected: String) {
-        #expect(text(list) { $0.moveSupersetMember(from: source, to: target) } == expected)
+    func moving(list: String, source: Int, target: Int, expected: String) {
+        #expect(text(list) { $0.moveExercise(from: source, to: target) } == expected)
     }
 
     @Test(
-        "a superset moves as one and passes other supersets completely",
+        "one step swaps linked exercises and passes a whole superset",
         arguments: [
-            ("a b1 c1", 0, 1, "b1 c1 a"),
-            ("a1 b1 c", 1, 2, "c a1 b1"),
-            ("a b1 c1", 2, 0, "b1 c1 a"),
-            ("a1 b1 c d2 e2", 0, 3, "c d2 e2 a1 b1"),
-            ("a1 b1 c2 d2", 3, 1, "c2 d2 a1 b1"),
-            ("a1 b1 c", 0, 1, "a1 b1 c"),
-            ("a b c", 0, 2, "b c a"),
+            ("a b1 c1", 0, true, 2),
+            ("a b1 c1", 1, false, 0),
+            ("a b1 c1", 1, true, 2),
+            ("a1 b1 c", 2, false, 0),
+            ("a1 b1 c2 d2", 1, true, 3),
+            ("a1 b1", 1, true, nil),
+            ("a1 b1", 0, false, nil),
         ])
-    func movingAsOne(list: String, source: Int, target: Int, expected: String) {
-        #expect(text(list) { $0.moveSuperset(from: source, to: target) } == expected)
+    func stepping(list: String, index: Int, later: Bool, expected: Int?) {
+        #expect(items(list).stepTarget(from: index, later: later) == expected)
     }
 }
