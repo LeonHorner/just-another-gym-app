@@ -34,6 +34,7 @@ exports/
 
 # Android / Gradle
 Android/.gradle/
+Android/.kotlin/
 Android/local.properties
 Android/**/build/
 *.apk
