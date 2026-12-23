@@ -2,6 +2,7 @@ import GymCore
 import SwiftUI
 
 /// Shows a saved workout read-only. Editing and deleting require the explicit edit mode.
+/// Needs a surrounding `NavigationStack`, either as its root in a sheet or pushed onto it.
 struct SessionEditorView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -12,7 +13,11 @@ struct SessionEditorView: View {
     @State private var confirmDiscard = false
     @State private var showAddExercise = false
 
-    init(session: WorkoutSession) {
+    /// A pushed workout is left with the back button instead of "Done".
+    private let isPushed: Bool
+
+    init(session: WorkoutSession, isPushed: Bool = false) {
+        self.isPushed = isPushed
         _editing = State(initialValue: SessionEditing(session: session))
     }
 
@@ -21,63 +26,63 @@ struct SessionEditorView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            List {
-                detailsSection
+        List {
+            detailsSection
 
-                ForEach(editing.session.exercises.indices, id: \.self) { exIdx in
-                    exerciseSection(exIdx)
-                }
+            ForEach(editing.session.exercises.indices, id: \.self) { exIdx in
+                exerciseSection(exIdx)
+            }
 
-                if editing.isEditing {
-                    Section {
-                        Button {
-                            showAddExercise = true
-                        } label: {
-                            Label(String(localized: "Add exercise"), systemImage: "plus.circle")
-                        }
+            if editing.isEditing {
+                Section {
+                    Button {
+                        showAddExercise = true
+                    } label: {
+                        Label(String(localized: "Add exercise"), systemImage: "plus.circle")
                     }
-                    Section {
-                        Button(role: .destructive) {
-                            confirmDelete = true
-                        } label: {
-                            Label(String(localized: "Delete workout"), systemImage: "trash")
-                        }
+                }
+                Section {
+                    Button(role: .destructive) {
+                        confirmDelete = true
+                    } label: {
+                        Label(String(localized: "Delete workout"), systemImage: "trash")
                     }
                 }
             }
-            .dismissibleKeyboard()
-            .navigationTitle(
-                editing.isEditing ? String(localized: "Edit workout") : store.workoutTitle(for: editing.session)
-            )
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbarContent }
-            .interactiveDismissDisabled(editing.isEditing)
-            .sheet(isPresented: $showAddExercise) {
-                VariantPickerSheet(
-                    title: String(localized: "Add exercise"),
-                    options: VariantOption.sorted(store.snapshot.variants, exercises: store.snapshot.exercises)
-                ) { id in
-                    editing.addExercise(variantId: id, history: store.snapshot.sessions)
-                }
+        }
+        .dismissibleKeyboard()
+        .navigationTitle(
+            editing.isEditing ? String(localized: "Edit workout") : store.workoutTitle(for: editing.session)
+        )
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { toolbarContent }
+        .interactiveDismissDisabled(editing.isEditing)
+        // Also turns off swiping back, so that changes are not lost by accident.
+        .navigationBarBackButtonHidden(editing.isEditing)
+        .sheet(isPresented: $showAddExercise) {
+            VariantPickerSheet(
+                title: String(localized: "Add exercise"),
+                options: VariantOption.sorted(store.snapshot.variants, exercises: store.snapshot.exercises)
+            ) { id in
+                editing.addExercise(variantId: id, history: store.snapshot.sessions)
             }
-            .alert(String(localized: "Discard changes?"), isPresented: $confirmDiscard) {
-                Button(String(localized: "Discard"), role: .destructive) { editing.cancel() }
-                Button(String(localized: "Keep editing"), role: .cancel) {}
-            } message: {
-                Text(String(localized: "Your changes have not been saved yet."))
+        }
+        .alert(String(localized: "Discard changes?"), isPresented: $confirmDiscard) {
+            Button(String(localized: "Discard"), role: .destructive) { editing.cancel() }
+            Button(String(localized: "Keep editing"), role: .cancel) {}
+        } message: {
+            Text(String(localized: "Your changes have not been saved yet."))
+        }
+        .confirmationDialog(
+            String(localized: "Delete this workout?"),
+            isPresented: $confirmDelete,
+            titleVisibility: .visible
+        ) {
+            Button(String(localized: "Delete"), role: .destructive) {
+                store.deleteSession(id: editing.session.id)
+                dismiss()
             }
-            .confirmationDialog(
-                String(localized: "Delete this workout?"),
-                isPresented: $confirmDelete,
-                titleVisibility: .visible
-            ) {
-                Button(String(localized: "Delete"), role: .destructive) {
-                    store.deleteSession(id: editing.session.id)
-                    dismiss()
-                }
-                Button(String(localized: "Cancel"), role: .cancel) {}
-            }
+            Button(String(localized: "Cancel"), role: .cancel) {}
         }
     }
 
@@ -105,8 +110,10 @@ struct SessionEditorView: View {
                 }
             }
         } else {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(String(localized: "Done")) { dismiss() }
+            if !isPushed {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "Done")) { dismiss() }
+                }
             }
             ToolbarItem(placement: .primaryAction) {
                 Button(String(localized: "Edit")) { editing.begin() }

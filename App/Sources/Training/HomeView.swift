@@ -47,7 +47,7 @@ struct HomeView: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle(String(localized: "Training"))
             .sheet(isPresented: $showCalendarSheet) {
-                TrainingCalendarSheet(onSelectSession: onSelectSession)
+                TrainingCalendarSheet()
             }
             .alert(String(localized: "New gym"), isPresented: $showNewGymAlert) {
                 TextField(String(localized: "Gym name"), text: $newGymName)

@@ -3434,18 +3434,18 @@
         }
       }
     },
-    "No workout logged on this day.": {
+    "No workout": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "An diesem Tag wurde kein Training protokolliert."
+            "value": "Kein Training"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No workout logged on this day."
+            "value": "No workout"
           }
         }
       }

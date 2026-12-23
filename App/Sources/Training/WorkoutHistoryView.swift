@@ -56,7 +56,9 @@ struct WorkoutHistoryView: View {
         }
         .navigationTitle(String(localized: "Workout history"))
         .sheet(item: $localEditingSession) { session in
-            SessionEditorView(session: session)
+            NavigationStack {
+                SessionEditorView(session: session)
+            }
         }
         .confirmationDialog(
             String(localized: "Delete this workout?"),

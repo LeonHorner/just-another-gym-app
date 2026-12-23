@@ -1,22 +1,38 @@
 import GymCore
 import SwiftUI
 
+/// Row of the scrolling calendar. Weeks are rows of their own, so that the calendar can center a day.
+enum CalendarRow: Hashable, Sendable {
+    /// Name of the month that starts on this date.
+    case title(month: Date)
+    /// Seven slots; slots that belong to a neighboring month are `nil`.
+    case week([Date?])
+
+    func contains(_ day: Date) -> Bool {
+        guard case .week(let days) = self else { return false }
+        return days.contains(day)
+    }
+}
+
 /// Pure date-grid and session-lookup helpers for the monthly training calendar.
 struct TrainingCalendarModel: Sendable {
     /// Months before the current one that the calendar always offers, even without workouts.
     private static let minimumPastMonths = 11
+    /// Months after the current one, so that today is not stuck at the bottom edge.
+    private static let futureMonths = 1
 
     /// Returns the first day of every month the calendar scrolls through, oldest first. Covers
-    /// every session, the current month and at least the eleven months before it.
+    /// every session, the current month, the next one and at least the eleven months before.
     static func months(now: Date, sessions: [WorkoutSession], calendar: Calendar) -> [Date] {
         guard
             let currentMonth = startOfMonth(for: now, calendar: calendar),
-            let minimumStart = calendar.date(byAdding: .month, value: -minimumPastMonths, to: currentMonth)
+            let minimumStart = calendar.date(byAdding: .month, value: -minimumPastMonths, to: currentMonth),
+            let futureMonth = calendar.date(byAdding: .month, value: futureMonths, to: currentMonth)
         else { return [] }
 
         let startDates = sessions.map(\.startedAt)
         let firstDate = min(startDates.min() ?? minimumStart, minimumStart)
-        let lastDate = max(startDates.max() ?? currentMonth, currentMonth)
+        let lastDate = max(startDates.max() ?? futureMonth, futureMonth)
         guard
             let firstMonth = startOfMonth(for: firstDate, calendar: calendar),
             let monthCount = calendar.dateComponents([.month], from: firstMonth, to: lastDate).month
@@ -52,6 +68,18 @@ struct TrainingCalendarModel: Sendable {
         return slots
     }
 
+    /// Returns the title and the weeks of all `months` in the order the calendar shows them.
+    static func rows(for months: [Date], calendar: Calendar) -> [CalendarRow] {
+        months.flatMap { month -> [CalendarRow] in
+            let slots = monthDays(for: month, calendar: calendar)
+            let weeks = stride(from: 0, to: slots.count, by: 7).map { start -> CalendarRow in
+                let days = Array(slots[start..<min(start + 7, slots.count)])
+                return .week(days + Array(repeating: nil, count: 7 - days.count))
+            }
+            return [.title(month: month)] + weeks
+        }
+    }
+
     /// Returns 7 short weekday symbols rotated to begin with `calendar.firstWeekday`.
     static func weekdaySymbols(calendar: Calendar) -> [String] {
         let symbols = calendar.veryShortStandaloneWeekdaySymbols
@@ -80,20 +108,25 @@ struct TrainingCalendarModel: Sendable {
     }
 }
 
-/// Vertically scrolling calendar highlighting training days with green dots and listing the
-/// workouts of the selected date below.
+/// Vertically scrolling calendar highlighting training days with green dots. Tapping a day lists
+/// its workouts below, tapping it again hides them. Workouts open inside the same sheet.
 struct TrainingCalendarSheet: View {
+    /// Workouts of a day that are visible at once; more scroll.
+    private static let maxVisibleSessions = 2
+    private static let columnSpacing: CGFloat = 4
+
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var onSelectSession: ((WorkoutSession) -> Void)?
 
-    /// `nil` until the user selects a day; the calendar then shows today.
+    /// `nil` while no workouts are listed and the calendar uses the whole sheet.
     @State private var selectedDate: Date?
+    @State private var openedSession: WorkoutSession?
     @State private var sessionToDelete: WorkoutSession?
-
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+    @State private var contentHeight: CGFloat = 0
+    /// The calendar appears again after a workout was viewed and must keep its position then.
+    @State private var didShowToday = false
 
     private var calendar: Calendar { Calendar.current }
 
@@ -101,42 +134,39 @@ struct TrainingCalendarSheet: View {
         calendar.startOfDay(for: store.now())
     }
 
-    private var activeSelectedDate: Date {
-        selectedDate ?? today
-    }
-
     var body: some View {
         let sessions = store.snapshot.sessions
         let months = TrainingCalendarModel.months(now: today, sessions: sessions, calendar: calendar)
+        let rows = TrainingCalendarModel.rows(for: months, calendar: calendar)
         let sessionCounts = TrainingCalendarModel.sessionCounts(from: sessions, calendar: calendar)
-        let selectedSessions = TrainingCalendarModel.sessions(
-            on: activeSelectedDate,
-            from: sessions,
-            calendar: calendar
-        )
 
         NavigationStack {
             ScrollViewReader { proxy in
-                GeometryReader { geometry in
-                    VStack(spacing: 0) {
-                        weekdayRow
-                        Divider()
-                        monthList(months: months, sessionCounts: sessionCounts)
-                            .onAppear {
-                                // The list starts at the bottom, which is the current month
-                                // unless a workout is dated later.
-                                if months.last != currentMonth {
-                                    proxy.scrollTo(currentMonth, anchor: .bottom)
-                                }
-                            }
-                        Divider()
-                        ScrollView {
-                            selectedDayCard(sessions: selectedSessions)
-                                .padding(.horizontal)
-                                .padding(.vertical, 12)
+                VStack(spacing: 0) {
+                    weekdayRow
+                    Divider()
+                    calendarList(rows: rows, sessionCounts: sessionCounts)
+                        .onAppear {
+                            guard !didShowToday else { return }
+                            didShowToday = true
+                            show(today, in: rows, anchor: .center, proxy: proxy)
                         }
-                        .frame(height: geometry.size.height * 0.35)
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.size.height
+                        } action: { oldHeight, newHeight in
+                            // The workouts of the selected day must not cover the day itself.
+                            guard newHeight < oldHeight, openedSession == nil, let selectedDate else { return }
+                            show(selectedDate, in: rows, anchor: nil, proxy: proxy)
+                        }
+                    if let selectedDate {
+                        Divider()
+                        selectedDayPanel(day: selectedDate, sessions: sessions)
                     }
+                }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    contentHeight = $0
                 }
                 .background(Color(.systemGroupedBackground))
                 .navigationTitle(String(localized: "Training calendar"))
@@ -146,7 +176,7 @@ struct TrainingCalendarSheet: View {
                         Button(String(localized: "Today")) {
                             selectedDate = today
                             withAnimation(reduceMotion ? nil : .default) {
-                                proxy.scrollTo(currentMonth, anchor: .bottom)
+                                show(today, in: rows, anchor: .center, proxy: proxy)
                             }
                         }
                     }
@@ -156,16 +186,21 @@ struct TrainingCalendarSheet: View {
                         }
                     }
                 }
+                .navigationDestination(item: $openedSession) { session in
+                    SessionEditorView(session: session, isPushed: true)
+                }
             }
         }
     }
 
-    private var currentMonth: Date {
-        TrainingCalendarModel.startOfMonth(for: today, calendar: calendar) ?? today
+    /// Scrolls to the week of `day`; without an anchor only as far as needed to make it visible.
+    private func show(_ day: Date, in rows: [CalendarRow], anchor: UnitPoint?, proxy: ScrollViewProxy) {
+        guard let row = rows.first(where: { $0.contains(day) }) else { return }
+        proxy.scrollTo(row, anchor: anchor)
     }
 
     private var weekdayRow: some View {
-        LazyVGrid(columns: columns) {
+        HStack(spacing: Self.columnSpacing) {
             ForEach(
                 Array(TrainingCalendarModel.weekdaySymbols(calendar: calendar).enumerated()),
                 id: \.offset
@@ -183,49 +218,59 @@ struct TrainingCalendarSheet: View {
         .accessibilityHidden(true)
     }
 
-    private func monthList(months: [Date], sessionCounts: [Date: Int]) -> some View {
+    private func calendarList(rows: [CalendarRow], sessionCounts: [Date: Int]) -> some View {
         ScrollView {
-            LazyVStack(spacing: 24) {
-                ForEach(months, id: \.self) { month in
-                    monthSection(month: month, sessionCounts: sessionCounts)
+            LazyVStack(spacing: 6) {
+                ForEach(rows, id: \.self) { row in
+                    switch row {
+                    case .title(let month):
+                        monthTitle(month: month, sessionCounts: sessionCounts)
+                    case .week(let days):
+                        weekRow(days: days, sessionCounts: sessionCounts)
+                    }
                 }
             }
             .padding(.horizontal)
-            .padding(.vertical, 12)
+            .padding(.bottom, 12)
         }
-        .defaultScrollAnchor(.bottom, for: .initialOffset)
     }
 
-    private func monthSection(month: Date, sessionCounts: [Date: Int]) -> some View {
-        let slots = TrainingCalendarModel.monthDays(for: month, calendar: calendar)
-        let monthCount = slots.compactMap { $0 }.reduce(0) { $0 + sessionCounts[$1, default: 0] }
+    private func monthTitle(month: Date, sessionCounts: [Date: Int]) -> some View {
+        let monthCount = TrainingCalendarModel.monthDays(for: month, calendar: calendar)
+            .compactMap { $0 }
+            .reduce(0) { $0 + sessionCounts[$1, default: 0] }
 
-        return VStack(spacing: 10) {
-            HStack(spacing: 6) {
-                Text(month.formatted(.dateTime.month(.wide).year()))
-                    .font(.headline)
-                Spacer()
-                if monthCount > 0 {
-                    Circle()
-                        .fill(Color.green)
-                        .frame(width: 7, height: 7)
-                }
+        return HStack(spacing: 6) {
+            Text(month.formatted(.dateTime.month(.wide).year()))
+                .font(.headline)
+            Spacer()
+            if monthCount > 0 {
+                Circle()
+                    .fill(Color.green)
+                    .frame(width: 7, height: 7)
+            }
+            // Nothing can be logged in a coming month yet, so an empty count would say nothing.
+            if monthCount > 0 || month <= today {
                 Text(AppFormatting.formatSessionCount(monthCount))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
+        }
+        .padding(.top, 18)
+        .padding(.bottom, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
 
-            LazyVGrid(columns: columns, spacing: 6) {
-                ForEach(Array(slots.enumerated()), id: \.offset) { _, maybeDate in
-                    if let date = maybeDate {
-                        dayCell(date: date, sessionCount: sessionCounts[date, default: 0])
-                    } else {
-                        Color.clear
-                            .frame(minHeight: 44)
-                            .accessibilityHidden(true)
-                    }
+    private func weekRow(days: [Date?], sessionCounts: [Date: Int]) -> some View {
+        HStack(spacing: Self.columnSpacing) {
+            ForEach(Array(days.enumerated()), id: \.offset) { _, day in
+                if let day {
+                    dayCell(date: day, sessionCount: sessionCounts[day, default: 0])
+                } else {
+                    Color.clear
+                        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+                        .accessibilityHidden(true)
                 }
             }
         }
@@ -233,11 +278,11 @@ struct TrainingCalendarSheet: View {
 
     private func dayCell(date: Date, sessionCount: Int) -> some View {
         let isToday = date == today
-        let isSelected = date == activeSelectedDate
+        let isSelected = date == selectedDate
         let dayNumber = calendar.component(.day, from: date)
 
         return Button {
-            selectedDate = date
+            selectedDate = isSelected ? nil : date
         } label: {
             VStack(spacing: 3) {
                 Text("\(dayNumber)")
@@ -245,7 +290,7 @@ struct TrainingCalendarSheet: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .foregroundStyle(isSelected ? .white : .primary)
+                    .foregroundStyle(isSelected ? Color.white : date > today ? Color.secondary : Color.primary)
                     .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 4 : 0)
                     .frame(minWidth: 30, minHeight: 30)
                     .background {
@@ -271,73 +316,36 @@ struct TrainingCalendarSheet: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private func selectedDayCard(sessions: [WorkoutSession]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(activeSelectedDate.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                .font(.headline)
+    /// Workouts of the selected day: as high as needed, but at most half of the sheet.
+    private func selectedDayPanel(day: Date, sessions allSessions: [WorkoutSession]) -> some View {
+        let sessions = TrainingCalendarModel.sessions(on: day, from: allSessions, calendar: calendar)
 
-            if sessions.isEmpty {
-                Text(String(localized: "No workout logged on this day."))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 6)
-            } else {
-                VStack(spacing: 8) {
-                    ForEach(sessions) { session in
-                        Button {
-                            dismiss()
-                            onSelectSession?(session)
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? 4 : 2) {
-                                    Text(store.workoutTitle(for: session))
-                                        .font(.body.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                    Text(sessionMetadata(session))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                    if dynamicTypeSize.isAccessibilitySize {
-                                        Text(AppFormatting.formatSetCount(workingSetCount(in: session)))
-                                            .font(.caption.weight(.medium))
-                                            .foregroundStyle(.secondary)
-                                            .monospacedDigit()
-                                    }
-                                }
-                                Spacer()
-                                if !dynamicTypeSize.isAccessibilitySize {
-                                    Text(AppFormatting.formatSetCount(workingSetCount(in: session)))
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(.secondary)
-                                        .monospacedDigit()
-                                }
-                                if onSelectSession != nil {
-                                    Image(systemName: "chevron.right")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.tertiary)
-                                }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                selectedDayTitle(day: day, sessionCount: sessions.count)
+                // With accessibility text sizes the whole panel scrolls instead.
+                if sessions.count <= Self.maxVisibleSessions || dynamicTypeSize.isAccessibilitySize {
+                    sessionRows(sessions)
+                } else {
+                    // The first rows are only measured: they set the height in which all rows scroll.
+                    sessionRows(Array(sessions.prefix(Self.maxVisibleSessions)))
+                        .hidden()
+                        .overlay {
+                            ScrollView {
+                                sessionRows(sessions)
                             }
-                            .frame(minHeight: 44)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .fill(Color(.tertiarySystemGroupedBackground))
-                            )
+                            .scrollIndicatorsFlash(onAppear: true)
+                            .id(day)
                         }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                sessionToDelete = session
-                            } label: {
-                                Label(String(localized: "Delete workout"), systemImage: "trash")
-                            }
-                        }
-                    }
                 }
             }
+            .padding(.horizontal)
+            .padding(.vertical, 12)
         }
-        .solidCardStyle()
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: contentHeight / 2)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(Color(.secondarySystemGroupedBackground))
         .confirmationDialog(
             String(localized: "Delete this workout?"),
             isPresented: Binding(
@@ -357,6 +365,87 @@ struct TrainingCalendarSheet: View {
             }
         } message: {
             Text(String(localized: "This workout will be permanently removed."))
+        }
+    }
+
+    /// The count moves below the date when large text leaves no room beside it.
+    private func selectedDayTitle(day: Date, sessionCount: Int) -> some View {
+        let date = Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+            .font(.headline)
+        let count = Text(
+            sessionCount == 0 ? String(localized: "No workout") : AppFormatting.formatSessionCount(sessionCount)
+        )
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                date.lineLimit(1)
+                Spacer(minLength: 8)
+                count.lineLimit(1)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                date
+                count
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private func sessionRows(_ sessions: [WorkoutSession]) -> some View {
+        if !sessions.isEmpty {
+            VStack(spacing: 8) {
+                ForEach(sessions) { session in
+                    Button {
+                        openedSession = session
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? 4 : 2) {
+                                Text(store.workoutTitle(for: session))
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                Text(sessionMetadata(session))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                if dynamicTypeSize.isAccessibilitySize {
+                                    Text(AppFormatting.formatSetCount(workingSetCount(in: session)))
+                                        .font(.caption.weight(.medium))
+                                        .foregroundStyle(.secondary)
+                                        .monospacedDigit()
+                                }
+                            }
+                            Spacer()
+                            if !dynamicTypeSize.isAccessibilitySize {
+                                Text(AppFormatting.formatSetCount(workingSetCount(in: session)))
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
+                            }
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Color(.tertiarySystemGroupedBackground))
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            sessionToDelete = session
+                        } label: {
+                            Label(String(localized: "Delete workout"), systemImage: "trash")
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -382,7 +471,7 @@ struct TrainingCalendarSheet: View {
         if sessionCount > 0 {
             return "\(formatted), \(AppFormatting.formatSessionCount(sessionCount))"
         }
-        return String(localized: "\(formatted), rest day")
+        return date > today ? formatted : String(localized: "\(formatted), rest day")
     }
 }
 
