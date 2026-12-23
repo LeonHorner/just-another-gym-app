@@ -32,10 +32,12 @@
     <string name="common_selected">Selected</string>
     <string name="common_share">Share</string>
 
+    <string name="plans_active">Active</string>
     <string name="plans_active_plan">Active plan</string>
     <string name="plans_add_day">Add day</string>
     <string name="plans_add_exercise">Add exercise</string>
     <string name="plans_ai_adapt">Adapt with AI</string>
+    <string name="plans_all">All plans</string>
     <string name="plans_create_exercise_named">Create \"%1$s\"</string>
     <string name="plans_cycle_number">Cycle %1$d</string>
     <string name="plans_cycle_progress">Cycle %1$d · %2$d of %3$d days done</string>
@@ -78,7 +80,7 @@
     <string name="plans_rest_seconds">Rest (s)</string>
     <string name="plans_fewer_sets">Fewer sets</string>
     <string name="plans_more_sets">More sets</string>
-    <string name="plans_switch">Switch plan</string>
+    <string name="plans_use_as_active">Use as active plan</string>
     <plurals name="plans_sets_count">
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>
