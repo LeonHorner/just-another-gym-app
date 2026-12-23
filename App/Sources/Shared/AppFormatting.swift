@@ -9,6 +9,11 @@ enum AppFormatting {
         formatNumber(unit.value(fromKilograms: kilograms))
     }
 
+    /// Training volume as a whole number, because decimals say nothing in sums of thousands.
+    static func formatVolume(_ kilograms: Double, unit: WeightUnit) -> String {
+        "\(formatNumber(unit.value(fromKilograms: kilograms).rounded())) \(unit.rawValue)"
+    }
+
     /// `value` is in kilograms, like every weight passed to these helpers, and shown in `unit`.
     static func formatWeight(_ value: Double?, kind: WeightKind = .absolute, unit: WeightUnit) -> String {
         if kind == .bodyweight {

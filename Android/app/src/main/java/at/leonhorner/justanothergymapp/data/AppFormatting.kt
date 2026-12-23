@@ -12,12 +12,17 @@ import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.round
 
 /** Locale-aware formatting helpers matching iOS `AppFormatting.swift`. */
 object AppFormatting {
     /** Number to show in [unit] for a weight stored in kilograms. */
     fun formatWeightNumber(kilograms: Double, unit: WeightUnit, locale: Locale = Locale.getDefault()): String =
         formatNumber(unit.fromKilograms(kilograms), locale)
+
+    /** Training volume as a whole number, because decimals say nothing in sums of thousands. */
+    fun formatVolume(kilograms: Double, unit: WeightUnit, locale: Locale = Locale.getDefault()): String =
+        "${formatNumber(round(unit.fromKilograms(kilograms)), locale)} ${unit.rawValue}"
 
     /** [value] is in kilograms, like every weight passed to these helpers, and shown in [unit]. */
     fun formatWeight(

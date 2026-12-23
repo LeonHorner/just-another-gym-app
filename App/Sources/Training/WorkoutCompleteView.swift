@@ -99,7 +99,7 @@ struct WorkoutCompleteView: View {
             keyFigure(String(localized: "Working sets"), value: "\(summary.workingSetCount)")
             keyFigure(
                 String(localized: "Volume"),
-                value: AppFormatting.formatWeight(summary.tonnage, unit: workout.weightUnit)
+                value: AppFormatting.formatVolume(summary.tonnage, unit: workout.weightUnit)
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
