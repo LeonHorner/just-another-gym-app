@@ -1,6 +1,10 @@
 package at.leonhorner.justanothergymapp.training
 
+import at.leonhorner.justanothergymapp.core.model.SessionExercise
+import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import java.util.UUID
 
 /**
  * A logged workout that is read-only until editing starts explicitly.
@@ -21,8 +25,26 @@ class SessionEditing private constructor(
 
     fun cancel(): SessionEditing = SessionEditing(saved)
 
-    /** Ends editing and makes the current state the saved one. */
-    fun commit(): SessionEditing = SessionEditing(session)
+    /** Ends editing and makes the current state the saved one. Sets and exercises without any value are left out. */
+    fun commit(): SessionEditing {
+        if (!hasChanges) return SessionEditing(saved)
+        val exercises = session.exercises
+            .map { entry -> entry.copy(sets = entry.sets.filterNot { it.isEmpty }) }
+            .filter { it.sets.isNotEmpty() || !it.note.isNullOrBlank() }
+        return SessionEditing(session.copy(exercises = exercises))
+    }
+
+    /** Starts the added exercise with one set that has the values of the last time. */
+    fun addExercise(variantId: UUID, history: List<WorkoutSession>): SessionEditing = update { current ->
+        val last = history.sortedByDescending { it.startedAt }.firstNotNullOfOrNull { past ->
+            past.exercises.filter { it.variantId == variantId }.flatMap { it.sets }.firstOrNull { it.type == SetType.working }
+        }
+        val set = WorkoutSet(SetType.working, weight = last?.weight, reps = last?.reps)
+        current.copy(exercises = current.exercises + SessionExercise(variantId = variantId, sets = listOf(set)))
+    }
+
+    private val WorkoutSet.isEmpty: Boolean
+        get() = weight == null && reps == null && distanceMeters == null && durationSeconds == null
 
     /** Changes are ignored while the workout is only being viewed. */
     fun update(transform: (WorkoutSession) -> WorkoutSession): SessionEditing =

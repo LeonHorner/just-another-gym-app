@@ -24,17 +24,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,16 +55,18 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
-import at.leonhorner.justanothergymapp.core.statistics.StagnatingVariant
 import at.leonhorner.justanothergymapp.core.statistics.StatisticsEngine
 import at.leonhorner.justanothergymapp.core.statistics.StatisticsPeriod
 import at.leonhorner.justanothergymapp.core.statistics.VariantProgressPoint
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.data.lastTrainedVariantId
+import at.leonhorner.justanothergymapp.data.variantOptions
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
+import at.leonhorner.justanothergymapp.ui.components.VariantPickerSheet
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -101,10 +98,8 @@ fun StatisticsScreen(
     var selectedVariantId by remember { mutableStateOf<UUID?>(null) }
     var metric by remember { mutableStateOf(ProgressMetric.ESTIMATED_1RM) }
     var showDataTable by remember { mutableStateOf(false) }
-    var showVariantMenu by remember { mutableStateOf(false) }
+    var showVariantPicker by remember { mutableStateOf(false) }
     var selectedPointIndex by remember { mutableStateOf<Int?>(null) }
-    var resetCandidate by remember { mutableStateOf<StagnatingVariant?>(null) }
-    var resetConfirmationMessage by remember { mutableStateOf<String?>(null) }
 
     val snapshot = state.snapshot
     val warningBg = if (darkTheme) GymThemeTokens.WarningBgDark else GymThemeTokens.WarningBgLight
@@ -151,9 +146,9 @@ fun StatisticsScreen(
         val usedIds = snapshot.sessions.flatMap { s -> s.exercises.map { it.variantId } }.toSet()
         snapshot.variants.filter { usedIds.contains(it.id) }
     }
-    val activeVariant = remember(selectedVariantId, variantsWithHistory) {
-        selectedVariantId?.let { id -> variantsWithHistory.firstOrNull { it.id == id } }
-            ?: variantsWithHistory.firstOrNull()
+    val activeVariant = remember(selectedVariantId, snapshot) {
+        variantsWithHistory.firstOrNull { it.id == selectedVariantId }
+            ?: snapshot.lastTrainedVariantId()?.let { id -> variantsWithHistory.first { it.id == id } }
     }
     val progressPoints = remember(activeVariant?.id, snapshot.sessions) {
         activeVariant?.let { StatisticsEngine.progress(it.id, snapshot.sessions) }.orEmpty()
@@ -173,22 +168,6 @@ fun StatisticsScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // Period selector (1W / 4W / 12W)
-        item {
-            GymSegmentedSelector(
-                options = StatisticsPeriod.entries,
-                selected = period,
-                labelFor = { option ->
-                    when (option) {
-                        StatisticsPeriod.week -> context.getString(R.string.stats_period_week)
-                        StatisticsPeriod.fourWeeks -> context.getString(R.string.stats_period_4_weeks)
-                        StatisticsPeriod.twelveWeeks -> context.getString(R.string.stats_period_12_weeks)
-                    }
-                },
-                onSelect = { period = it },
-            )
-        }
-
         // Frequency card (12 weeks)
         item {
             GymSectionCard {
@@ -265,6 +244,19 @@ fun StatisticsScreen(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 )
                 Spacer(Modifier.height(10.dp))
+                GymSegmentedSelector(
+                    options = StatisticsPeriod.entries,
+                    selected = period,
+                    labelFor = { option ->
+                        when (option) {
+                            StatisticsPeriod.week -> context.getString(R.string.stats_period_week)
+                            StatisticsPeriod.fourWeeks -> context.getString(R.string.stats_period_4_weeks)
+                            StatisticsPeriod.twelveWeeks -> context.getString(R.string.stats_period_12_weeks)
+                        }
+                    },
+                    onSelect = { period = it },
+                )
+                Spacer(Modifier.height(12.dp))
                 if (muscleVolumes.isEmpty()) {
                     Text(
                         text = stringResource(R.string.stats_no_working_sets),
@@ -342,34 +334,17 @@ fun StatisticsScreen(
 
                 if (activeVariant != null) {
                     Spacer(Modifier.height(8.dp))
-                    Box {
-                        OutlinedButton(
-                            onClick = { showVariantMenu = true },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = variantDisplayName(activeVariant),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
-                        }
-                        DropdownMenu(
-                            expanded = showVariantMenu,
-                            onDismissRequest = { showVariantMenu = false },
-                        ) {
-                            variantsWithHistory.forEach { item ->
-                                DropdownMenuItem(
-                                    text = { Text(variantDisplayName(item)) },
-                                    onClick = {
-                                        selectedVariantId = item.id
-                                        selectedPointIndex = null
-                                        showVariantMenu = false
-                                    },
-                                )
-                            }
-                        }
+                    OutlinedButton(
+                        onClick = { showVariantPicker = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = variantDisplayName(activeVariant),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
                     }
 
                     Spacer(Modifier.height(10.dp))
@@ -503,6 +478,12 @@ fun StatisticsScreen(
                             color = warningFg,
                         )
                     }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.stats_stagnation_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Spacer(Modifier.height(10.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         stagnating.forEach { item ->
@@ -511,6 +492,11 @@ fun StatisticsScreen(
                                 ?: stringResource(R.string.stats_variant_fallback)
                             val formattedLoad = AppFormatting.formatWeight(
                                 value = item.workingWeight,
+                                kind = variant?.weightKind ?: WeightKind.absolute,
+                                unit = state.weightUnit,
+                            )
+                            val suggestedLoad = AppFormatting.formatWeight(
+                                value = item.resetWeight,
                                 kind = variant?.weightKind ?: WeightKind.absolute,
                                 unit = state.weightUnit,
                             )
@@ -540,10 +526,11 @@ fun StatisticsScreen(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = warningFg,
                                         )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    OutlinedButton(onClick = { resetCandidate = item }) {
-                                        Text(stringResource(R.string.stats_reset_button))
+                                        Text(
+                                            text = stringResource(R.string.stats_suggested_weight, suggestedLoad),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = warningFg,
+                                        )
                                     }
                                 }
                             }
@@ -554,60 +541,17 @@ fun StatisticsScreen(
         }
     }
 
-    resetCandidate?.let { candidate ->
-        val variant = snapshot.variants.firstOrNull { it.id == candidate.variantId }
-        val target = AppFormatting.formatWeight(
-            value = candidate.resetWeight,
-            kind = variant?.weightKind ?: WeightKind.absolute,
-            unit = state.weightUnit,
-        )
-        AlertDialog(
-            onDismissRequest = { resetCandidate = null },
-            title = { Text(stringResource(R.string.stats_reset_dialog_title)) },
-            text = { Text(stringResource(R.string.stats_reset_dialog_message, target)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        if (variant != null) {
-                            val note = context.getString(R.string.stats_reset_note_text, target)
-                            val updatedSettings = if (variant.settings.contains(note)) {
-                                variant.settings
-                            } else if (variant.settings.isBlank()) {
-                                note
-                            } else {
-                                "${variant.settings}\n$note"
-                            }
-                            store.saveVariant(variant.copy(settings = updatedSettings))
-                            resetConfirmationMessage = context.getString(
-                                R.string.stats_reset_saved_message,
-                                target,
-                                variantDisplayName(variant),
-                            )
-                        }
-                        resetCandidate = null
-                    },
-                ) {
-                    Text(stringResource(R.string.stats_reset_confirm))
-                }
+    if (showVariantPicker) {
+        VariantPickerSheet(
+            title = stringResource(R.string.stats_choose_variant),
+            options = snapshot.variantOptions(variantsWithHistory, isGerman),
+            selectedId = activeVariant?.id,
+            onPick = {
+                selectedVariantId = it
+                selectedPointIndex = null
+                showVariantPicker = false
             },
-            dismissButton = {
-                TextButton(onClick = { resetCandidate = null }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            },
-        )
-    }
-
-    resetConfirmationMessage?.let { msg ->
-        AlertDialog(
-            onDismissRequest = { resetConfirmationMessage = null },
-            title = { Text(stringResource(R.string.stats_reset_saved_title)) },
-            text = { Text(msg) },
-            confirmButton = {
-                TextButton(onClick = { resetConfirmationMessage = null }) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
+            onDismiss = { showVariantPicker = false },
         )
     }
 }

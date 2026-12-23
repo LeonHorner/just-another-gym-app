@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp
 
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.SessionExercise
 import at.leonhorner.justanothergymapp.core.model.SetType
@@ -16,6 +17,8 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
+import at.leonhorner.justanothergymapp.data.search
+import at.leonhorner.justanothergymapp.data.variantOptions
 import at.leonhorner.justanothergymapp.training.CompletedWorkout
 import at.leonhorner.justanothergymapp.training.SessionEditing
 import at.leonhorner.justanothergymapp.training.trainingDayName
@@ -88,6 +91,52 @@ class WorkoutReviewTests {
     @Test
     fun editingWithoutChangesHasNothingToSave() {
         assertFalse(SessionEditing(makeSession()).begin().hasChanges)
+    }
+
+    @Test
+    fun anExerciseIsAddedWithTheValuesOfTheLastTime() {
+        val added = UUID.randomUUID()
+        fun past(days: Long, weight: Double) = WorkoutSession(
+            startedAt = Instant.ofEpochSecond(1_800_000_000).minusSeconds(days * 86_400),
+            exercises = listOf(
+                SessionExercise(added, sets = listOf(WorkoutSet(SetType.warmUp, 20.0, 8), WorkoutSet(SetType.working, weight, 10))),
+            ),
+        )
+        val session = makeSession()
+
+        val changed = SessionEditing(session).begin().addExercise(added, listOf(past(9, 40.0), past(2, 45.0))).commit().session
+
+        assertEquals(session.exercises, changed.exercises.dropLast(1))
+        assertEquals(SessionExercise(added, sets = listOf(WorkoutSet(SetType.working, 45.0, 10))), changed.exercises.last())
+    }
+
+    @Test
+    fun setsAndExercisesWithoutValuesAreNotSaved() {
+        val session = makeSession()
+
+        val changed = SessionEditing(session).begin().addExercise(UUID.randomUUID(), emptyList()).update { current ->
+            val first = current.exercises[0]
+            current.copy(exercises = listOf(first.copy(sets = first.sets + WorkoutSet(SetType.working))) + current.exercises.drop(1))
+        }
+
+        assertEquals(session.exercises, changed.commit().session.exercises)
+    }
+
+    @Test
+    fun variantsAreSortedAndFoundByExerciseAndEquipment() {
+        val bench = Exercise(name = "Bankdrücken")
+        val row = Exercise(name = "Rudern")
+        fun variant(exercise: Exercise, equipment: String) = Variant(exerciseId = exercise.id, equipment = equipment)
+        val variants = listOf(variant(row, "Cable"), variant(bench, "Dumbbell"), variant(bench, "Barbell"))
+
+        val options = GymDataSnapshot(exercises = listOf(row, bench), variants = variants).variantOptions(variants, isGerman = true)
+
+        assertEquals(
+            listOf("Bankdrücken · Kurzhantel", "Bankdrücken · Langhantel", "Rudern · Kabelzug"),
+            options.map { it.displayName },
+        )
+        assertEquals(listOf(variants[1].id), options.search("bankdruck kurz").map { it.id })
+        assertEquals(options, options.search(" "))
     }
 
     @Test

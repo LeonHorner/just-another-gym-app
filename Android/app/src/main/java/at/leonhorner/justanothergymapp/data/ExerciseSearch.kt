@@ -7,18 +7,20 @@ import java.util.Locale
 /** Finds exercises by name or by muscle, in the stored and in the displayed language. */
 object ExerciseSearch {
     fun filter(exercises: List<Exercise>, query: String, isGerman: Boolean): List<Exercise> {
-        val term = fold(query.trim())
+        val term = query.trim()
         return exercises
             .filter { exercise ->
-                term.isEmpty() || fold(exercise.name).contains(term) ||
+                term.isEmpty() || contains(exercise.name, term) ||
                     (exercise.primaryMuscles + exercise.secondaryMuscles).any { muscle ->
-                        fold(muscle).contains(term) || fold(AppFormatting.localizedMuscle(muscle, isGerman)).contains(term)
+                        contains(muscle, term) || contains(AppFormatting.localizedMuscle(muscle, isGerman), term)
                     }
             }
             .sortedBy { it.name.lowercase() }
     }
 
     /** Ignores case and accents, so that "rucken" finds "Rücken". */
+    fun contains(text: String, term: String): Boolean = fold(text).contains(fold(term))
+
     private fun fold(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase(Locale.ROOT).replace("ß", "ss")
 }

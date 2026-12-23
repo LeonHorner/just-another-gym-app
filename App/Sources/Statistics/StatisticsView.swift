@@ -21,8 +21,7 @@ struct StatisticsView: View {
     @State private var metric: ProgressMetric = .estimated1RM
     @State private var showDataTable = false
     @State private var selectedDate: Date?
-    @State private var resetCandidate: StagnatingVariant?
-    @State private var resetConfirmationMessage: String?
+    @State private var showVariantPicker = false
 
     private var frequencySummary: FrequencySummary {
         StatisticsEngine.frequency(
@@ -63,7 +62,15 @@ struct StatisticsView: View {
         {
             return match
         }
-        return variantsWithHistory.first
+        // Starts with the exercise that was trained last.
+        for session in store.snapshot.sessions.sorted(by: { $0.startedAt > $1.startedAt }) {
+            for entry in session.exercises {
+                if let match = variantsWithHistory.first(where: { $0.id == entry.variantId }) {
+                    return match
+                }
+            }
+        }
+        return nil
     }
 
     var body: some View {
@@ -78,13 +85,6 @@ struct StatisticsView: View {
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
-                            Picker(String(localized: "Period"), selection: $period) {
-                                Text(String(localized: "Week")).tag(StatisticsPeriod.week)
-                                Text(String(localized: "4 Weeks")).tag(StatisticsPeriod.fourWeeks)
-                                Text(String(localized: "12 Weeks")).tag(StatisticsPeriod.twelveWeeks)
-                            }
-                            .pickerStyle(.segmented)
-
                             frequencyCard
                             muscleVolumeCard
                             progressChartCard
@@ -100,41 +100,15 @@ struct StatisticsView: View {
                 }
             }
             .navigationTitle(String(localized: "Statistics"))
-            .alert(
-                String(localized: "Manual weight reset"),
-                isPresented: Binding(
-                    get: { resetCandidate != nil },
-                    set: { if !$0 { resetCandidate = nil } }
-                )
-            ) {
-                Button(String(localized: "Cancel"), role: .cancel) { resetCandidate = nil }
-                Button(String(localized: "Confirm reset note")) {
-                    if let candidate = resetCandidate {
-                        applyManualResetNote(candidate)
-                    }
-                    resetCandidate = nil
+            .sheet(isPresented: $showVariantPicker) {
+                VariantPickerSheet(
+                    title: String(localized: "Choose exercise"),
+                    options: VariantOption.sorted(variantsWithHistory, exercises: store.snapshot.exercises),
+                    selectedId: activeVariant?.id
+                ) { id in
+                    selectedVariantId = id
+                    selectedDate = nil
                 }
-            } message: {
-                if let candidate = resetCandidate {
-                    let kind = store.snapshot.variants.first(where: { $0.id == candidate.variantId })?.weightKind ?? .absolute
-                    let target = AppFormatting.formatWeight(candidate.resetWeight, kind: kind, unit: store.weightUnit)
-                    Text(
-                        String(
-                            localized: "Log a reset note on this variant suggesting \(target) for your next session. Your history stays untouched."
-                        )
-                    )
-                }
-            }
-            .alert(
-                String(localized: "Reset saved"),
-                isPresented: Binding(
-                    get: { resetConfirmationMessage != nil },
-                    set: { if !$0 { resetConfirmationMessage = nil } }
-                )
-            ) {
-                Button(String(localized: "OK"), role: .cancel) { resetConfirmationMessage = nil }
-            } message: {
-                Text(resetConfirmationMessage ?? "")
             }
         }
     }
@@ -213,6 +187,12 @@ struct StatisticsView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(String(localized: "Weekly muscle volume"))
                 .font(.headline)
+            Picker(String(localized: "Period"), selection: $period) {
+                Text(String(localized: "Week")).tag(StatisticsPeriod.week)
+                Text(String(localized: "4 Weeks")).tag(StatisticsPeriod.fourWeeks)
+                Text(String(localized: "12 Weeks")).tag(StatisticsPeriod.twelveWeeks)
+            }
+            .pickerStyle(.segmented)
             if muscleVolumes.isEmpty {
                 Text(String(localized: "No working sets recorded in this window."))
                     .font(.subheadline)
@@ -272,17 +252,20 @@ struct StatisticsView: View {
 
             if let variant = activeVariant {
                 let points = StatisticsEngine.progress(for: variant.id, in: store.snapshot.sessions)
-                Picker(
-                    String(localized: "Variant"),
-                    selection: Binding(
-                        get: { variant.id },
-                        set: { selectedVariantId = $0 }
-                    )
-                ) {
-                    ForEach(variantsWithHistory) { item in
-                        Text(variantDisplayName(item)).tag(item.id)
+                Button {
+                    showVariantPicker = true
+                } label: {
+                    HStack {
+                        Text(variantDisplayName(variant))
+                            .multilineTextAlignment(.leading)
+                        Spacer()
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.caption)
                     }
+                    .frame(maxWidth: .infinity, minHeight: 32)
                 }
+                .buttonStyle(.bordered)
+                .accessibilityHint(String(localized: "Choose exercise"))
 
                 Picker(String(localized: "Metric"), selection: $metric) {
                     Text(String(localized: "Est. 1RM")).tag(ProgressMetric.estimated1RM)
@@ -387,58 +370,25 @@ struct StatisticsView: View {
                 .font(.headline)
                 .foregroundStyle(AppTheme.warningText(for: colorScheme))
 
+            Text(String(localized: "In the next workout you can apply the suggested weight with one tap."))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
             ForEach(stagnating) { item in
                 let variant = store.snapshot.variants.first { $0.id == item.variantId }
-                let label = variant.map(variantDisplayName) ?? String(localized: "Variant")
-                let formattedLoad = AppFormatting.formatWeight(
-                    item.workingWeight,
-                    kind: variant?.weightKind ?? .absolute,
-                    unit: store.weightUnit
-                )
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(label)
-                                .font(.subheadline.weight(.semibold))
-                            Text(
-                                String(
-                                    localized: "\(item.sessionsWithoutProgress) flat sessions at \(formattedLoad)"
-                                )
-                            )
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        }
-                        Button {
-                            resetCandidate = item
-                        } label: {
-                            Text(String(localized: "Reset"))
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                } else {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(label)
-                                .font(.subheadline.weight(.semibold))
-                            Text(
-                                String(
-                                    localized: "\(item.sessionsWithoutProgress) flat sessions at \(formattedLoad)"
-                                )
-                            )
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button {
-                            resetCandidate = item
-                        } label: {
-                            Text(String(localized: "Reset"))
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                        .buttonStyle(.bordered)
-                    }
+                let kind = variant?.weightKind ?? .absolute
+                let load = AppFormatting.formatWeight(item.workingWeight, kind: kind, unit: store.weightUnit)
+                let suggested = AppFormatting.formatWeight(item.resetWeight, kind: kind, unit: store.weightUnit)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(variant.map(variantDisplayName) ?? String(localized: "Variant"))
+                        .font(.subheadline.weight(.semibold))
+                    Text(String(localized: "\(item.sessionsWithoutProgress) flat sessions at \(load)"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(String(localized: "Suggested weight: \(suggested)"))
+                        .font(.caption)
                 }
+                .accessibilityElement(children: .combine)
             }
         }
         .solidCardStyle()
@@ -447,17 +397,6 @@ struct StatisticsView: View {
     private func variantDisplayName(_ variant: Variant) -> String {
         let exName = store.snapshot.exercises.first { $0.id == variant.exerciseId }?.name ?? String(localized: "Exercise")
         return "\(exName) · \(AppFormatting.localizedEquipment(variant.equipment))"
-    }
-
-    private func applyManualResetNote(_ candidate: StagnatingVariant) {
-        guard var variant = store.snapshot.variants.first(where: { $0.id == candidate.variantId }) else { return }
-        let resetText = AppFormatting.formatWeight(candidate.resetWeight, kind: variant.weightKind, unit: store.weightUnit)
-        let note = "Manual reset suggested: \(resetText)"
-        if !variant.settings.contains(note) {
-            variant.settings = variant.settings.isEmpty ? note : "\(variant.settings)\n\(note)"
-            store.saveVariant(variant)
-        }
-        resetConfirmationMessage = String(localized: "Saved reset note (\(resetText)) on \(variantDisplayName(variant)).")
     }
 }
 

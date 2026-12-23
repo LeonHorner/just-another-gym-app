@@ -148,7 +148,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   improved compared with the previous session of the same variant: more weight,
   more repetitions at the same top weight, or a new record.
 - Logged workouts open read-only. Changing or deleting one requires the explicit
-  edit mode, whose changes are only stored with "Save".
+  edit mode, whose changes are only stored with "Save". There, sets and
+  exercises can be added, changed and deleted.
 - In-progress workouts (exercises, sets, weights, repetitions, RIR, supersets,
   notes and selected exercise) are continuously persisted locally, and both
   workout duration and rest timers rely on timestamps so reopening the app

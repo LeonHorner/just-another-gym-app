@@ -10,6 +10,7 @@ struct SessionEditorView: View {
     @State private var editing: SessionEditing
     @State private var confirmDelete = false
     @State private var confirmDiscard = false
+    @State private var showAddExercise = false
 
     init(session: WorkoutSession) {
         _editing = State(initialValue: SessionEditing(session: session))
@@ -26,6 +27,13 @@ struct SessionEditorView: View {
 
                 if editing.isEditing {
                     Section {
+                        Button {
+                            showAddExercise = true
+                        } label: {
+                            Label(String(localized: "Add exercise"), systemImage: "plus.circle")
+                        }
+                    }
+                    Section {
                         Button(role: .destructive) {
                             confirmDelete = true
                         } label: {
@@ -41,6 +49,14 @@ struct SessionEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
             .interactiveDismissDisabled(editing.isEditing)
+            .sheet(isPresented: $showAddExercise) {
+                VariantPickerSheet(
+                    title: String(localized: "Add exercise"),
+                    options: VariantOption.sorted(store.snapshot.variants, exercises: store.snapshot.exercises)
+                ) { id in
+                    editing.addExercise(variantId: id, history: store.snapshot.sessions)
+                }
+            }
             .alert(String(localized: "Discard changes?"), isPresented: $confirmDiscard) {
                 Button(String(localized: "Discard"), role: .destructive) { editing.cancel() }
                 Button(String(localized: "Keep editing"), role: .cancel) {}
@@ -138,10 +154,18 @@ struct SessionEditorView: View {
                 .onDelete { offsets in
                     editing.session.exercises[exIdx].sets.remove(atOffsets: offsets)
                 }
+                Button {
+                    let last = entry.sets.last
+                    editing.session.exercises[exIdx].sets.append(
+                        WorkoutSet(type: .working, weight: last?.weight, reps: last?.reps)
+                    )
+                } label: {
+                    Label(String(localized: "Add set"), systemImage: "plus.circle")
+                }
                 TextField(String(localized: "Note"), text: noteBinding(exIdx), axis: .vertical)
             } else {
                 ForEach(entry.sets.indices, id: \.self) { setIdx in
-                    readOnlyRow(entry.sets[setIdx], setIdx: setIdx, kind: variant?.weightKind ?? .absolute)
+                    readOnlyRow(entry.sets[setIdx], title: setTitle(exIdx: exIdx, setIdx: setIdx), kind: variant?.weightKind ?? .absolute)
                 }
                 if let note = entry.note, !note.isEmpty {
                     Label(note, systemImage: "note.text")
@@ -154,13 +178,13 @@ struct SessionEditorView: View {
 
     // MARK: - Rows
 
-    private func readOnlyRow(_ set: WorkoutSet, setIdx: Int, kind: WeightKind) -> some View {
+    private func readOnlyRow(_ set: WorkoutSet, title: String, kind: WeightKind) -> some View {
         let layout =
             dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(spacing: 12))
         return layout {
-            Text(setTitle(set, setIdx: setIdx))
+            Text(title)
                 .font(.subheadline)
                 .foregroundStyle(set.type == .warmUp ? .orange : .secondary)
             if !dynamicTypeSize.isAccessibilitySize {
@@ -197,10 +221,14 @@ struct SessionEditorView: View {
     private func inlineEditRow(exIdx: Int, setIdx: Int) -> some View {
         let isWarmUp = editing.session.exercises[exIdx].sets[setIdx].type == .warmUp
         return HStack {
-            Text(isWarmUp ? "W" : "\(setIdx + 1)")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(isWarmUp ? .orange : .secondary)
-                .frame(width: 28, alignment: .leading)
+            setTypeMenu(exIdx: exIdx, setIdx: setIdx) {
+                Text(isWarmUp ? "W" : "\(workingSetNumber(exIdx: exIdx, setIdx: setIdx))")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(isWarmUp ? Color.orange : Color.secondary)
+                    .frame(width: 28, alignment: .leading)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
             weightField(exIdx: exIdx, setIdx: setIdx)
             Text("×")
                 .foregroundStyle(.secondary)
@@ -211,9 +239,12 @@ struct SessionEditorView: View {
     private func stackedEditRow(exIdx: Int, setIdx: Int) -> some View {
         let set = editing.session.exercises[exIdx].sets[setIdx]
         return VStack(alignment: .leading, spacing: 8) {
-            Text(setTitle(set, setIdx: setIdx))
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(set.type == .warmUp ? .orange : .secondary)
+            setTypeMenu(exIdx: exIdx, setIdx: setIdx) {
+                Text(setTitle(exIdx: exIdx, setIdx: setIdx))
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(set.type == .warmUp ? Color.orange : Color.secondary)
+                    .frame(minHeight: 44)
+            }
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(store.weightUnit.rawValue.uppercased())
@@ -252,8 +283,27 @@ struct SessionEditorView: View {
         .textFieldStyle(.roundedBorder)
     }
 
-    private func setTitle(_ set: WorkoutSet, setIdx: Int) -> String {
-        set.type == .warmUp ? String(localized: "Warm-up") : String(localized: "Set \(setIdx + 1)")
+    private func setTypeMenu(exIdx: Int, setIdx: Int, @ViewBuilder label: () -> some View) -> some View {
+        Menu {
+            Picker(String(localized: "Set type"), selection: setTypeBinding(exIdx: exIdx, setIdx: setIdx)) {
+                Text(String(localized: "Working set")).tag(SetType.working)
+                Text(String(localized: "Warm-up")).tag(SetType.warmUp)
+            }
+        } label: {
+            label()
+        }
+        .accessibilityLabel(setTitle(exIdx: exIdx, setIdx: setIdx))
+        .accessibilityHint(String(localized: "Set type"))
+    }
+
+    private func setTitle(exIdx: Int, setIdx: Int) -> String {
+        editing.session.exercises[exIdx].sets[setIdx].type == .warmUp
+            ? String(localized: "Warm-up")
+            : String(localized: "Set \(workingSetNumber(exIdx: exIdx, setIdx: setIdx))")
+    }
+
+    private func workingSetNumber(exIdx: Int, setIdx: Int) -> Int {
+        SessionEditing.workingSetNumber(at: setIdx, in: editing.session.exercises[exIdx].sets)
     }
 
     // MARK: - Bindings
@@ -272,6 +322,16 @@ struct SessionEditorView: View {
             set: { value in
                 guard containsSet(exIdx: exIdx, setIdx: setIdx) else { return }
                 editing.session.exercises[exIdx].sets[setIdx][keyPath: keyPath] = value
+            }
+        )
+    }
+
+    private func setTypeBinding(exIdx: Int, setIdx: Int) -> Binding<SetType> {
+        Binding(
+            get: { containsSet(exIdx: exIdx, setIdx: setIdx) ? editing.session.exercises[exIdx].sets[setIdx].type : .working },
+            set: { type in
+                guard containsSet(exIdx: exIdx, setIdx: setIdx) else { return }
+                editing.session.exercises[exIdx].sets[setIdx].type = type
             }
         )
     }

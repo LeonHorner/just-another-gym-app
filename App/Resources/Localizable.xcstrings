@@ -1555,16 +1555,6 @@
         }
       }
     },
-    "Confirm reset note": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reset-Hinweis speichern"
-          }
-        }
-      }
-    },
     "Continue to %@": {
       "localizations": {
         "de": {
@@ -3190,16 +3180,6 @@
         }
       }
     },
-    "Log a reset note on this variant suggesting %@ for your next session. Your history stays untouched.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speichert einen Reset-Hinweis auf dieser Variante (%@ für die nächste Einheit). Dein Verlauf bleibt unverändert."
-          }
-        }
-      }
-    },
     "Log at least one set before saving, or discard this workout.": {
       "localizations": {
         "de": {
@@ -3374,16 +3354,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Manage workouts"
-          }
-        }
-      }
-    },
-    "Manual weight reset": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Manueller Gewichts-Reset"
           }
         }
       }
@@ -4770,16 +4740,6 @@
         }
       }
     },
-    "Reset saved": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reset gespeichert"
-          }
-        }
-      }
-    },
     "Reset to %@": {
       "localizations": {
         "de": {
@@ -5044,16 +5004,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Training speichern"
-          }
-        }
-      }
-    },
-    "Saved reset note (%@) on %@.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reset-Hinweis (%1$@) für %2$@ gespeichert."
           }
         }
       }
@@ -6950,6 +6900,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "Without a gym this variant is not offered in workouts at a gym until you assign it."
+          }
+        }
+      }
+    },
+    "Choose exercise": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übung auswählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose exercise"
+          }
+        }
+      }
+    },
+    "Search exercises or equipment": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übungen oder Geräte suchen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search exercises or equipment"
+          }
+        }
+      }
+    },
+    "In the next workout you can apply the suggested weight with one tap.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im nächsten Training kannst du das empfohlene Gewicht mit einem Tipp übernehmen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the next workout you can apply the suggested weight with one tap."
+          }
+        }
+      }
+    },
+    "Suggested weight: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfohlenes Gewicht: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested weight: %@"
+          }
+        }
+      }
+    },
+    "Set type": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satzart"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set type"
+          }
+        }
+      }
+    },
+    "Working set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeitssatz"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working set"
+          }
+        }
+      }
+    },
+    "Add set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satz hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add set"
           }
         }
       }

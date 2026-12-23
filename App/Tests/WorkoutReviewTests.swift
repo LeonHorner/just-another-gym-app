@@ -66,6 +66,62 @@ struct WorkoutReviewTests {
         #expect(!editing.isEditing)
     }
 
+    @Test("An exercise is added with the values of the last time")
+    func addExercise() {
+        let added = UUID()
+        func past(days: Double, weight: Double) -> WorkoutSession {
+            WorkoutSession(
+                startedAt: Date(timeIntervalSince1970: 1_800_000_000 - days * 86_400),
+                exercises: [
+                    SessionExercise(
+                        variantId: added,
+                        sets: [WorkoutSet(type: .warmUp, weight: 20, reps: 8), WorkoutSet(type: .working, weight: weight, reps: 10)]
+                    )
+                ]
+            )
+        }
+        var editing = SessionEditing(session: makeSession())
+        editing.begin()
+        editing.addExercise(variantId: added, history: [past(days: 9, weight: 40), past(days: 2, weight: 45)])
+
+        let entry = editing.commit()?.exercises.last
+        #expect(entry?.variantId == added)
+        #expect(entry?.sets == [WorkoutSet(type: .working, weight: 45, reps: 10)])
+    }
+
+    @Test("Sets and exercises without values are not saved")
+    func emptyEntriesAreLeftOut() {
+        let session = makeSession()
+        var editing = SessionEditing(session: session)
+        editing.begin()
+        editing.session.exercises[0].sets.append(WorkoutSet(type: .working))
+        editing.addExercise(variantId: UUID(), history: [])
+
+        #expect(editing.commit()?.exercises == session.exercises)
+    }
+
+    @Test("Warm-up sets do not count as numbered sets")
+    func workingSetNumbers() {
+        let sets = [WorkoutSet(type: .warmUp), WorkoutSet(type: .working), WorkoutSet(type: .working)]
+        #expect(SessionEditing.workingSetNumber(at: 1, in: sets) == 1)
+        #expect(SessionEditing.workingSetNumber(at: 2, in: sets) == 2)
+    }
+
+    @Test("Variants are sorted and found by exercise and equipment")
+    func variantOptions() {
+        let bench = Exercise(name: "Bench Press")
+        let row = Exercise(name: "Row")
+        let variants = [(row, "Own cable"), (bench, "Own dumbbell"), (bench, "Own barbell")].map {
+            Variant(exerciseId: $0.0.id, gymAvailability: .allGyms, gymIds: [], equipment: $0.1)
+        }
+
+        let options = VariantOption.sorted(variants, exercises: [row, bench])
+
+        #expect(options.map(\.displayName) == ["Bench Press · Own barbell", "Bench Press · Own dumbbell", "Row · Own cable"])
+        #expect(VariantOption.search(options, query: "bench dumb").map(\.id) == [variants[1].id])
+        #expect(VariantOption.search(options, query: " ") == options)
+    }
+
     @Test("Saving without changes stores nothing")
     func commitWithoutChanges() {
         var editing = SessionEditing(session: makeSession())

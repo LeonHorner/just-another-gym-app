@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -15,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,12 +49,14 @@ import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.data.variantOptions
 import at.leonhorner.justanothergymapp.training.SessionEditing
 import at.leonhorner.justanothergymapp.training.trainingDayName
 import at.leonhorner.justanothergymapp.ui.components.DiscardChangesDialog
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
+import at.leonhorner.justanothergymapp.ui.components.VariantPickerSheet
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -74,6 +78,7 @@ fun SessionDetailSheet(
     val state by store.state.collectAsState()
     var editing by remember(session.id) { mutableStateOf(SessionEditing(session)) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var showAddExercise by remember { mutableStateOf(false) }
     var showDiscardConfirmation by remember { mutableStateOf(false) }
     val variantById = state.snapshot.variants.associateBy { it.id }
     val exerciseById = state.snapshot.exercises.associateBy { it.id }
@@ -96,8 +101,9 @@ fun SessionDetailSheet(
                 }
                 TextButton(
                     onClick = {
-                        if (editing.hasChanges) store.saveSession(editing.session)
+                        val hasChanges = editing.hasChanges
                         editing = editing.commit()
+                        if (hasChanges) store.saveSession(editing.session)
                     },
                 ) {
                     Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold)
@@ -133,6 +139,12 @@ fun SessionDetailSheet(
             }
             if (editing.isEditing) {
                 item {
+                    FilledTonalButton(onClick = { showAddExercise = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Text(stringResource(R.string.plans_add_exercise), modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
+                item {
                     TextButton(onClick = { showDeleteConfirmation = true }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                         Text(
@@ -144,6 +156,18 @@ fun SessionDetailSheet(
                 }
             }
         }
+    }
+
+    if (showAddExercise) {
+        VariantPickerSheet(
+            title = stringResource(R.string.plans_add_exercise),
+            options = state.snapshot.variantOptions(state.snapshot.variants, AppFormatting.isGermanLocale()),
+            onPick = {
+                editing = editing.addExercise(it, state.snapshot.sessions)
+                showAddExercise = false
+            },
+            onDismiss = { showAddExercise = false },
+        )
     }
 
     if (showDeleteConfirmation) {
