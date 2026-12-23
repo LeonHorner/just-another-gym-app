@@ -109,11 +109,7 @@ class DomainAndStatisticsTests {
     }
 
     @Test
-    fun repRangePresetsAndWarmUpSuggestion() {
-        assertEquals(RepRange.STRENGTH, RepRange.preset(8))
-        assertEquals(RepRange.HYPERTROPHY, RepRange.preset(10))
-        assertEquals(RepRange.ENDURANCE, RepRange.preset(12))
-
+    fun warmUpSuggestion() {
         val v = Variant(exerciseId = UUID.randomUUID(), equipment = "Barbell", weightStep = 2.5)
         val wu1 = ProgressionEngine.suggestWarmUpSet(100.0, v, existingWarmUpCount = 0)
         val wu2 = ProgressionEngine.suggestWarmUpSet(100.0, v, existingWarmUpCount = 1)

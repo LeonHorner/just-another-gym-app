@@ -30,7 +30,7 @@ enum class GymAvailability(val rawValue: String) {
     /** Available automatically in every existing and future gym (e.g., free weights, bodyweight). */
     allGyms("allGyms"),
 
-    /** Available only in the gyms listed in `gymIds` (empty list = unassigned, e.g., after CSV import). */
+    /** Available only in the gyms listed in `gymIds` (empty list = unassigned). */
     selectedGyms("selectedGyms"),
 }
 

@@ -18,20 +18,6 @@ public struct RepRange: Codable, Sendable, Equatable, Hashable {
 
     /// Standard presets offered when creating or editing a plan exercise.
     public static let presets: [RepRange] = [.strength, .hypertrophy, .endurance]
-
-    /// Maps a single target rep count to the closest preset range (used by CSV import).
-    public static func preset(forTargetReps target: Int) -> RepRange {
-        switch target {
-        case ...8:
-            return .strength
-        case 9...10:
-            return .hypertrophy
-        case 11...12:
-            return .endurance
-        default:
-            return RepRange(min: Swift.max(1, target - 2), max: target + 2)
-        }
-    }
 }
 
 /// One exercise entry inside a training day of a plan version.

@@ -101,14 +101,6 @@ struct DomainAndProgressionTests {
         #expect(preferred(gym: nil, day: nil, []) == barbell.id)
     }
 
-    @Test("RepRange presets map Alpha Progression target reps cleanly")
-    func repRangePresetMapping() {
-        #expect(RepRange.preset(forTargetReps: 8) == .strength)
-        #expect(RepRange.preset(forTargetReps: 10) == .hypertrophy)
-        #expect(RepRange.preset(forTargetReps: 12) == .endurance)
-        #expect(RepRange.preset(forTargetReps: 15) == RepRange(min: 13, max: 17))
-    }
-
     @Test("Variant decoding defaults omitted gymAvailability to selectedGyms")
     func variantDecodesLegacyWithoutGymAvailability() throws {
         let id = UUID()

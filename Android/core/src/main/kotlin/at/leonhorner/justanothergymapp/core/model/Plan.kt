@@ -6,7 +6,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import java.time.Instant
 import java.util.UUID
-import kotlin.math.max
 
 /** Inclusive target repetition range for double progression. */
 @Serializable
@@ -26,14 +25,6 @@ data class RepRange(
 
         /** Standard presets offered when creating or editing a plan exercise. */
         val presets: List<RepRange> = listOf(STRENGTH, HYPERTROPHY, ENDURANCE)
-
-        /** Maps a single target rep count to the closest preset range (used by CSV import). */
-        fun preset(forTargetReps: Int): RepRange = when {
-            forTargetReps <= 8 -> STRENGTH
-            forTargetReps in 9..10 -> HYPERTROPHY
-            forTargetReps in 11..12 -> ENDURANCE
-            else -> RepRange(min = max(1, forTargetReps - 2), max = forTargetReps + 2)
-        }
     }
 }
 

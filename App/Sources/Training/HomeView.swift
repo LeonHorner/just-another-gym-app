@@ -10,7 +10,6 @@ struct HomeView: View {
     var activeWorkoutTitle: String?
     var onResumeWorkout: () -> Void = {}
     var onOpenPlans: () -> Void = {}
-    var onOpenCSVImport: () -> Void = {}
     var onOpenBackupImport: () -> Void = {}
     var onStartPlanDay: ((PlanVersion, TrainingDay, UUID?) -> Void)?
     var onStartFreeWorkout: ((UUID?) -> Void)?
@@ -109,12 +108,6 @@ struct HomeView: View {
                         subtitle: String(localized: "Build rotating training days"),
                         systemImage: "list.clipboard",
                         action: onOpenPlans
-                    )
-                    emptyChoiceRow(
-                        title: String(localized: "Import CSV history"),
-                        subtitle: String(localized: "Bring in past workouts from CSV files"),
-                        systemImage: "square.and.arrow.down",
-                        action: onOpenCSVImport
                     )
                     emptyChoiceRow(
                         title: String(localized: "Load JSON backup"),
