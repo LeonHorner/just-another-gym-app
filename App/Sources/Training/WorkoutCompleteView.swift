@@ -45,7 +45,7 @@ struct WorkoutCompleteView: View {
         .background(Color(.systemGroupedBackground))
         .safeAreaInset(edge: .bottom) {
             Button(action: onDone) {
-                Text(String(localized: "Done"))
+                Text(String(appLocalized: "Done"))
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
@@ -61,7 +61,7 @@ struct WorkoutCompleteView: View {
     private var header: some View {
         VStack(spacing: 12) {
             CompletionCheckmark()
-            Text(String(localized: "Workout complete"))
+            Text(String(appLocalized: "Workout complete"))
                 .font(.largeTitle.bold())
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
@@ -93,12 +93,12 @@ struct WorkoutCompleteView: View {
             : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
         return layout {
             keyFigure(
-                String(localized: "Duration"),
+                String(appLocalized: "Duration"),
                 value: AppFormatting.formatDuration(seconds: summary.durationSeconds)
             )
-            keyFigure(String(localized: "Working sets"), value: "\(summary.workingSetCount)")
+            keyFigure(String(appLocalized: "Working sets"), value: "\(summary.workingSetCount)")
             keyFigure(
-                String(localized: "Volume"),
+                String(appLocalized: "Volume"),
                 value: AppFormatting.formatVolume(summary.tonnage, unit: workout.weightUnit)
             )
         }
@@ -127,7 +127,7 @@ struct WorkoutCompleteView: View {
 
     private var exerciseOverview: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(String(localized: "Exercises"))
+            Text(String(appLocalized: "Exercises"))
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             ForEach(summary.exercises) { entry in
@@ -143,7 +143,7 @@ struct WorkoutCompleteView: View {
         let kind = variant?.weightKind ?? .absolute
         let sets = entry.workingSets.map { AppFormatting.formatSetCompact($0, unit: workout.weightUnit, kind: kind) }
         return VStack(alignment: .leading, spacing: 6) {
-            Text(exercise?.name ?? String(localized: "Exercise"))
+            Text(exercise?.name ?? String(appLocalized: "Exercise"))
                 .font(.body.weight(.semibold))
             if let variantLabel = store.variantLabel(id: entry.variantId) {
                 Text(variantLabel)
@@ -163,7 +163,7 @@ struct WorkoutCompleteView: View {
                 .foregroundStyle(AppTheme.completedAccentText(for: colorScheme))
             }
             if !entry.hasPreviousSession {
-                Text(String(localized: "Logged for the first time"))
+                Text(String(appLocalized: "Logged for the first time"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

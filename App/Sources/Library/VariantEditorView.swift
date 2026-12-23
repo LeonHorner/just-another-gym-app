@@ -81,23 +81,23 @@ struct VariantEditorView: View {
                     newEquipmentType = ""
                     showNewEquipmentType = true
                 } label: {
-                    Label(String(localized: "Add custom equipment type"), systemImage: "plus.circle")
+                    Label(String(appLocalized: "Add custom equipment type"), systemImage: "plus.circle")
                 }
-                Picker(String(localized: "Weight type"), selection: $weightKind) {
+                Picker(String(appLocalized: "Weight type"), selection: $weightKind) {
                     ForEach(WeightKind.allCases, id: \.self) { kind in
                         Text(AppFormatting.weightKindLabel(kind)).tag(kind)
                     }
                 }
                 if weightKind != .bodyweight {
                     LabeledTextField(
-                        title: String(localized: "Base weight (\(unit.rawValue), optional)"),
-                        placeholder: String(localized: "e.g., 35"),
+                        title: String(appLocalized: "Base weight (\(unit.rawValue), optional)"),
+                        placeholder: String(appLocalized: "e.g., 35"),
                         text: $baseWeightText
                     )
                     .keyboardType(.decimalPad)
                 }
             } header: {
-                Text(String(localized: "Equipment"))
+                Text(String(appLocalized: "Equipment"))
             } footer: {
                 if weightKind != .bodyweight {
                     Text(baseWeightHelperText)
@@ -109,19 +109,19 @@ struct VariantEditorView: View {
             }
 
             Section {
-                Picker(String(localized: "Gym availability"), selection: $gymAvailability) {
-                    Text(String(localized: "All gyms")).tag(GymAvailability.allGyms)
-                    Text(String(localized: "Selected gyms")).tag(GymAvailability.selectedGyms)
+                Picker(String(appLocalized: "Gym availability"), selection: $gymAvailability) {
+                    Text(String(appLocalized: "All gyms")).tag(GymAvailability.allGyms)
+                    Text(String(appLocalized: "Selected gyms")).tag(GymAvailability.selectedGyms)
                 }
                 .pickerStyle(.segmented)
 
                 if gymAvailability == .allGyms {
-                    Text(String(localized: "Available automatically in every current and future gym with one shared history."))
+                    Text(String(appLocalized: "Available automatically in every current and future gym with one shared history."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
                     if store.snapshot.gyms.isEmpty {
-                        Text(String(localized: "No gyms added yet. You can leave this unassigned and assign it later."))
+                        Text(String(appLocalized: "No gyms added yet. You can leave this unassigned and assign it later."))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     } else {
@@ -148,38 +148,38 @@ struct VariantEditorView: View {
                         }
                         Text(
                             selectedGymIds.isEmpty
-                                ? String(localized: "Without a gym this variant is not offered in workouts at a gym until you assign it.")
-                                : String(localized: "Selected gyms share one history and weight progression for this machine.")
+                                ? String(appLocalized: "Without a gym this variant is not offered in workouts at a gym until you assign it.")
+                                : String(appLocalized: "Selected gyms share one history and weight progression for this machine.")
                         )
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
                 }
             } header: {
-                Text(String(localized: "Gyms"))
+                Text(String(appLocalized: "Gyms"))
             }
 
             Section {
                 LabeledTextField(
-                    title: String(localized: "Machine settings"),
-                    placeholder: String(localized: "Seat height, handle, pin, cue"),
+                    title: String(appLocalized: "Machine settings"),
+                    placeholder: String(appLocalized: "Seat height, handle, pin, cue"),
                     text: $settings,
                     systemImage: "slider.horizontal.3",
                     axis: .vertical,
                     lineLimit: 2...5
                 )
             } header: {
-                Text(String(localized: "Machine settings"))
+                Text(String(appLocalized: "Machine settings"))
             }
 
             instructionsSection
 
-            Section(String(localized: "Media & reference")) {
+            Section(String(appLocalized: "Media & reference")) {
                 PhotosPicker(
                     selection: $selectedPhotoItem,
                     matching: .any(of: [.images, .videos])
                 ) {
-                    Label(String(localized: "Add photo or short video"), systemImage: "photo.on.rectangle.angled")
+                    Label(String(appLocalized: "Add photo or short video"), systemImage: "photo.on.rectangle.angled")
                 }
 
                 ForEach(attachments.current, id: \.self) { filename in
@@ -193,13 +193,13 @@ struct VariantEditorView: View {
                         } label: {
                             Image(systemName: "trash")
                         }
-                        .accessibilityLabel(String(localized: "Delete attachment"))
+                        .accessibilityLabel(String(appLocalized: "Delete attachment"))
                     }
                 }
 
                 LabeledTextField(
-                    title: String(localized: "External video URL (optional)"),
-                    placeholder: String(localized: "https://…"),
+                    title: String(appLocalized: "External video URL (optional)"),
+                    placeholder: String(appLocalized: "https://…"),
                     text: $externalURLText
                 )
                 .keyboardType(.URL)
@@ -214,26 +214,26 @@ struct VariantEditorView: View {
             }
         }
         .dismissibleKeyboard()
-        .navigationTitle(existingVariant == nil ? String(localized: "New variant") : String(localized: "Edit variant"))
+        .navigationTitle(existingVariant == nil ? String(appLocalized: "New variant") : String(appLocalized: "Edit variant"))
         .confirmsDiscardingChanges(hasChanges, showsBackButton: !isPresentedModally) {
             attachments.obsoleteAfterDiscarding.forEach(LocalMediaStorage.delete(filename:))
             dismiss()
         }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button(String(localized: "Save")) {
+                Button(String(appLocalized: "Save")) {
                     saveAndClose()
                 }
                 .disabled(equipment.isEmpty || (weightKind != .bodyweight && !weightIncrement.isValid))
             }
         }
-        .alert(String(localized: "New equipment type"), isPresented: $showNewEquipmentType) {
-            TextField(String(localized: "e.g., Landmine"), text: $newEquipmentType)
-            Button(String(localized: "Cancel"), role: .cancel) {}
-            Button(String(localized: "Add")) { addEquipmentType() }
+        .alert(String(appLocalized: "New equipment type"), isPresented: $showNewEquipmentType) {
+            TextField(String(appLocalized: "e.g., Landmine"), text: $newEquipmentType)
+            Button(String(appLocalized: "Cancel"), role: .cancel) {}
+            Button(String(appLocalized: "Add")) { addEquipmentType() }
                 .disabled(newEquipmentType.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         } message: {
-            Text(String(localized: "You can select it for other variants as well."))
+            Text(String(appLocalized: "You can select it for other variants as well."))
         }
         .onChange(of: equipment) { oldValue, newValue in
             // Suggests the matching weight type for new variants only; existing history keeps its type.
@@ -289,20 +289,20 @@ struct VariantEditorView: View {
     }
 
     private var equipmentPicker: some View {
-        Picker(String(localized: "Equipment"), selection: $equipment) {
+        Picker(String(appLocalized: "Equipment"), selection: $equipment) {
             if equipment.isEmpty {
-                Text(String(localized: "Select")).tag("")
+                Text(String(appLocalized: "Select")).tag("")
             }
             ForEach(EquipmentCatalog.presets, id: \.self) { preset in
                 Text(
                     preset == EquipmentCatalog.bodyweight
-                        ? String(localized: "None / bodyweight")
+                        ? String(appLocalized: "None / bodyweight")
                         : AppFormatting.localizedEquipment(preset)
                 )
                 .tag(preset)
             }
             if !customEquipmentTypes.isEmpty {
-                Section(String(localized: "Custom types")) {
+                Section(String(appLocalized: "Custom types")) {
                     ForEach(customEquipmentTypes, id: \.self) { type in
                         Text(type).tag(type)
                     }
@@ -336,32 +336,32 @@ struct VariantEditorView: View {
         let standard = standardInstructions
         return Section {
             LabeledTextField(
-                title: String(localized: "Setup"),
-                placeholder: String(localized: "Seat, stance, grip"),
+                title: String(appLocalized: "Setup"),
+                placeholder: String(appLocalized: "Seat, stance, grip"),
                 text: instructionBinding($ownSetup, standard: standard?.setup),
                 axis: .vertical,
                 lineLimit: 2...10
             )
             LabeledTextField(
-                title: String(localized: "Execution"),
-                placeholder: String(localized: "How to perform the exercise"),
+                title: String(appLocalized: "Execution"),
+                placeholder: String(appLocalized: "How to perform the exercise"),
                 text: instructionBinding($ownExecution, standard: standard?.execution),
                 axis: .vertical,
                 lineLimit: 2...10
             )
             if standard != nil, ownSetup != nil || ownExecution != nil {
-                Button(String(localized: "Reset to default")) {
+                Button(String(appLocalized: "Reset to default")) {
                     ownSetup = nil
                     ownExecution = nil
                 }
             }
         } header: {
-            Text(String(localized: "Instructions"))
+            Text(String(appLocalized: "Instructions"))
         } footer: {
             if standard == nil {
-                Text(String(localized: "Optional. Shown with the exercise and during the workout."))
+                Text(String(appLocalized: "Optional. Shown with the exercise and during the workout."))
             } else {
-                Text(String(localized: "An empty field shows the default text."))
+                Text(String(appLocalized: "An empty field shows the default text."))
             }
         }
     }
@@ -382,17 +382,17 @@ struct VariantEditorView: View {
 
     private var weightIncrementSection: some View {
         Section {
-            Picker(String(localized: "Weight increments"), selection: $weightIncrement.mode) {
-                Text(String(localized: "Weight step")).tag(WeightIncrementForm.Mode.step)
-                Text(String(localized: "Fixed weights")).tag(WeightIncrementForm.Mode.fixedWeights)
+            Picker(String(appLocalized: "Weight increments"), selection: $weightIncrement.mode) {
+                Text(String(appLocalized: "Weight step")).tag(WeightIncrementForm.Mode.step)
+                Text(String(appLocalized: "Fixed weights")).tag(WeightIncrementForm.Mode.fixedWeights)
             }
             .pickerStyle(.segmented)
 
             switch weightIncrement.mode {
             case .step:
                 LabeledTextField(
-                    title: String(localized: "Weight step (\(unit.rawValue))"),
-                    placeholder: String(localized: "e.g., 2.5"),
+                    title: String(appLocalized: "Weight step (\(unit.rawValue))"),
+                    placeholder: String(appLocalized: "e.g., 2.5"),
                     text: $weightIncrement.stepText
                 )
                 .keyboardType(.decimalPad)
@@ -405,17 +405,17 @@ struct VariantEditorView: View {
                     // The new row has to exist before it can receive the focus.
                     Task { focusedWeightEntry = id }
                 } label: {
-                    Label(String(localized: "Add weight"), systemImage: "plus.circle")
+                    Label(String(appLocalized: "Add weight"), systemImage: "plus.circle")
                 }
             }
         } header: {
-            Text(String(localized: "Weight increments"))
+            Text(String(appLocalized: "Weight increments"))
         } footer: {
             switch weightIncrement.mode {
             case .step:
-                Text(String(localized: "Suggestions go up and down by this step."))
+                Text(String(appLocalized: "Suggestions go up and down by this step."))
             case .fixedWeights:
-                Text(String(localized: "Suggestions only use the weights in this list, for example the plates of a weight stack."))
+                Text(String(appLocalized: "Suggestions only use the weights in this list, for example the plates of a weight stack."))
             }
         }
     }
@@ -423,7 +423,7 @@ struct VariantEditorView: View {
     private func fixedWeightRow(_ entry: Binding<WeightIncrementForm.Entry>) -> some View {
         let id = entry.wrappedValue.id
         return HStack {
-            TextField(String(localized: "Weight"), text: entry.text)
+            TextField(String(appLocalized: "Weight"), text: entry.text)
                 .keyboardType(.decimalPad)
                 .focused($focusedWeightEntry, equals: id)
             Text(unit.rawValue)
@@ -436,18 +436,18 @@ struct VariantEditorView: View {
                     .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel(String(localized: "Remove weight \(entry.wrappedValue.text)"))
+            .accessibilityLabel(String(appLocalized: "Remove weight \(entry.wrappedValue.text)"))
         }
     }
 
     private var baseWeightHelperText: String {
         switch weightKind {
         case .assisted:
-            return String(localized: "Base weight is added to your logged assistance to show what to set on the machine (e.g., 35 + 25 = −60).")
+            return String(appLocalized: "Base weight is added to your logged assistance to show what to set on the machine (e.g., 35 + 25 = −60).")
         case .absolute:
-            return String(localized: "Optional starting weight (e.g., barbell or sled). The workout shows how many plates to load beyond this weight.")
+            return String(appLocalized: "Optional starting weight (e.g., barbell or sled). The workout shows how many plates to load beyond this weight.")
         case .added:
-            return String(localized: "Optional base weight (e.g., dip belt or chain) added to your logged extra weight during workouts.")
+            return String(appLocalized: "Optional base weight (e.g., dip belt or chain) added to your logged extra weight during workouts.")
         case .bodyweight:
             return ""
         }
@@ -456,7 +456,7 @@ struct VariantEditorView: View {
     private func importSelectedMedia(_ item: PhotosPickerItem) async {
         do {
             guard let data = try await item.loadTransferable(type: Data.self) else {
-                mediaError = String(localized: "Could not load selected file.")
+                mediaError = String(appLocalized: "Could not load selected file.")
                 return
             }
             let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"

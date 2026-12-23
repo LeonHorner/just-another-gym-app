@@ -34,7 +34,7 @@ extension View {
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button(String(localized: "Done")) { Keyboard.dismiss() }
+                    Button(String(appLocalized: "Done")) { Keyboard.dismiss() }
                         .fontWeight(.semibold)
                 }
             }

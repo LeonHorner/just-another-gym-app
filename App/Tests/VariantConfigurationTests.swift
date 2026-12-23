@@ -91,7 +91,7 @@ struct VariantConfigurationTests {
         let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
         let exercise = store.saveExercise(Exercise(name: "Row"))
         let variant = store.saveVariant(Variant(exerciseId: exercise.id, gymAvailability: .allGyms, equipment: "Landmine"))
-        let vm = ActiveWorkoutViewModel.startFreeWorkout(title: "Free", gymId: nil, store: store)
+        let vm = ActiveWorkoutViewModel.startFreeWorkout(gymId: nil, store: store)
         vm.addExercise(exerciseId: exercise.id, variantId: variant.id, store: store)
 
         #expect(vm.currentLiveActivitySnapshot(store: store).variantName == "Landmine")
