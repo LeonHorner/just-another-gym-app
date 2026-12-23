@@ -1,6 +1,7 @@
 package at.leonhorner.justanothergymapp.training
 
 import android.content.Context
+import android.os.Build
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.data.GymStore
 import java.util.UUID
@@ -150,7 +151,9 @@ class ActiveWorkoutSessionManager(
     }
 
     private fun startRest(event: CompletedSetRestEvent) {
-        if (!store.state.value.hasRequestedNotificationPermission) {
+        // Before Android 13 notifications need no permission, so there is nothing to ask for.
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        if (needsPermission && !store.state.value.hasRequestedNotificationPermission) {
             store.markNotificationPermissionRequested()
             _showNotificationRationale.value = true
         }
