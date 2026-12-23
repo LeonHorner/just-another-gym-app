@@ -21,6 +21,10 @@ struct PlanDraft: Equatable {
         name = plan?.name ?? ""
         let planDays = plan?.latestVersion?.days ?? []
         days = planDays.isEmpty ? [TrainingDay(name: firstDayName)] : planDays
+        // Linked exercises are edited as neighbors, also in plans that stored them apart.
+        for index in days.indices {
+            days[index].exercises.gatherSupersets()
+        }
         durationCycles = plan?.durationCycles
     }
 
@@ -47,7 +51,33 @@ struct PlanDraft: Equatable {
 
     mutating func removeExercises(at offsets: IndexSet, fromDay dayIndex: Int) {
         guard days.indices.contains(dayIndex) else { return }
-        remove(day: false) { $0[dayIndex].exercises.remove(atOffsets: offsets) }
+        remove(day: false) { days in
+            for index in offsets.sorted(by: >) {
+                days[dayIndex].exercises.removeSupersetMember(at: index)
+            }
+        }
+    }
+
+    mutating func moveExercise(at index: Int, later: Bool, inDay dayIndex: Int) {
+        guard days.indices.contains(dayIndex) else { return }
+        days[dayIndex].exercises.moveSupersetMember(at: index, later: later)
+    }
+
+    /// Drag and drop in a list; `destination` is the offset before the dragged exercise is taken out.
+    mutating func moveExercise(from offsets: IndexSet, to destination: Int, inDay dayIndex: Int) {
+        guard days.indices.contains(dayIndex), let source = offsets.first else { return }
+        let target = destination > source ? destination - 1 : destination
+        days[dayIndex].exercises.moveSupersetMember(from: source, to: target)
+    }
+
+    /// Links the exercise with the next one of the day, or separates them if they are linked.
+    mutating func toggleSupersetWithNext(at index: Int, inDay dayIndex: Int) {
+        guard days.indices.contains(dayIndex) else { return }
+        if days[dayIndex].exercises.isLinkedToNext(index) {
+            days[dayIndex].exercises.splitSuperset(after: index)
+        } else {
+            days[dayIndex].exercises.linkSuperset(index, with: index + 1)
+        }
     }
 
     private mutating func remove(day: Bool, _ change: (inout [TrainingDay]) -> Void) {

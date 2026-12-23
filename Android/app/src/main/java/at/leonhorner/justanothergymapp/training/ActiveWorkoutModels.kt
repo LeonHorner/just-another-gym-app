@@ -5,6 +5,7 @@ package at.leonhorner.justanothergymapp.training
 import at.leonhorner.justanothergymapp.core.model.InstantIso8601Serializer
 import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.SetType
+import at.leonhorner.justanothergymapp.core.model.SupersetMember
 import at.leonhorner.justanothergymapp.core.model.UuidSerializer
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
@@ -44,7 +45,7 @@ data class ActiveExerciseItem(
     val repRange: RepRange,
     val plannedSets: Int,
     val restSeconds: Int,
-    val supersetGroup: Int? = null,
+    override val supersetGroup: Int? = null,
     val note: String = "",
     val isSkipped: Boolean = false,
     val isPlanned: Boolean = true,
@@ -55,8 +56,10 @@ data class ActiveExerciseItem(
     val resetWeight: Double? = null,
     val sets: List<ActiveSetRow> = emptyList(),
     val previousSets: List<WorkoutSet> = emptyList(),
-) {
+) : SupersetMember<ActiveExerciseItem> {
     val hasLoggedSets: Boolean get() = sets.any { it.isCompleted }
+
+    override fun withSupersetGroup(group: Int?) = copy(supersetGroup = group)
 }
 
 @Serializable

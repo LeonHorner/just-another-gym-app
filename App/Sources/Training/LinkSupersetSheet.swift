@@ -12,7 +12,7 @@ struct LinkSupersetSheet: View {
         NavigationStack {
             List {
                 Section {
-                    Text(String(localized: "Paired exercises alternate without rest after A and share rest after B. Your saved plan stays unchanged."))
+                    Text(String(localized: "Paired exercises move next to each other, alternate without rest after A and share rest after B. Your saved plan stays unchanged."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -25,7 +25,7 @@ struct LinkSupersetSheet: View {
                             dismiss()
                         } label: {
                             HStack {
-                                Text(name)
+                                Text("\(viewModel.pillLabel(for: idx)). \(name)")
                                     .foregroundStyle(.primary)
                                 Spacer()
                                 Image(systemName: "link")

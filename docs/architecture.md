@@ -210,3 +210,10 @@ Dated entries; newest last. Each states the decision and its rationale.
   does not change its training days. Exports carry it as the optional
   `durationCycles` field (format version unchanged). `SchemaV4` stores it in one
   independent model, so existing stores migrate with a lightweight stage.
+- **2026-12-23 — Supersets are created by linking neighbors and numbered by
+  position.** Choosing "Superset 1–4" per exercise exposed the stored group
+  number, and that number was also shown as the position, so a superset in the
+  middle of a workout started again at 1. `supersetGroup` now only identifies
+  which exercises belong together; labels are derived from the order. Linked
+  exercises are kept next to each other. The stored data and the export format
+  are unchanged.

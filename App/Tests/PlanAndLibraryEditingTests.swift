@@ -43,6 +43,29 @@ struct PlanAndLibraryEditingTests {
         #expect(edited.hasChanges(from: original))
     }
 
+    @Test("Exercises are linked and separated with their neighbor and moved as one superset")
+    func supersets() {
+        let original = draft(TrainingDay(name: "Legs", exercises: [exercise(), exercise(), exercise()]))
+        let ids = original.days[0].exercises.map(\.exerciseId)
+        var edited = original
+
+        edited.toggleSupersetWithNext(at: 1, inDay: 0)
+        #expect(edited.days[0].exercises.map(\.supersetGroup) == [nil, 1, 1])
+
+        var moved = edited
+        moved.moveExercise(at: 0, later: true, inDay: 0)
+        #expect(moved.days[0].exercises.map(\.exerciseId) == [ids[1], ids[2], ids[0]])
+
+        // Dropped at the end of the list, the first partner leaves the superset.
+        var dragged = moved
+        dragged.moveExercise(from: IndexSet(integer: 0), to: 3, inDay: 0)
+        #expect(dragged.days[0].exercises.map(\.exerciseId) == [ids[2], ids[0], ids[1]])
+        #expect(dragged.days[0].exercises.map(\.supersetGroup) == [nil, nil, nil])
+
+        edited.toggleSupersetWithNext(at: 1, inDay: 0)
+        #expect(!edited.hasChanges(from: original))
+    }
+
     @Test("A removed day comes back with its exercises until the days change again")
     func undoRemovedDay() {
         let first = TrainingDay(name: "Push", exercises: [exercise()])

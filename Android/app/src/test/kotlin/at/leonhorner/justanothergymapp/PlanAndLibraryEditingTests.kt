@@ -41,6 +41,18 @@ class PlanAndLibraryEditingTests {
     }
 
     @Test
+    fun exercisesAreLinkedAndSeparatedWithTheirNeighbor() {
+        val day = TrainingDay(name = "Legs", exercises = List(3) { PlanExercise(UUID.randomUUID(), 3, RepRange(8, 12)) })
+        val draft = PlanDraft.of(plan(day), "Day 1")
+
+        val linked = draft.toggleSupersetWithNext(0, 1)
+
+        assertEquals(listOf(null, 1, 1), linked.toDays()[0].exercises.map { it.supersetGroup })
+        assertEquals(draft, linked.toggleSupersetWithNext(0, 1))
+        assertEquals(listOf(null, null), linked.removeExercise(0, 2).toDays()[0].exercises.map { it.supersetGroup })
+    }
+
+    @Test
     fun theDurationOfAPlanIsPartOfTheDraft() {
         val plan = plan(TrainingDay(name = "Push")).copy(durationCycles = 8)
 
@@ -79,7 +91,7 @@ class PlanAndLibraryEditingTests {
 
         assertEquals(listOf("B", "A"), draft.moveDay(0, 1).toDays().map { it.name })
         assertEquals(draft, draft.moveDay(0, 2))
-        assertEquals(listOf(exercises[2], exercises[0], exercises[1]), draft.moveExercise(0, 2, 0).toDays()[0].exercises)
+        assertEquals(listOf(exercises[0], exercises[2], exercises[1]), draft.moveExercise(0, 2, later = false).toDays()[0].exercises)
         assertEquals(listOf(exercises[0], exercises[2]), draft.removeExercise(0, 1).toDays()[0].exercises)
         assertEquals(listOf("B"), draft.removeDay(0).toDays().map { it.name })
     }
