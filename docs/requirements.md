@@ -42,7 +42,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   together. A superset takes one number in the order of the day, its exercises
   get letters: 1, 2, 3A, 3B, 4.
 - Plans are versioned. Every change, manual or from an AI suggestion, creates a
-  new version with date and reason; past sessions keep their version.
+  new version with date and reason; past sessions keep their version. Saving
+  without a change or with only a new duration keeps the current version.
 
 ## Gyms and exercise variants
 

@@ -33,8 +33,12 @@ struct PlanDraft: Equatable {
     }
 
     func hasChanges(from original: PlanDraft) -> Bool {
+        needsNewVersion(comparedTo: original) || durationCycles != original.durationCycles
+    }
+
+    /// The duration belongs to the plan itself, so changing only that keeps the current version.
+    func needsNewVersion(comparedTo original: PlanDraft) -> Bool {
         name != original.name || reason != original.reason || days != original.days
-            || durationCycles != original.durationCycles
     }
 
     // MARK: - Days and exercises

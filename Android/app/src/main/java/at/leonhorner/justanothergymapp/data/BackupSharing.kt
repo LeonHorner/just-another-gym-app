@@ -8,13 +8,12 @@ import androidx.core.content.FileProvider
 import at.leonhorner.justanothergymapp.GymApplication
 import java.io.File
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 
 /** Shares the backup as a file, because a text in an intent must not be larger than about 1 MB. */
 object BackupSharing {
     fun fileName(now: Instant, zone: ZoneId = ZoneId.systemDefault()): String =
-        "just-another-gym-app-backup-${LocalDate.ofInstant(now, zone)}.json"
+        "just-another-gym-app-backup-${now.atZone(zone).toLocalDate()}.json"
 
     /** Replaces the file of an earlier share, so that no copies pile up. */
     fun writeFile(directory: File, name: String, json: String): File {

@@ -165,7 +165,7 @@ fun TrainingCalendarSheet(
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                     )
                                     Text(
-                                        text = "${timeFormatter.format(session.startedAt)} · ${stringResource(R.string.home_exercise_count, session.exercises.size)} · ${
+                                        text = "${timeFormatter.format(session.startedAt)} · ${pluralStringResource(R.plurals.exercise_count, session.exercises.size, session.exercises.size)} · ${
                                             AppFormatting.formatDuration(session.durationSeconds)
                                         }",
                                         style = MaterialTheme.typography.bodySmall,

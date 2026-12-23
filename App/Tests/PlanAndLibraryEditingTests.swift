@@ -41,6 +41,10 @@ struct PlanAndLibraryEditingTests {
         var edited = original
         edited.durationCycles = 8
         #expect(edited.hasChanges(from: original))
+        #expect(!edited.needsNewVersion(comparedTo: original))
+
+        edited.reason = "Shorter block"
+        #expect(edited.needsNewVersion(comparedTo: original))
     }
 
     @Test("Exercises are linked and separated with their neighbor and moved as one superset")

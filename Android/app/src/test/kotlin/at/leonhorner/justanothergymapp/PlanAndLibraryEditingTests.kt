@@ -63,6 +63,15 @@ class PlanAndLibraryEditingTests {
     }
 
     @Test
+    fun onlyChangesOfTheVersionItselfNeedANewVersion() {
+        val draft = PlanDraft.of(plan(TrainingDay(name = "Push")), "Day 1")
+
+        assertEquals(false, draft.needsNewVersion(draft))
+        assertEquals(false, draft.copy(durationCycles = 8).needsNewVersion(draft))
+        assertEquals(true, draft.copy(durationCycles = 8, reason = "Shorter block").needsNewVersion(draft))
+    }
+
+    @Test
     fun aDayWithoutANameKeepsItsExercises() {
         val day = TrainingDay(name = "Push", exercises = listOf(PlanExercise(UUID.randomUUID(), 3, RepRange(8, 12))))
 

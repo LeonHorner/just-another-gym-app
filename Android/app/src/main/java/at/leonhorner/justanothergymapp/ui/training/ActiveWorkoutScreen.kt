@@ -200,14 +200,16 @@ fun ActiveWorkoutScreen(
         pagedIds = exerciseIds
         if (exerciseIds.isEmpty()) return@LaunchedEffect
         val target = workout.selectedExerciseIndex.coerceIn(0, exerciseIds.lastIndex)
-        if (pagerState.currentPage == target) return@LaunchedEffect
+        val isHalfway = !pagerState.isScrollInProgress && pagerState.currentPageOffsetFraction != 0f
+        if (pagerState.targetPage == target && !isHalfway) return@LaunchedEffect
         // After removing or reordering the same exercise only has a new page number, so nothing should slide.
         if (isSameList && !reduceMotion) pagerState.animateScrollToPage(target) else pagerState.scrollToPage(target)
     }
     LaunchedEffect(workout.selectedExerciseIndex) { editingSetsItemId = null }
-    LaunchedEffect(pagerState.currentPage) {
-        if (workout.exercises.isNotEmpty() && pagerState.currentPage != workout.selectedExerciseIndex) {
-            controller.selectExercise(pagerState.currentPage)
+    // The target page, because the current page also changes for every exercise passed on the way to a distant one.
+    LaunchedEffect(pagerState.targetPage) {
+        if (workout.exercises.isNotEmpty() && pagerState.targetPage != workout.selectedExerciseIndex) {
+            controller.selectExercise(pagerState.targetPage)
         }
     }
 

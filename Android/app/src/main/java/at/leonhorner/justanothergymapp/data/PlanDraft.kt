@@ -52,6 +52,9 @@ data class PlanDraft(
     val isValid: Boolean
         get() = name.isNotBlank() && days.isNotEmpty() && days.all { day -> day.exercises.all { it.repRange != null } }
 
+    /** The duration belongs to the plan itself, so changing only that keeps the current version. */
+    fun needsNewVersion(original: PlanDraft): Boolean = copy(durationCycles = original.durationCycles) != original
+
     fun updateDay(index: Int, change: (Day) -> Day): PlanDraft =
         copy(days = days.mapIndexed { i, day -> if (i == index) change(day) else day })
 

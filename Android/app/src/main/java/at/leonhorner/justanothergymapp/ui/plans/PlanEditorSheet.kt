@@ -1,5 +1,6 @@
 package at.leonhorner.justanothergymapp.ui.plans
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
@@ -49,8 +51,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -101,9 +106,12 @@ fun PlanEditorSheet(
             dayFallback = { context.getString(R.string.plans_day_header, it + 1) },
         )
         if (existingPlan == null) {
-            store.createPlan(draft.name.trim(), version, draft.durationCycles)
+            val created = store.createPlan(draft.name.trim(), version, draft.durationCycles)
+            store.setActivePlan(created.id)
         } else {
-            store.appendPlanVersion(version, existingPlan.id, newName = draft.name.trim())
+            if (draft.needsNewVersion(initial)) {
+                store.appendPlanVersion(version, existingPlan.id, newName = draft.name.trim())
+            }
             store.setPlanDuration(draft.durationCycles, existingPlan.id)
         }
         onDismiss()
@@ -280,14 +288,24 @@ private fun DurationSelector(cycles: Int?, onSelect: (Int?) -> Unit) {
         Spacer(Modifier.width(8.dp))
         Box {
             OutlinedButton(onClick = { expanded = true }) { Text(label(cycles)) }
+            // Opens with the current duration in view, one row below the top edge.
+            val rowHeight = with(LocalDensity.current) { 48.dp.roundToPx() }
+            val scrollState = remember(expanded) { ScrollState(rowHeight * ((cycles ?: 0) - 1).coerceAtLeast(0)) }
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
                 modifier = Modifier.heightIn(max = 360.dp),
+                scrollState = scrollState,
             ) {
                 (listOf(null) + (1..maxOf(MAX_DURATION_CYCLES, cycles ?: 0))).forEach { value ->
                     DropdownMenuItem(
                         text = { Text(label(value)) },
+                        trailingIcon = {
+                            if (value == cycles) {
+                                Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            }
+                        },
+                        modifier = Modifier.semantics { selected = value == cycles },
                         onClick = {
                             onSelect(value)
                             expanded = false
@@ -317,7 +335,7 @@ private fun MoveAndRemoveButtons(index: Int, count: Int, canRemove: Boolean, onM
 private fun PlanExerciseFields(exercise: PlanDraft.Exercise, onChange: (PlanDraft.Exercise) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = stringResource(R.string.plans_sets_count, exercise.sets),
+            text = pluralStringResource(R.plurals.plans_sets_count, exercise.sets, exercise.sets),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f),
         )
