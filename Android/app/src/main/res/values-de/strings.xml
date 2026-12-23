@@ -424,4 +424,31 @@
     <string name="discard_keep">Weiter bearbeiten</string>
     <string name="discard_message">Deine Änderungen sind noch nicht gespeichert.</string>
     <string name="discard_title">Änderungen verwerfen?</string>
+
+    <!-- Plate calculator -->
+    <string name="plates_header">Scheiben</string>
+    <string name="plates_set">Scheibensatz</string>
+    <string name="plates_sets">Scheibensätze</string>
+    <string name="plates_new_set">Neuer Scheibensatz</string>
+    <string name="plates_edit_set">Scheibensatz bearbeiten</string>
+    <string name="plates_edit_named">%1$s bearbeiten</string>
+    <string name="plates_delete_named">%1$s löschen</string>
+    <string name="plates_delete_message">Varianten, die ihn nutzen, verwenden dann den Standard-Scheibensatz des Gyms.</string>
+    <string name="plates_default_set">Standard-Scheibensatz</string>
+    <string name="plates_gym_default">Standard des Gyms</string>
+    <string name="plates_suggested_name">Freihantelbereich</string>
+    <string name="plates_name_label">Name</string>
+    <string name="plates_name_placeholder">z. B. Beinpresse</string>
+    <string name="plates_count_label">Anzahl</string>
+    <string name="plates_add">Scheibe hinzufügen</string>
+    <string name="plates_editor_hint">Entferne, was es in diesem Bereich nicht gibt. Die Anzahl zählt einzelne Scheiben; lass sie leer, wenn immer genug da sind.</string>
+    <string name="plates_gym_hint">Optional. Bei Varianten mit Scheibenrechner zeigt das Training, welche dieser Scheiben du auflegst.</string>
+    <string name="plates_picker_hint">Gilt für diese Übungsvariante in diesem Gym, auch in späteren Trainings.</string>
+    <string name="plates_open_sets">Scheibensätze öffnen</string>
+    <string name="plates_set_up">Scheiben für dieses Gym festlegen</string>
+    <string name="plates_use">Scheibenrechner verwenden</string>
+    <string name="plates_per_side">Pro Seite</string>
+    <string name="plates_total">Gesamt</string>
+    <string name="plates_variant_hint">Das Training zeigt, welche Scheiben aus dem Scheibensatz deines Gyms du auflegst.</string>
+    <string name="plates_variant_hint_base">Das Training zeigt, welche Scheiben aus dem Scheibensatz deines Gyms du auflegst. Das Grundgewicht, zum Beispiel die Stange, wird vorher abgezogen.</string>
 </resources>

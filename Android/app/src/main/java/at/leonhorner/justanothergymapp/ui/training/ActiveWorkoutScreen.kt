@@ -86,6 +86,8 @@ import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.VariantResolver
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.plateSetFor
+import at.leonhorner.justanothergymapp.core.model.usesPlateCalculator
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
@@ -123,6 +125,7 @@ fun ActiveWorkoutScreen(
     val timerSnap by restTimer.snapshot.collectAsState()
     val storeState by store.state.collectAsState()
     val weightUnit = storeState.snapshot.weightUnitForGym(workout.gymId)
+    val gym = storeState.snapshot.gyms.firstOrNull { it.id == workout.gymId }
     val isGerman = AppFormatting.isGermanLocale()
     val reduceMotion = rememberReduceMotion()
 
@@ -143,6 +146,7 @@ fun ActiveWorkoutScreen(
     var supersetIndex by remember { mutableStateOf<Int?>(null) }
     var detailExerciseIndex by remember { mutableStateOf<Int?>(null) }
     var editingSetTarget by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var plateSetVariantId by remember { mutableStateOf<UUID?>(null) }
     var noteEditingIndex by remember { mutableStateOf<Int?>(null) }
     var targetEditingIndex by remember { mutableStateOf<Int?>(null) }
     var noteDraft by remember { mutableStateOf("") }
@@ -497,9 +501,23 @@ fun ActiveWorkoutScreen(
 
                                 val nextWeight = item.sets.firstOrNull { it.type == SetType.working && !it.isCompleted }
                                     ?.let { it.weight ?: it.suggestedWeight }
-                                variant?.machineLoadBreakdown(nextWeight)?.let { breakdown ->
-                                    Spacer(Modifier.height(6.dp))
-                                    GymTagPill(text = AppFormatting.formatMachineLoadCue(breakdown, weightUnit, isGerman))
+                                if (variant != null && gym != null && variant.usesPlateCalculator) {
+                                    val nextSet = controller.nextUnloggedSetIndex(pageIdx)?.let(item.sets::getOrNull)
+                                        ?: item.sets.lastOrNull { it.type == SetType.working }
+                                    Spacer(Modifier.height(8.dp))
+                                    PlateLoadButton(
+                                        variant = variant,
+                                        gym = gym,
+                                        weight = nextSet?.let { it.weight ?: it.suggestedWeight },
+                                        unit = weightUnit,
+                                        darkTheme = darkTheme,
+                                        onClick = { plateSetVariantId = variant.id },
+                                    )
+                                } else {
+                                    variant?.machineLoadBreakdown(nextWeight)?.let { breakdown ->
+                                        Spacer(Modifier.height(6.dp))
+                                        GymTagPill(text = AppFormatting.formatMachineLoadCue(breakdown, weightUnit, isGerman))
+                                    }
                                 }
 
                                 Spacer(Modifier.height(8.dp))
@@ -604,6 +622,8 @@ fun ActiveWorkoutScreen(
             SetInputBottomSheet(
                 row = row,
                 variant = variant,
+                plateSet = variant?.let { gym?.plateSetFor(it.id) },
+                darkTheme = darkTheme,
                 weightUnit = weightUnit,
                 showRIR = storeState.showRIRColumn,
                 isNextUnlogged = isNextUnlogged,
@@ -613,6 +633,12 @@ fun ActiveWorkoutScreen(
                 },
                 onDismiss = { editingSetTarget = null },
             )
+        }
+    }
+
+    plateSetVariantId?.let { variantId ->
+        if (gym != null) {
+            PlateSetPickerSheet(store, gym, variantId, weightUnit, onDismiss = { plateSetVariantId = null })
         }
     }
 

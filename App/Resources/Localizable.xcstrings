@@ -3224,12 +3224,12 @@
         }
       }
     },
-    "Nearest possible weight: %@ (%@)": {
+    "Nearest possible: %@ (%@)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nächstmögliches Gewicht: %1$@ (%2$@)"
+            "value": "Nächstmöglich: %1$@ (%2$@)"
           }
         }
       }

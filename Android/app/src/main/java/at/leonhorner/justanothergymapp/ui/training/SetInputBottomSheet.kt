@@ -38,12 +38,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.PlateSet
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightMath
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.expressedIn
 import at.leonhorner.justanothergymapp.core.model.fromKilograms
+import at.leonhorner.justanothergymapp.core.model.plateBreakdown
 import at.leonhorner.justanothergymapp.core.model.stepFromKilograms
 import at.leonhorner.justanothergymapp.core.model.toKilograms
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -61,6 +63,9 @@ import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 fun SetInputBottomSheet(
     row: ActiveSetRow,
     variant: Variant?,
+    /** Plates for the variant in the gym of the workout. */
+    plateSet: PlateSet?,
+    darkTheme: Boolean,
     weightUnit: WeightUnit,
     showRIR: Boolean,
     isNextUnlogged: Boolean,
@@ -92,6 +97,9 @@ fun SetInputBottomSheet(
     }
     val breakdown = remember(variant, parsedKilograms) {
         variant?.machineLoadBreakdown(parsedKilograms)
+    }
+    val plateBreakdown = remember(variant, plateSet, parsedKilograms) {
+        plateSet?.let { variant?.plateBreakdown(parsedKilograms, it) }
     }
 
     val quickWeights = remember(variant, row.suggestedWeight) {
@@ -166,7 +174,9 @@ fun SetInputBottomSheet(
                     ) { Text("+", style = MaterialTheme.typography.titleLarge) }
                 }
 
-                breakdown?.let {
+                if (plateBreakdown != null) {
+                    PlateBreakdownText(plateBreakdown, kind, weightUnit, darkTheme)
+                } else breakdown?.let {
                     Text(
                         text = AppFormatting.formatMachineLoadCue(it, weightUnit, isGerman),
                         style = MaterialTheme.typography.labelLarge,

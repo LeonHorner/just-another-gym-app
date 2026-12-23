@@ -80,7 +80,7 @@ enum AppFormatting {
     static func formatNearestWeight(_ breakdown: PlateBreakdown, kind: WeightKind, unit: WeightUnit) -> String {
         let nearest = formatWeight(breakdown.achievableWeight, kind: kind, unit: unit)
         let difference = "\(breakdown.difference < 0 ? "−" : "+")\(formatWeight(abs(breakdown.difference), unit: unit))"
-        return String(appLocalized: "Nearest possible weight: \(nearest) (\(difference))")
+        return String(appLocalized: "Nearest possible: \(nearest) (\(difference))")
     }
 
     static func formatPlateSummary(_ plateSet: PlateSet, unit: WeightUnit) -> String {
