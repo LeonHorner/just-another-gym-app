@@ -27,7 +27,7 @@ struct DayOverviewSheet: View {
                             Text(viewModel.pillLabel(for: index))
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(.tint)
-                                .frame(width: 28, alignment: .leading)
+                                .frame(minWidth: 28, alignment: .leading)
 
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(ex?.name ?? String(localized: "Exercise"))

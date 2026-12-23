@@ -6617,6 +6617,22 @@
           }
         }
       }
+    },
+    "Version %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %lld"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

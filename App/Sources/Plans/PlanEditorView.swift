@@ -398,7 +398,9 @@ struct PlanEditorView: View {
             dayFallback: { String(localized: "Day \($0 + 1)") }
         )
         if let existingPlan {
-            store.appendPlanVersion(version, toPlan: existingPlan.id, newName: name)
+            if draft.needsNewVersion(comparedTo: original) {
+                store.appendPlanVersion(version, toPlan: existingPlan.id, newName: name)
+            }
             store.setPlanDuration(draft.durationCycles, ofPlan: existingPlan.id)
         } else {
             let created = store.createPlan(name: name, initialVersion: version, durationCycles: draft.durationCycles)

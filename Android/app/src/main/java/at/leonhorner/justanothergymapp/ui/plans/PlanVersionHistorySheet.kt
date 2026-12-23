@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,20 +52,25 @@ fun PlanVersionHistorySheet(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(orderedVersions, key = { it.id }) { version ->
+            itemsIndexed(orderedVersions, key = { _, version -> version.id }) { index, version ->
                 GymSectionCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = dateFormatter.format(version.createdAt),
+                            text = stringResource(R.string.plans_version_number, orderedVersions.size - index),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         )
                         if (version.id == latestId) {
                             GymTagPill(text = stringResource(R.string.plans_latest_badge))
                         }
                     }
+                    Text(
+                        text = dateFormatter.format(version.createdAt),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     if (!version.reason.isNullOrBlank()) {
                         Spacer(Modifier.height(4.dp))
                         Text(

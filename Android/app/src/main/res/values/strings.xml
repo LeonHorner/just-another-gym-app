@@ -82,9 +82,13 @@
     <string name="plans_fewer_sets">Fewer sets</string>
     <string name="plans_more_sets">More sets</string>
     <string name="plans_switch">Switch plan</string>
-    <string name="plans_sets_count">%1$d sets</string>
+    <plurals name="plans_sets_count">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
     <string name="plans_superset_split">Split superset</string>
     <string name="plans_superset_with_next">Superset with next exercise</string>
+    <string name="plans_version_number">Version %1$d</string>
     <string name="plans_version_info">Version %1$d · %2$s</string>
 
     <string name="ai_apply_button">Apply as new version</string>
@@ -143,7 +147,10 @@
     <string name="variants_list_hint">Suggestions only use the weights in this list, for example the plates of a weight stack.</string>
     <string name="variants_list_mode">Fixed weights</string>
     <string name="variants_list_remove">Remove weight %1$s</string>
-    <string name="variants_media_count">%1$d local attachment(s)</string>
+    <plurals name="variants_media_count">
+        <item quantity="one">%1$d local attachment</item>
+        <item quantity="other">%1$d local attachments</item>
+    </plurals>
     <string name="variants_no_gyms_hint">Add gyms in Settings to assign gym-specific machines.</string>
     <string name="variants_open_video">Video</string>
     <string name="variants_selected_gyms">Selected gyms</string>
@@ -212,9 +219,15 @@
     <string name="gyms_no_assigned">No variants assigned yet.</string>
     <string name="gyms_remove">Remove</string>
     <string name="gyms_rename">Rename gym</string>
-    <string name="gyms_variant_count">%1$d available variants</string>
+    <plurals name="gyms_variant_count">
+        <item quantity="one">%1$d available variant</item>
+        <item quantity="other">%1$d available variants</item>
+    </plurals>
 
-    <string name="backup_import_confirm">Import %1$d new items</string>
+    <plurals name="backup_import_confirm">
+        <item quantity="one">Import %1$d new item</item>
+        <item quantity="other">Import %1$d new items</item>
+    </plurals>
     <string name="backup_preview_title">Import backup preview</string>
     <string name="backup_row_counts">+%1$d new · %2$d skipped</string>
     <string name="backup_variants">Variants</string>
@@ -226,7 +239,6 @@
     <string name="home_choose_day">Choose day</string>
     <string name="home_create_plan_sub">Build your training days, exercises, and rep ranges.</string>
     <string name="home_day_skipped">%1$s skipped</string>
-    <string name="home_exercise_count">%1$d exercises</string>
     <string name="home_free_short">Free workout</string>
     <string name="home_import_backup_sub">Restore from a Just Another Gym App JSON backup.</string>
     <string name="home_in_progress">In progress: %1$s</string>
