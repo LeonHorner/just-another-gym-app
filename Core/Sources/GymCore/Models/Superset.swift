@@ -114,6 +114,37 @@ extension Array where Element: SupersetMember {
         clearSingleSuperset(own)
     }
 
+    /// Positions of the exercise at `index` and the linked exercises next to it.
+    public func supersetBlock(at index: Int) -> ClosedRange<Int> {
+        var start = index
+        var end = index
+        while isLinkedToNext(start - 1) { start -= 1 }
+        while isLinkedToNext(end) { end += 1 }
+        return start...end
+    }
+
+    /// The list as single exercises and complete supersets, in order.
+    public var supersetBlocks: [ClosedRange<Int>] {
+        var blocks: [ClosedRange<Int>] = []
+        while (blocks.last?.upperBound ?? -1) < count - 1 {
+            blocks.append(supersetBlock(at: (blocks.last?.upperBound ?? -1) + 1))
+        }
+        return blocks
+    }
+
+    /// Moves the exercise at `source` and its whole superset to the place of the exercise at `target`.
+    /// A superset at the target is passed completely, so that no superset is ever torn apart.
+    public mutating func moveSuperset(from source: Int, to target: Int) {
+        guard indices.contains(source), indices.contains(target) else { return }
+        let block = supersetBlock(at: source)
+        guard !block.contains(target) else { return }
+        let passed = supersetBlock(at: target)
+        let moved = Array(self[block])
+        let insertion = target > source ? passed.upperBound + 1 - block.count : passed.lowerBound
+        removeSubrange(block)
+        insert(contentsOf: moved, at: insertion)
+    }
+
     private func supersetIndices(of index: Int) -> [Int] {
         guard let group = self[index].supersetGroup else { return [index] }
         return indices.filter { self[$0].supersetGroup == group }

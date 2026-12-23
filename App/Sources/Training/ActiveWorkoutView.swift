@@ -342,15 +342,13 @@ struct ActiveWorkoutView: View {
     }
 
     private func supersetPillGroup(indices: [Int], scrollProxy: ScrollViewProxy) -> some View {
-        // While a pill is dragged the pills move independently, so the shared capsule is hidden.
-        let isReordering = reorderDrag != nil
+        let isDragged = indices.first.map { self.isDragged($0) } ?? false
         return HStack(spacing: 4) {
             ForEach(Array(indices.enumerated()), id: \.element) { offset, exIdx in
                 if offset > 0 {
                     Image(systemName: "link")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(.tint)
-                        .opacity(isReordering ? 0 : 1)
                         .accessibilityHidden(true)
                 }
                 singleExercisePill(index: exIdx, insideGroup: true, scrollProxy: scrollProxy)
@@ -361,14 +359,18 @@ struct ActiveWorkoutView: View {
             Capsule()
                 .fill(Color.accentColor.opacity(0.12))
                 .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 1))
-                .opacity(isReordering ? 0 : 1)
         )
+        .scaleEffect(isDragged && !reduceMotion ? 1.04 : 1)
+        .shadow(color: .black.opacity(isDragged ? 0.25 : 0), radius: 6, y: 3)
+        .offset(x: indices.first.map(pillOffset) ?? 0)
+        .zIndex(isDragged ? 1 : 0)
     }
 
     private func singleExercisePill(index idx: Int, insideGroup: Bool, scrollProxy: ScrollViewProxy) -> some View {
         let item = viewModel.exercises[idx]
         let isSelected = idx == viewModel.selectedExerciseIndex
-        let isDragged = reorderDrag?.exerciseId == item.id
+        // Inside a superset the whole group is lifted and moved.
+        let isLifted = !insideGroup && isDragged(idx)
         let isDone = allWorkingDone(item)
         let exerciseName = store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name
             ?? String(localized: "Exercise")
@@ -412,11 +414,11 @@ struct ActiveWorkoutView: View {
             }
         }
         .contentShape(Capsule())
-        .scaleEffect(isDragged && !reduceMotion ? 1.06 : 1)
-        .shadow(color: .black.opacity(isDragged ? 0.25 : 0), radius: 6, y: 3)
-        .offset(x: pillOffset(index: idx, isDragged: isDragged))
+        .scaleEffect(isLifted && !reduceMotion ? 1.06 : 1)
+        .shadow(color: .black.opacity(isLifted ? 0.25 : 0), radius: 6, y: 3)
+        .offset(x: insideGroup ? 0 : pillOffset(idx))
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.stripSpace)) } action: { pillFrames[item.id] = $0 }
-        .zIndex(isDragged ? 1 : 0)
+        .zIndex(isLifted ? 1 : 0)
         .id(item.id)
         .onTapGesture {
             selectExercise(at: idx)
@@ -436,14 +438,14 @@ struct ActiveWorkoutView: View {
         .accessibilityLabel(pillAccessibilityLabel(index: idx, item: item))
         .accessibilityHint(String(localized: "Long-press and drag to reorder"))
         .accessibilityActions {
-            if idx > 0 {
+            if let earlier = viewModel.neighborIndex(of: idx, later: false) {
                 Button(String(localized: "Move earlier")) {
-                    viewModel.moveExercise(from: idx, to: idx - 1)
+                    viewModel.moveExercise(from: idx, to: earlier)
                 }
             }
-            if idx < viewModel.exercises.count - 1 {
+            if let later = viewModel.neighborIndex(of: idx, later: true) {
                 Button(String(localized: "Move later")) {
-                    viewModel.moveExercise(from: idx, to: idx + 1)
+                    viewModel.moveExercise(from: idx, to: later)
                 }
             }
             Button(String(localized: "Remove exercise")) {
@@ -466,15 +468,25 @@ struct ActiveWorkoutView: View {
 
     // MARK: - Reordering by long press and drag
 
-    private func pillOffset(index: Int, isDragged: Bool) -> CGFloat {
+    private func isDragged(_ index: Int) -> Bool {
+        reorderDrag?.source.contains(index) ?? false
+    }
+
+    private func pillOffset(_ index: Int) -> CGFloat {
         guard let drag = reorderDrag else { return 0 }
-        if isDragged { return drag.translation }
+        if drag.source.contains(index) { return drag.translation }
+        let frames = pillFramesInOrder
+        guard frames.indices.contains(drag.source.upperBound) else { return 0 }
         return ExerciseReorderLayout.displacement(
             of: index,
-            source: drag.sourceIndex,
+            source: drag.source,
             target: drag.targetIndex,
-            draggedWidth: pillFrames[drag.exerciseId]?.width ?? 0
+            draggedWidth: frames[drag.source.upperBound].maxX - frames[drag.source.lowerBound].minX
         )
+    }
+
+    private var pillFramesInOrder: [CGRect] {
+        viewModel.exercises.map { pillFrames[$0.id] ?? .zero }
     }
 
     private func handleReorder(
@@ -488,9 +500,10 @@ struct ActiveWorkoutView: View {
         switch phase {
         case .began:
             guard let index = viewModel.exercises.firstIndex(where: { $0.id == exerciseId }) else { return }
+            let source = viewModel.exercises.supersetBlock(at: index)
             withAnimation(animation) {
                 reorderDrag = ExerciseReorderDrag(
-                    exerciseId: exerciseId, sourceIndex: index, startX: stripX, targetIndex: index
+                    exerciseId: exerciseId, source: source, startX: stripX, targetIndex: source.lowerBound
                 )
             }
             reorderHapticCount += 1
@@ -498,9 +511,10 @@ struct ActiveWorkoutView: View {
             guard var drag = reorderDrag, drag.exerciseId == exerciseId else { return }
             drag.translation = stripX - drag.startX
             let target = ExerciseReorderLayout.targetIndex(
-                source: drag.sourceIndex,
+                source: drag.source,
                 translation: drag.translation,
-                frames: viewModel.exercises.map { pillFrames[$0.id] ?? .zero }
+                frames: pillFramesInOrder,
+                blocks: viewModel.exercises.supersetBlocks
             )
             reorderDrag?.translation = drag.translation
             if target != drag.targetIndex {
@@ -509,11 +523,11 @@ struct ActiveWorkoutView: View {
                 }
                 reorderHapticCount += 1
             }
-            scrollStripIfNeeded(target: target, viewportX: viewportX, scrollProxy: scrollProxy, animation: animation)
+            scrollStripIfNeeded(source: drag.source, target: target, viewportX: viewportX, scrollProxy: scrollProxy, animation: animation)
         case .ended:
             guard let drag = reorderDrag, drag.exerciseId == exerciseId else { return }
             withAnimation(animation) {
-                viewModel.moveExercise(from: drag.sourceIndex, to: drag.targetIndex)
+                viewModel.moveExercise(from: drag.source.lowerBound, to: drag.targetIndex)
                 reorderDrag = nil
             }
         case .cancelled:
@@ -525,6 +539,7 @@ struct ActiveWorkoutView: View {
 
     /// Brings the next pill into view when the finger is close to the edge of the strip.
     private func scrollStripIfNeeded(
+        source: ClosedRange<Int>,
         target: Int,
         viewportX: CGFloat,
         scrollProxy: ScrollViewProxy,
@@ -534,7 +549,7 @@ struct ActiveWorkoutView: View {
         let next: Int
         let anchor: UnitPoint
         if viewportX > stripWidth - edge {
-            next = target + 1
+            next = (source.contains(target) ? source.upperBound : target) + 1
             anchor = .trailing
         } else if viewportX < edge {
             next = target - 1

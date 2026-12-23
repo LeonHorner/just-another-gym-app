@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.SetType
+import at.leonhorner.justanothergymapp.core.model.supersetBlock
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
@@ -297,10 +298,14 @@ fun DayOverviewSheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            IconButton(enabled = idx > 0, onClick = { controller.moveExercise(idx, idx - 1) }) {
+                            val block = workout.exercises.supersetBlock(idx)
+                            IconButton(enabled = block.first > 0, onClick = { controller.moveExercise(idx, block.first - 1) }) {
                                 Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.common_move_up))
                             }
-                            IconButton(enabled = idx < workout.exercises.lastIndex, onClick = { controller.moveExercise(idx, idx + 1) }) {
+                            IconButton(
+                                enabled = block.last < workout.exercises.lastIndex,
+                                onClick = { controller.moveExercise(idx, block.last + 1) },
+                            ) {
                                 Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.common_move_down))
                             }
                             IconButton(onClick = { controller.toggleSkipExercise(idx) }) {

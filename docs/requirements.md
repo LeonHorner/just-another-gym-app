@@ -134,6 +134,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   menu of the current exercise. Removing can be undone. Sets already logged are
   kept when an exercise is skipped or substituted. The plan itself does not
   change. The overview also offers finishing the workout at any time.
+- During a session a superset always moves as one, in the strip as well as in
+  the overview, and other exercises move past it completely.
 - Supersets appear as individual, visually linked exercises in the top exercise
   strip and alternate automatically (`A1 → B1 → rest → A2 → B2`). Depending on
   machine availability, exercises can be split or linked into a superset

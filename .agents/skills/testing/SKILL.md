@@ -16,6 +16,7 @@ neglected test suite ends up silenced and abandoned.
 | Core unit | `Core/Tests/GymCoreTests` | Domain logic in isolation: no file system except fixtures, no real time, no network | every push, macOS, Linux and Windows |
 | Spec | `Core/Tests/GymCoreTests` reading `spec/` | Progression cases and export schema version | every push |
 | App integration | `App/Tests` (added with the first app feature) | SwiftData mapping with an in-memory `ModelContainer`, view models | CI on macOS |
+| Android UI | `Android/app/src/test` (`*UiTests`, Robolectric) | A few critical journeys of the running workout through the real screens | CI on Linux |
 | UI | `App/UITests` (added with the first screen) | A few critical journeys in the simulator, screenshots as artifacts | CI on macOS |
 
 Prefer the lowest level that can verify the behavior. Most tests are Core unit

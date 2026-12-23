@@ -3,6 +3,7 @@ package at.leonhorner.justanothergymapp.core
 import at.leonhorner.justanothergymapp.core.model.SupersetMember
 import at.leonhorner.justanothergymapp.core.model.gatheringSupersets
 import at.leonhorner.justanothergymapp.core.model.linkingSuperset
+import at.leonhorner.justanothergymapp.core.model.movingSuperset
 import at.leonhorner.justanothergymapp.core.model.movingSupersetMember
 import at.leonhorner.justanothergymapp.core.model.removingSupersetMember
 import at.leonhorner.justanothergymapp.core.model.splittingSupersetAfter
@@ -79,5 +80,16 @@ class SupersetTests {
         assertEquals("a c1 b1", items("a b1 c1").movingSupersetMember(1, later = true).text())
         assertEquals("c2 d2 a1 b1", items("a1 b1 c2 d2").movingSupersetMember(1, later = true).text())
         assertEquals("a1 b1", items("a1 b1").movingSupersetMember(1, later = true).text())
+    }
+
+    @Test
+    fun aSupersetMovesAsOneAndPassesOtherSupersetsCompletely() {
+        assertEquals("b1 c1 a", items("a b1 c1").movingSuperset(0, 1).text())
+        assertEquals("c a1 b1", items("a1 b1 c").movingSuperset(1, 2).text())
+        assertEquals("b1 c1 a", items("a b1 c1").movingSuperset(2, 0).text())
+        assertEquals("c d2 e2 a1 b1", items("a1 b1 c d2 e2").movingSuperset(0, 3).text())
+        assertEquals("c2 d2 a1 b1", items("a1 b1 c2 d2").movingSuperset(3, 1).text())
+        assertEquals("a1 b1 c", items("a1 b1 c").movingSuperset(0, 1).text())
+        assertEquals("b c a", items("a b c").movingSuperset(0, 2).text())
     }
 }

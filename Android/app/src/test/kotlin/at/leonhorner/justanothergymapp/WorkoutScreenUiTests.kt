@@ -1,0 +1,112 @@
+package at.leonhorner.justanothergymapp
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.model.PlanExercise
+import at.leonhorner.justanothergymapp.core.model.PlanVersion
+import at.leonhorner.justanothergymapp.core.model.RepRange
+import at.leonhorner.justanothergymapp.core.model.TrainingDay
+import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.WeightKind
+import at.leonhorner.justanothergymapp.data.AppPreferences
+import at.leonhorner.justanothergymapp.data.GymLocalStorage
+import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.data.InMemoryPreferenceBackend
+import at.leonhorner.justanothergymapp.data.LocalMediaStorage
+import at.leonhorner.justanothergymapp.training.ActiveWorkoutDraftStore
+import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
+import at.leonhorner.justanothergymapp.ui.AppShell
+import at.leonhorner.justanothergymapp.ui.theme.JustAnotherGymAppTheme
+import java.io.File
+import java.time.Instant
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Drives the running workout through the whole app. The day is Bench, a superset of Row and Curl, then Squat. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "en-rUS-w393dp-h852dp-xhdpi")
+class WorkoutScreenUiTests {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private lateinit var manager: ActiveWorkoutSessionManager
+
+    private val workout get() = manager.activeController.value!!.state.value
+    private val order get() = workout.exercises.map { item -> names.getValue(item.exerciseId) }
+    private lateinit var names: Map<java.util.UUID, String>
+
+    @Before
+    fun startWorkout() {
+        val store = GymStore(GymLocalStorage(folder.root), LocalMediaStorage(folder.root), { Instant.ofEpochSecond(1_800_000_000) })
+        val exercises = listOf("Bench", "Row", "Curl", "Squat").map { store.saveExercise(Exercise(name = it)) }
+        names = exercises.associate { it.id to it.name }
+        exercises.forEach { store.saveVariant(Variant(exerciseId = it.id, equipment = "None", weightKind = WeightKind.bodyweight)) }
+        val day = TrainingDay(
+            name = "Upper",
+            exercises = exercises.map {
+                PlanExercise(it.id, sets = 2, repRange = RepRange(8, 12), supersetGroup = if (it.name in setOf("Row", "Curl")) 1 else null)
+            },
+        )
+        store.createPlan("Sample", PlanVersion(createdAt = store.now(), days = listOf(day)))
+        manager = ActiveWorkoutSessionManager(compose.activity, store, ActiveWorkoutDraftStore(File(folder.root, "draft.json")))
+        compose.setContent {
+            JustAnotherGymAppTheme { AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager) }
+        }
+        compose.onNodeWithText("Start Upper").performClick()
+        compose.waitForIdle()
+    }
+
+    private fun pill(name: String): SemanticsNodeInteraction =
+        compose.onNode(isSelectable() and hasText(name, substring = true))
+
+    private fun assertOpen(name: String) {
+        compose.waitForIdle()
+        assertEquals(name, order[workout.selectedExerciseIndex])
+        pill(name).assertIsSelected()
+    }
+
+    @Test
+    fun tappingADistantExerciseOpensIt() {
+        pill("Squat").performScrollTo().performClick()
+
+        assertOpen("Squat")
+    }
+
+    @Test
+    fun checkingOffASetSelectsTheNextOne() {
+        compose.onNode(hasText("Check off set 1", substring = true)).performClick()
+        compose.waitForIdle()
+
+        assertEquals(1, workout.completedWorkingSetCount)
+        compose.onNode(hasText("Check off set 2", substring = true)).assertExists()
+    }
+
+    @Test
+    fun theOverviewMovesASupersetTogether() {
+        compose.onNodeWithContentDescription("Exercise overview").performClick()
+        compose.onAllNodesWithContentDescription("Move up")[1].performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf("Row", "Curl", "Bench", "Squat"), order)
+    }
+}

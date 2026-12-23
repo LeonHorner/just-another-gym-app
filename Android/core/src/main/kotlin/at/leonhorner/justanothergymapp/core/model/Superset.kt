@@ -100,6 +100,36 @@ fun <T : SupersetMember<T>> List<T>.movingSupersetMember(index: Int, later: Bool
     return take(front.first) + slice(back) + slice(front) + drop(back.last + 1)
 }
 
+/** Positions of the exercise at [index] and the linked exercises next to it. */
+fun List<SupersetMember<*>>.supersetBlock(index: Int): IntRange {
+    var start = index
+    var end = index
+    while (isLinkedToNext(start - 1)) start--
+    while (isLinkedToNext(end)) end++
+    return start..end
+}
+
+/** The list as single exercises and complete supersets, in order. */
+fun List<SupersetMember<*>>.supersetBlocks(): List<IntRange> = buildList {
+    while ((lastOrNull()?.last ?: -1) < this@supersetBlocks.lastIndex) {
+        add(this@supersetBlocks.supersetBlock((lastOrNull()?.last ?: -1) + 1))
+    }
+}
+
+/**
+ * Moves the exercise at [source] and its whole superset to the place of the exercise at [target].
+ * A superset at the target is passed completely, so that no superset is ever torn apart.
+ */
+fun <T : SupersetMember<T>> List<T>.movingSuperset(source: Int, target: Int): List<T> {
+    if (source !in indices || target !in indices) return this
+    val block = supersetBlock(source)
+    if (target in block) return this
+    val passed = supersetBlock(target)
+    val rest = filterIndexed { i, _ -> i !in block }
+    val insertion = if (target > source) passed.last + 1 - block.count() else passed.first
+    return rest.take(insertion) + slice(block) + rest.drop(insertion)
+}
+
 private fun List<SupersetMember<*>>.supersetIndices(index: Int): List<Int> {
     val group = this[index].supersetGroup ?: return listOf(index)
     return indices.filter { this[it].supersetGroup == group }
