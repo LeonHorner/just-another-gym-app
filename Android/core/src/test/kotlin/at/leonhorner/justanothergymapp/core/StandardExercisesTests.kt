@@ -131,6 +131,37 @@ class StandardExercisesTests {
     }
 
     @Test
+    fun untouchedStandardExercisesSwitchToTheOtherLanguageAndBack() {
+        catalog.exercises.forEach { entry ->
+            val german = entry.exercise(german = true)
+            val english = entry.exercise(german = false)
+            assertEquals(english, catalog.localized(german, german = false))
+            assertEquals(german, catalog.localized(english, german = true))
+            assertEquals(german, catalog.localized(german, german = true))
+        }
+    }
+
+    @Test
+    fun languageSwitchKeepsTheTextsTheUserChanged() {
+        val bench = entry("Bench Press")
+        val renamed = bench.exercise(german = true).copy(name = "Meine Bank")
+        assertEquals(renamed.copy(description = bench.description.en), catalog.localized(renamed, german = false))
+
+        val englishName = bench.exercise(german = true).copy(name = bench.name.en)
+        assertEquals(englishName, catalog.localized(englishName, german = true))
+
+        val own = Exercise(name = bench.name.de)
+        assertEquals(own, catalog.localized(own, german = false))
+    }
+
+    @Test
+    fun backupInTheOtherLanguageDoesNotReplaceUntouchedStandardExercises() {
+        val bench = entry("Bench Press")
+        val existing = seeded(bench, german = false)
+        assertEquals(existing, catalog.importBase(existing, seeded(bench, german = true)))
+    }
+
+    @Test
     fun backupReplacesUntouchedStandardExercisesAndVariants() {
         val bench = entry("Bench Press")
         val existing = seeded(bench, german = true)

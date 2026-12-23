@@ -113,6 +113,33 @@ public struct StandardExerciseCatalog: Decodable, Sendable {
         }
     }
 
+    // MARK: - Language
+
+    /// `exercise` with its standard name and description in the given language. Text the user changed stays.
+    ///
+    /// Name and description switch together: if one of them is already in the target language, the other
+    /// one can only differ because the user entered it.
+    public func localized(_ exercise: Exercise, german: Bool) -> Exercise {
+        guard let entry = exercises.first(where: { $0.id == exercise.id }) else { return exercise }
+        let isInTargetLanguage = Self.isWritten(exercise.name, in: entry.name, german: german)
+            || Self.isWritten(exercise.description, in: entry.description, german: german)
+        guard !isInTargetLanguage else { return exercise }
+
+        var result = exercise
+        if exercise.name == entry.name.text(german: !german) {
+            result.name = entry.name.text(german: german)
+        }
+        if exercise.description == entry.description.text(german: !german) {
+            result.description = entry.description.text(german: german)
+        }
+        return result
+    }
+
+    /// False for text that is the same in both languages, because it says nothing about the language.
+    private static func isWritten(_ text: String, in copy: LocalizedCopy, german: Bool) -> Bool {
+        copy.en != copy.de && text == copy.text(german: german)
+    }
+
     // MARK: - Instructions
 
     /// Instructions to show for `variant`: the user's own texts, completed by the standard ones.
@@ -155,8 +182,9 @@ public struct StandardExerciseCatalog: Decodable, Sendable {
     /// The part of `existing` that an import of `incoming` must keep.
     ///
     /// Standard exercises are present on every device before a backup is restored. Untouched ones give
-    /// way to the version in the backup and to an own exercise with the same name. Everything the user
-    /// changed, uses in a plan or session, or lists in `keepingVariantIds` stays.
+    /// way to the version in the backup, unless only its language differs, and to an own exercise with the
+    /// same name. Everything the user changed, uses in a plan or session, or lists in
+    /// `keepingVariantIds` stays.
     public func importBase(
         existing: GymDataSnapshot,
         incoming: GymDataSnapshot,
@@ -174,7 +202,8 @@ public struct StandardExerciseCatalog: Decodable, Sendable {
         base.exercises.removeAll { exercise in
             if supersededIds.contains(exercise.id) { return true }
             guard let replacement = incomingExercises[exercise.id] else { return false }
-            return replacement != exercise && isUnchanged(exercise)
+            return localized(replacement, german: false) != localized(exercise, german: false)
+                && isUnchanged(exercise)
         }
         base.variants.removeAll { variant in
             if supersededIds.contains(variant.exerciseId) { return true }

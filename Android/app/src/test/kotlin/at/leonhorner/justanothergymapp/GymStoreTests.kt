@@ -187,6 +187,21 @@ class GymStoreTests {
     }
 
     @Test
+    fun standardExercisesFollowTheAppLanguageUnlessTheyWereChanged(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        store.addStandardExercises(useGerman = true)
+        val german = store.state.value.snapshot.exercises
+        val renamed = store.saveExercise(german.first().copy(name = "Meine Übung", description = "Meine Notiz"))
+
+        store.localizeStandardExercises(useGerman = false)
+        val expected = StandardExerciseCatalog.bundled.exercises.drop(1).map { it.exercise(german = false) }
+        assertEquals((expected + renamed).toSet(), makeStore(tempDir).state.value.snapshot.exercises.toSet())
+
+        store.localizeStandardExercises(useGerman = true)
+        assertEquals((german.drop(1) + renamed).toSet(), store.state.value.snapshot.exercises.toSet())
+    }
+
+    @Test
     fun activePlanFallsBackOnDelete(@TempDir tempDir: File) {
         val store = makeStore(tempDir)
         val p1 = store.createPlan("Plan A", PlanVersion(createdAt = fixedNow))

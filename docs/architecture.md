@@ -240,3 +240,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   sets, so imported history needs manual follow-up. The JSON backup is the only
   import of training history; data from other apps can be converted to
   `spec/export.schema.json` outside the app.
+- **2026-12-23 — Standard exercises follow the app language in the stored data.**
+  Names and descriptions are user data, so search, plans and exports read them
+  directly. When the language changes, the app rewrites the ones that still
+  equal the catalog text of the other language. No marker for changed exercises
+  is stored, so this also works for existing libraries and imported backups. An
+  import ignores differences that are only the language of the standard text.

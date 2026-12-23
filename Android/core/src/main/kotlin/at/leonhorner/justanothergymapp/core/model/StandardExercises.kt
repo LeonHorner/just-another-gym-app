@@ -92,6 +92,31 @@ data class StandardExerciseCatalog(val exercises: List<Entry>) {
         }
     }
 
+    // MARK: - Language
+
+    /**
+     * [exercise] with its standard name and description in the given language. Text the user changed stays.
+     *
+     * Name and description switch together: if one of them is already in the target language, the other
+     * one can only differ because the user entered it.
+     */
+    fun localized(exercise: Exercise, german: Boolean): Exercise {
+        val entry = exercises.firstOrNull { it.id == exercise.id } ?: return exercise
+        val isInTargetLanguage = isWritten(exercise.name, entry.name, german) ||
+            isWritten(exercise.description, entry.description, german)
+        if (isInTargetLanguage) return exercise
+
+        fun switched(text: String, copy: LocalizedCopy) = if (text == copy.text(!german)) copy.text(german) else text
+        return exercise.copy(
+            name = switched(exercise.name, entry.name),
+            description = switched(exercise.description, entry.description),
+        )
+    }
+
+    /** False for text that is the same in both languages, because it says nothing about the language. */
+    private fun isWritten(text: String, copy: LocalizedCopy, german: Boolean): Boolean =
+        copy.en != copy.de && text == copy.text(german)
+
     // MARK: - Instructions
 
     /** Instructions to show for [variant]: the user's own texts, completed by the standard ones. */
@@ -144,7 +169,10 @@ data class StandardExerciseCatalog(val exercises: List<Entry>) {
             exercises = existing.exercises.filterNot { exercise ->
                 val replacement = incomingExercises[exercise.id]
                 exercise.id in supersededIds ||
-                    (replacement != null && replacement != exercise && isUnchanged(exercise))
+                    (
+                        replacement != null && isUnchanged(exercise) &&
+                            localized(replacement, german = false) != localized(exercise, german = false)
+                        )
             },
             variants = existing.variants.filterNot { variant ->
                 val replacement = incomingVariants[variant.id]

@@ -71,6 +71,7 @@ struct VariantConfigurationTests {
     func resolvingTypedNames() {
         #expect(EquipmentCatalog.resolve(" barbell ") == "Barbell")
         #expect(EquipmentCatalog.resolve(AppFormatting.localizedEquipment("Machine")) == "Machine")
+        #expect(EquipmentCatalog.resolve("Kabelzug") == "Cable")
         #expect(EquipmentCatalog.resolve("LANDMINE", existing: ["Landmine"]) == "Landmine")
         #expect(EquipmentCatalog.resolve("Sled", existing: ["Landmine"]) == "Sled")
     }

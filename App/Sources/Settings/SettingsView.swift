@@ -270,6 +270,7 @@ struct SettingsView: View {
             ) { wrapper in
                 BackupImportPreviewSheet(preview: wrapper.preview) {
                     store.mergeImportedSnapshot(wrapper.preview.document.snapshot)
+                    store.localizeStandardExercises(useGerman: AppFormatting.currentLanguageIsGerman())
                     backupPreview = nil
                     // A failed import is reported by the store.
                     if store.lastError == nil {
