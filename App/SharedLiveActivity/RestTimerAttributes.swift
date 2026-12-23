@@ -22,6 +22,8 @@ struct RestTimerAttributes: ActivityAttributes {
         var phase: LiveActivityPhase
         var endDate: Date
         var totalSeconds: Int
+        /// Language selected in the app, because the extension cannot read the app's settings.
+        var languageCode: String?
 
         /// Exercise name with its variant, for example "Row · Cable".
         var exerciseTitle: String {

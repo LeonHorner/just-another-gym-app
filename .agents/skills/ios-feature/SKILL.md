@@ -39,6 +39,14 @@ description: Structure and conventions for app code in Just Another Gym App - Ap
 
 - All user-facing text goes through `App/Resources/Localizable.xcstrings`,
   source language English, with German for every string.
+- Look texts up with `String(appLocalized:)`, never with `String(localized:)` or
+  a plain `Text("…")`: only the shared lookup follows a language change without
+  a restart. Format dates with `AppFormatting.formatDate` or `dateLocale`.
+  `node tools/app-texts/check-app-texts.mjs` checks this in CI.
+- The Live Activity extension cannot read the app's settings. It uses
+  `LocalizedText` with the `languageCode` of its content state.
+- Texts stored in state (workout title, scheduled notification) do not update on
+  their own; refresh them in `RootTabView.applyLanguageChange`.
 - Use the domain terms from [`docs/ux/users-and-tasks.md`](../../../docs/ux/users-and-tasks.md)
   (set, rep, superset, warm-up). Format numbers, weights and dates with the
   user's locale; never build strings by concatenating numbers and units.

@@ -44,7 +44,7 @@ struct SettingsView: View {
             Form {
                 Section {
                     Picker(
-                        String(localized: "Default weight unit"),
+                        String(appLocalized: "Default weight unit"),
                         selection: Binding(
                             get: { store.weightUnit },
                             set: { store.setWeightUnit($0) }
@@ -54,12 +54,12 @@ struct SettingsView: View {
                         Text("lb").tag(WeightUnit.lb)
                     }
                 } footer: {
-                    Text(String(localized: "Used without a gym, in statistics and for gyms without their own unit. Weights are converted; what you logged stays the same."))
+                    Text(String(appLocalized: "Used without a gym, in statistics and for gyms without their own unit. Weights are converted; what you logged stays the same."))
                 }
 
-                Section(String(localized: "Training")) {
+                Section(String(appLocalized: "Training")) {
                     Toggle(
-                        String(localized: "Show RIR column in workout"),
+                        String(appLocalized: "Show RIR column in workout"),
                         isOn: Binding(
                             get: { store.showRIRColumn },
                             set: { store.setShowRIRColumn($0) }
@@ -70,7 +70,7 @@ struct SettingsView: View {
                         GymsManagementView()
                     } label: {
                         LabeledContent(
-                            String(localized: "Gyms"),
+                            String(appLocalized: "Gyms"),
                             value: "\(store.snapshot.gyms.count)"
                         )
                     }
@@ -79,7 +79,7 @@ struct SettingsView: View {
                 Section {
                     if dynamicTypeSize.isAccessibilitySize {
                         Picker(
-                            String(localized: "Appearance"),
+                            String(appLocalized: "Appearance"),
                             selection: Binding(
                                 get: { preferences.appearance },
                                 set: { preferences.appearance = $0 }
@@ -92,7 +92,7 @@ struct SettingsView: View {
                         .pickerStyle(.menu)
 
                         Picker(
-                            String(localized: "Language"),
+                            String(appLocalized: "Language"),
                             selection: Binding(
                                 get: { preferences.language },
                                 set: { preferences.language = $0 }
@@ -105,11 +105,11 @@ struct SettingsView: View {
                         .pickerStyle(.menu)
                     } else {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(String(localized: "Appearance"))
+                            Text(String(appLocalized: "Appearance"))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                             Picker(
-                                String(localized: "Appearance"),
+                                String(appLocalized: "Appearance"),
                                 selection: Binding(
                                     get: { preferences.appearance },
                                     set: { preferences.appearance = $0 }
@@ -123,11 +123,11 @@ struct SettingsView: View {
                         }
 
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(String(localized: "Language"))
+                            Text(String(appLocalized: "Language"))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                             Picker(
-                                String(localized: "Language"),
+                                String(appLocalized: "Language"),
                                 selection: Binding(
                                     get: { preferences.language },
                                     set: { preferences.language = $0 }
@@ -141,19 +141,15 @@ struct SettingsView: View {
                         }
                     }
                 } header: {
-                    Text(String(localized: "Appearance & Language"))
-                } footer: {
-                    if preferences.requiresRestartForLanguageChange {
-                        Text(String(localized: "Restart the app to apply the language across all labels."))
-                    }
+                    Text(String(appLocalized: "Appearance & Language"))
                 }
 
-                Section(String(localized: "Backup & Data")) {
+                Section(String(appLocalized: "Backup & Data")) {
                     NavigationLink {
                         WorkoutHistoryView()
                     } label: {
                         LabeledContent(
-                            String(localized: "Manage workouts"),
+                            String(appLocalized: "Manage workouts"),
                             value: "\(store.snapshot.sessions.count)"
                         )
                     }
@@ -163,7 +159,7 @@ struct SettingsView: View {
                     } label: {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(String(localized: "Export JSON backup"))
+                                Text(String(appLocalized: "Export JSON backup"))
                                 Text(lastBackupText)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
@@ -176,35 +172,35 @@ struct SettingsView: View {
                     Button {
                         shareBackup()
                     } label: {
-                        Label(String(localized: "Share JSON backup"), systemImage: "square.and.arrow.up.on.square")
+                        Label(String(appLocalized: "Share JSON backup"), systemImage: "square.and.arrow.up.on.square")
                     }
 
                     Button {
                         showBackupImporter = true
                     } label: {
-                        Label(String(localized: "Import JSON backup"), systemImage: "square.and.arrow.down")
+                        Label(String(appLocalized: "Import JSON backup"), systemImage: "square.and.arrow.down")
                     }
                 }
 
-                Section(String(localized: "Delete data")) {
+                Section(String(appLocalized: "Delete data")) {
                     Button(role: .destructive) {
                         showDeleteWorkoutsDialog = true
                     } label: {
-                        Label(String(localized: "Delete all workouts"), systemImage: "trash")
+                        Label(String(appLocalized: "Delete all workouts"), systemImage: "trash")
                     }
                     .disabled(store.snapshot.sessions.isEmpty)
 
                     Button(role: .destructive) {
                         showDeletePlansDialog = true
                     } label: {
-                        Label(String(localized: "Delete all plans"), systemImage: "trash")
+                        Label(String(appLocalized: "Delete all plans"), systemImage: "trash")
                     }
                     .disabled(store.snapshot.plans.isEmpty)
 
                     Button(role: .destructive) {
                         showDeleteAllAlert = true
                     } label: {
-                        Label(String(localized: "Delete all data"), systemImage: "exclamationmark.triangle")
+                        Label(String(appLocalized: "Delete all data"), systemImage: "exclamationmark.triangle")
                     }
                     .disabled(
                         store.snapshot.sessions.isEmpty
@@ -215,20 +211,20 @@ struct SettingsView: View {
                     )
                 }
 
-                Section(String(localized: "Privacy")) {
-                    Text(String(localized: "All training data stays strictly on your device. No account, no analytics, and no automatic cloud sync."))
+                Section(String(appLocalized: "Privacy")) {
+                    Text(String(appLocalized: "All training data stays strictly on your device. No account, no analytics, and no automatic cloud sync."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
 
-                Section(String(localized: "About")) {
+                Section(String(appLocalized: "About")) {
                     LabeledContent(
-                        String(localized: "Version"),
+                        String(appLocalized: "Version"),
                         value: AppVersion.label(infoDictionary: Bundle.main.infoDictionary)
                     )
                 }
             }
-            .navigationTitle(String(localized: "Settings"))
+            .navigationTitle(String(appLocalized: "Settings"))
             .sheet(item: $sharedBackup) { backup in
                 FileShareSheet(url: backup.url) { completed in
                     if completed {
@@ -274,68 +270,68 @@ struct SettingsView: View {
                     backupPreview = nil
                     // A failed import is reported by the store.
                     if store.lastError == nil {
-                        importMessage = String(localized: "Backup imported. New entries: \(wrapper.preview.totalAdditions).")
+                        importMessage = String(appLocalized: "Backup imported. New entries: \(wrapper.preview.totalAdditions).")
                     }
                 }
             }
             .confirmationDialog(
-                String(localized: "Delete all workouts?"),
+                String(appLocalized: "Delete all workouts?"),
                 isPresented: $showDeleteWorkoutsDialog,
                 titleVisibility: .visible
             ) {
-                Button(String(localized: "Delete all workouts"), role: .destructive) {
+                Button(String(appLocalized: "Delete all workouts"), role: .destructive) {
                     store.deleteAllSessions()
-                    doneMessage = String(localized: "All workouts have been deleted.")
+                    doneMessage = String(appLocalized: "All workouts have been deleted.")
                 }
-                Button(String(localized: "Cancel"), role: .cancel) {}
+                Button(String(appLocalized: "Cancel"), role: .cancel) {}
             } message: {
-                Text(String(localized: "Your plans, exercises, and gyms stay intact."))
+                Text(String(appLocalized: "Your plans, exercises, and gyms stay intact."))
             }
             .confirmationDialog(
-                String(localized: "Delete all plans?"),
+                String(appLocalized: "Delete all plans?"),
                 isPresented: $showDeletePlansDialog,
                 titleVisibility: .visible
             ) {
-                Button(String(localized: "Delete all plans"), role: .destructive) {
+                Button(String(appLocalized: "Delete all plans"), role: .destructive) {
                     store.deleteAllPlans()
-                    doneMessage = String(localized: "All plans have been deleted.")
+                    doneMessage = String(appLocalized: "All plans have been deleted.")
                 }
-                Button(String(localized: "Cancel"), role: .cancel) {}
+                Button(String(appLocalized: "Cancel"), role: .cancel) {}
             } message: {
-                Text(String(localized: "Logged workouts, exercises, and gyms stay intact."))
+                Text(String(appLocalized: "Logged workouts, exercises, and gyms stay intact."))
             }
             .alert(
-                String(localized: "Delete all data?"),
+                String(appLocalized: "Delete all data?"),
                 isPresented: $showDeleteAllAlert
             ) {
-                Button(String(localized: "Delete all data"), role: .destructive) {
+                Button(String(appLocalized: "Delete all data"), role: .destructive) {
                     store.deleteAllData()
                     store.addStandardExercises(useGerman: AppFormatting.currentLanguageIsGerman())
-                    doneMessage = String(localized: "All local app data has been deleted.")
+                    doneMessage = String(appLocalized: "All local app data has been deleted.")
                 }
-                Button(String(localized: "Cancel"), role: .cancel) {}
+                Button(String(appLocalized: "Cancel"), role: .cancel) {}
             } message: {
-                Text(String(localized: "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy."))
+                Text(String(appLocalized: "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy."))
             }
             .alert(
-                String(localized: "Done"),
+                String(appLocalized: "Done"),
                 isPresented: Binding(
                     get: { doneMessage != nil },
                     set: { if !$0 { doneMessage = nil } }
                 )
             ) {
-                Button(String(localized: "OK"), role: .cancel) { doneMessage = nil }
+                Button(String(appLocalized: "OK"), role: .cancel) { doneMessage = nil }
             } message: {
                 Text(doneMessage ?? "")
             }
             .alert(
-                String(localized: "Backup error"),
+                String(appLocalized: "Backup error"),
                 isPresented: Binding(
                     get: { backupError != nil },
                     set: { if !$0 { backupError = nil } }
                 )
             ) {
-                Button(String(localized: "OK"), role: .cancel) { backupError = nil }
+                Button(String(appLocalized: "OK"), role: .cancel) { backupError = nil }
             } message: {
                 Text(backupError ?? "")
             }
@@ -349,8 +345,8 @@ struct SettingsView: View {
     }
 
     private var lastBackupText: String {
-        guard let date = preferences.lastBackupAt else { return String(localized: "No backup yet") }
-        return String(localized: "Last backup: \(date.formatted(date: .abbreviated, time: .shortened))")
+        guard let date = preferences.lastBackupAt else { return String(appLocalized: "No backup yet") }
+        return String(appLocalized: "Last backup: \(AppFormatting.formatDate(date, date: .abbreviated, time: .shortened))")
     }
 
     private func shareBackup() {

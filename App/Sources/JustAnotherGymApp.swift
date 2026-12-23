@@ -16,7 +16,7 @@ struct JustAnotherGymApp: App {
         let store = GymStore(modelContainer: container)
         let useGerman = AppFormatting.currentLanguageIsGerman()
         store.addStandardExercises(useGerman: useGerman)
-        // A new app language applies with the next start, so this is the place to follow it.
+        // Follows a change of the iPhone language, which restarts the app.
         store.localizeStandardExercises(useGerman: useGerman)
         _store = State(initialValue: store)
     }

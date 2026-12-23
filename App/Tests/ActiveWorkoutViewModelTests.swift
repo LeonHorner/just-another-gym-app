@@ -183,7 +183,7 @@ struct ActiveWorkoutViewModelTests {
     @Test("free workout records history without advancing plan cycle")
     func freeWorkoutPreservesCycle() throws {
         let (store, gym, press, _, _, _) = try makeFixture()
-        let vm = ActiveWorkoutViewModel.startFreeWorkout(title: "Free", gymId: gym.id, store: store)
+        let vm = ActiveWorkoutViewModel.startFreeWorkout(gymId: gym.id, store: store)
         #expect(vm.isFreeWorkout == true)
 
         vm.addExercise(exerciseId: press.id, store: store)
@@ -495,7 +495,7 @@ struct ActiveWorkoutViewModelTests {
     @Test("an empty workout offers no manual rest")
     func manualRestNeedsAnExercise() throws {
         let (store, gym, _, _, _, _) = try makeFixture()
-        let vm = ActiveWorkoutViewModel.startFreeWorkout(title: "Free", gymId: gym.id, store: store)
+        let vm = ActiveWorkoutViewModel.startFreeWorkout(gymId: gym.id, store: store)
 
         #expect(vm.manualRestEvent(store: store) == nil)
     }
@@ -533,7 +533,7 @@ struct ActiveWorkoutViewModelTests {
     func loggingNeedsAVariant(hasGym: Bool) throws {
         let (store, gym, _, _, _, _) = try makeFixture()
         let exercise = store.saveExercise(Exercise(name: "Without variant"))
-        let vm = ActiveWorkoutViewModel.startFreeWorkout(title: "Free", gymId: hasGym ? gym.id : nil, store: store)
+        let vm = ActiveWorkoutViewModel.startFreeWorkout(gymId: hasGym ? gym.id : nil, store: store)
         vm.addExercise(exerciseId: exercise.id, store: store)
 
         log(vm, exercise: 0, set: 0, store: store)

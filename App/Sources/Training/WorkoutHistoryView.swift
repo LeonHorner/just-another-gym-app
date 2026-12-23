@@ -19,9 +19,9 @@ struct WorkoutHistoryView: View {
         Group {
             if sortedSessions.isEmpty {
                 ContentUnavailableView(
-                    String(localized: "No workouts yet"),
+                    String(appLocalized: "No workouts yet"),
                     systemImage: "clock",
-                    description: Text(String(localized: "Your completed workouts will appear here."))
+                    description: Text(String(appLocalized: "Your completed workouts will appear here."))
                 )
             } else {
                 List {
@@ -40,43 +40,43 @@ struct WorkoutHistoryView: View {
                             Button(role: .destructive) {
                                 sessionToDelete = session
                             } label: {
-                                Label(String(localized: "Delete"), systemImage: "trash")
+                                Label(String(appLocalized: "Delete"), systemImage: "trash")
                             }
                         }
                         .contextMenu {
                             Button(role: .destructive) {
                                 sessionToDelete = session
                             } label: {
-                                Label(String(localized: "Delete workout"), systemImage: "trash")
+                                Label(String(appLocalized: "Delete workout"), systemImage: "trash")
                             }
                         }
                     }
                 }
             }
         }
-        .navigationTitle(String(localized: "Workout history"))
+        .navigationTitle(String(appLocalized: "Workout history"))
         .sheet(item: $localEditingSession) { session in
             SessionEditorView(session: session)
         }
         .confirmationDialog(
-            String(localized: "Delete this workout?"),
+            String(appLocalized: "Delete this workout?"),
             isPresented: Binding(
                 get: { sessionToDelete != nil },
                 set: { if !$0 { sessionToDelete = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button(String(localized: "Delete workout"), role: .destructive) {
+            Button(String(appLocalized: "Delete workout"), role: .destructive) {
                 if let target = sessionToDelete {
                     store.deleteSession(id: target.id)
                 }
                 sessionToDelete = nil
             }
-            Button(String(localized: "Cancel"), role: .cancel) {
+            Button(String(appLocalized: "Cancel"), role: .cancel) {
                 sessionToDelete = nil
             }
         } message: {
-            Text(String(localized: "This workout will be permanently removed."))
+            Text(String(appLocalized: "This workout will be permanently removed."))
         }
     }
 
@@ -121,7 +121,7 @@ struct WorkoutHistoryView: View {
     }
 
     private func sessionMetadata(_ session: WorkoutSession) -> String {
-        var parts = [session.startedAt.formatted(date: .abbreviated, time: .shortened)]
+        var parts = [AppFormatting.formatDate(session.startedAt, date: .abbreviated, time: .shortened)]
         if let gymId = session.gymId,
             let gym = store.snapshot.gyms.first(where: { $0.id == gymId })
         {

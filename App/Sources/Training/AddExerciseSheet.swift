@@ -6,7 +6,7 @@ struct AddExerciseSheet: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
-    var title: String = String(localized: "Add exercise")
+    var title: String = String(appLocalized: "Add exercise")
     let onSelect: (UUID) -> Void
 
     @State private var searchText = ""
@@ -23,7 +23,7 @@ struct AddExerciseSheet: View {
                     Button {
                         select(store.saveExercise(Exercise(name: name)))
                     } label: {
-                        Label(String(localized: "Create \"\(name)\""), systemImage: "plus.circle")
+                        Label(String(appLocalized: "Create \"\(name)\""), systemImage: "plus.circle")
                             .frame(minHeight: 44)
                     }
                 }
@@ -47,18 +47,18 @@ struct AddExerciseSheet: View {
             .overlay {
                 if store.snapshot.exercises.isEmpty, searchText.isEmpty {
                     ContentUnavailableView {
-                        Label(String(localized: "No exercises yet"), systemImage: "dumbbell")
+                        Label(String(appLocalized: "No exercises yet"), systemImage: "dumbbell")
                     } description: {
-                        Text(String(localized: "Search for a name to create the exercise."))
+                        Text(String(appLocalized: "Search for a name to create the exercise."))
                     }
                 }
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
-            .searchable(text: $searchText, prompt: String(localized: "Search exercises or muscles"))
+            .searchable(text: $searchText, prompt: String(appLocalized: "Search exercises or muscles"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Cancel")) { dismiss() }
+                    Button(String(appLocalized: "Cancel")) { dismiss() }
                 }
             }
         }

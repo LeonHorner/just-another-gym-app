@@ -16,7 +16,7 @@ struct VariantOption: Identifiable, Equatable {
             .map { variant in
                 VariantOption(
                     id: variant.id,
-                    exerciseName: names[variant.exerciseId] ?? String(localized: "Exercise"),
+                    exerciseName: names[variant.exerciseId] ?? String(appLocalized: "Exercise"),
                     equipment: AppFormatting.localizedEquipment(variant.equipment)
                 )
             }
@@ -77,10 +77,10 @@ struct VariantPickerSheet: View {
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, prompt: String(localized: "Search exercises or equipment"))
+            .searchable(text: $searchText, prompt: String(appLocalized: "Search exercises or equipment"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Cancel")) { dismiss() }
+                    Button(String(appLocalized: "Cancel")) { dismiss() }
                 }
             }
         }

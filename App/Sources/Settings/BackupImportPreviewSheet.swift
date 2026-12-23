@@ -10,20 +10,20 @@ struct BackupImportPreviewSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section(String(localized: "Will be added")) {
-                    LabeledContent(String(localized: "Gyms"), value: "\(preview.addedGyms.count)")
-                    LabeledContent(String(localized: "Exercises"), value: "\(preview.addedExercises.count)")
-                    LabeledContent(String(localized: "Variants"), value: "\(preview.addedVariants.count)")
-                    LabeledContent(String(localized: "Plans"), value: "\(preview.addedPlans.count)")
-                    LabeledContent(String(localized: "Sessions"), value: "\(preview.addedSessions.count)")
+                Section(String(appLocalized: "Will be added")) {
+                    LabeledContent(String(appLocalized: "Gyms"), value: "\(preview.addedGyms.count)")
+                    LabeledContent(String(appLocalized: "Exercises"), value: "\(preview.addedExercises.count)")
+                    LabeledContent(String(appLocalized: "Variants"), value: "\(preview.addedVariants.count)")
+                    LabeledContent(String(appLocalized: "Plans"), value: "\(preview.addedPlans.count)")
+                    LabeledContent(String(appLocalized: "Sessions"), value: "\(preview.addedSessions.count)")
                 }
 
-                Section(String(localized: "Already present (skipped)")) {
-                    LabeledContent(String(localized: "Total skipped"), value: "\(preview.totalSkipped)")
+                Section(String(appLocalized: "Already present (skipped)")) {
+                    LabeledContent(String(appLocalized: "Total skipped"), value: "\(preview.totalSkipped)")
                 }
 
                 if !preview.warnings.isEmpty {
-                    Section(String(localized: "Warnings")) {
+                    Section(String(appLocalized: "Warnings")) {
                         ForEach(preview.warnings, id: \.self) { warning in
                             Text(warning)
                                 .font(.caption)
@@ -32,13 +32,13 @@ struct BackupImportPreviewSheet: View {
                     }
                 }
             }
-            .navigationTitle(String(localized: "Import preview"))
+            .navigationTitle(String(appLocalized: "Import preview"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Cancel")) { dismiss() }
+                    Button(String(appLocalized: "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Import")) {
+                    Button(String(appLocalized: "Import")) {
                         onConfirm()
                         dismiss()
                     }

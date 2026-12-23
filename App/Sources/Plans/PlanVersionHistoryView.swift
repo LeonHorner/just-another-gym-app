@@ -24,7 +24,7 @@ struct PlanVersionHistoryView: View {
                             Text(day.name)
                                 .font(.body.weight(.medium))
                             if day.exercises.isEmpty {
-                                Text(String(localized: "No exercises in this day."))
+                                Text(String(appLocalized: "No exercises in this day."))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -38,18 +38,18 @@ struct PlanVersionHistoryView: View {
                     }
                 } header: {
                     HStack {
-                        Text(String(localized: "Version \(versionsNewestFirst.count - idx)"))
+                        Text(String(appLocalized: "Version \(versionsNewestFirst.count - idx)"))
                         Spacer()
-                        Text(version.createdAt.formatted(date: .abbreviated, time: .shortened))
+                        Text(AppFormatting.formatDate(version.createdAt, date: .abbreviated, time: .shortened))
                     }
                 }
             }
         }
-        .navigationTitle(String(localized: "Version history"))
+        .navigationTitle(String(appLocalized: "Version history"))
     }
 
     private func exerciseLine(_ exercise: PlanExercise, label: String) -> String {
-        let name = store.snapshot.exercises.first { $0.id == exercise.exerciseId }?.name ?? String(localized: "Exercise")
+        let name = store.snapshot.exercises.first { $0.id == exercise.exerciseId }?.name ?? String(appLocalized: "Exercise")
         return "\(label). \(name) · \(exercise.sets)×\(AppFormatting.formatRepRange(exercise.repRange))"
     }
 }

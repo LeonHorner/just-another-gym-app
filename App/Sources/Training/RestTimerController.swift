@@ -44,10 +44,10 @@ struct LiveRestNotificationScheduler: RestNotificationScheduling {
         guard seconds > 0 else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Rest finished")
+        content.title = String(appLocalized: "Rest finished")
         content.body = exerciseName.isEmpty
-            ? String(localized: "Time for your next set.")
-            : String(localized: "Next up: \(exerciseName)")
+            ? String(appLocalized: "Time for your next set.")
+            : String(appLocalized: "Next up: \(exerciseName)")
         content.sound = .default
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, seconds), repeats: false)
@@ -72,6 +72,7 @@ final class RestTimerController {
     private let now: @Sendable () -> Date
     private let scheduler: any RestNotificationScheduling
     private let liveActivity: WorkoutLiveActivityManager
+    private let localization: AppLocalization
     private var tickTask: Task<Void, Never>?
     private var activeSessionId: UUID?
 
@@ -87,11 +88,13 @@ final class RestTimerController {
     init(
         now: @escaping @Sendable () -> Date = { Date() },
         scheduler: any RestNotificationScheduling = LiveRestNotificationScheduler(),
-        liveActivityHost: any WorkoutLiveActivityHosting = SystemWorkoutLiveActivityHost()
+        liveActivityHost: any WorkoutLiveActivityHosting = SystemWorkoutLiveActivityHost(),
+        localization: AppLocalization = .shared
     ) {
         self.now = now
         self.scheduler = scheduler
         self.liveActivity = WorkoutLiveActivityManager(host: liveActivityHost)
+        self.localization = localization
     }
 
     /// Restores a previously persisted rest timer using its absolute `endDate` timestamp.
@@ -135,6 +138,35 @@ final class RestTimerController {
         let payload = makeContentState(for: snapshot)
         let staleDate = payload.phase == .resting ? payload.endDate.addingTimeInterval(60) : nil
         liveActivity.upsert(sessionId: sessionId, state: payload, staleDate: staleDate)
+    }
+
+    /// Shows the Live Activity and a pending notification in the new app language. The rest itself is unchanged.
+    /// `renamedExercises` maps the old names of exercises that follow the app language to the new ones.
+    func applyLanguageChange(
+        sessionId: UUID,
+        snapshot: LiveActivityWorkoutSnapshot,
+        renamedExercises: [String: String]
+    ) {
+        switch state {
+        case .idle:
+            break
+        case .finished(var context):
+            context.exerciseName = renamedExercises[context.exerciseName] ?? context.exerciseName
+            state = .finished(context: context)
+        case .running(var context, let endDate, let totalSeconds):
+            context.exerciseName = renamedExercises[context.exerciseName] ?? context.exerciseName
+            state = .running(context: context, endDate: endDate, totalSeconds: totalSeconds)
+            let exerciseName = context.exerciseName
+            let remaining = endDate.timeIntervalSince(now())
+            Task {
+                await scheduler.scheduleRestFinished(
+                    id: Self.notificationID,
+                    exerciseName: exerciseName,
+                    fireIn: remaining
+                )
+            }
+        }
+        syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot)
     }
 
     /// Starts (or replaces) the rest timer for a completed working set.
@@ -335,6 +367,7 @@ final class RestTimerController {
         let totalSets = snapshot?.totalSets ?? 0
         let canCheckOff = snapshot?.canCheckOff ?? false
         let isWorkoutComplete = snapshot?.isWorkoutComplete ?? false
+        let languageCode = localization.current.code
 
         switch state {
         case .idle:
@@ -348,7 +381,8 @@ final class RestTimerController {
                 canCheckOff: canCheckOff,
                 phase: isWorkoutComplete ? .workoutComplete : .ready,
                 endDate: nowDate,
-                totalSeconds: 1
+                totalSeconds: 1,
+                languageCode: languageCode
             )
         case .running(_, let endDate, let totalSeconds):
             return RestTimerAttributes.ContentState(
@@ -361,7 +395,8 @@ final class RestTimerController {
                 canCheckOff: canCheckOff,
                 phase: .resting,
                 endDate: endDate,
-                totalSeconds: max(1, totalSeconds)
+                totalSeconds: max(1, totalSeconds),
+                languageCode: languageCode
             )
         case .finished:
             return RestTimerAttributes.ContentState(
@@ -374,7 +409,8 @@ final class RestTimerController {
                 canCheckOff: canCheckOff,
                 phase: .restFinished,
                 endDate: nowDate,
-                totalSeconds: 1
+                totalSeconds: 1,
+                languageCode: languageCode
             )
         }
     }

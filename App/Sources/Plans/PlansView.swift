@@ -20,32 +20,32 @@ struct PlansView: View {
                     PlanContentView(plan: plan)
                 } else {
                     ContentUnavailableView {
-                        Label(String(localized: "No training plans yet"), systemImage: "list.clipboard")
+                        Label(String(appLocalized: "No training plans yet"), systemImage: "list.clipboard")
                     } description: {
-                        Text(String(localized: "Create a rotating plan or paste a validated proposal from an AI assistant."))
+                        Text(String(appLocalized: "Create a rotating plan or paste a validated proposal from an AI assistant."))
                     } actions: {
-                        Button(String(localized: "Create a plan")) {
+                        Button(String(appLocalized: "Create a plan")) {
                             showCreatePlan = true
                         }
                         .buttonStyle(.borderedProminent)
-                        Button(String(localized: "Create with AI")) {
+                        Button(String(appLocalized: "Create with AI")) {
                             showAIExchange = true
                         }
                         .buttonStyle(.bordered)
                     }
                 }
             }
-            .navigationTitle(String(localized: "Plans"))
+            .navigationTitle(String(appLocalized: "Plans"))
             .toolbar {
                 if store.activePlan != nil {
                     ToolbarItemGroup(placement: .primaryAction) {
-                        NavigationLink(String(localized: "All plans")) {
+                        NavigationLink(String(appLocalized: "All plans")) {
                             AllPlansView()
                         }
                         Button {
                             showEditPlan = true
                         } label: {
-                            Label(String(localized: "Edit plan"), systemImage: "pencil")
+                            Label(String(appLocalized: "Edit plan"), systemImage: "pencil")
                         }
                     }
                 }
@@ -102,7 +102,7 @@ struct AllPlansView: View {
                         }
                         Spacer()
                         if plan.id == store.activePlan?.id {
-                            Text(String(localized: "Active"))
+                            Text(String(appLocalized: "Active"))
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.tint)
                                 .padding(.horizontal, 10)
@@ -116,16 +116,16 @@ struct AllPlansView: View {
         .overlay {
             // Only after the last plan was deleted from here.
             if plans.isEmpty {
-                ContentUnavailableView(String(localized: "No training plans yet"), systemImage: "list.clipboard")
+                ContentUnavailableView(String(appLocalized: "No training plans yet"), systemImage: "list.clipboard")
             }
         }
-        .navigationTitle(String(localized: "All plans"))
+        .navigationTitle(String(appLocalized: "All plans"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     showCreatePlan = true
                 } label: {
-                    Label(String(localized: "New plan"), systemImage: "plus")
+                    Label(String(appLocalized: "New plan"), systemImage: "plus")
                 }
             }
         }
@@ -161,16 +161,16 @@ struct PlanDetailView: View {
                     Button {
                         showEditPlan = true
                     } label: {
-                        Label(String(localized: "Edit plan"), systemImage: "pencil")
+                        Label(String(appLocalized: "Edit plan"), systemImage: "pencil")
                     }
                     Divider()
                     Button(role: .destructive) {
                         showDeleteConfirmation = true
                     } label: {
-                        Label(String(localized: "Delete plan"), systemImage: "trash")
+                        Label(String(appLocalized: "Delete plan"), systemImage: "trash")
                     }
                 } label: {
-                    Label(String(localized: "Actions"), systemImage: "ellipsis.circle")
+                    Label(String(appLocalized: "Actions"), systemImage: "ellipsis.circle")
                 }
             }
         }
@@ -180,17 +180,17 @@ struct PlanDetailView: View {
             }
         }
         .confirmationDialog(
-            String(localized: "Delete this plan?"),
+            String(appLocalized: "Delete this plan?"),
             isPresented: $showDeleteConfirmation,
             titleVisibility: .visible
         ) {
-            Button(String(localized: "Delete plan"), role: .destructive) {
+            Button(String(appLocalized: "Delete plan"), role: .destructive) {
                 store.deletePlan(id: planId)
                 dismiss()
             }
-            Button(String(localized: "Cancel"), role: .cancel) {}
+            Button(String(appLocalized: "Cancel"), role: .cancel) {}
         } message: {
-            Text(String(localized: "Logged workouts and exercises stay intact."))
+            Text(String(appLocalized: "Logged workouts and exercises stay intact."))
         }
     }
 }
@@ -212,13 +212,13 @@ private struct PlanContentView: View {
                             .font(.headline)
                         Text(
                             String(
-                                localized: "Version \(plan.versions.count) · \(version.createdAt.formatted(date: .abbreviated, time: .omitted))"
+                                appLocalized: "Version \(plan.versions.count) · \(AppFormatting.formatDate(version.createdAt, date: .abbreviated, time: .omitted))"
                             )
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         if isActive {
-                            Label(String(localized: "Active plan"), systemImage: "checkmark.circle.fill")
+                            Label(String(appLocalized: "Active plan"), systemImage: "checkmark.circle.fill")
                                 .font(.subheadline)
                                 .foregroundStyle(.tint)
                         }
@@ -245,7 +245,7 @@ private struct PlanContentView: View {
                         Button {
                             store.setActivePlan(plan.id)
                         } label: {
-                            Label(String(localized: "Use as active plan"), systemImage: "checkmark.circle")
+                            Label(String(appLocalized: "Use as active plan"), systemImage: "checkmark.circle")
                         }
                     }
 
@@ -253,7 +253,7 @@ private struct PlanContentView: View {
                         PlanVersionHistoryView(plan: plan)
                     } label: {
                         Label(
-                            String(localized: "Version history (\(plan.versions.count))"),
+                            String(appLocalized: "Version history (\(plan.versions.count))"),
                             systemImage: "clock.arrow.circlepath"
                         )
                     }
@@ -261,21 +261,21 @@ private struct PlanContentView: View {
                     Button {
                         showAIExchange = true
                     } label: {
-                        Label(String(localized: "Adapt with AI"), systemImage: "sparkles")
+                        Label(String(appLocalized: "Adapt with AI"), systemImage: "sparkles")
                     }
                 }
 
                 ForEach(version.days) { day in
                     Section {
                         if day.exercises.isEmpty {
-                            Text(String(localized: "No exercises in this day."))
+                            Text(String(appLocalized: "No exercises in this day."))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         } else {
                             let labels = day.exercises.supersetLabels
                             ForEach(Array(day.exercises.enumerated()), id: \.offset) { idx, ex in
                                 let name = store.snapshot.exercises.first { $0.id == ex.exerciseId }?.name
-                                    ?? String(localized: "Exercise")
+                                    ?? String(appLocalized: "Exercise")
                                 NavigationLink {
                                     ExerciseDetailView(exerciseId: ex.exerciseId)
                                 } label: {
@@ -292,7 +292,7 @@ private struct PlanContentView: View {
                                             Image(systemName: "link")
                                                 .font(.caption2.weight(.semibold))
                                                 .foregroundStyle(.tint)
-                                                .accessibilityLabel(String(localized: "Superset"))
+                                                .accessibilityLabel(String(appLocalized: "Superset"))
                                         }
                                     }
                                     .padding(.vertical, 2)
@@ -316,11 +316,11 @@ private struct PlanContentView: View {
             Spacer()
             if let cycle {
                 if cycle.trainedDayIds.contains(day.id) {
-                    Label(String(localized: "Done"), systemImage: "checkmark.circle.fill")
+                    Label(String(appLocalized: "Done"), systemImage: "checkmark.circle.fill")
                 } else if cycle.skippedDayIds.contains(day.id) {
-                    Label(String(localized: "Skipped"), systemImage: "forward.end.fill")
+                    Label(String(appLocalized: "Skipped"), systemImage: "forward.end.fill")
                 } else if isActive && cycle.nextDay.id == day.id {
-                    Label(String(localized: "Next"), systemImage: "arrow.right.circle")
+                    Label(String(appLocalized: "Next"), systemImage: "arrow.right.circle")
                 }
             }
         }
@@ -340,7 +340,7 @@ private struct PlanContentView: View {
 /// Shown once all planned cycles are done. Nothing is blocked, because the user decides what comes next.
 struct PlanDurationCompletedText: View {
     var body: some View {
-        Text(String(localized: "Planned duration completed. You can keep going or switch plans."))
+        Text(String(appLocalized: "Planned duration completed. You can keep going or switch plans."))
             .font(.subheadline)
             .foregroundStyle(.primary)
     }

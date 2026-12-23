@@ -17,7 +17,7 @@ enum AppFormatting {
     /// `value` is in kilograms, like every weight passed to these helpers, and shown in `unit`.
     static func formatWeight(_ value: Double?, kind: WeightKind = .absolute, unit: WeightUnit) -> String {
         if kind == .bodyweight {
-            return String(localized: "BW")
+            return String(appLocalized: "BW")
         }
         guard let value else {
             return "—"
@@ -31,13 +31,13 @@ enum AppFormatting {
         case .assisted:
             return "−\(formatted) \(unit.rawValue)"
         case .bodyweight:
-            return String(localized: "BW")
+            return String(appLocalized: "BW")
         }
     }
 
     static func formatSignedWeightCell(_ value: Double?, kind: WeightKind, unit: WeightUnit) -> String {
         if kind == .bodyweight {
-            return String(localized: "BW")
+            return String(appLocalized: "BW")
         }
         guard let value else { return "—" }
         let formatted = formatWeightNumber(value, unit: unit)
@@ -45,7 +45,7 @@ enum AppFormatting {
         case .assisted: return "−\(formatted)"
         case .added: return "+\(formatted)"
         case .absolute: return formatted
-        case .bodyweight: return String(localized: "BW")
+        case .bodyweight: return String(appLocalized: "BW")
         }
     }
 
@@ -53,16 +53,29 @@ enum AppFormatting {
         let val = formatWeightNumber(breakdown.value, unit: unit)
         switch breakdown.kind {
         case .assistedMachineSetting:
-            return String(localized: "On machine: −\(val) \(unit.rawValue)")
+            return String(appLocalized: "On machine: −\(val) \(unit.rawValue)")
         case .additionalPlates:
-            return String(localized: "Load plates: \(val) \(unit.rawValue)")
+            return String(appLocalized: "Load plates: \(val) \(unit.rawValue)")
         case .totalAddedWithBase:
-            return String(localized: "With base: +\(val) \(unit.rawValue)")
+            return String(appLocalized: "With base: +\(val) \(unit.rawValue)")
         }
     }
 
-    static func effectiveLocale(userDefaults: UserDefaults = .standard) -> Locale {
-        AppLanguage.resolvedLocale(in: userDefaults)
+    static func effectiveLocale() -> Locale {
+        AppLocalization.shared.current.locale
+    }
+
+    static var dateLocale: Locale {
+        AppLocalization.shared.current.dateLocale
+    }
+
+    /// Use this instead of `Date.formatted`, which keeps the language of the app launch.
+    static func formatDate(
+        _ value: Date,
+        date: Date.FormatStyle.DateStyle,
+        time: Date.FormatStyle.TimeStyle
+    ) -> String {
+        value.formatted(Date.FormatStyle(date: date, time: time, locale: dateLocale))
     }
 
     static func formatNumber(_ value: Double) -> String {
@@ -128,25 +141,25 @@ enum AppFormatting {
         case .moreWeight(let from, let to):
             let difference = formatWeight(abs(to - from), unit: unit)
             return kind == .assisted
-                ? String(localized: "\(difference) less assistance than last time")
-                : String(localized: "\(difference) more than last time")
+                ? String(appLocalized: "\(difference) less assistance than last time")
+                : String(appLocalized: "\(difference) more than last time")
         case .moreReps(let count):
             return count == 1
-                ? String(localized: "1 more rep than last time")
-                : String(localized: "\(count) more reps than last time")
+                ? String(appLocalized: "1 more rep than last time")
+                : String(appLocalized: "\(count) more reps than last time")
         case .recordWeight(let weight):
-            return String(localized: "New best weight: \(formatWeight(weight, kind: kind, unit: unit))")
+            return String(appLocalized: "New best weight: \(formatWeight(weight, kind: kind, unit: unit))")
         case .recordReps(let reps):
-            return String(localized: "New best reps: \(reps)")
+            return String(appLocalized: "New best reps: \(reps)")
         case .recordEstimated1RM(let weight):
-            return String(localized: "New best estimated 1RM: \(formatWeight(weight, unit: unit))")
+            return String(appLocalized: "New best estimated 1RM: \(formatWeight(weight, unit: unit))")
         }
     }
 
     static func formatImprovedExerciseCount(_ count: Int) -> String {
         count == 1
-            ? String(localized: "Improved in 1 exercise")
-            : String(localized: "Improved in \(count) exercises")
+            ? String(appLocalized: "Improved in 1 exercise")
+            : String(appLocalized: "Improved in \(count) exercises")
     }
 
     static func formatRepRange(_ range: RepRange) -> String {
@@ -158,27 +171,27 @@ enum AppFormatting {
 
     static func weightKindLabel(_ kind: WeightKind) -> String {
         switch kind {
-        case .absolute: return String(localized: "Total weight")
-        case .added: return String(localized: "Added weight")
-        case .assisted: return String(localized: "Assisted weight")
-        case .bodyweight: return String(localized: "Bodyweight")
+        case .absolute: return String(appLocalized: "Total weight")
+        case .added: return String(appLocalized: "Added weight")
+        case .assisted: return String(appLocalized: "Assisted weight")
+        case .bodyweight: return String(appLocalized: "Bodyweight")
         }
     }
 
     static func rationaleText(_ rationale: ProgressionRationale) -> String {
         switch rationale {
         case .noHistory:
-            return String(localized: "No previous session yet — log your starting weight.")
+            return String(appLocalized: "No previous session yet — log your starting weight.")
         case .allWorkingSetsReachedMax:
-            return String(localized: "All working sets hit the top of the range — move up next.")
+            return String(appLocalized: "All working sets hit the top of the range — move up next.")
         case .holdAndAddRep:
-            return String(localized: "Hold weight and aim for +1 rep per set.")
+            return String(appLocalized: "Hold weight and aim for +1 rep per set.")
         case .firstSetBelowMin:
-            return String(localized: "First working set was below target — step down one increment.")
+            return String(appLocalized: "First working set was below target — step down one increment.")
         case .stagnationDetected(let count):
-            return String(localized: "No progress for \(count) sessions — consider a manual reset.")
+            return String(appLocalized: "No progress for \(count) sessions — consider a manual reset.")
         case .inSessionReduction(let repMin):
-            return String(localized: "Below \(repMin) reps — lighter weight suggested for remaining sets.")
+            return String(appLocalized: "Below \(repMin) reps — lighter weight suggested for remaining sets.")
         }
     }
 
@@ -191,69 +204,69 @@ enum AppFormatting {
 
     static func formatExerciseCount(_ count: Int) -> String {
         count == 1
-            ? String(localized: "1 exercise")
-            : String(localized: "\(count) exercises")
+            ? String(appLocalized: "1 exercise")
+            : String(appLocalized: "\(count) exercises")
     }
 
     static func formatVariantCount(_ count: Int) -> String {
         count == 1
-            ? String(localized: "1 variant")
-            : String(localized: "\(count) variants")
+            ? String(appLocalized: "1 variant")
+            : String(appLocalized: "\(count) variants")
     }
 
     static func formatAvailableVariantCount(_ count: Int) -> String {
         count == 1
-            ? String(localized: "1 available variant")
-            : String(localized: "\(count) available variants")
+            ? String(appLocalized: "1 available variant")
+            : String(appLocalized: "\(count) available variants")
     }
 
     static func formatSessionCount(_ count: Int) -> String {
         count == 1
-            ? String(localized: "1 workout")
-            : String(localized: "\(count) workouts")
+            ? String(appLocalized: "1 workout")
+            : String(appLocalized: "\(count) workouts")
     }
 
     /// Planned duration of a plan; nil for a plan without an end.
     static func formatPlanDuration(_ cycles: Int?) -> String {
-        guard let cycles else { return String(localized: "Unlimited") }
+        guard let cycles else { return String(appLocalized: "Unlimited") }
         return cycles == 1
-            ? String(localized: "1 cycle")
-            : String(localized: "\(cycles) cycles")
+            ? String(appLocalized: "1 cycle")
+            : String(appLocalized: "\(cycles) cycles")
     }
 
     /// Cycle number with the progress in days, for example "Cycle 3 of 8 · 1 of 4 days done".
     static func formatCycle(_ status: PlanCycleStatus) -> String {
         let number =
             if let duration = status.durationCycles, !status.isDurationCompleted {
-                String(localized: "Cycle \(status.number) of \(duration)")
+                String(appLocalized: "Cycle \(status.number) of \(duration)")
             } else {
-                String(localized: "Cycle \(status.number)")
+                String(appLocalized: "Cycle \(status.number)")
             }
-        let progress = String(localized: "\(status.finishedDayCount) of \(status.totalDayCount) days done")
+        let progress = String(appLocalized: "\(status.finishedDayCount) of \(status.totalDayCount) days done")
         return "\(number) · \(progress)"
     }
 
     static func formatSetCount(_ count: Int) -> String {
         count == 1
-            ? String(localized: "1 set")
-            : String(localized: "\(count) sets")
+            ? String(appLocalized: "1 set")
+            : String(appLocalized: "\(count) sets")
     }
 
     /// Maps the stored English equipment labels to localized names while preserving custom labels.
     static func localizedEquipment(_ raw: String) -> String {
         switch raw {
-        case "Barbell": return String(localized: "Barbell")
-        case "Dumbbell": return String(localized: "Dumbbell")
-        case "Cable": return String(localized: "Cable")
-        case "Machine": return String(localized: "Machine")
-        case "Pull-Up Bar": return String(localized: "Pull-Up Bar")
-        case "Dip Station": return String(localized: "Dip Station")
-        case "Dip Belt": return String(localized: "Dip Belt")
-        case "Kettlebell": return String(localized: "Kettlebell")
-        case "Smith Machine": return String(localized: "Smith Machine")
-        case "Plate Machine": return String(localized: "Plate Machine")
-        case "Resistance Band": return String(localized: "Resistance Band")
-        case "Bodyweight": return String(localized: "Bodyweight")
+        case "Barbell": return String(appLocalized: "Barbell")
+        case "Dumbbell": return String(appLocalized: "Dumbbell")
+        case "Cable": return String(appLocalized: "Cable")
+        case "Machine": return String(appLocalized: "Machine")
+        case "Pull-Up Bar": return String(appLocalized: "Pull-Up Bar")
+        case "Dip Station": return String(appLocalized: "Dip Station")
+        case "Dip Belt": return String(appLocalized: "Dip Belt")
+        case "Kettlebell": return String(appLocalized: "Kettlebell")
+        case "Smith Machine": return String(appLocalized: "Smith Machine")
+        case "Plate Machine": return String(appLocalized: "Plate Machine")
+        case "Resistance Band": return String(appLocalized: "Resistance Band")
+        case "Bodyweight": return String(appLocalized: "Bodyweight")
         default: return raw
         }
     }
@@ -261,22 +274,22 @@ enum AppFormatting {
     /// Maps the stored English muscle group names to localized names while preserving custom labels.
     static func localizedMuscle(_ raw: String) -> String {
         switch raw {
-        case "Chest": return String(localized: "Chest")
-        case "Back": return String(localized: "Back")
-        case "Triceps": return String(localized: "Triceps")
-        case "Biceps": return String(localized: "Biceps")
-        case "Front Delts": return String(localized: "Front Delts")
-        case "Side Delts": return String(localized: "Side Delts")
-        case "Rear Delts": return String(localized: "Rear Delts")
-        case "Traps": return String(localized: "Traps")
-        case "Forearms": return String(localized: "Forearms")
-        case "Quads": return String(localized: "Quads")
-        case "Hamstrings": return String(localized: "Hamstrings")
-        case "Glutes": return String(localized: "Glutes")
-        case "Adductors": return String(localized: "Adductors")
-        case "Lower Back": return String(localized: "Lower Back")
-        case "Calves": return String(localized: "Calves")
-        case "Abs": return String(localized: "Abs")
+        case "Chest": return String(appLocalized: "Chest")
+        case "Back": return String(appLocalized: "Back")
+        case "Triceps": return String(appLocalized: "Triceps")
+        case "Biceps": return String(appLocalized: "Biceps")
+        case "Front Delts": return String(appLocalized: "Front Delts")
+        case "Side Delts": return String(appLocalized: "Side Delts")
+        case "Rear Delts": return String(appLocalized: "Rear Delts")
+        case "Traps": return String(appLocalized: "Traps")
+        case "Forearms": return String(appLocalized: "Forearms")
+        case "Quads": return String(appLocalized: "Quads")
+        case "Hamstrings": return String(appLocalized: "Hamstrings")
+        case "Glutes": return String(appLocalized: "Glutes")
+        case "Adductors": return String(appLocalized: "Adductors")
+        case "Lower Back": return String(appLocalized: "Lower Back")
+        case "Calves": return String(appLocalized: "Calves")
+        case "Abs": return String(appLocalized: "Abs")
         default: return raw
         }
     }
@@ -289,15 +302,8 @@ enum AppFormatting {
         effectiveLocale().decimalSeparator ?? "."
     }
 
-    static func currentLanguageIsGerman(userDefaults: UserDefaults = .standard) -> Bool {
-        switch AppLanguage.storedLanguage(in: userDefaults) {
-        case .german:
-            return true
-        case .english:
-            return false
-        case .system:
-            return Locale.preferredLanguages.first?.lowercased().hasPrefix("de") ?? false
-        }
+    static func currentLanguageIsGerman() -> Bool {
+        AppLocalization.shared.current.code == "de"
     }
 }
 
