@@ -91,13 +91,13 @@ struct ActiveWorkoutView: View {
                 }
 
                 if viewModel.undoDeletedSet != nil {
-                    UndoBanner(message: String(localized: "Set deleted")) {
+                    UndoBanner(message: String(appLocalized: "Set deleted")) {
                         viewModel.restoreDeletedSet(store: store)
                     } onDismiss: {
                         viewModel.dismissUndo()
                     }
                 } else if viewModel.undoRemovedExercise != nil {
-                    UndoBanner(message: String(localized: "Exercise removed")) {
+                    UndoBanner(message: String(appLocalized: "Exercise removed")) {
                         viewModel.restoreRemovedExercise()
                     } onDismiss: {
                         viewModel.dismissUndo()
@@ -123,7 +123,7 @@ struct ActiveWorkoutView: View {
                         Image(systemName: "chevron.down")
                             .frame(minWidth: 44, minHeight: 44)
                     }
-                    .accessibilityLabel(String(localized: "Minimize workout"))
+                    .accessibilityLabel(String(appLocalized: "Minimize workout"))
                 }
 
                 ToolbarItem(placement: .principal) {
@@ -137,7 +137,7 @@ struct ActiveWorkoutView: View {
                             Text(verbatim: "·")
                             Text(
                                 String(
-                                    localized: "\(viewModel.completedWorkingSetCount)/\(viewModel.totalWorkingSetCount) sets"
+                                    appLocalized: "\(viewModel.completedWorkingSetCount)/\(viewModel.totalWorkingSetCount) sets"
                                 )
                             )
                         }
@@ -153,23 +153,23 @@ struct ActiveWorkoutView: View {
                         Image(systemName: "list.bullet")
                             .frame(minWidth: 44, minHeight: 44)
                     }
-                    .accessibilityLabel(String(localized: "Workout overview"))
+                    .accessibilityLabel(String(appLocalized: "Workout overview"))
                 }
             }
             .sensoryFeedback(.success, trigger: hapticSuccessCount)
             .sensoryFeedback(.impact(flexibility: .soft), trigger: reorderHapticCount)
             .alert(
-                String(localized: "Rest timer notifications"),
+                String(appLocalized: "Rest timer notifications"),
                 isPresented: $restTimer.showNotificationExplanation
             ) {
-                Button(String(localized: "Not now"), role: .cancel) {
+                Button(String(appLocalized: "Not now"), role: .cancel) {
                     restTimer.dismissNotificationExplanation()
                 }
-                Button(String(localized: "Allow notifications")) {
+                Button(String(appLocalized: "Allow notifications")) {
                     restTimer.confirmNotificationPermission()
                 }
             } message: {
-                Text(String(localized: "Get a local alert when your rest ends while the app is in the background. Everything works without notifications too."))
+                Text(String(appLocalized: "Get a local alert when your rest ends while the app is in the background. Everything works without notifications too."))
             }
             .sheet(item: $inputContext) { ctx in
                 SetInputOverlayView(
@@ -204,7 +204,7 @@ struct ActiveWorkoutView: View {
                     set: { if !$0 { substitutingItemId = nil } }
                 )
             ) {
-                AddExerciseSheet(title: String(localized: "Substitute exercise")) { exerciseId in
+                AddExerciseSheet(title: String(appLocalized: "Substitute exercise")) { exerciseId in
                     if let index = viewModel.exercises.firstIndex(where: { $0.id == substitutingItemId }) {
                         viewModel.substituteExercise(at: index, with: exerciseId, store: store)
                     }
@@ -291,7 +291,7 @@ struct ActiveWorkoutView: View {
                     Button {
                         showAddExercise = true
                     } label: {
-                        Label(String(localized: "Exercise"), systemImage: "plus")
+                        Label(String(appLocalized: "Exercise"), systemImage: "plus")
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
@@ -373,7 +373,7 @@ struct ActiveWorkoutView: View {
         let isLifted = !insideGroup && isDragged(idx)
         let isDone = allWorkingDone(item)
         let exerciseName = store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name
-            ?? String(localized: "Exercise")
+            ?? String(appLocalized: "Exercise")
         let labelText = "\(viewModel.pillLabel(for: idx)). \(exerciseName)"
 
         let fgColor: Color = isSelected
@@ -436,19 +436,19 @@ struct ActiveWorkoutView: View {
             selectExercise(at: idx)
         }
         .accessibilityLabel(pillAccessibilityLabel(index: idx, item: item))
-        .accessibilityHint(String(localized: "Long-press and drag to reorder"))
+        .accessibilityHint(String(appLocalized: "Long-press and drag to reorder"))
         .accessibilityActions {
             if let earlier = viewModel.neighborIndex(of: idx, later: false) {
-                Button(String(localized: "Move earlier")) {
+                Button(String(appLocalized: "Move earlier")) {
                     viewModel.moveExercise(from: idx, to: earlier)
                 }
             }
             if let later = viewModel.neighborIndex(of: idx, later: true) {
-                Button(String(localized: "Move later")) {
+                Button(String(appLocalized: "Move later")) {
                     viewModel.moveExercise(from: idx, to: later)
                 }
             }
-            Button(String(localized: "Remove exercise")) {
+            Button(String(appLocalized: "Remove exercise")) {
                 removeExercise(at: idx)
             }
         }
@@ -463,7 +463,7 @@ struct ActiveWorkoutView: View {
         isEditingSets = false
         inputContext = nil
         viewModel.removeExercise(at: index)
-        announce(String(localized: "Exercise removed"))
+        announce(String(appLocalized: "Exercise removed"))
     }
 
     // MARK: - Reordering by long press and drag
@@ -599,7 +599,7 @@ struct ActiveWorkoutView: View {
             }
 
             if item.isSkipped {
-                Label(String(localized: "Skipped"), systemImage: "forward.end")
+                Label(String(appLocalized: "Skipped"), systemImage: "forward.end")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
@@ -613,11 +613,11 @@ struct ActiveWorkoutView: View {
                                 Image(systemName: "link")
                                     .font(.caption.weight(.bold))
                                     .foregroundStyle(.tint)
-                                Text(String(localized: "Superset with \(partnersText)"))
+                                Text(String(appLocalized: "Superset with \(partnersText)"))
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.tint)
                             }
-                            Button(String(localized: "Split")) {
+                            Button(String(appLocalized: "Split")) {
                                 viewModel.splitSuperset(exerciseIndex: index)
                             }
                             .font(.caption.weight(.bold))
@@ -629,12 +629,12 @@ struct ActiveWorkoutView: View {
                             Image(systemName: "link")
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(.tint)
-                            Text(String(localized: "Superset with \(partnersText)"))
+                            Text(String(appLocalized: "Superset with \(partnersText)"))
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.tint)
                                 .lineLimit(1)
                             Spacer()
-                            Button(String(localized: "Split")) {
+                            Button(String(appLocalized: "Split")) {
                                 viewModel.splitSuperset(exerciseIndex: index)
                             }
                             .font(.caption.weight(.bold))
@@ -677,7 +677,7 @@ struct ActiveWorkoutView: View {
                                 systemImage: "scalemass"
                             )
                             .fontWeight(.semibold)
-                            Text(String(localized: "(base \(baseFormatted) \(weightUnit.rawValue))"))
+                            Text(String(appLocalized: "(base \(baseFormatted) \(weightUnit.rawValue))"))
                                 .foregroundStyle(.secondary)
                         }
                     } else {
@@ -685,7 +685,7 @@ struct ActiveWorkoutView: View {
                             Image(systemName: "scalemass")
                             Text(AppFormatting.formatMachineLoadCue(breakdown, unit: weightUnit))
                                 .fontWeight(.semibold)
-                            Text(String(localized: "(base \(baseFormatted) \(weightUnit.rawValue))"))
+                            Text(String(appLocalized: "(base \(baseFormatted) \(weightUnit.rawValue))"))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -713,7 +713,7 @@ struct ActiveWorkoutView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill")
-                        Text(String(localized: "Reset to \(formattedReset) is optional and applies only after you confirm."))
+                        Text(String(appLocalized: "Reset to \(formattedReset) is optional and applies only after you confirm."))
                             .font(.footnote.weight(.medium))
                     }
                     if dynamicTypeSize.isAccessibilitySize {
@@ -740,7 +740,7 @@ struct ActiveWorkoutView: View {
                     Image(systemName: "arrow.down.circle.fill")
                     Text(
                         String(
-                            localized: "Below \(item.repRange.min) reps — next sets adjusted to \(AppFormatting.formatWeight(reduced, kind: variant?.weightKind ?? .absolute, unit: weightUnit))."
+                            appLocalized: "Below \(item.repRange.min) reps — next sets adjusted to \(AppFormatting.formatWeight(reduced, kind: variant?.weightKind ?? .absolute, unit: weightUnit))."
                         )
                     )
                     .font(.footnote.weight(.medium))
@@ -769,7 +769,7 @@ struct ActiveWorkoutView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel(String(localized: "Superset"))
+            .accessibilityLabel(String(appLocalized: "Superset"))
         }
     }
 
@@ -783,26 +783,26 @@ struct ActiveWorkoutView: View {
                 viewModel.toggleSkip(exerciseIndex: index)
             } label: {
                 Label(
-                    item.isSkipped ? String(localized: "Restore") : String(localized: "Skip"),
+                    item.isSkipped ? String(appLocalized: "Restore") : String(appLocalized: "Skip"),
                     systemImage: item.isSkipped ? "arrow.uturn.backward" : "forward.end"
                 )
             }
             Button {
                 substitutingItemId = item.id
             } label: {
-                Label(String(localized: "Swap"), systemImage: "arrow.triangle.2.circlepath")
+                Label(String(appLocalized: "Swap"), systemImage: "arrow.triangle.2.circlepath")
             }
             Button(role: .destructive) {
                 removeExercise(at: index)
             } label: {
-                Label(String(localized: "Remove exercise"), systemImage: "trash")
+                Label(String(appLocalized: "Remove exercise"), systemImage: "trash")
             }
         } label: {
             Image(systemName: "ellipsis.circle")
                 .font(.title3)
                 .frame(minWidth: 44, minHeight: 44)
         }
-        .accessibilityLabel(String(localized: "Exercise actions"))
+        .accessibilityLabel(String(appLocalized: "Exercise actions"))
     }
 
     /// Name on its own line, variant and target below. `actionsWidth` keeps the end of the lower line free.
@@ -816,7 +816,7 @@ struct ActiveWorkoutView: View {
             showExerciseDetails = true
         } label: {
             VStack(alignment: .leading, spacing: 0) {
-                Text(exercise?.name ?? String(localized: "Exercise"))
+                Text(exercise?.name ?? String(appLocalized: "Exercise"))
                     .font(.title3.bold())
                     .foregroundStyle(.primary)
                 HStack(spacing: 6) {
@@ -824,11 +824,11 @@ struct ActiveWorkoutView: View {
                         if let variant {
                             Text(
                                 String(
-                                    localized: "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.formatRepRange(item.repRange)) reps"
+                                    appLocalized: "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.formatRepRange(item.repRange)) reps"
                                 )
                             )
                         } else {
-                            Text(String(localized: "No equipment chosen"))
+                            Text(String(appLocalized: "No equipment chosen"))
                         }
                     }
                     .foregroundStyle(.secondary)
@@ -844,7 +844,7 @@ struct ActiveWorkoutView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint(String(localized: "Opens exercise and machine details"))
+        .accessibilityHint(String(appLocalized: "Opens exercise and machine details"))
     }
 
     @ViewBuilder
@@ -852,7 +852,7 @@ struct ActiveWorkoutView: View {
         Button {
             viewModel.applyStagnationReset(exerciseIndex: index)
         } label: {
-            Text(String(localized: "Reset to \(formattedReset)"))
+            Text(String(appLocalized: "Reset to \(formattedReset)"))
                 .font(.caption.weight(.bold))
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
@@ -861,7 +861,7 @@ struct ActiveWorkoutView: View {
         Button {
             viewModel.dismissStagnation(exerciseIndex: index)
         } label: {
-            Text(String(localized: "Keep current"))
+            Text(String(appLocalized: "Keep current"))
                 .font(.caption.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
@@ -879,14 +879,14 @@ struct ActiveWorkoutView: View {
         return VStack(alignment: .leading, spacing: 12) {
             Text(
                 gymId == nil
-                    ? String(localized: "Choose your equipment first")
-                    : String(localized: "No machine assigned for this gym")
+                    ? String(appLocalized: "Choose your equipment first")
+                    : String(appLocalized: "No machine assigned for this gym")
             )
             .font(.headline)
             Text(
                 adoptable.isEmpty
-                    ? String(localized: "Your sets are saved per piece of equipment, so the weight suggestions match it.")
-                    : String(localized: "Pick an existing variant to share its history with this gym, or create a new one.")
+                    ? String(appLocalized: "Your sets are saved per piece of equipment, so the weight suggestions match it.")
+                    : String(appLocalized: "Pick an existing variant to share its history with this gym, or create a new one.")
             )
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -897,10 +897,10 @@ struct ActiveWorkoutView: View {
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(String(localized: "Use \(AppFormatting.localizedEquipment(variant.equipment))"))
+                            Text(String(appLocalized: "Use \(AppFormatting.localizedEquipment(variant.equipment))"))
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(.primary)
-                            Text(String(localized: "Shares history with this gym"))
+                            Text(String(appLocalized: "Shares history with this gym"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -916,7 +916,7 @@ struct ActiveWorkoutView: View {
             Button {
                 showCreateVariant = true
             } label: {
-                Label(String(localized: "Create new variant"), systemImage: "plus")
+                Label(String(appLocalized: "Create new variant"), systemImage: "plus")
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
@@ -933,12 +933,12 @@ struct ActiveWorkoutView: View {
 
         return VStack(spacing: 8) {
             HStack {
-                Text(String(localized: "Sets"))
+                Text(String(appLocalized: "Sets"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
                 if !item.sets.isEmpty {
-                    Button(isEditingSets ? String(localized: "Done") : String(localized: "Edit")) {
+                    Button(isEditingSets ? String(appLocalized: "Done") : String(appLocalized: "Edit")) {
                         isEditingSets.toggle()
                     }
                     .font(.caption.weight(.semibold))
@@ -983,20 +983,20 @@ struct ActiveWorkoutView: View {
 
     private func setTableHeader(layout: SetRowLayout) -> some View {
         HStack(spacing: 6) {
-            Text(String(localized: "SET"))
+            Text(String(appLocalized: "SET"))
                 .frame(width: 36, alignment: .center)
             if layout == .previousInColumn {
-                Text(String(localized: "PREV"))
+                Text(String(appLocalized: "PREV"))
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 Spacer(minLength: 0)
             }
             Text(weightUnit.rawValue.uppercased())
                 .frame(width: weightColumnWidth, alignment: .center)
-            Text(String(localized: "REPS"))
+            Text(String(appLocalized: "REPS"))
                 .frame(width: repsColumnWidth, alignment: .center)
             if store.showRIRColumn {
-                Text(String(localized: "RIR"))
+                Text(String(appLocalized: "RIR"))
                     .frame(width: rirColumnWidth, alignment: .center)
             }
             Image(systemName: isEditingSets ? "trash" : "checkmark")
@@ -1033,7 +1033,7 @@ struct ActiveWorkoutView: View {
         Button {
             viewModel.addWarmUpSet(exerciseIndex: exerciseIndex, store: store)
         } label: {
-            Label(String(localized: "Warm-up"), systemImage: "plus")
+            Label(String(appLocalized: "Warm-up"), systemImage: "plus")
                 .font(.subheadline.weight(.medium))
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
@@ -1042,7 +1042,7 @@ struct ActiveWorkoutView: View {
         Button {
             viewModel.addWorkingSet(exerciseIndex: exerciseIndex)
         } label: {
-            Label(String(localized: "Set"), systemImage: "plus")
+            Label(String(appLocalized: "Set"), systemImage: "plus")
                 .font(.subheadline.weight(.medium))
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
@@ -1084,10 +1084,10 @@ struct ActiveWorkoutView: View {
             else { return "—" }
             return AppFormatting.formatSetCompact(item.previousSets[ord - 1], unit: weightUnit, kind: kind)
         }()
-        let setName = row.type == .warmUp ? String(localized: "Warm-up") : String(localized: "Set \(workingOrdinal ?? setIndex + 1)")
+        let setName = row.type == .warmUp ? String(appLocalized: "Warm-up") : String(appLocalized: "Set \(workingOrdinal ?? setIndex + 1)")
         let checkAction: String = row.isCompleted
-            ? String(localized: "Uncheck set")
-            : (isNext ? String(localized: "Log set") : String(localized: "Complete previous set first"))
+            ? String(appLocalized: "Uncheck set")
+            : (isNext ? String(appLocalized: "Log set") : String(appLocalized: "Complete previous set first"))
         let checkAccessibility = "\(setName), \(checkAction)"
         let rowBg: Color = row.isCompleted ? AppTheme.completedRowBackground(for: colorScheme) : .clear
 
@@ -1140,7 +1140,7 @@ struct ActiveWorkoutView: View {
             Button(role: .destructive) {
                 viewModel.deleteSet(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
             } label: {
-                Label(String(localized: "Delete set"), systemImage: "trash")
+                Label(String(appLocalized: "Delete set"), systemImage: "trash")
             }
         }
     }
@@ -1184,7 +1184,7 @@ struct ActiveWorkoutView: View {
                 checkAccessibility: checkAccessibility
             )
             if layout == .previousBelow && row.type == .working {
-                Text("\(String(localized: "PREV")): \(prevText)")
+                Text("\(String(appLocalized: "PREV")): \(prevText)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.leading, 6)
@@ -1242,7 +1242,7 @@ struct ActiveWorkoutView: View {
             }
             .buttonStyle(.plain)
             .disabled(kind == .bodyweight)
-            .accessibilityLabel("\(setName), \(String(localized: "Weight"))")
+            .accessibilityLabel("\(setName), \(String(appLocalized: "Weight"))")
             .accessibilityValue(accessibilityValue(weightText))
 
             Button {
@@ -1257,7 +1257,7 @@ struct ActiveWorkoutView: View {
                     .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(setName), \(String(localized: "Reps"))")
+            .accessibilityLabel("\(setName), \(String(appLocalized: "Reps"))")
             .accessibilityValue(accessibilityValue(repsText))
 
             if showRIR {
@@ -1272,7 +1272,7 @@ struct ActiveWorkoutView: View {
                         .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(setName), \(String(localized: "RIR"))")
+                .accessibilityLabel("\(setName), \(String(appLocalized: "RIR"))")
                 .accessibilityValue(accessibilityValue(rirText))
             }
 
@@ -1316,7 +1316,7 @@ struct ActiveWorkoutView: View {
                     .frame(minWidth: 36, minHeight: 36)
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(setBadgeBG))
 
-                Text("\(String(localized: "PREV")): \(prevText)")
+                Text("\(String(appLocalized: "PREV")): \(prevText)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -1337,16 +1337,16 @@ struct ActiveWorkoutView: View {
                 accessibleInputRow(
                     caption: weightUnit.rawValue.uppercased(),
                     value: weightText,
-                    accessibilityLabel: "\(setName), \(String(localized: "Weight"))",
+                    accessibilityLabel: "\(setName), \(String(appLocalized: "Weight"))",
                     disabled: kind == .bodyweight
                 ) {
                     inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .weight)
                 }
 
                 accessibleInputRow(
-                    caption: String(localized: "REPS"),
+                    caption: String(appLocalized: "REPS"),
                     value: repsText,
-                    accessibilityLabel: "\(setName), \(String(localized: "Reps"))",
+                    accessibilityLabel: "\(setName), \(String(appLocalized: "Reps"))",
                     disabled: false
                 ) {
                     inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .reps)
@@ -1354,9 +1354,9 @@ struct ActiveWorkoutView: View {
 
                 if showRIR {
                     accessibleInputRow(
-                        caption: String(localized: "RIR"),
+                        caption: String(appLocalized: "RIR"),
                         value: rirText,
-                        accessibilityLabel: "\(setName), \(String(localized: "RIR"))",
+                        accessibilityLabel: "\(setName), \(String(appLocalized: "RIR"))",
                         disabled: false
                     ) {
                         inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .rir)
@@ -1395,7 +1395,7 @@ struct ActiveWorkoutView: View {
     }
 
     private func accessibilityValue(_ text: String) -> String {
-        text == "—" ? String(localized: "Empty") : text
+        text == "—" ? String(appLocalized: "Empty") : text
     }
 
     @ViewBuilder
@@ -1418,7 +1418,7 @@ struct ActiveWorkoutView: View {
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Delete set"))
+            .accessibilityLabel(String(appLocalized: "Delete set"))
         } else {
             Button {
                 handleCheckOffTap(exerciseIndex: exerciseIndex, setIndex: setIndex, kind: kind, row: row)
@@ -1434,11 +1434,11 @@ struct ActiveWorkoutView: View {
 
     private var emptyWorkoutPrompt: some View {
         ContentUnavailableView {
-            Label(String(localized: "Free workout"), systemImage: "plus.circle")
+            Label(String(appLocalized: "Free workout"), systemImage: "plus.circle")
         } description: {
-            Text(String(localized: "Add an exercise to begin recording sets. Free workouts never shift your plan cycle."))
+            Text(String(appLocalized: "Add an exercise to begin recording sets. Free workouts never shift your plan cycle."))
         } actions: {
-            Button(String(localized: "Add exercise")) {
+            Button(String(appLocalized: "Add exercise")) {
                 showAddExercise = true
             }
             .buttonStyle(.borderedProminent)
@@ -1461,7 +1461,7 @@ struct ActiveWorkoutView: View {
                     )
                 } label: {
                     Label(
-                        String(localized: "Start rest · \(AppFormatting.formatCountdown(seconds: event.restSeconds))"),
+                        String(appLocalized: "Start rest · \(AppFormatting.formatCountdown(seconds: event.restSeconds))"),
                         systemImage: "timer"
                     )
                     .font(.subheadline.weight(.semibold))
@@ -1476,8 +1476,8 @@ struct ActiveWorkoutView: View {
             }
         case .running:
             restTimerBar(
-                primaryAdjustment: ("−15 s", -15, String(localized: "Subtract 15 seconds")),
-                secondaryAdjustment: ("+15 s", 15, String(localized: "Add 15 seconds"))
+                primaryAdjustment: ("−15 s", -15, String(appLocalized: "Subtract 15 seconds")),
+                secondaryAdjustment: ("+15 s", 15, String(appLocalized: "Add 15 seconds"))
             ) {
                 Label(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds), systemImage: "timer")
                     .font(.headline.monospacedDigit())
@@ -1490,10 +1490,10 @@ struct ActiveWorkoutView: View {
             .padding(.bottom, 8)
         case .finished:
             restTimerBar(
-                primaryAdjustment: ("+15 s", 15, String(localized: "Add 15 seconds")),
-                secondaryAdjustment: ("+30 s", 30, String(localized: "Add 30 seconds"))
+                primaryAdjustment: ("+15 s", 15, String(appLocalized: "Add 15 seconds")),
+                secondaryAdjustment: ("+30 s", 30, String(appLocalized: "Add 30 seconds"))
             ) {
-                Label(String(localized: "Rest finished"), systemImage: "checkmark.circle.fill")
+                Label(String(appLocalized: "Rest finished"), systemImage: "checkmark.circle.fill")
                     .font(.subheadline.weight(.bold))
             }
             .foregroundStyle(.white)
@@ -1564,7 +1564,7 @@ struct ActiveWorkoutView: View {
             Image(systemName: "xmark")
                 .frame(minWidth: 44, minHeight: 44)
         }
-        .accessibilityLabel(String(localized: "Dismiss rest timer"))
+        .accessibilityLabel(String(appLocalized: "Dismiss rest timer"))
     }
 
     private func handleCheckOffTap(exerciseIndex: Int, setIndex: Int, kind: WeightKind, row: ActiveSetRow) {
@@ -1597,10 +1597,10 @@ struct ActiveWorkoutView: View {
     private func pillAccessibilityLabel(index: Int, item: ActiveExerciseItem) -> String {
         let name = store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name ?? ""
         if allWorkingDone(item) {
-            return String(localized: "\(name), completed")
+            return String(appLocalized: "\(name), completed")
         }
         if item.isSkipped {
-            return String(localized: "\(name), skipped")
+            return String(appLocalized: "\(name), skipped")
         }
         return name
     }
@@ -1656,11 +1656,11 @@ struct ActiveWorkoutView: View {
                 let buttonTitle: String = {
                     if kind != .bodyweight, let w = row.weight, let r = row.reps {
                         let wt = AppFormatting.formatWeight(w, kind: kind, unit: weightUnit)
-                        return String(localized: "Check off set \(setLabel) (\(wt) × \(r))")
+                        return String(appLocalized: "Check off set \(setLabel) (\(wt) × \(r))")
                     } else if kind == .bodyweight, let r = row.reps {
-                        return String(localized: "Check off set \(setLabel) (BW × \(r))")
+                        return String(appLocalized: "Check off set \(setLabel) (BW × \(r))")
                     } else {
-                        return String(localized: "Check off set \(setLabel)")
+                        return String(appLocalized: "Check off set \(setLabel)")
                     }
                 }()
 
@@ -1675,12 +1675,12 @@ struct ActiveWorkoutView: View {
             } else if let nextExIdx = viewModel.nextOpenExerciseIndex(after: index) {
                 let nextExName = store.snapshot.exercises
                     .first(where: { $0.id == viewModel.exercises[nextExIdx].exerciseId })?.name
-                    ?? String(localized: "Exercise")
+                    ?? String(appLocalized: "Exercise")
                 Button {
                     isEditingSets = false
                     viewModel.selectedExerciseIndex = nextExIdx
                 } label: {
-                    Label(String(localized: "Continue to \(nextExName)"), systemImage: "arrow.right")
+                    Label(String(appLocalized: "Continue to \(nextExName)"), systemImage: "arrow.right")
                         .font(.subheadline.weight(.bold))
                         .frame(maxWidth: .infinity, minHeight: 48)
                 }
@@ -1689,7 +1689,7 @@ struct ActiveWorkoutView: View {
                 Button {
                     showFinishSheet = true
                 } label: {
-                    Label(String(localized: "Finish workout"), systemImage: "checkmark.circle.fill")
+                    Label(String(appLocalized: "Finish workout"), systemImage: "checkmark.circle.fill")
                         .font(.subheadline.weight(.bold))
                         .frame(maxWidth: .infinity, minHeight: 48)
                 }

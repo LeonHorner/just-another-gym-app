@@ -24,7 +24,7 @@ private struct UnsavedChangesModifier: ViewModifier {
             .toolbar {
                 if hasChanges || !showsBackButton {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(String(localized: "Cancel")) {
+                        Button(String(appLocalized: "Cancel")) {
                             if hasChanges {
                                 asksToDiscard = true
                             } else {
@@ -36,11 +36,11 @@ private struct UnsavedChangesModifier: ViewModifier {
             }
             .navigationBarBackButtonHidden(hasChanges && showsBackButton)
             .interactiveDismissDisabled(hasChanges)
-            .alert(String(localized: "Discard changes?"), isPresented: $asksToDiscard) {
-                Button(String(localized: "Discard"), role: .destructive, action: onDiscard)
-                Button(String(localized: "Keep editing"), role: .cancel) {}
+            .alert(String(appLocalized: "Discard changes?"), isPresented: $asksToDiscard) {
+                Button(String(appLocalized: "Discard"), role: .destructive, action: onDiscard)
+                Button(String(appLocalized: "Keep editing"), role: .cancel) {}
             } message: {
-                Text(String(localized: "Your changes have not been saved yet."))
+                Text(String(appLocalized: "Your changes have not been saved yet."))
             }
     }
 }

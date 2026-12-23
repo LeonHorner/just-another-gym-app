@@ -155,14 +155,14 @@ struct WorkoutReviewTests {
         let version = PlanVersion(createdAt: fixedNow, days: [day])
         store.createPlan(name: "Plan", initialVersion: version)
         var session = makeSession()
-        #expect(store.workoutTitle(for: session) == String(localized: "Free workout"))
+        #expect(store.workoutTitle(for: session) == String(appLocalized: "Free workout"))
 
         session.planVersionId = version.id
         session.trainingDayId = day.id
         #expect(store.workoutTitle(for: session) == "Upper A")
 
         session.trainingDayId = UUID()
-        #expect(store.workoutTitle(for: session) == String(localized: "Workout"))
+        #expect(store.workoutTitle(for: session) == String(appLocalized: "Workout"))
     }
 
     // MARK: - Set descriptions

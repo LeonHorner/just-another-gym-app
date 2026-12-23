@@ -333,14 +333,19 @@ final class GymStore {
     }
 
     /// Switches the standard exercises to the app language. Names and descriptions the user changed stay.
-    func localizeStandardExercises(useGerman: Bool) {
-        guard lastError == nil else { return }
+    /// Returns the new name for every old name that changed.
+    @discardableResult
+    func localizeStandardExercises(useGerman: Bool) -> [String: String] {
+        guard lastError == nil else { return [:] }
+        let oldNames = Dictionary(
+            snapshot.exercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first }
+        )
         let catalog = StandardExerciseCatalog.bundled
         let changed = snapshot.exercises.compactMap { exercise -> (UUID, Exercise)? in
             let localized = catalog.localized(exercise, german: useGerman)
             return localized == exercise ? nil : (exercise.id, localized)
         }
-        guard !changed.isEmpty else { return }
+        guard !changed.isEmpty else { return [:] }
         let changedById = Dictionary(changed, uniquingKeysWith: { first, _ in first })
         perform { context in
             for model in try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()) {
@@ -350,6 +355,11 @@ final class GymStore {
             }
             try context.save()
         }
+        guard lastError == nil else { return [:] }
+        return Dictionary(
+            changed.compactMap { id, exercise in oldNames[id].map { ($0, exercise.name) } },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 
     /// Setup and execution to show for `variant`: the user's own texts, completed by the standard ones.
@@ -495,10 +505,10 @@ final class GymStore {
     /// Name of the trained plan day, looked up in all plan versions, or a neutral title.
     func workoutTitle(for session: WorkoutSession) -> String {
         if session.isFreeWorkout {
-            return String(localized: "Free workout")
+            return String(appLocalized: "Free workout")
         }
         let days = snapshot.plans.flatMap(\.versions).flatMap(\.days)
-        return days.first { $0.id == session.trainingDayId }?.name ?? String(localized: "Workout")
+        return days.first { $0.id == session.trainingDayId }?.name ?? String(appLocalized: "Workout")
     }
 
     func deleteSession(id: UUID) {

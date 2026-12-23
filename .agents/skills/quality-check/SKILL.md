@@ -23,6 +23,7 @@ marking a pull request ready.
 |---|---|---|
 | Generate the project | `xcodegen generate --spec App/project.yml` | Fix `App/project.yml`; never commit the `.xcodeproj` |
 | Build for the simulator | `xcodebuild -project App/JustAnotherGymApp.xcodeproj -scheme JustAnotherGymApp -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build` | Fix the code |
+| Texts follow the app language (any platform) | `node tools/app-texts/check-app-texts.mjs` | Use `String(appLocalized:)` and `AppFormatting.formatDate` |
 | Missing translations | Open `App/Resources/Localizable.xcstrings` in Xcode; every string has German and English | Add the translation |
 
 Without a Mac, push the branch and let the `App build` CI job run; state in the

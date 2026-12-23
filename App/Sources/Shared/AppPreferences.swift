@@ -20,9 +20,9 @@ enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
 
     var localizedTitle: String {
         switch self {
-        case .system: return String(localized: "System")
-        case .light: return String(localized: "Light")
-        case .dark: return String(localized: "Dark")
+        case .system: return String(appLocalized: "System")
+        case .light: return String(appLocalized: "Light")
+        case .dark: return String(appLocalized: "Dark")
         }
     }
 }
@@ -46,7 +46,7 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 
     var localizedTitle: String {
         switch self {
-        case .system: return String(localized: "System")
+        case .system: return String(appLocalized: "System")
         case .english: return "English"
         case .german: return "Deutsch"
         }
@@ -57,13 +57,6 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
             let parsed = AppLanguage(rawValue: raw)
         else { return .system }
         return parsed
-    }
-
-    static func resolvedLocale(in userDefaults: UserDefaults = .standard) -> Locale {
-        if let code = storedLanguage(in: userDefaults).languageCode {
-            return Locale(identifier: code)
-        }
-        return .autoupdatingCurrent
     }
 }
 
@@ -76,9 +69,12 @@ final class AppPreferences {
     nonisolated static let languageKey = "app.language"
     nonisolated static let appleLanguagesKey = "AppleLanguages"
 
+    /// The iPhone's language setting for this app, kept while the app overrides it.
+    nonisolated static let systemLanguagesKey = "app.systemLanguages"
+
     private let userDefaults: UserDefaults
-    let launchLanguageCode: String
-    let launchLanguage: AppLanguage
+    private let defaultsDomain: String
+    private let localization: AppLocalization
 
     var appearance: AppAppearance {
         didSet {
@@ -88,12 +84,10 @@ final class AppPreferences {
 
     var language: AppLanguage {
         didSet {
+            guard language != oldValue else { return }
             userDefaults.set(language.rawValue, forKey: Self.languageKey)
-            if let code = language.languageCode {
-                userDefaults.set([code], forKey: Self.appleLanguagesKey)
-            } else {
-                userDefaults.removeObject(forKey: Self.appleLanguagesKey)
-            }
+            overrideSystemLanguages(previous: oldValue)
+            localization.update(to: .stored(in: userDefaults))
         }
     }
 
@@ -104,12 +98,15 @@ final class AppPreferences {
         }
     }
 
+    /// `defaultsDomain` is the domain that `userDefaults` writes to.
     init(
         userDefaults: UserDefaults = .standard,
-        launchLanguageCode: String = AppPreferences.defaultLaunchLanguageCode()
+        defaultsDomain: String = Bundle.main.bundleIdentifier ?? "",
+        localization: AppLocalization = .shared
     ) {
         self.userDefaults = userDefaults
-        self.launchLanguageCode = launchLanguageCode.lowercased()
+        self.defaultsDomain = defaultsDomain
+        self.localization = localization
 
         let storedAppearance = userDefaults.string(forKey: Self.appearanceKey)
             .flatMap(AppAppearance.init(rawValue:)) ?? .system
@@ -118,26 +115,26 @@ final class AppPreferences {
 
         self.appearance = storedAppearance
         self.language = storedLanguage
-        self.launchLanguage = storedLanguage
         self.lastBackupAt = userDefaults.object(forKey: Self.lastBackupKey) as? Date
     }
 
     var effectiveLocale: Locale {
-        if let code = language.languageCode {
-            return Locale(identifier: code)
+        localization.current.locale
+    }
+
+    /// Sets the language that iOS uses for its own texts in the app from the next launch on.
+    /// Going back to the system language restores the one chosen for this app in the iPhone settings.
+    private func overrideSystemLanguages(previous: AppLanguage) {
+        if previous == .system {
+            let appDomain = userDefaults.persistentDomain(forName: defaultsDomain)
+            userDefaults.set(appDomain?[Self.appleLanguagesKey], forKey: Self.systemLanguagesKey)
         }
-        return .autoupdatingCurrent
-    }
-
-    var requiresRestartForLanguageChange: Bool {
-        if language == launchLanguage { return false }
-        if let code = language.languageCode, code == launchLanguageCode { return false }
-        return true
-    }
-
-    nonisolated static func defaultLaunchLanguageCode() -> String {
-        guard let first = Bundle.main.preferredLocalizations.first else { return "en" }
-        let prefix = String(first.lowercased().prefix(2))
-        return prefix.isEmpty ? "en" : prefix
+        if let code = language.languageCode {
+            userDefaults.set([code], forKey: Self.appleLanguagesKey)
+        } else if let systemLanguages = userDefaults.stringArray(forKey: Self.systemLanguagesKey) {
+            userDefaults.set(systemLanguages, forKey: Self.appleLanguagesKey)
+        } else {
+            userDefaults.removeObject(forKey: Self.appleLanguagesKey)
+        }
     }
 }

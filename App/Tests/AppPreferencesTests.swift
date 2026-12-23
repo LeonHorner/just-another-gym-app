@@ -13,17 +13,25 @@ struct AppPreferencesTests {
         return (defaults, suiteName)
     }
 
+    /// Uses its own localization, so that tests never change the language of the host app.
+    private func makePreferences(_ defaults: UserDefaults, _ suiteName: String) -> AppPreferences {
+        AppPreferences(
+            userDefaults: defaults,
+            defaultsDomain: suiteName,
+            localization: AppLocalization(.stored(in: defaults))
+        )
+    }
+
     @Test("defaults to system appearance and system language")
     func defaultsToSystem() {
         let (defaults, suiteName) = makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
-        let prefs = AppPreferences(userDefaults: defaults, launchLanguageCode: "en")
+        let prefs = makePreferences(defaults, suiteName)
         #expect(prefs.appearance == .system)
         #expect(prefs.appearance.colorScheme == nil)
         #expect(prefs.language == .system)
         #expect(prefs.language.languageCode == nil)
-        #expect(prefs.requiresRestartForLanguageChange == false)
     }
 
     @Test("remembers when the last backup was saved or shared")
@@ -31,12 +39,12 @@ struct AppPreferencesTests {
         let (defaults, suiteName) = makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
-        let prefs = AppPreferences(userDefaults: defaults, launchLanguageCode: "en")
+        let prefs = makePreferences(defaults, suiteName)
         #expect(prefs.lastBackupAt == nil)
 
         let savedAt = Date(timeIntervalSince1970: 1_800_000_000)
         prefs.lastBackupAt = savedAt
-        #expect(AppPreferences(userDefaults: defaults, launchLanguageCode: "en").lastBackupAt == savedAt)
+        #expect(makePreferences(defaults, suiteName).lastBackupAt == savedAt)
     }
 
     @Test("a shared backup is written to a file with its date")
@@ -55,21 +63,21 @@ struct AppPreferencesTests {
         let (defaults, suiteName) = makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
-        let prefs = AppPreferences(userDefaults: defaults, launchLanguageCode: "en")
+        let prefs = makePreferences(defaults, suiteName)
         prefs.appearance = .light
         #expect(prefs.appearance.colorScheme == .light)
 
-        let reloadedLight = AppPreferences(userDefaults: defaults, launchLanguageCode: "en")
+        let reloadedLight = makePreferences(defaults, suiteName)
         #expect(reloadedLight.appearance == .light)
         #expect(reloadedLight.appearance.colorScheme == .light)
 
         reloadedLight.appearance = .dark
-        let reloadedDark = AppPreferences(userDefaults: defaults, launchLanguageCode: "en")
+        let reloadedDark = makePreferences(defaults, suiteName)
         #expect(reloadedDark.appearance == .dark)
         #expect(reloadedDark.appearance.colorScheme == .dark)
 
         reloadedDark.appearance = .system
-        let reloadedSystem = AppPreferences(userDefaults: defaults, launchLanguageCode: "en")
+        let reloadedSystem = makePreferences(defaults, suiteName)
         #expect(reloadedSystem.appearance == .system)
         #expect(reloadedSystem.appearance.colorScheme == nil)
     }
@@ -79,12 +87,12 @@ struct AppPreferencesTests {
         let (defaults, suiteName) = makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
-        let prefs = AppPreferences(userDefaults: defaults, launchLanguageCode: "en")
+        let prefs = makePreferences(defaults, suiteName)
         prefs.language = .german
         #expect(defaults.stringArray(forKey: AppPreferences.appleLanguagesKey) == ["de"])
         #expect(prefs.effectiveLocale.identifier == "de")
 
-        let reloaded = AppPreferences(userDefaults: defaults, launchLanguageCode: "de")
+        let reloaded = makePreferences(defaults, suiteName)
         #expect(reloaded.language == .german)
 
         reloaded.language = .english
@@ -96,45 +104,82 @@ struct AppPreferencesTests {
         #expect(AppLanguage.storedLanguage(in: defaults) == .system)
     }
 
-    @Test("tracks when an app restart is required for a language change")
-    func restartHintTransitions() {
+    @Test("going back to the system language restores the language chosen for the app in the iPhone settings")
+    func restoresSystemLanguage() {
         let (defaults, suiteName) = makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
-
-        // Launched on System resolving to German
-        let prefsFromSystemDE = AppPreferences(userDefaults: defaults, launchLanguageCode: "de")
-        #expect(prefsFromSystemDE.requiresRestartForLanguageChange == false)
-        prefsFromSystemDE.language = .german
-        #expect(prefsFromSystemDE.requiresRestartForLanguageChange == false)
-        prefsFromSystemDE.language = .english
-        #expect(prefsFromSystemDE.requiresRestartForLanguageChange == true)
-        prefsFromSystemDE.language = .system
-        #expect(prefsFromSystemDE.requiresRestartForLanguageChange == false)
-
-        // Launched with explicit English override
-        defaults.set(AppLanguage.english.rawValue, forKey: AppPreferences.languageKey)
-        let prefsFromEN = AppPreferences(userDefaults: defaults, launchLanguageCode: "en")
-        #expect(prefsFromEN.requiresRestartForLanguageChange == false)
-        prefsFromEN.language = .system
-        #expect(prefsFromEN.requiresRestartForLanguageChange == true)
-        prefsFromEN.language = .german
-        #expect(prefsFromEN.requiresRestartForLanguageChange == true)
-        prefsFromEN.language = .english
-        #expect(prefsFromEN.requiresRestartForLanguageChange == false)
-    }
-
-    @Test("AppFormatting respects explicit English and German language overrides")
-    func appFormattingRespectsLanguageOverride() {
-        let (defaults, suiteName) = makeIsolatedDefaults()
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-
-        let prefs = AppPreferences(userDefaults: defaults, launchLanguageCode: "en")
-        prefs.language = .german
-        #expect(AppFormatting.currentLanguageIsGerman(userDefaults: defaults) == true)
-        #expect(AppFormatting.effectiveLocale(userDefaults: defaults).identifier == "de")
+        defaults.set(["de-AT", "en-AT"], forKey: AppPreferences.appleLanguagesKey)
+        let localization = AppLocalization(.stored(in: defaults))
+        let prefs = AppPreferences(
+            userDefaults: defaults, defaultsDomain: suiteName, localization: localization
+        )
+        #expect(localization.current.code == "de")
 
         prefs.language = .english
-        #expect(AppFormatting.currentLanguageIsGerman(userDefaults: defaults) == false)
-        #expect(AppFormatting.effectiveLocale(userDefaults: defaults).identifier == "en")
+        #expect(localization.current.code == "en")
+
+        prefs.language = .system
+        #expect(localization.current.code == "de")
+        #expect(defaults.stringArray(forKey: AppPreferences.appleLanguagesKey) == ["de-AT", "en-AT"])
+    }
+}
+
+@Suite("App localization")
+struct AppLocalizationTests {
+    private static func localization(
+        _ language: AppLanguage, preferredLanguages: [String] = ["en-US"]
+    ) -> AppLocalization {
+        AppLocalization(
+            ResolvedLanguage(
+                language: language,
+                preferredLanguages: preferredLanguages,
+                systemLocale: Locale(identifier: "en_AT")
+            )
+        )
+    }
+
+    @Test("looks texts up in the selected language", arguments: [
+        (AppLanguage.english, ["de-AT"], "Rest finished"),
+        (.german, ["en-US"], "Pause vorbei"),
+        (.system, ["de-AT", "en-AT"], "Pause vorbei"),
+        (.system, ["en-GB", "de"], "Rest finished"),
+        (.system, ["fr-FR", "de-DE"], "Pause vorbei"),
+        (.system, ["fr-FR"], "Rest finished"),
+        (.system, [], "Rest finished"),
+    ])
+    func lookup(language: AppLanguage, preferredLanguages: [String], expected: String) {
+        let localization = Self.localization(language, preferredLanguages: preferredLanguages)
+        #expect(localization.string("Rest finished") == expected)
+    }
+
+    @Test("fills in values and picks the plural form of the selected language")
+    func plurals() {
+        let localization = Self.localization(.german)
+        #expect(localization.string("\(1) logged sets will be lost.") == "1 abgehakter Satz geht verloren.")
+        #expect(localization.string("\(2) logged sets will be lost.") == "2 abgehakte Sätze gehen verloren.")
+        localization.update(to: Self.localization(.english).current)
+        #expect(localization.string("\(1) logged sets will be lost.") == "1 logged set will be lost.")
+    }
+
+    @Test("a change at runtime notifies the views that read a text")
+    func notifiesObservers() async {
+        let localization = Self.localization(.english)
+        await confirmation { changed in
+            withObservationTracking {
+                _ = localization.string("Rest finished")
+            } onChange: {
+                changed()
+            }
+            localization.update(to: Self.localization(.german).current)
+        }
+        #expect(localization.string("Rest finished") == "Pause vorbei")
+    }
+
+    @Test("dates use the app language and keep the region of the iPhone")
+    func dateLocale() {
+        let german = Self.localization(.german).current
+        #expect(german.locale.identifier == "de")
+        #expect(german.dateLocale.language.languageCode?.identifier == "de")
+        #expect(german.dateLocale.region?.identifier == "AT")
     }
 }

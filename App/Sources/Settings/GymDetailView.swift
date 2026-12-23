@@ -61,21 +61,21 @@ struct GymDetailView: View {
                     assignVariantSheet(gym: gym)
                 }
                 .confirmationDialog(
-                    String(localized: "Delete this gym?"),
+                    String(appLocalized: "Delete this gym?"),
                     isPresented: $confirmDelete,
                     titleVisibility: .visible
                 ) {
-                    Button(String(localized: "Delete"), role: .destructive) {
+                    Button(String(appLocalized: "Delete"), role: .destructive) {
                         store.deleteGym(id: gym.id)
                         dismiss()
                     }
-                    Button(String(localized: "Cancel"), role: .cancel) {}
+                    Button(String(appLocalized: "Cancel"), role: .cancel) {}
                 } message: {
-                    Text(String(localized: "Your workouts and exercise history stay intact. Gym-specific variants will only be unassigned from this gym."))
+                    Text(String(appLocalized: "Your workouts and exercise history stay intact. Gym-specific variants will only be unassigned from this gym."))
                 }
             } else {
                 ContentUnavailableView(
-                    String(localized: "Gym not found"),
+                    String(appLocalized: "Gym not found"),
                     systemImage: "building.2"
                 )
             }
@@ -84,22 +84,22 @@ struct GymDetailView: View {
 
     private func detailsSection(gym: Gym) -> some View {
         let trimmed = editedName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return Section(String(localized: "Gym details")) {
+        return Section(String(appLocalized: "Gym details")) {
             LabeledTextField(
-                title: String(localized: "Gym name"),
-                placeholder: String(localized: "Gym name"),
+                title: String(appLocalized: "Gym name"),
+                placeholder: String(appLocalized: "Gym name"),
                 text: $editedName
             )
 
             if !trimmed.isEmpty && trimmed != gym.name {
-                Button(String(localized: "Save name")) {
+                Button(String(appLocalized: "Save name")) {
                     store.renameGym(id: gym.id, to: trimmed)
                 }
                 .fontWeight(.semibold)
             }
 
             Toggle(
-                String(localized: "Use as default gym"),
+                String(appLocalized: "Use as default gym"),
                 isOn: Binding(
                     get: { store.lastSelectedGymId == gym.id },
                     set: { isDefault in
@@ -113,26 +113,26 @@ struct GymDetailView: View {
     private func weightUnitSection(gym: Gym) -> some View {
         Section {
             Picker(
-                String(localized: "Weight unit"),
+                String(appLocalized: "Weight unit"),
                 selection: Binding(
                     get: { gym.weightUnit },
                     set: { store.setWeightUnit($0, ofGym: gym.id) }
                 )
             ) {
-                Text(String(localized: "Default (\(store.weightUnit.rawValue))")).tag(WeightUnit?.none)
+                Text(String(appLocalized: "Default (\(store.weightUnit.rawValue))")).tag(WeightUnit?.none)
                 ForEach(WeightUnit.allCases, id: \.self) { unit in
                     Text(unit.rawValue).tag(Optional(unit))
                 }
             }
         } footer: {
-            Text(String(localized: "Weights in this gym are shown and entered in this unit. Switching converts them; what you logged stays the same."))
+            Text(String(appLocalized: "Weights in this gym are shown and entered in this unit. Switching converts them; what you logged stays the same."))
         }
     }
 
     private func assignedMachinesSection(gym: Gym) -> some View {
-        Section(String(localized: "Assigned machines")) {
+        Section(String(appLocalized: "Assigned machines")) {
             if assignedVariants.isEmpty {
-                Text(String(localized: "No gym-specific machines assigned yet. You can assign them here or directly inside your workout."))
+                Text(String(appLocalized: "No gym-specific machines assigned yet. You can assign them here or directly inside your workout."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {
@@ -150,7 +150,7 @@ struct GymDetailView: View {
                         Button(role: .destructive) {
                             store.removeVariant(variant.id, fromGym: gym.id)
                         } label: {
-                            Label(String(localized: "Remove from gym"), systemImage: "minus.circle")
+                            Label(String(appLocalized: "Remove from gym"), systemImage: "minus.circle")
                         }
                     }
                 }
@@ -159,7 +159,7 @@ struct GymDetailView: View {
             Button {
                 showAssignSheet = true
             } label: {
-                Label(String(localized: "Assign existing variant"), systemImage: "plus.circle")
+                Label(String(appLocalized: "Assign existing variant"), systemImage: "plus.circle")
             }
         }
     }
@@ -167,7 +167,7 @@ struct GymDetailView: View {
     private var allGymsSection: some View {
         Section {
             if allGymsVariants.isEmpty {
-                Text(String(localized: "No universal variants yet."))
+                Text(String(appLocalized: "No universal variants yet."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {
@@ -184,9 +184,9 @@ struct GymDetailView: View {
                 }
             }
         } header: {
-            Text(String(localized: "All-gym variants"))
+            Text(String(appLocalized: "All-gym variants"))
         } footer: {
-            Text(String(localized: "Available automatically in every gym."))
+            Text(String(appLocalized: "Available automatically in every gym."))
         }
     }
 
@@ -195,7 +195,7 @@ struct GymDetailView: View {
             Button(role: .destructive) {
                 confirmDelete = true
             } label: {
-                Label(String(localized: "Delete gym"), systemImage: "trash")
+                Label(String(appLocalized: "Delete gym"), systemImage: "trash")
             }
         }
     }
@@ -205,9 +205,9 @@ struct GymDetailView: View {
             List {
                 if assignableVariants.isEmpty {
                     ContentUnavailableView(
-                        String(localized: "No unassigned variants"),
+                        String(appLocalized: "No unassigned variants"),
                         systemImage: "dumbbell",
-                        description: Text(String(localized: "All gym-specific variants are already assigned to this gym."))
+                        description: Text(String(appLocalized: "All gym-specific variants are already assigned to this gym."))
                     )
                 } else {
                     ForEach(assignableVariants) { variant in
@@ -227,11 +227,11 @@ struct GymDetailView: View {
                     }
                 }
             }
-            .navigationTitle(String(localized: "Assign existing variant"))
+            .navigationTitle(String(appLocalized: "Assign existing variant"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Done")) {
+                    Button(String(appLocalized: "Done")) {
                         showAssignSheet = false
                     }
                 }
@@ -252,7 +252,7 @@ struct GymDetailView: View {
                     Text("·")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
-                    Text(String(localized: "Base weight: \(AppFormatting.formatWeightNumber(base, unit: weightUnit)) \(weightUnit.rawValue)"))
+                    Text(String(appLocalized: "Base weight: \(AppFormatting.formatWeightNumber(base, unit: weightUnit)) \(weightUnit.rawValue)"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -268,7 +268,7 @@ struct GymDetailView: View {
     }
 
     private func exerciseName(for exerciseId: UUID) -> String {
-        store.snapshot.exercises.first(where: { $0.id == exerciseId })?.name ?? String(localized: "Exercise")
+        store.snapshot.exercises.first(where: { $0.id == exerciseId })?.name ?? String(appLocalized: "Exercise")
     }
 }
 
