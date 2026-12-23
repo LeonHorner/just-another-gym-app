@@ -97,7 +97,11 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - Tapping any weight, repetition or RIR cell opens a slide-up input overlay
   with a numeric keypad, steppers and quick-pick pills. "Confirm & check off"
   appears in the overlay only for the next unlogged set; editing later or
-  already logged sets shows only "Done".
+  already logged sets shows only "Done". Typing replaces the shown value. A set
+  is only logged with a weight (0 is allowed) and at least one repetition, and a
+  weight far above the usual one has to be confirmed.
+- Target repetitions and rest of an exercise can be changed for the running
+  workout. A rest of 0 seconds starts no timer.
 - Extra working sets, notes per exercise and an optional RIR column are
   supported. The RIR column is off by default and toggled in Settings.
 - Set types: warm-up and working. Tapping `+ Warm-up` adds one warm-up set

@@ -35,6 +35,13 @@ public enum WeightMath {
         return rounded == -0.0 ? 0.0 : rounded
     }
 
+    /// Whether an entered weight is so far above `reference` that it is probably a typing mistake.
+    /// Without a reference only weights above 500 are.
+    public static func isUnusuallyHigh(_ weight: Double, comparedTo reference: Double?) -> Bool {
+        guard let reference, reference > 0 else { return weight > 500 }
+        return weight > reference * 2 && weight > reference + 20
+    }
+
     /// Computes one progression step up in **load** (for `.assisted`, lowers assistance).
     public static func nextLoadWeight(
         from current: Double,

@@ -20,7 +20,11 @@ struct SetInputOverlayView: View {
     @State private var repsText = ""
     @State private var rirText = ""
     @State private var showCaret = true
-    @State private var zeroRepWarning = false
+    @State private var problem: SetInputProblem?
+    @State private var isConfirmingWeight = false
+    @State private var confirmsCheckOff = false
+    /// The shown value counts as selected until a key is tapped, so typing replaces it.
+    @State private var replacesOnNextKey = true
     @State private var didLoad = false
 
     private var row: ActiveSetRow? {
@@ -131,15 +135,21 @@ struct SetInputOverlayView: View {
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.6)
                             }
-                            Text(currentFieldText.isEmpty ? "0" : currentFieldText)
+                            Text(currentFieldText.isEmpty ? "—" : currentFieldText)
                                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
                                 .monospacedDigit()
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
+                                .foregroundStyle(currentFieldText.isEmpty ? .secondary : .primary)
+                                .padding(.horizontal, 4)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .fill(Color.accentColor.opacity(isValueSelected ? 0.22 : 0))
+                                )
                             Rectangle()
                                 .fill(Color.accentColor)
                                 .frame(width: 2.5, height: 28)
-                                .opacity(showCaret ? 1 : 0.15)
+                                .opacity(isValueSelected ? 0 : (showCaret ? 1 : 0.15))
                         }
                         Text(liveDisplayCaption)
                             .font(.caption.weight(.medium))
@@ -150,6 +160,11 @@ struct SetInputOverlayView: View {
                     .padding(.vertical, 4)
                     .padding(.horizontal, 4)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(liveDisplayCaption)
+                    .accessibilityValue(
+                        currentFieldText.isEmpty ? String(localized: "Empty") : (weightSignPrefix ?? "") + currentFieldText
+                    )
 
                     Button {
                         adjustValue(by: 1)
@@ -181,44 +196,41 @@ struct SetInputOverlayView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         if let row, row.suggestedWeight != nil || row.suggestedReps != nil {
-                            Button(String(localized: "Reset to suggestion")) {
+                            Button {
                                 if let sw = row.suggestedWeight {
                                     weightText = AppFormatting.formatNumber(sw)
                                 }
                                 if let sr = row.suggestedReps {
                                     repsText = String(sr)
                                 }
-                                zeroRepWarning = false
+                                replacesOnNextKey = true
+                                problem = nil
+                            } label: {
+                                Text(String(localized: "Reset to suggestion")).frame(minHeight: 32)
                             }
                             .buttonStyle(.bordered)
-                            .controlSize(.small)
                         }
 
                         if activeField == .reps {
                             ForEach([6, 8, 10, 12, 15], id: \.self) { preset in
-                                Button("\(preset)") {
-                                    repsText = "\(preset)"
-                                    zeroRepWarning = false
-                                }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
+                                quickPick("\(preset)", value: "\(preset)")
                             }
                         } else if activeField == .weight {
                             ForEach([-2, -1, 1, 2], id: \.self) { steps in
-                                Button(weightChipLabel(steps: steps)) {
-                                    weightText = AppFormatting.formatNumber(weight(movedBy: steps))
-                                }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
+                                quickPick(weightChipLabel(steps: steps), value: AppFormatting.formatNumber(weight(movedBy: steps)))
                             }
                         }
                     }
                 }
 
-                if zeroRepWarning {
-                    Text(String(localized: "Enter at least 1 rep to check off this set."))
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.red)
+                if let problem {
+                    Text(
+                        problem == .missingWeight
+                            ? String(localized: "Enter a weight. 0 is fine too.")
+                            : String(localized: "Enter at least 1 rep to check off this set.")
+                    )
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.red)
                 }
 
                 // Numeric keypad
@@ -238,9 +250,21 @@ struct SetInputOverlayView: View {
             .padding(16)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(490), .medium, .large])
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(510), .medium, .large])
         .presentationBackground(Color(.systemBackground))
         .presentationBackgroundInteraction(.enabled)
+        .onChange(of: activeField) { _, _ in
+            replacesOnNextKey = true
+        }
+        .alert(unusualWeightTitle, isPresented: $isConfirmingWeight) {
+            Button(String(localized: "Save")) { commit(confirmCheckOff: confirmsCheckOff) }
+            Button(String(localized: "Correct it"), role: .cancel) {
+                activeField = .weight
+                replacesOnNextKey = true
+            }
+        } message: {
+            Text(String(localized: "This is much more than usual. Is it a typo?"))
+        }
         .onAppear {
             guard !didLoad else { return }
             didLoad = true
@@ -284,6 +308,29 @@ struct SetInputOverlayView: View {
             }
             .buttonStyle(.borderedProminent)
         }
+    }
+
+    private func quickPick(_ label: String, value: String) -> some View {
+        Button {
+            setCurrentFieldText(value)
+            replacesOnNextKey = true
+        } label: {
+            Text(label).frame(minWidth: 28, minHeight: 32)
+        }
+        .buttonStyle(.bordered)
+    }
+
+    private var isValueSelected: Bool {
+        replacesOnNextKey && !currentFieldText.isEmpty
+    }
+
+    private var enteredWeight: Double? {
+        variant?.weightKind == .bodyweight ? nil : AppFormatting.parseDecimalInput(weightText)
+    }
+
+    private var unusualWeightTitle: String {
+        let weight = AppFormatting.formatWeight(enteredWeight ?? 0, kind: variant?.weightKind ?? .absolute, unit: store.weightUnit)
+        return String(localized: "Save \(weight)?")
     }
 
     private var currentFieldText: String {
@@ -336,11 +383,10 @@ struct SetInputOverlayView: View {
     private func setCurrentFieldText(_ value: String) {
         switch activeField {
         case .weight: weightText = value
-        case .reps:
-            repsText = value
-            zeroRepWarning = false
+        case .reps: repsText = value
         case .rir: rirText = value
         }
+        problem = nil
     }
 
     private var numericKeypad: some View {
@@ -349,7 +395,7 @@ struct SetInputOverlayView: View {
             ["1", "2", "3"],
             ["4", "5", "6"],
             ["7", "8", "9"],
-            [activeField == .weight ? dec : "", "0", "⌫"],
+            [activeField == .weight ? dec : "", "0", SetInputRules.deleteKey],
         ]
         return VStack(spacing: 6) {
             ForEach(rows, id: \.self) { rowItems in
@@ -367,6 +413,7 @@ struct SetInputOverlayView: View {
                                     .background(RoundedRectangle(cornerRadius: 10).fill(Color(.secondarySystemBackground)))
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel(key == SetInputRules.deleteKey ? String(localized: "Delete digit") : key)
                         }
                     }
                 }
@@ -375,21 +422,27 @@ struct SetInputOverlayView: View {
     }
 
     private func handleKey(_ key: String) {
-        var text = currentFieldText
-        let dec = AppFormatting.decimalSeparator()
-        if key == "⌫" {
-            if !text.isEmpty { text.removeLast() }
-        } else if key == "." || key == "," {
-            if !text.contains(".") && !text.contains(",") {
-                text = text.isEmpty ? "0\(dec)" : text + dec
-            }
-        } else {
-            text = text == "0" ? key : text + key
+        let maxDigits: Int
+        switch activeField {
+        case .weight: maxDigits = 4
+        case .reps: maxDigits = 3
+        case .rir: maxDigits = 1
         }
-        setCurrentFieldText(text)
+        setCurrentFieldText(
+            SetInputRules.text(
+                after: key,
+                in: currentFieldText,
+                replaces: replacesOnNextKey,
+                maxDigits: maxDigits,
+                decimalSeparator: AppFormatting.decimalSeparator()
+            )
+        )
+        replacesOnNextKey = false
     }
 
     private func adjustValue(by direction: Int) {
+        replacesOnNextKey = true
+        problem = nil
         switch activeField {
         case .weight:
             weightText = AppFormatting.formatNumber(weight(movedBy: direction))
@@ -397,7 +450,6 @@ struct SetInputOverlayView: View {
             let current = Int(repsText) ?? 0
             let next = max(0, current + direction)
             repsText = "\(next)"
-            zeroRepWarning = false
         case .rir:
             let current = Int(rirText) ?? 0
             let next = min(10, max(0, current + direction))
@@ -406,22 +458,32 @@ struct SetInputOverlayView: View {
     }
 
     private func save(confirmCheckOff: Bool) {
-        let parsedWeight = variant?.weightKind == .bodyweight ? nil : AppFormatting.parseDecimalInput(weightText)
-        let parsedReps = Int(repsText)
-        let parsedRIR = store.showRIRColumn ? Int(rirText) : nil
-
-        if confirmCheckOff && (parsedReps ?? 0) <= 0 {
-            zeroRepWarning = true
-            activeField = .reps
+        // Values of a later set may stay incomplete, those of a logged one may not.
+        if confirmCheckOff || row?.isCompleted == true {
+            problem = SetInputRules.problem(
+                weight: enteredWeight, reps: Int(repsText), kind: variant?.weightKind ?? .absolute
+            )
+            if let problem {
+                activeField = problem == .missingWeight ? .weight : .reps
+                return
+            }
+        }
+        let reference = viewModel.referenceWeight(exerciseIndex: exerciseIndex, setIndex: setIndex)
+        if let enteredWeight, WeightMath.isUnusuallyHigh(enteredWeight, comparedTo: reference) {
+            confirmsCheckOff = confirmCheckOff
+            isConfirmingWeight = true
             return
         }
+        commit(confirmCheckOff: confirmCheckOff)
+    }
 
+    private func commit(confirmCheckOff: Bool) {
         viewModel.updateSet(
             exerciseIndex: exerciseIndex,
             setIndex: setIndex,
-            weight: parsedWeight,
-            reps: parsedReps,
-            rir: parsedRIR,
+            weight: enteredWeight,
+            reps: Int(repsText),
+            rir: store.showRIRColumn ? Int(rirText) : nil,
             confirmCheckOff: confirmCheckOff,
             store: store
         )

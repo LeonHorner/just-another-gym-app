@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -19,17 +20,22 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Variant
@@ -38,6 +44,8 @@ import at.leonhorner.justanothergymapp.core.model.WeightMath
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.training.ActiveSetRow
+import at.leonhorner.justanothergymapp.training.SetInputProblem
+import at.leonhorner.justanothergymapp.training.SetInputRules
 import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 
 /**
@@ -52,6 +60,8 @@ fun SetInputBottomSheet(
     weightUnit: WeightUnit,
     showRIR: Boolean,
     isNextUnlogged: Boolean,
+    /** Usual weight of this set, to ask before a probably mistyped one is stored. */
+    referenceWeight: Double?,
     onSave: (weight: Double?, reps: Int?, rir: Int?, checkOff: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -63,6 +73,8 @@ fun SetInputBottomSheet(
     var weightText by remember {
         mutableStateOf((row.weight ?: row.suggestedWeight)?.let { AppFormatting.formatNumber(it) } ?: "")
     }
+    var problem by remember { mutableStateOf<SetInputProblem?>(null) }
+    var isConfirmingWeight by remember { mutableStateOf(false) }
     var repsText by remember { mutableStateOf((row.reps ?: row.suggestedReps)?.toString() ?: "") }
     var rirText by remember { mutableStateOf(row.rir?.toString() ?: "") }
 
@@ -72,13 +84,24 @@ fun SetInputBottomSheet(
     }
 
     val quickWeights = remember(variant, row.suggestedWeight) {
-        val base = row.suggestedWeight ?: parsedWeight ?: 0.0
-        val discrete = variant?.normalizedAvailableWeights
-        if (!discrete.isNullOrEmpty()) {
-            discrete.take(6)
+        SetInputRules.quickWeights(row.suggestedWeight ?: parsedWeight ?: referenceWeight, step, variant?.availableWeights)
+    }
+
+    fun save() {
+        onSave(parsedWeight, repsText.toIntOrNull(), rirText.toIntOrNull(), isNextUnlogged)
+        onDismiss()
+    }
+
+    /** The buttons change the entered number, so "+" also raises the assistance of an assisted machine. */
+    fun moveWeight(isUp: Boolean) {
+        val current = AppFormatting.parseDecimalInput(weightText) ?: 0.0
+        val next = if (isUp) {
+            WeightMath.nextLoadWeight(current, WeightKind.absolute, step, variant?.availableWeights)
         } else {
-            (-2..2).map { offset -> WeightMath.normalized((base + offset * step).coerceAtLeast(0.0)) }.distinct()
+            WeightMath.previousLoadWeight(current, WeightKind.absolute, step, variant?.availableWeights)
         }
+        weightText = AppFormatting.formatNumber(next ?: current)
+        problem = null
     }
 
     ModalBottomSheet(
@@ -107,30 +130,25 @@ fun SetInputBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OutlinedButton(
-                        onClick = {
-                            val current = AppFormatting.parseDecimalInput(weightText) ?: 0.0
-                            val next = WeightMath.previousLoadWeight(current, kind, step, variant?.availableWeights) ?: current
-                            weightText = AppFormatting.formatNumber(next)
-                        },
+                        onClick = { moveWeight(isUp = false) },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.height(52.dp),
                     ) { Text("−", style = MaterialTheme.typography.titleLarge) }
 
-                    OutlinedTextField(
+                    NumberField(
                         value = weightText,
-                        onValueChange = { weightText = it },
-                        label = { Text("${AppFormatting.weightKindLabel(kind, isGerman)} (${weightUnit.rawValue})") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
+                        onValueChange = {
+                            weightText = it.filter { ch -> ch.isDigit() || ch == ',' || ch == '.' }
+                            problem = null
+                        },
+                        label = "${AppFormatting.weightKindLabel(kind, isGerman)} (${weightUnit.rawValue})",
+                        keyboardType = KeyboardType.Decimal,
+                        error = stringResource(R.string.input_missing_weight).takeIf { problem == SetInputProblem.MissingWeight },
                         modifier = Modifier.weight(1f),
                     )
 
                     OutlinedButton(
-                        onClick = {
-                            val current = AppFormatting.parseDecimalInput(weightText) ?: 0.0
-                            val next = WeightMath.nextLoadWeight(current, kind, step, variant?.availableWeights) ?: current
-                            weightText = AppFormatting.formatNumber(next)
-                        },
+                        onClick = { moveWeight(isUp = true) },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.height(52.dp),
                     ) { Text("+", style = MaterialTheme.typography.titleLarge) }
@@ -154,7 +172,10 @@ fun SetInputBottomSheet(
                         quickWeights.forEach { w ->
                             FilterChip(
                                 selected = parsedWeight != null && WeightMath.areEqual(parsedWeight, w),
-                                onClick = { weightText = AppFormatting.formatNumber(w) },
+                                onClick = {
+                                    weightText = AppFormatting.formatNumber(w)
+                                    problem = null
+                                },
                                 label = { Text(AppFormatting.formatSignedWeightCell(w, kind)) },
                             )
                         }
@@ -177,12 +198,15 @@ fun SetInputBottomSheet(
                     modifier = Modifier.height(52.dp),
                 ) { Text("−", style = MaterialTheme.typography.titleLarge) }
 
-                OutlinedTextField(
+                NumberField(
                     value = repsText,
-                    onValueChange = { repsText = it.filter { ch -> ch.isDigit() } },
-                    label = { Text(stringResource(R.string.workout_reps)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
+                    onValueChange = {
+                        repsText = it.filter { ch -> ch.isDigit() }.take(3)
+                        problem = null
+                    },
+                    label = stringResource(R.string.workout_reps),
+                    keyboardType = KeyboardType.Number,
+                    error = stringResource(R.string.input_missing_reps).takeIf { problem == SetInputProblem.MissingReps },
                     modifier = Modifier.weight(1f),
                 )
 
@@ -190,6 +214,7 @@ fun SetInputBottomSheet(
                     onClick = {
                         val current = repsText.toIntOrNull() ?: 0
                         repsText = (current + 1).toString()
+                        problem = null
                     },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.height(52.dp),
@@ -197,12 +222,12 @@ fun SetInputBottomSheet(
             }
 
             if (showRIR) {
-                OutlinedTextField(
+                NumberField(
                     value = rirText,
                     onValueChange = { rirText = it.filter { ch -> ch.isDigit() }.take(2) },
-                    label = { Text("RIR") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
+                    label = "RIR",
+                    keyboardType = KeyboardType.Number,
+                    error = null,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -210,11 +235,14 @@ fun SetInputBottomSheet(
             Spacer(Modifier.height(4.dp))
             Button(
                 onClick = {
-                    val w = if (isBodyweight) null else AppFormatting.parseDecimalInput(weightText)
-                    val r = repsText.toIntOrNull()
-                    val rir = rirText.toIntOrNull()
-                    onSave(w, r, rir, isNextUnlogged)
-                    onDismiss()
+                    // Values of a later set may stay incomplete, those of a logged one may not.
+                    val isLogging = isNextUnlogged || row.isCompleted
+                    problem = if (isLogging) SetInputRules.problem(parsedWeight, repsText.toIntOrNull(), kind) else null
+                    when {
+                        problem != null -> Unit
+                        parsedWeight != null && WeightMath.isUnusuallyHigh(parsedWeight, referenceWeight) -> isConfirmingWeight = true
+                        else -> save()
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -229,4 +257,45 @@ fun SetInputBottomSheet(
             }
         }
     }
+
+    if (isConfirmingWeight && parsedWeight != null) {
+        AlertDialog(
+            onDismissRequest = { isConfirmingWeight = false },
+            title = { Text(stringResource(R.string.input_unusual_title, AppFormatting.formatWeight(parsedWeight, kind, weightUnit))) },
+            text = { Text(stringResource(R.string.input_unusual_message)) },
+            confirmButton = { TextButton(onClick = ::save) { Text(stringResource(R.string.input_unusual_confirm)) } },
+            dismissButton = {
+                TextButton(onClick = { isConfirmingWeight = false }) { Text(stringResource(R.string.input_unusual_correct)) }
+            },
+        )
+    }
+}
+
+/** Number input that selects its value when tapped, so that typing replaces it. */
+@Composable
+private fun NumberField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    keyboardType: KeyboardType,
+    error: String?,
+    modifier: Modifier,
+) {
+    var selection by remember { mutableStateOf(TextRange(value.length)) }
+    var isFocused by remember { mutableStateOf(false) }
+    // The tap that focuses the field also places the cursor, so the selection has to follow it.
+    LaunchedEffect(isFocused) { if (isFocused) selection = TextRange(0, value.length) }
+    OutlinedTextField(
+        value = TextFieldValue(value, TextRange(selection.start.coerceAtMost(value.length), selection.end.coerceAtMost(value.length))),
+        onValueChange = {
+            selection = it.selection
+            if (it.text != value) onValueChange(it.text)
+        },
+        label = { Text(label) },
+        isError = error != null,
+        supportingText = error?.let { { Text(it) } },
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        singleLine = true,
+        modifier = modifier.onFocusChanged { isFocused = it.isFocused },
+    )
 }

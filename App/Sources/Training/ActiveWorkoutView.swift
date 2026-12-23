@@ -126,11 +126,16 @@ struct ActiveWorkoutView: View {
                         Text(toolbarTitle)
                             .font(.subheadline.weight(.semibold))
                             .lineLimit(1)
-                        Text(
-                            String(
-                                localized: "\(viewModel.completedWorkingSetCount)/\(viewModel.totalWorkingSetCount) sets"
+                        HStack(spacing: 4) {
+                            Text(viewModel.startedAt, style: .timer)
+                                .monospacedDigit()
+                            Text(verbatim: "·")
+                            Text(
+                                String(
+                                    localized: "\(viewModel.completedWorkingSetCount)/\(viewModel.totalWorkingSetCount) sets"
+                                )
                             )
-                        )
+                        }
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     }
@@ -595,8 +600,8 @@ struct ActiveWorkoutView: View {
                                 viewModel.splitSuperset(exerciseIndex: index)
                             }
                             .font(.caption.weight(.bold))
+                            .frame(minHeight: 44)
                             .buttonStyle(.bordered)
-                            .controlSize(.small)
                         }
                     } else {
                         HStack(spacing: 8) {
@@ -612,8 +617,8 @@ struct ActiveWorkoutView: View {
                                 viewModel.splitSuperset(exerciseIndex: index)
                             }
                             .font(.caption.weight(.bold))
+                            .frame(minHeight: 44)
                             .buttonStyle(.bordered)
-                            .controlSize(.mini)
                         }
                     }
                 }
@@ -1058,9 +1063,11 @@ struct ActiveWorkoutView: View {
             else { return "—" }
             return AppFormatting.formatSetCompact(item.previousSets[ord - 1], unit: store.weightUnit, kind: kind)
         }()
-        let checkAccessibility: String = row.isCompleted
+        let setName = row.type == .warmUp ? String(localized: "Warm-up") : String(localized: "Set \(workingOrdinal ?? setIndex + 1)")
+        let checkAction: String = row.isCompleted
             ? String(localized: "Uncheck set")
             : (isNext ? String(localized: "Log set") : String(localized: "Complete previous set first"))
+        let checkAccessibility = "\(setName), \(checkAction)"
         let rowBg: Color = row.isCompleted ? AppTheme.completedRowBackground(for: colorScheme) : .clear
 
         return Group {
@@ -1074,6 +1081,7 @@ struct ActiveWorkoutView: View {
                     isNext: isNext,
                     canCheck: canCheck,
                     setLabel: setLabel,
+                    setName: setName,
                     setBadgeFG: setBadgeFG,
                     setBadgeBG: setBadgeBG,
                     prevText: prevText,
@@ -1092,6 +1100,7 @@ struct ActiveWorkoutView: View {
                     isNext: isNext,
                     canCheck: canCheck,
                     setLabel: setLabel,
+                    setName: setName,
                     setBadgeFG: setBadgeFG,
                     setBadgeBG: setBadgeBG,
                     prevText: prevText,
@@ -1124,6 +1133,7 @@ struct ActiveWorkoutView: View {
         isNext: Bool,
         canCheck: Bool,
         setLabel: String,
+        setName: String,
         setBadgeFG: Color,
         setBadgeBG: Color,
         prevText: String,
@@ -1143,6 +1153,7 @@ struct ActiveWorkoutView: View {
                 isNext: isNext,
                 canCheck: canCheck,
                 setLabel: setLabel,
+                setName: setName,
                 setBadgeFG: setBadgeFG,
                 setBadgeBG: setBadgeBG,
                 previousColumnText: layout == .previousInColumn ? prevText : nil,
@@ -1169,6 +1180,7 @@ struct ActiveWorkoutView: View {
         isNext: Bool,
         canCheck: Bool,
         setLabel: String,
+        setName: String,
         setBadgeFG: Color,
         setBadgeBG: Color,
         previousColumnText: String?,
@@ -1209,7 +1221,8 @@ struct ActiveWorkoutView: View {
             }
             .buttonStyle(.plain)
             .disabled(kind == .bodyweight)
-            .accessibilityLabel(String(localized: "Weight"))
+            .accessibilityLabel("\(setName), \(String(localized: "Weight"))")
+            .accessibilityValue(accessibilityValue(weightText))
 
             Button {
                 inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .reps)
@@ -1223,7 +1236,8 @@ struct ActiveWorkoutView: View {
                     .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Reps"))
+            .accessibilityLabel("\(setName), \(String(localized: "Reps"))")
+            .accessibilityValue(accessibilityValue(repsText))
 
             if showRIR {
                 Button {
@@ -1237,7 +1251,8 @@ struct ActiveWorkoutView: View {
                         .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "RIR"))
+                .accessibilityLabel("\(setName), \(String(localized: "RIR"))")
+                .accessibilityValue(accessibilityValue(rirText))
             }
 
             setActionButton(
@@ -1261,6 +1276,7 @@ struct ActiveWorkoutView: View {
         isNext: Bool,
         canCheck: Bool,
         setLabel: String,
+        setName: String,
         setBadgeFG: Color,
         setBadgeBG: Color,
         prevText: String,
@@ -1300,7 +1316,7 @@ struct ActiveWorkoutView: View {
                 accessibleInputRow(
                     caption: store.weightUnit.rawValue.uppercased(),
                     value: weightText,
-                    accessibilityLabel: String(localized: "Weight"),
+                    accessibilityLabel: "\(setName), \(String(localized: "Weight"))",
                     disabled: kind == .bodyweight
                 ) {
                     inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .weight)
@@ -1309,7 +1325,7 @@ struct ActiveWorkoutView: View {
                 accessibleInputRow(
                     caption: String(localized: "REPS"),
                     value: repsText,
-                    accessibilityLabel: String(localized: "Reps"),
+                    accessibilityLabel: "\(setName), \(String(localized: "Reps"))",
                     disabled: false
                 ) {
                     inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .reps)
@@ -1319,7 +1335,7 @@ struct ActiveWorkoutView: View {
                     accessibleInputRow(
                         caption: String(localized: "RIR"),
                         value: rirText,
-                        accessibilityLabel: String(localized: "RIR"),
+                        accessibilityLabel: "\(setName), \(String(localized: "RIR"))",
                         disabled: false
                     ) {
                         inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .rir)
@@ -1354,6 +1370,11 @@ struct ActiveWorkoutView: View {
         .buttonStyle(.plain)
         .disabled(disabled)
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(accessibilityValue(value))
+    }
+
+    private func accessibilityValue(_ text: String) -> String {
+        text == "—" ? String(localized: "Empty") : text
     }
 
     @ViewBuilder
@@ -1409,7 +1430,7 @@ struct ActiveWorkoutView: View {
         switch restTimer.state {
         case .idle:
             // Offered after the first logged set so a skipped rest can be started again.
-            if viewModel.completedSetCount > 0, let event = viewModel.manualRestEvent(store: store) {
+            if viewModel.completedSetCount > 0, let event = viewModel.manualRestEvent(store: store), event.restSeconds > 0 {
                 Button {
                     restTimer.handleWorkingSetEvent(
                         sessionId: viewModel.sessionId,
@@ -1526,12 +1547,12 @@ struct ActiveWorkoutView: View {
     }
 
     private func handleCheckOffTap(exerciseIndex: Int, setIndex: Int, kind: WeightKind, row: ActiveSetRow) {
-        if !row.isCompleted && kind != .bodyweight && row.weight == nil {
-            inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .weight)
-            return
-        }
-        if !row.isCompleted && (row.reps ?? 0) <= 0 {
-            inputContext = SetInputContext(exerciseIndex: exerciseIndex, setIndex: setIndex, initialField: .reps)
+        if !row.isCompleted, let problem = SetInputRules.problem(weight: row.weight, reps: row.reps, kind: kind) {
+            inputContext = SetInputContext(
+                exerciseIndex: exerciseIndex,
+                setIndex: setIndex,
+                initialField: problem == .missingWeight ? .weight : .reps
+            )
             return
         }
         let wasCompleted = row.isCompleted

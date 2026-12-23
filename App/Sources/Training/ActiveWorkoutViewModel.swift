@@ -433,6 +433,17 @@ final class ActiveWorkoutViewModel {
         return exercises[exerciseIndex].variantId != nil && nextUnloggedSetIndex(for: exerciseIndex) == setIndex
     }
 
+    /// Weight a new entry is compared with to notice typing mistakes.
+    func referenceWeight(exerciseIndex: Int, setIndex: Int) -> Double? {
+        guard exercises.indices.contains(exerciseIndex) else { return nil }
+        let item = exercises[exerciseIndex]
+        if item.sets.indices.contains(setIndex), let suggested = item.sets[setIndex].suggestedWeight {
+            return suggested
+        }
+        return item.sets.last { $0.type == .working && $0.isCompleted }?.weight
+            ?? item.previousSets.compactMap(\.weight).max()
+    }
+
     func toggleCheckOff(exerciseIndex: Int, setIndex: Int, store: GymStore) {
         guard exercises.indices.contains(exerciseIndex),
             exercises[exerciseIndex].sets.indices.contains(setIndex)
@@ -447,6 +458,7 @@ final class ActiveWorkoutViewModel {
 
         guard canCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex) else { return }
         exercises[exerciseIndex].sets[setIndex].isCompleted = true
+        dismissUndo()
         carryLoggedWeightForward(exerciseIndex: exerciseIndex)
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
 
@@ -710,7 +722,7 @@ final class ActiveWorkoutViewModel {
                 nextSetLabel: setProgressLabel(for: nextPartner),
                 targetSummary: nextTargetSummary(for: nextPartner, store: store),
                 restSeconds: exercises[exerciseIndex].restSeconds,
-                suppressRest: !isLastInRound || !hasOpenWorkingSet
+                suppressRest: exercises[exerciseIndex].restSeconds <= 0 || !isLastInRound || !hasOpenWorkingSet
             )
             onWorkingSetRestEvent?(event)
         } else {
@@ -719,7 +731,7 @@ final class ActiveWorkoutViewModel {
                 nextSetLabel: setProgressLabel(for: exerciseIndex),
                 targetSummary: nextTargetSummary(for: exerciseIndex, store: store),
                 restSeconds: exercises[exerciseIndex].restSeconds,
-                suppressRest: !hasOpenWorkingSet
+                suppressRest: exercises[exerciseIndex].restSeconds <= 0 || !hasOpenWorkingSet
             )
             onWorkingSetRestEvent?(event)
         }
@@ -829,6 +841,45 @@ final class ActiveWorkoutViewModel {
             exercises[index].variantId = variant.id
             recomputeRule4Reduction(exerciseIndex: index, store: store)
         }
+    }
+
+    /// Changes target and rest for this session only. Open sets that were not edited get the new suggestion.
+    func updateTarget(exerciseIndex: Int, repRange: RepRange, restSeconds: Int, store: GymStore) {
+        guard exercises.indices.contains(exerciseIndex) else { return }
+        exercises[exerciseIndex].restSeconds = restSeconds
+        let old = exercises[exerciseIndex]
+        guard repRange != old.repRange else { return }
+
+        let fresh = Self.populateItem(
+            exerciseId: old.exerciseId,
+            variant: store.snapshot.variants.first { $0.id == old.variantId },
+            repRange: repRange,
+            plannedSets: old.plannedSets,
+            restSeconds: restSeconds,
+            supersetGroup: old.supersetGroup,
+            note: old.note,
+            isPlanned: old.isPlanned,
+            store: store
+        )
+        var updated = old
+        updated.repRange = repRange
+        updated.rationale = fresh.rationale
+        updated.stagnationResetWeight = fresh.stagnationResetWeight
+        let workingIndices = old.sets.indices.filter { old.sets[$0].type == .working }
+        for (ordinal, index) in workingIndices.enumerated() where !old.sets[index].isCompleted {
+            let row = old.sets[index]
+            let suggestion = fresh.sets[min(ordinal, fresh.sets.count - 1)]
+            if row.weight == row.suggestedWeight {
+                updated.sets[index].weight = suggestion.weight
+            }
+            if row.reps == row.suggestedReps ?? old.repRange.min {
+                updated.sets[index].reps = suggestion.reps
+            }
+            updated.sets[index].suggestedWeight = suggestion.suggestedWeight
+            updated.sets[index].suggestedReps = suggestion.suggestedReps
+        }
+        exercises[exerciseIndex] = updated
+        recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
     }
 
     func applyStagnationReset(exerciseIndex: Int) {
