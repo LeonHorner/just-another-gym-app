@@ -14,14 +14,19 @@ concurrency:
 
 jobs:
   changes:
-    # Decides which platform jobs a pull request needs. Pushes to main always
-    # run everything, so main stays the complete reference.
+    # Decides which platform jobs are needed. Pull requests run those whose files
+    # changed. Pushes to main run all of them, unless the pull request already
+    # tested exactly the same file state.
     name: Detect changes
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read # find the CI run of the merged pull request
+      pull-requests: read # find the merged pull request
     outputs:
-      core: ${{ steps.filter.outputs.core }}
-      app: ${{ steps.filter.outputs.app }}
-      android: ${{ steps.filter.outputs.android }}
+      core: ${{ steps.filter.outputs.core == 'true' && github.event_name == 'pull_request' || steps.reuse.outputs.reused == 'false' }}
+      app: ${{ steps.filter.outputs.app == 'true' && github.event_name == 'pull_request' || steps.reuse.outputs.reused == 'false' }}
+      android: ${{ steps.filter.outputs.android == 'true' && github.event_name == 'pull_request' || steps.reuse.outputs.reused == 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,24 +37,52 @@ jobs:
         id: filter
         run: |
           matches() {
-            if [ "$GITHUB_EVENT_NAME" != "pull_request" ] || grep -qE "$1" <<< "$files"; then
+            if grep -qE "$1" <<< "$files"; then
               echo true
             else
               echo false
             fi
           }
-          files=""
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
-            echo "$files"
-          fi
-          ci='^\.github/workflows/ci\.yml$'
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          echo "$files"
+          ci='^\.github/workflows/ci\.yml$|^tools/ci/'
           {
             echo "core=$(matches "^(Core|spec)/|$ci")"
             echo "app=$(matches "^(App|Core)/|^spec/standard-exercises\.json$|$ci")"
             # The Android core tests also read the shared fixtures in Core/Tests.
             echo "android=$(matches "^(Android|spec|Core/Tests)/|$ci")"
+            echo "parent=$(git rev-parse HEAD^1)"
+            echo "tree=$(git rev-parse 'HEAD^{tree}')"
           } | tee -a "$GITHUB_OUTPUT"
+      - name: Test the reuse of pull request results
+        run: node --test tools/ci/reuse-pull-request-result.test.mjs
+      - name: Look for the result of the merged pull request
+        id: reuse
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          PARENT: ${{ steps.filter.outputs.parent }}
+          TREE: ${{ steps.filter.outputs.tree }}
+          CORE: ${{ steps.filter.outputs.core }}
+          APP: ${{ steps.filter.outputs.app }}
+          ANDROID: ${{ steps.filter.outputs.android }}
+        run: |
+          TITLE=$(git log -1 --format=%s) node tools/ci/reuse-pull-request-result.mjs
+      - name: Describe the tested file state
+        if: github.event_name == 'pull_request'
+        env:
+          TREE: ${{ steps.filter.outputs.tree }}
+        run: echo "$TREE" > "$RUNNER_TEMP/tested-state"
+      - name: Record the tested file state
+        # Only the name is read, see tools/ci/reuse-pull-request-result.mjs.
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-state-${{ steps.filter.outputs.parent }}-${{ steps.filter.outputs.tree }}
+          path: ${{ runner.temp }}/tested-state
+          retention-days: 30
+          overwrite: true
 
   core:
     # Domain logic and the normative progression cases. Runs on Linux so that
@@ -243,9 +276,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Require all jobs to succeed
-        # Jobs are skipped when a pull request does not touch their files, or on
-        # pushes to main when they only apply to pull requests. A failed change
-        # detection fails this check.
+        # Jobs are skipped when a pull request does not touch their files, and on
+        # pushes to main when they only apply to pull requests or the pull request
+        # already tested the same file state. A failed change detection fails this
+        # check.
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
