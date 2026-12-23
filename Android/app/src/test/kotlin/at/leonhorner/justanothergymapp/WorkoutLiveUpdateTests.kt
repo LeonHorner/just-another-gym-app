@@ -63,6 +63,13 @@ class WorkoutLiveUpdateTests {
         assertNull(presentation(PHASE_READY, completedSets = 0, totalSets = 0).chipText)
     }
 
+    @Test
+    fun theAlertAboutTheEndOfARestStaysOnlyWhileTheRestIsFinished() {
+        for (phase in allPhases) {
+            assertEquals(phase == PHASE_REST_FINISHED, presentation(phase).keepsFinishedAlert, phase)
+        }
+    }
+
     private fun presentation(
         phase: String,
         completedSets: Int = 1,
