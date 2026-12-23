@@ -516,7 +516,8 @@ struct HomeView: View {
     }
 
     private func otherDaysSection(version: PlanVersion) -> some View {
-        let nextDayId = nextPlanContext?.cycle.nextDay.id
+        let cycle = nextPlanContext?.cycle
+        let nextDayId = cycle?.nextDay.id
         let others = version.days.filter { $0.id != nextDayId }
         return VStack(alignment: .leading, spacing: 10) {
             Text(String(localized: "Other days"))
@@ -534,8 +535,14 @@ struct HomeView: View {
                                 Text(AppFormatting.formatExerciseCount(day.exercises.count))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
+                                if let cycle, dynamicTypeSize.isAccessibilitySize {
+                                    otherDayState(day, cycle: cycle)
+                                }
                             }
                             Spacer()
+                            if let cycle, !dynamicTypeSize.isAccessibilitySize {
+                                otherDayState(day, cycle: cycle)
+                            }
                             Image(systemName: "play.circle")
                                 .font(.title3)
                                 .foregroundStyle(.tint)
@@ -547,6 +554,12 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    private func otherDayState(_ day: TrainingDay, cycle: PlanCycleStatus) -> some View {
+        PlanDayStateLabel(state: cycle.state(ofDay: day.id))
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
     }
 
     private var recentSessionsSection: some View {

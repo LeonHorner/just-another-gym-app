@@ -231,13 +231,7 @@ struct PlansView: View {
             Text(day.name)
             Spacer()
             if let cycle {
-                if cycle.trainedDayIds.contains(day.id) {
-                    Label(String(localized: "Done"), systemImage: "checkmark.circle.fill")
-                } else if cycle.skippedDayIds.contains(day.id) {
-                    Label(String(localized: "Skipped"), systemImage: "forward.end.fill")
-                } else if cycle.nextDay.id == day.id {
-                    Label(String(localized: "Next"), systemImage: "arrow.right.circle")
-                }
+                PlanDayStateLabel(state: cycle.state(ofDay: day.id))
             }
         }
         .accessibilityElement(children: .combine)

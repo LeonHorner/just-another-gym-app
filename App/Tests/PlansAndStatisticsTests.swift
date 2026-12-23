@@ -78,4 +78,15 @@ struct PlansAndStatisticsTests {
         let reloaded = try #require(store.snapshot.plans.first { $0.id == plan.id })
         #expect(reloaded.latestVersion?.days[0].exercises[0].repRange == custom)
     }
+
+    @Test("The notice before restarting a day names the day and explains the cycle")
+    func restartNotice() {
+        #expect(AppFormatting.restartTitle(.alreadyTrained, dayName: "Push").contains("Push"))
+        #expect(AppFormatting.restartTitle(.makesUpSkip, dayName: "Pull").contains("Pull"))
+        #expect(AppFormatting.restartMessage(.alreadyTrained, cycleNumber: 7).contains("7"))
+        #expect(
+            AppFormatting.restartMessage(.makesUpSkip, cycleNumber: 7)
+                != AppFormatting.restartMessage(.alreadyTrained, cycleNumber: 7)
+        )
+    }
 }

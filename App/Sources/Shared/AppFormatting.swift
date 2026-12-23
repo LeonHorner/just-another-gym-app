@@ -233,6 +233,23 @@ enum AppFormatting {
         return "\(number) · \(progress)"
     }
 
+    static func restartTitle(_ restart: PlanDayRestart, dayName: String) -> String {
+        switch restart {
+        case .alreadyTrained: String(localized: "Train \(dayName) again?")
+        case .makesUpSkip: String(localized: "Make up \(dayName)?")
+        }
+    }
+
+    /// Says what training a finished day again means for the cycle.
+    static func restartMessage(_ restart: PlanDayRestart, cycleNumber: Int) -> String {
+        switch restart {
+        case .alreadyTrained:
+            String(localized: "Already done in cycle \(cycleNumber). The workout is logged as usual but does not advance the cycle.")
+        case .makesUpSkip:
+            String(localized: "You skipped this day. Training it now makes it up.")
+        }
+    }
+
     static func formatSetCount(_ count: Int) -> String {
         count == 1
             ? String(localized: "1 set")
