@@ -3,11 +3,13 @@ package at.leonhorner.justanothergymapp
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -34,7 +36,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Looks at the plan "Winter" in the plans tab while "Summer" is active. */
+/** Opens the plan "Winter" from the list of all plans while "Summer" is active. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "en-rUS-w393dp-h852dp-xhdpi")
 class PlansScreenUiTests {
@@ -60,9 +62,14 @@ class PlansScreenUiTests {
             JustAnotherGymAppTheme { AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager) }
         }
         compose.onNodeWithText("Plans").performClick()
-        compose.onNodeWithContentDescription("Show another plan", useUnmergedTree = true).performClick()
-        compose.onNodeWithText("Winter").performClick()
+        compose.onNodeWithText("All plans").performClick()
+        compose.onNode(hasText("Winter") and hasClickAction()).performClick()
         compose.waitForIdle()
+    }
+
+    /** The menu of the opened plan; the one of the tab stays behind it. */
+    private fun openPlanMenu() {
+        compose.onAllNodesWithContentDescription("More plan actions").onLast().performClick()
     }
 
     private fun version(day: String) = PlanVersion(createdAt = store.now(), days = listOf(TrainingDay(name = day)))
@@ -85,7 +92,7 @@ class PlansScreenUiTests {
 
     @Test
     fun savingTheShownPlanLeavesTheOtherOneActive() {
-        compose.onNodeWithContentDescription("More plan actions").performClick()
+        openPlanMenu()
         compose.onNodeWithText("Edit plan").performClick()
         compose.onNode(hasSetTextAction() and hasText("Winter")).performTextReplacement("Cold")
         compose.onNodeWithText("Save").performClick()
@@ -96,12 +103,12 @@ class PlansScreenUiTests {
 
     @Test
     fun deletingTheShownPlanGoesBackToTheActiveOne() {
-        compose.onNodeWithContentDescription("More plan actions").performClick()
+        openPlanMenu()
         compose.onNodeWithText("Delete plan").performClick()
         compose.onNodeWithText("Delete").performClick()
 
         assertEquals(listOf(summer.id), state.snapshot.plans.map { it.id })
         assertEquals(summer.id, state.activePlanId)
-        compose.onNodeWithText("Beach day").assertExists()
+        compose.onAllNodesWithText("Snow day").assertCountEquals(0)
     }
 }

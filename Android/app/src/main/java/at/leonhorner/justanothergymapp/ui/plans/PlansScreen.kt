@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -36,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,8 +47,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Plan
@@ -64,45 +63,43 @@ import at.leonhorner.justanothergymapp.ui.components.CycleProgress
 import at.leonhorner.justanothergymapp.ui.components.GymChevron
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
+import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymIconBadge
 import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
+import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseDetailSheet
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.UUID
 
-/** Which plan the plans tab shows and which sheet or dialog is open. Shared by the top bar menu and the content. */
+/** Which page, sheet or dialog of the plans tab is open. Shared by the top bar and the content. */
 class PlansScreenState {
-    private data class Selection(val planId: UUID, val activePlanId: UUID?)
-
-    private var selection by mutableStateOf<Selection?>(null)
-
+    var isListOpen by mutableStateOf(false)
+    var openedPlanId by mutableStateOf<UUID?>(null)
     var isCreating by mutableStateOf(false)
     var editingPlan by mutableStateOf<Plan?>(null)
     var historyPlan by mutableStateOf<Plan?>(null)
     var aiPlan by mutableStateOf<Plan?>(null)
     var planToDelete by mutableStateOf<Plan?>(null)
-
-    /** Shows [plan] without activating it. */
-    fun show(plan: Plan, state: GymStoreState) {
-        selection = Selection(plan.id, state.activePlanId)
-    }
-
-    /** The chosen plan, or the active one if nothing is chosen, the chosen plan is gone or another plan was activated. */
-    fun shownPlan(state: GymStoreState): Plan? =
-        selection?.takeIf { it.activePlanId == state.activePlanId }
-            ?.let { chosen -> state.snapshot.plans.firstOrNull { it.id == chosen.planId } }
-            ?: state.activePlan
 }
 
-/** Overflow menu for the top bar. Version history and AI exchange are in the card of the shown plan. */
+/** Top bar of the plans tab: the way to all plans and the menu for the active one. */
 @Composable
-fun PlansMenu(store: GymStore, screenState: PlansScreenState) {
+fun PlansTopBarActions(store: GymStore, screenState: PlansScreenState) {
     val state by store.state.collectAsState()
-    val plan = screenState.shownPlan(state)
+    val activePlan = state.activePlan ?: return
+    TextButton(onClick = { screenState.isListOpen = true }) {
+        Text(stringResource(R.string.plans_all), fontWeight = FontWeight.SemiBold)
+    }
+    PlanMenu(activePlan, screenState)
+}
+
+/** Edits or deletes [plan]. Version history and AI exchange are in its card. */
+@Composable
+private fun PlanMenu(plan: Plan, screenState: PlansScreenState) {
     var isOpen by remember { mutableStateOf(false) }
 
     @Composable
@@ -122,31 +119,23 @@ fun PlansMenu(store: GymStore, screenState: PlansScreenState) {
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.plans_more_actions))
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
-            Item(R.string.plans_new, Icons.Filled.Add) { screenState.isCreating = true }
-            if (plan != null) {
-                Item(R.string.plans_edit_title, Icons.Filled.Edit) { screenState.editingPlan = plan }
-                HorizontalDivider()
-                Item(R.string.plans_delete, Icons.Filled.Delete, MaterialTheme.colorScheme.error) {
-                    screenState.planToDelete = plan
-                }
+            Item(R.string.plans_edit_title, Icons.Filled.Edit) { screenState.editingPlan = plan }
+            HorizontalDivider()
+            Item(R.string.plans_delete, Icons.Filled.Delete, MaterialTheme.colorScheme.error) {
+                screenState.planToDelete = plan
             }
         }
     }
 }
 
-/** One plan with its actions and days, at first the active one, structured like the iOS plans tab. */
+/** The active plan, structured like the iOS plans tab. All other plans are in their own list. */
 @Composable
 fun PlansScreen(store: GymStore, screenState: PlansScreenState) {
     val state by store.state.collectAsState()
     var openedExerciseId by remember { mutableStateOf<UUID?>(null) }
-    val exerciseNames = remember(state.snapshot.exercises) { state.snapshot.exercises.associate { it.id to it.name } }
-    val plans = state.snapshot.plans
-    val cycles = remember(plans, state.snapshot.sessions) {
-        plans.associate { it.id to PlanCycle.status(it, state.snapshot.sessions) }
-    }
-    val shownPlan = screenState.shownPlan(state)
+    val activePlan = state.activePlan
 
-    if (shownPlan == null) {
+    if (activePlan == null) {
         GymEmptyStateCard(
             icon = Icons.AutoMirrored.Filled.ListAlt,
             title = stringResource(R.string.plans_empty_title),
@@ -156,33 +145,26 @@ fun PlansScreen(store: GymStore, screenState: PlansScreenState) {
             modifier = Modifier.fillMaxSize(),
         )
     } else {
-        val cycle = cycles[shownPlan.id]
-        val isActive = shownPlan.id == state.activePlanId
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            if (plans.size > 1) {
-                item(key = "picker") {
-                    PlanPicker(plans, shownPlan, state.activePlanId, cycles, onSelect = { screenState.show(it, state) })
-                }
-            }
-            item(key = "plan") {
-                PlanCard(
-                    plan = shownPlan,
-                    cycle = cycle,
-                    isActive = isActive,
-                    // A single plan is always the active one, so there is nothing to tell apart.
-                    showsActiveLabel = plans.size > 1,
-                    onActivate = { store.setActivePlan(shownPlan.id) },
-                    onHistory = { screenState.historyPlan = shownPlan },
-                    onAiExchange = { screenState.aiPlan = shownPlan },
-                )
-            }
-            items(shownPlan.latestVersion?.days.orEmpty(), key = { it.id }) { day ->
-                PlanDaySection(day, cycle, isActive, exerciseNames, onOpenExercise = { openedExerciseId = it })
-            }
+        PlanContent(store, activePlan, screenState, onOpenExercise = { openedExerciseId = it })
+    }
+
+    if (screenState.isListOpen) {
+        AllPlansPage(state, screenState)
+    }
+
+    state.snapshot.plans.firstOrNull { it.id == screenState.openedPlanId }?.let { plan ->
+        GymFullScreenSheet(
+            title = plan.name,
+            onDismiss = { screenState.openedPlanId = null },
+            actions = { PlanMenu(plan, screenState) },
+        ) { innerPadding ->
+            PlanContent(
+                store = store,
+                plan = plan,
+                screenState = screenState,
+                onOpenExercise = { openedExerciseId = it },
+                modifier = Modifier.padding(innerPadding),
+            )
         }
     }
 
@@ -230,6 +212,7 @@ fun PlansScreen(store: GymStore, screenState: PlansScreenState) {
             cancelLabel = stringResource(R.string.common_cancel),
             onConfirm = {
                 store.deletePlan(plan.id)
+                if (store.state.value.snapshot.plans.isEmpty()) screenState.isListOpen = false
                 screenState.planToDelete = null
             },
             onDismiss = { screenState.planToDelete = null },
@@ -237,66 +220,73 @@ fun PlansScreen(store: GymStore, screenState: PlansScreenState) {
     }
 }
 
-/** Names the shown plan and opens another one, without activating it. */
+/** Every plan with its days. The active one comes first and is marked. */
 @Composable
-private fun PlanPicker(
-    plans: List<Plan>,
-    shownPlan: Plan,
-    activePlanId: UUID?,
-    cycles: Map<UUID, PlanCycleStatus?>,
-    onSelect: (Plan) -> Unit,
-) {
-    var isOpen by remember { mutableStateOf(false) }
-
-    @Composable
-    fun subtitle(plan: Plan) = listOfNotNull(
-        if (plan.id == activePlanId) stringResource(R.string.plans_active) else null,
-        cycles[plan.id]?.let { stringResource(R.string.plans_cycle_number, it.number) },
-    ).joinToString(" · ").ifEmpty { null }
-
-    GymSectionCard(header = stringResource(R.string.plans_shown_plan), contentPadding = PaddingValues(0.dp)) {
-        Box {
-            GymListRow(
-                title = shownPlan.name,
-                subtitle = subtitle(shownPlan),
-                onClick = { isOpen = true },
-                trailing = {
-                    Icon(
-                        Icons.Filled.UnfoldMore,
-                        contentDescription = stringResource(R.string.plans_switch),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                },
-            )
-            DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
-                plans.forEach { plan ->
-                    val isShown = plan.id == shownPlan.id
-                    DropdownMenuItem(
-                        text = {
-                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                                Text(plan.name)
-                                subtitle(plan)?.let {
-                                    Text(
-                                        it,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        },
-                        trailingIcon = {
-                            if (isShown) {
-                                Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            }
-                        },
-                        onClick = {
-                            isOpen = false
-                            onSelect(plan)
-                        },
-                        modifier = Modifier.semantics { selected = isShown },
-                    )
+private fun AllPlansPage(state: GymStoreState, screenState: PlansScreenState) {
+    GymFullScreenSheet(
+        title = stringResource(R.string.plans_all),
+        onDismiss = { screenState.isListOpen = false },
+        actions = {
+            IconButton(onClick = { screenState.isCreating = true }) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.plans_new))
+            }
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+        ) {
+            item {
+                GymSectionCard(contentPadding = PaddingValues(0.dp)) {
+                    val plans = state.snapshot.plans.sortedByDescending { it.id == state.activePlanId }
+                    plans.forEachIndexed { index, plan ->
+                        if (index > 0) GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
+                        GymListRow(
+                            title = plan.name,
+                            subtitle = plan.latestVersion?.days?.joinToString(" · ") { it.name },
+                            onClick = { screenState.openedPlanId = plan.id },
+                            trailing = {
+                                if (plan.id == state.activePlanId) GymTagPill(text = stringResource(R.string.plans_active))
+                                GymChevron()
+                            },
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+/** Card and days of a plan, the same for the active plan and for every other one. */
+@Composable
+private fun PlanContent(
+    store: GymStore,
+    plan: Plan,
+    screenState: PlansScreenState,
+    onOpenExercise: (UUID) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by store.state.collectAsState()
+    val exerciseNames = remember(state.snapshot.exercises) { state.snapshot.exercises.associate { it.id to it.name } }
+    val cycle = remember(plan, state.snapshot.sessions) { PlanCycle.status(plan, state.snapshot.sessions) }
+    val isActive = plan.id == state.activePlanId
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        item(key = "plan") {
+            PlanCard(
+                plan = plan,
+                cycle = cycle,
+                isActive = isActive,
+                onActivate = { store.setActivePlan(plan.id) },
+                onHistory = { screenState.historyPlan = plan },
+                onAiExchange = { screenState.aiPlan = plan },
+            )
+        }
+        items(plan.latestVersion?.days.orEmpty(), key = { it.id }) { day ->
+            PlanDaySection(day, cycle, isActive, exerciseNames, onOpenExercise)
         }
     }
 }
@@ -307,7 +297,6 @@ private fun PlanCard(
     plan: Plan,
     cycle: PlanCycleStatus?,
     isActive: Boolean,
-    showsActiveLabel: Boolean,
     onActivate: () -> Unit,
     onHistory: () -> Unit,
     onAiExchange: () -> Unit,
@@ -330,7 +319,7 @@ private fun PlanCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (isActive && showsActiveLabel) ActivePlanLabel()
+            if (isActive) ActivePlanLabel()
             cycle?.let { CycleProgress(it) }
             version?.reason?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
