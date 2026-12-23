@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,12 +24,15 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +58,8 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.RepRange
+import at.leonhorner.justanothergymapp.core.model.isLinkedToNext
+import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.PlanDraft
 import at.leonhorner.justanothergymapp.ui.components.ExercisePickerSheet
@@ -180,13 +184,20 @@ fun PlanEditorSheet(
                         )
                     }
 
+                    val labels = day.exercises.supersetLabels()
                     day.exercises.forEachIndexed { exerciseIndex, exercise ->
                         val name = state.snapshot.exercises.firstOrNull { it.id == exercise.exerciseId }?.name ?: "—"
-                        GymSectionDivider()
+                        if (exerciseIndex == 0) {
+                            GymSectionDivider()
+                        } else {
+                            SupersetLink(isLinked = day.exercises.isLinkedToNext(exerciseIndex - 1)) {
+                                draft = draft.toggleSupersetWithNext(dayIndex, exerciseIndex - 1)
+                            }
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = "${exerciseIndex + 1}. $name",
+                                    text = "${labels[exerciseIndex]}. $name",
                                     style = MaterialTheme.typography.titleSmall,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -194,7 +205,7 @@ fun PlanEditorSheet(
                                     index = exerciseIndex,
                                     count = day.exercises.size,
                                     canRemove = true,
-                                    onMove = { draft = draft.moveExercise(dayIndex, exerciseIndex, it) },
+                                    onMove = { draft = draft.moveExercise(dayIndex, exerciseIndex, later = it > exerciseIndex) },
                                     onRemove = {
                                         remove(R.string.workout_exercise_removed, draft.removeExercise(dayIndex, exerciseIndex))
                                     },
@@ -360,7 +371,6 @@ private fun PlanExerciseFields(exercise: PlanDraft.Exercise, onChange: (PlanDraf
         modifier = Modifier.fillMaxWidth(),
         onValueChange = { onChange(exercise.copy(restSecondsText = it)) },
     )
-    SupersetSelector(exercise.supersetGroup) { onChange(exercise.copy(supersetGroup = it)) }
 
     OutlinedTextField(
         value = exercise.note,
@@ -390,36 +400,26 @@ private fun NumberTextField(
     )
 }
 
+/** Stands between two exercises of a day and links or separates exactly these two. */
 @Composable
-private fun SupersetSelector(group: Int?, onSelect: (Int?) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-
-    @Composable
-    fun label(value: Int?) =
-        if (value == null) stringResource(R.string.plans_superset_none) else stringResource(R.string.plans_superset_numbered, value)
-
-    Box {
-        OutlinedButton(onClick = { expanded = true }) {
-            Icon(Icons.Filled.Link, contentDescription = null)
-            Spacer(Modifier.width(6.dp))
-            Text(label(group))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            Text(
-                text = stringResource(R.string.plans_superset_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.widthIn(max = 260.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-            )
-            (listOf(null) + (1..maxOf(4, group ?: 0))).forEach { value ->
-                DropdownMenuItem(
-                    text = { Text(label(value)) },
-                    onClick = {
-                        onSelect(value)
-                        expanded = false
-                    },
-                )
+private fun SupersetLink(isLinked: Boolean, onToggle: () -> Unit) {
+    if (isLinked) {
+        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+            FilledTonalButton(onClick = onToggle) {
+                Icon(Icons.Filled.LinkOff, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.plans_superset_split))
             }
+        }
+    } else {
+        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+            TextButton(onClick = onToggle) {
+                Icon(Icons.Filled.Link, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.plans_superset_with_next))
+            }
+            HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }

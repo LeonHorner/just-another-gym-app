@@ -263,6 +263,26 @@ class ActiveWorkoutEditingTests {
     }
 
     @Test
+    fun aSupersetInTheMiddleOfAWorkoutContinuesTheNumbering() {
+        val controller = startWorkout(exerciseCount = 5, supersetGroups = listOf(null, null, 1, 1, null))
+
+        assertEquals(listOf("1", "2", "3A", "3B", "4"), controller.exercises.indices.map(controller::pillLabel))
+    }
+
+    @Test
+    fun linkingMovesThePartnerNextToTheExerciseAndKeepsTheSelection() {
+        val controller = startWorkout(exerciseCount = 4)
+        val ids = controller.exercises.map { it.id }
+        controller.selectExercise(2)
+
+        controller.linkSuperset(0, 3)
+
+        assertEquals(listOf(ids[0], ids[3], ids[1], ids[2]), controller.exercises.map { it.id })
+        assertEquals(listOf(1, 1, null, null), controller.supersetGroups)
+        assertEquals(ids[2], controller.state.value.currentExercise?.id)
+    }
+
+    @Test
     fun undoDoesNotLinkAPartnerThatJoinedAnotherSupersetMeanwhile() {
         val controller = startWorkout(exerciseCount = 4, supersetGroups = listOf(2, 2, null, null))
         controller.removeExercise(0)

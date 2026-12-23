@@ -84,10 +84,9 @@
     <string name="plans_more_sets">More sets</string>
     <string name="plans_switch">Switch plan</string>
     <string name="plans_sets_count">%1$d sets</string>
+    <string name="plans_superset_split">Split superset</string>
+    <string name="plans_superset_with_next">Superset with next exercise</string>
     <string name="plans_version_info">Version %1$d · %2$s</string>
-    <string name="plans_superset_hint">Exercises of a day with the same number are done in alternation.</string>
-    <string name="plans_superset_none">No superset</string>
-    <string name="plans_superset_numbered">Superset %1$d</string>
 
     <string name="ai_apply_button">Apply as new version</string>
     <string name="ai_change_added">Added</string>
@@ -349,7 +348,7 @@
     <string name="workout_substitute">Swap</string>
     <string name="workout_substitute_title">Swap exercise</string>
     <string name="workout_superset_split">Split from superset</string>
-    <string name="workout_superset_hint">Link this exercise with another one to do their sets in turns.</string>
+    <string name="workout_superset_hint">Link this exercise with another one to do their sets in turns. The other exercise moves next to it.</string>
     <string name="workout_superset_needs_two">A superset needs a second exercise. Add one to this workout to link both.</string>
     <string name="workout_superset_title">Superset</string>
     <string name="workout_switch_variant_all">Logged sets too</string>

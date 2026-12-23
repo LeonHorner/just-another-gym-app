@@ -416,7 +416,8 @@ fun LinkSupersetSheet(
                     }
                 }
                 workout.exercises.forEachIndexed { idx, ex ->
-                    if (idx != currentIndex) {
+                    val isPartner = ex.supersetGroup != null && ex.supersetGroup == currentItem?.supersetGroup
+                    if (idx != currentIndex && !isPartner) {
                         TextButton(
                             onClick = {
                                 controller.linkSuperset(currentIndex, idx)
@@ -427,7 +428,7 @@ fun LinkSupersetSheet(
                             Icon(Icons.Filled.Link, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = exerciseNameById[ex.exerciseId] ?: "—",
+                                text = "${controller.pillLabel(idx)}. ${exerciseNameById[ex.exerciseId] ?: "—"}",
                                 modifier = Modifier.weight(1f),
                             )
                         }

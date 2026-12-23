@@ -49,7 +49,7 @@ struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
 }
 
 /// One exercise block inside an active workout session (plan-based or free).
-struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable {
+struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetMember {
     let id: UUID
     var exerciseId: UUID
     var variantId: UUID?
@@ -689,18 +689,7 @@ final class ActiveWorkoutViewModel {
     }
 
     func pillLabel(for index: Int) -> String {
-        guard exercises.indices.contains(index) else { return "" }
-        let item = exercises[index]
-        guard let group = item.supersetGroup else {
-            return "\(index + 1)"
-        }
-        let members = exercises.indices.filter { exercises[$0].supersetGroup == group }
-        guard members.count >= 2, let pos = members.firstIndex(of: index) else {
-            return "\(index + 1)"
-        }
-        let letters = ["A", "B", "C", "D"]
-        let letter = pos < letters.count ? letters[pos] : "\(pos + 1)"
-        return "\(group)\(letter)"
+        exercises.indices.contains(index) ? exercises.supersetLabels[index] : ""
     }
 
     func splitSuperset(exerciseIndex: Int) {
@@ -715,16 +704,13 @@ final class ActiveWorkoutViewModel {
         }
     }
 
+    /// Links two exercises and brings them next to each other, so that the order matches how they are done.
     func linkSuperset(indexA: Int, indexB: Int) {
-        guard exercises.indices.contains(indexA),
-            exercises.indices.contains(indexB),
-            indexA != indexB
-        else { return }
-        let targetGroup = exercises[indexA].supersetGroup
-            ?? exercises[indexB].supersetGroup
-            ?? ((exercises.compactMap(\.supersetGroup).max() ?? 0) + 1)
-        exercises[indexA].supersetGroup = targetGroup
-        exercises[indexB].supersetGroup = targetGroup
+        let selectedId = currentExercise?.id
+        exercises.linkSuperset(indexA, with: indexB)
+        if let selectedId, let index = exercises.firstIndex(where: { $0.id == selectedId }) {
+            selectedExerciseIndex = index
+        }
     }
 
     private func handleSupersetAlternationAndRest(exerciseIndex: Int, exerciseName: String, store: GymStore) {

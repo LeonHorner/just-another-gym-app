@@ -44,9 +44,11 @@ data class PlanExercise(
     val sets: Int,
     val repRange: RepRange,
     val restSeconds: Int? = null,
-    val supersetGroup: Int? = null,
+    override val supersetGroup: Int? = null,
     val note: String? = null,
-)
+) : SupersetMember<PlanExercise> {
+    override fun withSupersetGroup(group: Int?) = copy(supersetGroup = group)
+}
 
 /** A named day in a rotating training plan (e.g., Push, Legs, Pull). */
 @Serializable

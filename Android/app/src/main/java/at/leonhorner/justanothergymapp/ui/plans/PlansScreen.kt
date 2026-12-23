@@ -55,6 +55,7 @@ import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanCycleStatus
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
+import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.CycleProgress
@@ -362,18 +363,19 @@ private fun PlanDaySection(
                     modifier = Modifier.padding(16.dp),
                 )
             }
+            val labels = day.exercises.supersetLabels()
             day.exercises.forEachIndexed { index, exercise ->
                 val name = exerciseNames[exercise.exerciseId]
                 if (index > 0) GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
                 GymListRow(
-                    title = name ?: "—",
+                    title = "${labels[index]}. ${name ?: "—"}",
                     subtitle = listOfNotNull(
                         "${exercise.sets} × ${AppFormatting.formatRepRange(exercise.repRange)}",
                         exercise.restSeconds?.let { "$it s" },
                     ).joinToString(" · "),
                     onClick = if (name != null) ({ onOpenExercise(exercise.exerciseId) }) else null,
                     trailing = {
-                        if (exercise.supersetGroup != null) {
+                        if (labels[index].last().isLetter()) {
                             Icon(
                                 Icons.Filled.Link,
                                 contentDescription = stringResource(R.string.workout_superset_title),

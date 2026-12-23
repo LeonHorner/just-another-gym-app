@@ -3848,12 +3848,12 @@
         }
       }
     },
-    "No superset": {
+    "Split superset": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Supersatz"
+            "value": "Supersatz trennen"
           }
         }
       }
@@ -4246,12 +4246,12 @@
         }
       }
     },
-    "Paired exercises alternate without rest after A and share rest after B. Your saved plan stays unchanged.": {
+    "Paired exercises move next to each other, alternate without rest after A and share rest after B. Your saved plan stays unchanged.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verknüpfte Übungen wechseln ohne Pause nach A und teilen die Pause nach B. Dein gespeicherter Plan bleibt unverändert."
+            "value": "Verknüpfte Übungen rücken nebeneinander, wechseln ohne Pause nach A und teilen die Pause nach B. Dein gespeicherter Plan bleibt unverändert."
           }
         }
       }
@@ -5436,16 +5436,6 @@
         }
       }
     },
-    "Solo": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einzeln"
-          }
-        }
-      }
-    },
     "Something went wrong": {
       "localizations": {
         "de": {
@@ -5576,12 +5566,12 @@
         }
       }
     },
-    "Superset %lld": {
+    "Superset with next exercise": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supersatz %lld"
+            "value": "Supersatz mit nächster Übung"
           }
         }
       }
@@ -6918,22 +6908,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search for a name to create the exercise."
-          }
-        }
-      }
-    },
-    "Exercises of a day with the same number are done in alternation.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Übungen eines Tages mit derselben Nummer machst du im Wechsel."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exercises of a day with the same number are done in alternation."
           }
         }
       }
