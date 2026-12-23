@@ -27,11 +27,25 @@ channel:
   automatically for each beta of that base version) without moving the
   `releases/latest` links.
 
+Two switches approve the size of the release, for both channels:
+
+| Switch | Default | Needed for |
+|---|---|---|
+| Authorize a minor release (`allow_minor`) | on | a new minor version, for example `1.1.0`, and the first stable version `1.0.0` |
+| Authorize an intentional major release (`allow_major`) | off | a new major version, for example `2.0.0` |
+
+Patch releases need no approval. Without the approval the workflow stops before
+the builds and names the switch. Check an unexpected major release before you
+approve it: it means that a commit is marked as a breaking change. Betas do not
+count as earlier releases, so until `1.0.0` is published the size depends on all
+commits so far: with `feat` commits it is a minor release, and a breaking change
+makes it a major one, while the version stays `1.0.0`.
+
 Only the repository owner can run it. The workflow
 
 1. checks that CI succeeded for the commit and that the Android release key is
-   available, and determines the next version (using `semantic-release` for the
-   base `X.Y.Z`),
+   available, determines the next version (using `semantic-release` for the base
+   `X.Y.Z`) and checks its approval,
 2. builds the unsigned iOS IPA and the signed Android APK with that version
    (iOS uses the numeric base `X.Y.Z` as `CFBundleShortVersionString` because
    Apple rejects pre-release suffixes there, while the commit-count build number
