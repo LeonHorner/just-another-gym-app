@@ -3,6 +3,18 @@ package at.leonhorner.justanothergymapp.core.model
 import java.time.Instant
 import java.util.UUID
 
+/** State of a training day in the current cycle. */
+enum class PlanDayState { TRAINED, SKIPPED, NEXT, OPEN }
+
+/** What starting a day means that was already finished before. */
+enum class PlanDayRestart {
+    /** The day was already trained in the current cycle, so the cycle does not advance. */
+    ALREADY_TRAINED,
+
+    /** The day was skipped, so training it now makes it up. */
+    MAKES_UP_SKIP,
+}
+
 /** Where the user is in the rotation of a plan. */
 data class PlanCycleStatus(
     /** Number of the current cycle, starting at 1. */
@@ -30,6 +42,25 @@ data class PlanCycleStatus(
     /** True once all planned cycles are complete. The plan can still be continued. */
     val isDurationCompleted: Boolean
         get() = durationCycles != null && completedCycleCount >= durationCycles
+
+    fun dayState(dayId: UUID): PlanDayState = when (dayId) {
+        in trainedDayIds -> PlanDayState.TRAINED
+        in skippedDayIds -> PlanDayState.SKIPPED
+        nextDay.id -> PlanDayState.NEXT
+        else -> PlanDayState.OPEN
+    }
+
+    /**
+     * Null for a day that simply counts for the current cycle. Includes the day whose skip completed
+     * the previous cycle: training it next still belongs to that cycle.
+     */
+    fun restart(dayId: UUID): PlanDayRestart? = when {
+        dayId in trainedDayIds -> PlanDayRestart.ALREADY_TRAINED
+        dayId in skippedDayIds -> PlanDayRestart.MAKES_UP_SKIP
+        // With a single training day, a workout after the skip counts for the new cycle.
+        totalDayCount > 1 && undoableSkip?.trainingDayId == dayId -> PlanDayRestart.MAKES_UP_SKIP
+        else -> null
+    }
 }
 
 /**
