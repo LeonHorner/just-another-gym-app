@@ -351,7 +351,7 @@ private fun AppContent(
             },
             dismissButton = {
                 TextButton(onClick = { sessionManager.dismissNotificationRationale() }) {
-                    Text(stringResource(R.string.common_cancel))
+                    Text(stringResource(R.string.notif_perm_not_now))
                 }
             },
         )

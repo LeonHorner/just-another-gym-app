@@ -129,6 +129,19 @@ struct DomainAndProgressionTests {
         #expect(decoded.settings == "")
     }
 
+    @Test(
+        "a weight is unusually high only far above the reference",
+        arguments: [
+            (8082.5, 80, true), (160, 80, false), (160.5, 80, true),
+            // Doubling a small weight is normal.
+            (25, 5, false), (25.5, 5, true),
+            (500, nil, false), (501, nil, true), (500, 0, false), (501, 0, true),
+        ] as [(Double, Double?, Bool)]
+    )
+    func unusuallyHighWeight(weight: Double, reference: Double?, expected: Bool) {
+        #expect(WeightMath.isUnusuallyHigh(weight, comparedTo: reference) == expected)
+    }
+
     @Test("machineLoadBreakdown derives assisted machine setting, plates, and added total cleanly")
     func machineLoadBreakdownAllKinds() {
         let exID = UUID()

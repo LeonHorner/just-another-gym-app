@@ -16,10 +16,12 @@
     <string name="common_copied">Kopiert</string>
     <string name="common_copy">Kopieren</string>
     <string name="common_collapse">Einklappen</string>
+    <string name="common_decrease">Verringern: %1$s</string>
     <string name="common_expand">Ausklappen</string>
     <string name="common_delete">Löschen</string>
     <string name="common_edit">Bearbeiten</string>
     <string name="common_error_title">Etwas ist schiefgelaufen</string>
+    <string name="common_increase">Erhöhen: %1$s</string>
     <string name="common_move_down">Nach unten</string>
     <string name="common_move_up">Nach oben</string>
     <string name="common_ok">OK</string>
@@ -258,7 +260,13 @@
     <string name="history_empty_subtitle">Abgeschlossene Trainings erscheinen hier. Du kannst sie ansehen und bearbeiten.</string>
 
     <string name="input_confirm_check_off">Speichern &amp; abhaken</string>
+    <string name="input_missing_reps">Trag mindestens 1 Wiederholung ein.</string>
+    <string name="input_missing_weight">Trag ein Gewicht ein. 0 geht auch.</string>
     <string name="input_sheet_title">Satz eintragen</string>
+    <string name="input_unusual_confirm">Eintragen</string>
+    <string name="input_unusual_correct">Korrigieren</string>
+    <string name="input_unusual_message">Das ist deutlich mehr als sonst. Vielleicht ein Tippfehler?</string>
+    <string name="input_unusual_title">%1$s eintragen?</string>
 
     <string name="workout_add_set">Satz</string>
     <string name="workout_adopt_variant">Hier nutzen: %1$s</string>
@@ -284,9 +292,11 @@
     <string name="workout_exercise_removed">Übung entfernt</string>
     <string name="workout_finish_button">Training abschließen</string>
     <string name="workout_finish_duration">Dauer: %1$s</string>
+    <string name="workout_finish_needs_set">Zum Speichern muss mindestens ein Satz abgehakt sein.</string>
     <string name="workout_finish_sets">Abgeschlossene Arbeitssätze: %1$d/%2$d</string>
     <string name="workout_finish_title">Training abschließen?</string>
     <string name="workout_free_empty">Füge deine erste Übung hinzu, um zu starten.</string>
+    <string name="workout_keep_weight">Gewicht beibehalten</string>
     <string name="workout_log_set">Satz abhaken</string>
     <string name="workout_minimize">Training minimieren</string>
     <string name="workout_missing_variant_gym_title">Noch kein Gerät für dieses Gym</string>
@@ -319,7 +329,12 @@
     <string name="workout_superset_hint">Verknüpfe diese Übung mit einer anderen, um die Sätze abwechselnd zu machen.</string>
     <string name="workout_superset_needs_two">Für einen Supersatz brauchst du eine zweite Übung. Füge sie zu diesem Training hinzu, um beide zu verknüpfen.</string>
     <string name="workout_superset_title">Supersatz</string>
+    <string name="workout_target_hint">Dein Plan bleibt unverändert.</string>
+    <string name="workout_target_max">Max. Wdh.: %1$d</string>
+    <string name="workout_target_min">Min. Wdh.: %1$d</string>
     <string name="workout_target_range">Ziel: %1$s Wdh.</string>
+    <string name="workout_target_rest">Pause: %1$d s</string>
+    <string name="workout_target_title">Ziel für dieses Training</string>
     <string name="workout_uncheck_set">Satz zurücksetzen</string>
     <string name="workout_undo">Rückgängig</string>
     <string name="workout_warmup">Aufwärmsatz</string>
@@ -330,6 +345,7 @@
     <string name="notif_check_off">Abhaken</string>
     <string name="notif_perm_allow">Erlauben</string>
     <string name="notif_perm_body">Erlaube Benachrichtigungen für den Live-Pausentimer, den aktuellen Satz und direktes Abhaken am Sperrbildschirm.</string>
+    <string name="notif_perm_not_now">Nicht jetzt</string>
     <string name="notif_perm_title">Benachrichtigungen</string>
     <string name="notif_ready_fallback">Bereit für den nächsten Satz</string>
     <string name="notif_rest_finished_body">Nächster: %1$s</string>

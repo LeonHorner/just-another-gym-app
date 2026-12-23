@@ -531,6 +531,56 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.selectedExerciseIndex == 0)
     }
 
+    // MARK: - Target of the running workout
+
+    @Test("a new target updates open sets and keeps logged and edited ones")
+    func newTargetUpdatesOpenSets() throws {
+        let (store, vm) = try startPressAndRow()
+        log(vm, exercise: 0, set: 0, store: store)
+        vm.updateSet(exerciseIndex: 0, setIndex: 1, weight: 65, reps: 10, rir: nil, confirmCheckOff: false, store: store)
+
+        vm.updateTarget(exerciseIndex: 0, repRange: RepRange(min: 3, max: 5), restSeconds: 180, store: store)
+
+        // Last time every set had 10 repetitions, so the shorter range asks for more weight.
+        #expect(vm.exercises[0].sets.map(\.weight) == [60, 65, 62.5])
+        #expect(vm.exercises[0].sets.map(\.reps) == [10, 10, 3])
+        #expect(vm.exercises[0].repRange == RepRange(min: 3, max: 5))
+        #expect(vm.exercises[0].restSeconds == 180)
+    }
+
+    @Test("a rest of 0 seconds starts no timer", arguments: [(0, true), (15, false)])
+    func zeroRestStartsNoTimer(restSeconds: Int, isSuppressed: Bool) throws {
+        let (store, vm) = try startPressAndRow()
+        vm.updateTarget(exerciseIndex: 0, repRange: .hypertrophy, restSeconds: restSeconds, store: store)
+        var suppressed: [Bool] = []
+        vm.onWorkingSetRestEvent = { suppressed.append($0.suppressRest) }
+
+        log(vm, exercise: 0, set: 0, store: store)
+
+        #expect(suppressed == [isSuppressed])
+    }
+
+    @Test("logging a set closes the undo banner")
+    func loggingClosesUndo() throws {
+        let (store, vm) = try startPressAndRow()
+        vm.deleteSet(exerciseIndex: 0, setIndex: 2, store: store)
+
+        log(vm, exercise: 0, set: 0, store: store)
+
+        #expect(vm.undoDeletedSet == nil)
+    }
+
+    @Test("the reference weight is the suggestion, otherwise the last logged weight")
+    func referenceWeight() throws {
+        let (store, vm) = try startPressAndRow()
+
+        #expect(vm.referenceWeight(exerciseIndex: 0, setIndex: 0) == 60)
+        #expect(vm.referenceWeight(exerciseIndex: 1, setIndex: 0) == nil)
+
+        vm.updateSet(exerciseIndex: 1, setIndex: 0, weight: 40, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        #expect(vm.referenceWeight(exerciseIndex: 1, setIndex: 1) == 40)
+    }
+
     // MARK: - Weight carried over without history
 
     private func startRowWorkout(sets: Int) throws -> (GymStore, ActiveWorkoutViewModel) {

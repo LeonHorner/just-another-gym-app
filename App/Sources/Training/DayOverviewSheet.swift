@@ -19,38 +19,40 @@ struct DayOverviewSheet: View {
             List {
                 ForEach(Array(viewModel.exercises.enumerated()), id: \.element.id) { index, item in
                     let ex = store.snapshot.exercises.first { $0.id == item.exerciseId }
-                    HStack(spacing: 10) {
-                        Text(viewModel.pillLabel(for: index))
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.tint)
-                            .frame(width: 28, alignment: .leading)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(ex?.name ?? String(localized: "Exercise"))
-                                .font(.body.weight(.medium))
-                                .strikethrough(item.isSkipped)
-                                .foregroundStyle(item.isSkipped ? .secondary : .primary)
-                            let done = item.sets.filter { $0.type == .working && $0.isCompleted }.count
-                            let total = item.sets.filter { $0.type == .working }.count
-                            let progress = String(localized: "\(done)/\(total) sets")
-                            Text(store.variantLabel(id: item.variantId).map { "\($0) · \(progress)" } ?? progress)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-
-                        Spacer()
-
-                        if index == viewModel.selectedExerciseIndex {
-                            Text(String(localized: "Next"))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tint)
-                        }
-                    }
-                    .contentShape(Rectangle())
-                    .onTapGesture {
+                    Button {
                         viewModel.selectedExerciseIndex = index
                         dismiss()
+                    } label: {
+                        HStack(spacing: 10) {
+                            Text(viewModel.pillLabel(for: index))
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.tint)
+                                .frame(width: 28, alignment: .leading)
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(ex?.name ?? String(localized: "Exercise"))
+                                    .font(.body.weight(.medium))
+                                    .strikethrough(item.isSkipped)
+                                    .foregroundStyle(item.isSkipped ? .secondary : .primary)
+                                let done = item.sets.filter { $0.type == .working && $0.isCompleted }.count
+                                let total = item.sets.filter { $0.type == .working }.count
+                                let progress = String(localized: "\(done)/\(total) sets")
+                                Text(store.variantLabel(id: item.variantId).map { "\($0) · \(progress)" } ?? progress)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Spacer()
+
+                            if index == viewModel.selectedExerciseIndex {
+                                Text(String(localized: "Current"))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.tint)
+                            }
+                        }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
                             viewModel.removeExercise(at: index)

@@ -44,6 +44,13 @@ object WeightMath {
         return if (rounded == -0.0) 0.0 else rounded
     }
 
+    /**
+     * Whether an entered weight is so far above [reference] that it is probably a typing mistake.
+     * Without a reference only weights above 500 are.
+     */
+    fun isUnusuallyHigh(weight: Double, reference: Double?): Boolean =
+        if (reference == null || reference <= 0.0) weight > 500.0 else weight > reference * 2 && weight > reference + 20
+
     /** Computes one progression step up in **load** (for [WeightKind.assisted], lowers assistance). */
     fun nextLoadWeight(
         from: Double,

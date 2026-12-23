@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
@@ -68,7 +69,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -88,6 +91,7 @@ import at.leonhorner.justanothergymapp.data.GymStoreState
 import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.RestTimerController
+import at.leonhorner.justanothergymapp.training.SetInputRules
 import at.leonhorner.justanothergymapp.ui.components.ExercisePickerSheet
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
 import at.leonhorner.justanothergymapp.ui.components.GymListRow
@@ -137,10 +141,24 @@ fun ActiveWorkoutScreen(
     var detailExerciseIndex by remember { mutableStateOf<Int?>(null) }
     var editingSetTarget by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var noteEditingIndex by remember { mutableStateOf<Int?>(null) }
+    var targetEditingIndex by remember { mutableStateOf<Int?>(null) }
     var noteDraft by remember { mutableStateOf("") }
     var createVariantForExercise by remember { mutableStateOf<Pair<Int, UUID>?>(null) }
     var editingSetsItemId by remember { mutableStateOf<UUID?>(null) }
     val exerciseNames = remember(storeState.snapshot.exercises) { storeState.snapshot.exercises.associate { it.id to it.name } }
+
+    /** Logs a set, or asks for the values that are still missing. */
+    fun checkOff(exerciseIndex: Int, setIndex: Int) {
+        val item = workout.exercises.getOrNull(exerciseIndex) ?: return
+        val row = item.sets.getOrNull(setIndex) ?: return
+        val kind = storeState.snapshot.variants.firstOrNull { it.id == item.variantId }?.weightKind ?: WeightKind.absolute
+        val problem = SetInputRules.problem(row.weight ?: row.suggestedWeight, row.reps ?: row.suggestedReps, kind)
+        if (!row.isCompleted && problem != null) {
+            editingSetTarget = exerciseIndex to setIndex
+        } else {
+            controller.toggleCheckOff(exerciseIndex, setIndex, store)
+        }
+    }
 
     val pageCount = workout.exercises.size.coerceAtLeast(1)
     val pagerState = rememberPagerState(
@@ -225,7 +243,7 @@ fun ActiveWorkoutScreen(
                 RestTimerBar(
                     snapshot = timerSnap,
                     // Offered after the first logged set so that a skipped rest can be started again.
-                    manualRestSeconds = workout.currentExercise?.restSeconds?.takeIf { workout.hasLoggedSet },
+                    manualRestSeconds = workout.currentExercise?.restSeconds?.takeIf { workout.hasLoggedSet && it > 0 },
                     onStart = onStartRest,
                     onAdjust = restTimer::adjust,
                     onDismiss = restTimer::cancelAndDismiss,
@@ -266,7 +284,7 @@ fun ActiveWorkoutScreen(
                             PrimaryWorkoutButton(
                                 icon = Icons.Filled.Check,
                                 label = checkOffLabel(item, setIndex, storeState),
-                                onClick = { controller.toggleCheckOff(exerciseIndex, setIndex, store) },
+                                onClick = { checkOff(exerciseIndex, setIndex) },
                             )
                         }
                     }
@@ -400,15 +418,18 @@ fun ActiveWorkoutScreen(
                                                 )
                                             }
                                         }
-                                        Text(
-                                            text = stringResource(
-                                                R.string.workout_target_range,
-                                                AppFormatting.formatRepRange(item.repRange),
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.align(Alignment.CenterVertically),
-                                        )
+                                        TextButton(
+                                            onClick = { targetEditingIndex = pageIdx },
+                                            contentPadding = PaddingValues(horizontal = 4.dp),
+                                        ) {
+                                            Text(
+                                                style = MaterialTheme.typography.labelMedium,
+                                                text = stringResource(
+                                                    R.string.workout_target_range,
+                                                    AppFormatting.formatRepRange(item.repRange),
+                                                ),
+                                            )
+                                        }
                                     }
                                     IconButton(onClick = { supersetIndex = pageIdx }) {
                                         Icon(
@@ -451,32 +472,24 @@ fun ActiveWorkoutScreen(
                                 }
 
                                 Spacer(Modifier.height(8.dp))
-                                Text(
-                                    text = AppFormatting.rationaleText(item.rationale, isGerman),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-
-                                if (item.isStagnating && item.resetWeight != null) {
-                                    Spacer(Modifier.height(8.dp))
+                                // The reset suggestion names the reason itself.
+                                if (!item.isStagnating || item.resetWeight == null) {
+                                    Text(
+                                        text = AppFormatting.rationaleText(item.rationale, isGerman),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                } else {
                                     Surface(color = warningBg, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text(
-                                                text = stringResource(
-                                                    R.string.workout_stagnation_reset,
-                                                    AppFormatting.formatWeight(item.resetWeight, variant?.weightKind ?: WeightKind.absolute, storeState.weightUnit),
-                                                ),
-                                                color = warningFg,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                            TextButton(onClick = { controller.applyManualStagnationReset(pageIdx) }) {
-                                                Text(stringResource(R.string.workout_apply_reset), color = warningFg, fontWeight = FontWeight.Bold)
-                                            }
-                                        }
+                                        StagnationHint(
+                                            text = stringResource(
+                                                R.string.workout_stagnation_reset,
+                                                AppFormatting.formatWeight(item.resetWeight, variant?.weightKind ?: WeightKind.absolute, storeState.weightUnit),
+                                            ),
+                                            color = warningFg,
+                                            onApply = { controller.applyManualStagnationReset(pageIdx) },
+                                            onKeep = { controller.dismissStagnation(pageIdx) },
+                                        )
                                     }
                                 }
                             }
@@ -513,7 +526,7 @@ fun ActiveWorkoutScreen(
                                     completedForeground = completedFg,
                                     onEditingChange = { editingSetsItemId = if (it) item.id else null },
                                     canCheckOff = { controller.isSetCheckOffEnabled(pageIdx, it) },
-                                    onCheckOff = { controller.toggleCheckOff(pageIdx, it, store) },
+                                    onCheckOff = { checkOff(pageIdx, it) },
                                     onDelete = { controller.deleteSet(pageIdx, it, store) },
                                     onEditValues = { editingSetTarget = pageIdx to it },
                                 )
@@ -569,6 +582,7 @@ fun ActiveWorkoutScreen(
                 weightUnit = storeState.weightUnit,
                 showRIR = storeState.showRIRColumn,
                 isNextUnlogged = isNextUnlogged,
+                referenceWeight = controller.referenceWeight(exIdx, setIdx),
                 onSave = { w, r, rir, checkOff ->
                     controller.updateSet(exIdx, setIdx, w, r, rir, confirmCheckOff = checkOff, store = store)
                 },
@@ -668,6 +682,19 @@ fun ActiveWorkoutScreen(
         )
     }
 
+    targetEditingIndex?.let { idx ->
+        workout.exercises.getOrNull(idx)?.let { item ->
+            TargetDialog(
+                item = item,
+                onSave = { range, rest ->
+                    controller.updateTarget(idx, range, rest, store)
+                    targetEditingIndex = null
+                },
+                onDismiss = { targetEditingIndex = null },
+            )
+        }
+    }
+
     createVariantForExercise?.let { (exIdx, exId) ->
         VariantEditorSheet(
             store = store,
@@ -721,6 +748,33 @@ private fun AddSetButton(@StringRes label: Int, modifier: Modifier, onClick: () 
         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
         Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Suggested reset with its two answers. With large text the answers move below the reason. */
+@Composable
+private fun StagnationHint(text: String, color: Color, onApply: () -> Unit, onKeep: () -> Unit) {
+    val hint = @Composable { modifier: Modifier ->
+        Text(text = text, color = color, style = MaterialTheme.typography.bodySmall, modifier = modifier)
+    }
+    val answers = @Composable {
+        TextButton(onClick = onApply) {
+            Text(stringResource(R.string.workout_apply_reset), color = color, fontWeight = FontWeight.Bold)
+        }
+        IconButton(onClick = onKeep) {
+            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.workout_keep_weight), tint = color)
+        }
+    }
+    if (LocalDensity.current.fontScale > 1.2f) {
+        Column(modifier = Modifier.padding(start = 12.dp, top = 8.dp)) {
+            hint(Modifier.padding(end = 12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) { answers() }
+        }
+    } else {
+        Row(modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            hint(Modifier.weight(1f))
+            answers()
+        }
     }
 }
 

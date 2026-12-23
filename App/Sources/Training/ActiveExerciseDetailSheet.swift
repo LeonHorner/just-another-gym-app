@@ -65,6 +65,7 @@ struct ActiveExerciseDetailSheet: View {
                             }
                         }
 
+                        targetSection(item: item)
                         switchVariantSection(item: item, exercise: exercise)
                         exerciseInfoSection(exercise: exercise)
                         sessionNoteSection(exerciseIndex: exerciseIndex)
@@ -102,6 +103,43 @@ struct ActiveExerciseDetailSheet: View {
                 }
             }
         }
+    }
+
+    /// Target repetitions and rest of the running workout. The plan stays as it is.
+    private func targetSection(item: ActiveExerciseItem) -> some View {
+        let range = item.repRange
+        return Section {
+            Stepper(
+                String(localized: "Min reps: \(range.min)"),
+                value: Binding(
+                    get: { range.min },
+                    set: { updateTarget(RepRange(min: $0, max: max($0, range.max)), rest: item.restSeconds) }
+                ),
+                in: 1...50
+            )
+            Stepper(
+                String(localized: "Max reps: \(range.max)"),
+                value: Binding(
+                    get: { range.max },
+                    set: { updateTarget(RepRange(min: min($0, range.min), max: $0), rest: item.restSeconds) }
+                ),
+                in: 1...50
+            )
+            Stepper(
+                String(localized: "Rest: \(item.restSeconds) s"),
+                value: Binding(get: { item.restSeconds }, set: { updateTarget(range, rest: $0) }),
+                in: 0...600,
+                step: 15
+            )
+        } header: {
+            Text(String(localized: "Target for this workout"))
+        } footer: {
+            Text(String(localized: "Your plan stays as it is."))
+        }
+    }
+
+    private func updateTarget(_ range: RepRange, rest: Int) {
+        viewModel.updateTarget(exerciseIndex: exerciseIndex, repRange: range, restSeconds: rest, store: store)
     }
 
     private func activeVariantSection(variant: Variant) -> some View {

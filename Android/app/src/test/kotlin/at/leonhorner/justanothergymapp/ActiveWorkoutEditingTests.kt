@@ -76,6 +76,67 @@ class ActiveWorkoutEditingTests {
     private fun ActiveWorkoutController.enter(set: Int, weight: Double, log: Boolean) =
         updateSet(0, set, weight, reps = 10, rir = null, confirmCheckOff = log, store = store)
 
+    // Target of the running workout
+
+    @Test
+    fun aNewTargetUpdatesOpenSetsAndKeepsLoggedAndEditedOnes() {
+        val controller = startWorkout(exerciseCount = 1, sets = 3, lastWeight = 60.0)
+        controller.enter(set = 0, weight = 60.0, log = true)
+        controller.enter(set = 1, weight = 65.0, log = false)
+
+        controller.updateTarget(0, RepRange(3, 5), restSeconds = 180, store = store)
+
+        val item = controller.exercises[0]
+        // Last time every set had 8 repetitions, so the shorter range asks for more weight.
+        assertEquals(listOf(60.0, 65.0, 62.5), controller.weights())
+        assertEquals(listOf(10, 10, 3), item.sets.map { it.reps })
+        assertEquals(RepRange(3, 5) to 180, item.repRange to item.restSeconds)
+    }
+
+    @Test
+    fun changingOnlyTheRestKeepsTheSets() {
+        val controller = startWorkout(exerciseCount = 1, lastWeight = 60.0)
+        val sets = controller.exercises[0].sets
+
+        controller.updateTarget(0, RepRange(8, 12), restSeconds = 0, store = store)
+
+        assertEquals(sets, controller.exercises[0].sets)
+        assertEquals(0, controller.exercises[0].restSeconds)
+    }
+
+    @ParameterizedTest
+    @CsvSource("0, true", "15, false")
+    fun aRestOfZeroSecondsStartsNoTimer(restSeconds: Int, isSuppressed: Boolean) {
+        val controller = startWorkout(exerciseCount = 1)
+        controller.updateTarget(0, RepRange(8, 12), restSeconds, store)
+        val suppressed = mutableListOf<Boolean>()
+        controller.onWorkingSetRestEvent = { suppressed += it.suppressRest }
+
+        controller.enter(set = 0, weight = 40.0, log = true)
+
+        assertEquals(listOf(isSuppressed), suppressed)
+    }
+
+    @Test
+    fun loggingASetClosesTheUndoBanner() {
+        val controller = startWorkout(exerciseCount = 1, sets = 3, lastWeight = 60.0)
+        controller.deleteSet(0, 2, store)
+
+        controller.toggleCheckOff(0, 0, store)
+
+        assertNull(controller.state.value.undoDeletedSet)
+    }
+
+    @Test
+    fun theReferenceWeightIsTheSuggestionOrTheLastLoggedWeight() {
+        assertEquals(60.0, startWorkout(exerciseCount = 1, lastWeight = 60.0).referenceWeight(0, 0))
+
+        val withoutHistory = startWorkout(exerciseCount = 1)
+        assertNull(withoutHistory.referenceWeight(0, 0))
+        withoutHistory.enter(set = 0, weight = 40.0, log = true)
+        assertEquals(40.0, withoutHistory.referenceWeight(0, 1))
+    }
+
     // Weight carried over without history
 
     @Test

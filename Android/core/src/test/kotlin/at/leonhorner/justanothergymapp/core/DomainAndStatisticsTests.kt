@@ -36,6 +36,16 @@ class DomainAndStatisticsTests {
     }
 
     @Test
+    fun aWeightIsUnusuallyHighOnlyFarAboveTheReference() {
+        assertTrue(WeightMath.isUnusuallyHigh(8082.5, 80.0))
+        assertEquals(listOf(false, true), listOf(160.0, 160.5).map { WeightMath.isUnusuallyHigh(it, 80.0) })
+        // Doubling a small weight is normal.
+        assertEquals(listOf(false, true), listOf(25.0, 25.5).map { WeightMath.isUnusuallyHigh(it, 5.0) })
+        assertEquals(listOf(false, true), listOf(500.0, 501.0).map { WeightMath.isUnusuallyHigh(it, null) })
+        assertEquals(listOf(false, true), listOf(500.0, 501.0).map { WeightMath.isUnusuallyHigh(it, 0.0) })
+    }
+
+    @Test
     fun machineLoadBreakdownAssistedAbsoluteAndAdded() {
         val exId = UUID.randomUUID()
         val assisted = Variant(exerciseId = exId, equipment = "Dip Station", weightKind = WeightKind.assisted, baseWeight = 35.0)

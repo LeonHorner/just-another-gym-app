@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -28,8 +29,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -60,6 +61,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
@@ -262,6 +264,7 @@ fun DayOverviewSheet(
                                 Text(
                                     text = exerciseNameById[item.exerciseId] ?: "—",
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    textDecoration = if (item.isSkipped) TextDecoration.LineThrough else null,
                                 )
                                 val done = item.sets.count { it.type == SetType.working && it.isCompleted }
                                 val total = item.sets.count { it.type == SetType.working }
@@ -282,9 +285,10 @@ fun DayOverviewSheet(
                             }
                             IconButton(onClick = { controller.toggleSkipExercise(idx) }) {
                                 Icon(
-                                    Icons.Filled.VisibilityOff,
-                                    contentDescription = stringResource(R.string.workout_skip),
-                                    tint = if (item.isSkipped) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    if (item.isSkipped) Icons.AutoMirrored.Filled.Undo else Icons.Filled.SkipNext,
+                                    contentDescription = stringResource(
+                                        if (item.isSkipped) R.string.workout_restore_exercise else R.string.workout_skip,
+                                    ),
                                 )
                             }
                         }
@@ -459,12 +463,13 @@ fun FinishWorkoutSheet(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.workout_finish_sets, workout.completedWorkingSetCount, workout.totalWorkingSetCount))
                 Text(stringResource(R.string.workout_finish_duration, AppFormatting.formatDuration(elapsedSecs)))
+                if (!workout.hasLoggedSet) Text(stringResource(R.string.workout_finish_needs_set))
             }
         },
         // Stacked, because the labels do not fit side by side in every language and font size.
         confirmButton = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Button(onClick = onSave, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Button(enabled = workout.hasLoggedSet, onClick = onSave, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.workout_save_button))
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
