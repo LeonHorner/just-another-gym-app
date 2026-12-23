@@ -7,7 +7,8 @@ struct AIExchangeSheet: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
-    let activePlan: Plan?
+    /// Plan to adapt, or nil to create a new one.
+    let plan: Plan?
 
     @State private var userRequest = ""
     @State private var pastedJSON = ""
@@ -18,7 +19,7 @@ struct AIExchangeSheet: View {
     private var exportText: String {
         AIExporter.buildExportText(
             snapshot: store.snapshot,
-            activePlan: activePlan,
+            activePlan: plan,
             now: store.now(),
             historyWeeks: 8,
             userRequest: userRequest.isEmpty ? nil : userRequest
@@ -114,7 +115,7 @@ struct AIExchangeSheet: View {
             }
             .dismissibleKeyboard()
             .navigationTitle(
-                activePlan == nil ? String(localized: "Create with AI") : String(localized: "Adapt with AI")
+                plan == nil ? String(localized: "Create with AI") : String(localized: "Adapt with AI")
             )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -181,7 +182,7 @@ struct AIExchangeSheet: View {
             validatedProposal = proposal
             computedDiff = AIPlanProposalValidator.diff(
                 proposal: proposal,
-                against: activePlan?.latestVersion,
+                against: plan?.latestVersion,
                 exercises: store.snapshot.exercises
             )
             validationError = nil
@@ -201,8 +202,8 @@ struct AIExchangeSheet: View {
         for ex in applied.newExercises {
             store.saveExercise(ex)
         }
-        if let activePlan {
-            store.appendPlanVersion(applied.planVersion, toPlan: activePlan.id)
+        if let plan {
+            store.appendPlanVersion(applied.planVersion, toPlan: plan.id)
         } else {
             let created = store.createPlan(name: String(localized: "AI-assisted plan"), initialVersion: applied.planVersion)
             store.setActivePlan(created.id)

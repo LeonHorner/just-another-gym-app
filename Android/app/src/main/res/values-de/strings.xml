@@ -32,6 +32,7 @@
     <string name="common_selected">Ausgewählt</string>
     <string name="common_share">Teilen</string>
 
+    <string name="plans_active">Aktiv</string>
     <string name="plans_active_plan">Aktiver Plan</string>
     <string name="plans_add_day">Tag hinzufügen</string>
     <string name="plans_add_exercise">Übung hinzufügen</string>
@@ -78,7 +79,9 @@
     <string name="plans_rest_seconds">Pause (s)</string>
     <string name="plans_fewer_sets">Weniger Sätze</string>
     <string name="plans_more_sets">Mehr Sätze</string>
-    <string name="plans_switch">Plan wechseln</string>
+    <string name="plans_shown_plan">Plan</string>
+    <string name="plans_switch">Anderen Plan anzeigen</string>
+    <string name="plans_use_as_active">Als aktiven Plan verwenden</string>
     <plurals name="plans_sets_count">
         <item quantity="one">%1$d Satz</item>
         <item quantity="other">%1$d Sätze</item>

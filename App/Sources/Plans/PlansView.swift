@@ -1,7 +1,8 @@
 import GymCore
 import SwiftUI
 
-/// Plans tab displaying the active plan, days/exercises, plan switcher, editor, version history, and AI exchange.
+/// Plans tab with one plan at a time, at first the active one: days and exercises, editor, version history and
+/// AI exchange. Showing another plan does not activate it.
 struct PlansView: View {
     @Environment(GymStore.self) private var store
     @Binding var openCreatePlanTrigger: Bool
@@ -9,13 +10,15 @@ struct PlansView: View {
     @State private var showEditPlan = false
     @State private var showAIExchange = false
     @State private var planToDelete: Plan?
+    /// Plan the user looks at instead of the active one.
+    @State private var chosenPlanId: UUID?
 
     init(openCreatePlanTrigger: Binding<Bool> = .constant(false)) {
         _openCreatePlanTrigger = openCreatePlanTrigger
     }
 
-    private var activePlan: Plan? {
-        store.activePlan
+    private var shownPlan: Plan? {
+        store.snapshot.plans.first { $0.id == chosenPlanId } ?? store.activePlan
     }
 
     var body: some View {
@@ -36,7 +39,7 @@ struct PlansView: View {
                         }
                         .buttonStyle(.bordered)
                     }
-                } else if let plan = activePlan {
+                } else if let plan = shownPlan {
                     planContent(plan: plan)
                 }
             }
@@ -49,7 +52,7 @@ struct PlansView: View {
                         } label: {
                             Label(String(localized: "New plan"), systemImage: "plus")
                         }
-                        if let plan = activePlan {
+                        if let plan = shownPlan {
                             Button {
                                 showEditPlan = true
                             } label: {
@@ -71,12 +74,12 @@ struct PlansView: View {
                 PlanEditorView(existingPlan: nil)
             }
             .sheet(isPresented: $showEditPlan) {
-                if let plan = activePlan {
+                if let plan = shownPlan {
                     PlanEditorView(existingPlan: plan)
                 }
             }
             .sheet(isPresented: $showAIExchange) {
-                AIExchangeSheet(activePlan: activePlan)
+                AIExchangeSheet(plan: shownPlan)
             }
             .confirmationDialog(
                 String(localized: "Delete this plan?"),
@@ -98,6 +101,8 @@ struct PlansView: View {
             } message: {
                 Text(String(localized: "Logged workouts and exercises stay intact."))
             }
+            // A plan that was just created or activated is the one to look at.
+            .onChange(of: store.activePlan?.id) { chosenPlanId = nil }
             .onAppear {
                 if openCreatePlanTrigger {
                     showCreatePlan = true
@@ -116,12 +121,12 @@ struct PlansView: View {
     private func planContent(plan: Plan) -> some View {
         List {
             if store.snapshot.plans.count > 1 {
-                Section(String(localized: "Active plan")) {
+                Section {
                     Picker(
                         String(localized: "Plan"),
                         selection: Binding(
                             get: { plan.id },
-                            set: { store.setActivePlan($0) }
+                            set: { chosenPlanId = $0 }
                         )
                     ) {
                         ForEach(store.snapshot.plans) { item in
@@ -133,6 +138,7 @@ struct PlansView: View {
 
             if let version = plan.latestVersion {
                 let cycle = store.cycleStatus(of: plan)
+                let isActive = plan.id == store.activePlan?.id
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(plan.name)
@@ -144,6 +150,12 @@ struct PlansView: View {
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        // A single plan is always the active one, so there is nothing to tell apart.
+                        if isActive && store.snapshot.plans.count > 1 {
+                            Label(String(localized: "Active plan"), systemImage: "checkmark.circle.fill")
+                                .font(.subheadline)
+                                .foregroundStyle(.tint)
+                        }
                         if let cycle {
                             Label(
                                 AppFormatting.formatCycle(cycle),
@@ -162,6 +174,14 @@ struct PlansView: View {
                         }
                     }
                     .padding(.vertical, 2)
+
+                    if !isActive {
+                        Button {
+                            store.setActivePlan(plan.id)
+                        } label: {
+                            Label(String(localized: "Use as active plan"), systemImage: "checkmark.circle")
+                        }
+                    }
 
                     NavigationLink {
                         PlanVersionHistoryView(plan: plan)
@@ -214,7 +234,7 @@ struct PlansView: View {
                             }
                         }
                     } header: {
-                        dayHeader(day, cycle: cycle)
+                        dayHeader(day, cycle: cycle, isActive: isActive)
                     }
                 }
             }
@@ -222,11 +242,10 @@ struct PlansView: View {
     }
 
     private func planOptionTitle(_ plan: Plan) -> String {
-        guard let cycle = store.cycleStatus(of: plan) else { return plan.name }
-        return "\(plan.name) · \(String(localized: "Cycle \(cycle.number)"))"
+        plan.id == store.activePlan?.id ? "\(plan.name) · \(String(localized: "Active"))" : plan.name
     }
 
-    private func dayHeader(_ day: TrainingDay, cycle: PlanCycleStatus?) -> some View {
+    private func dayHeader(_ day: TrainingDay, cycle: PlanCycleStatus?, isActive: Bool) -> some View {
         HStack {
             Text(day.name)
             Spacer()
@@ -235,7 +254,7 @@ struct PlansView: View {
                     Label(String(localized: "Done"), systemImage: "checkmark.circle.fill")
                 } else if cycle.skippedDayIds.contains(day.id) {
                     Label(String(localized: "Skipped"), systemImage: "forward.end.fill")
-                } else if cycle.nextDay.id == day.id {
+                } else if isActive && cycle.nextDay.id == day.id {
                     Label(String(localized: "Next"), systemImage: "arrow.right.circle")
                 }
             }
