@@ -69,6 +69,57 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.exercises[0].sets[1].weight == 57.5)
     }
 
+    @Test("correcting or unchecking a set with too few reps brings the former weight back", arguments: [true, false])
+    func rule4ReductionIsUndone(corrects: Bool) throws {
+        let (store, gym, press, _, _, _) = try makeFixture()
+        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 3, repRange: .hypertrophy)])
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 1, rir: nil, confirmCheckOff: true, store: store)
+        #expect(vm.exercises[0].sets.dropFirst().map(\.weight) == [57.5, 57.5])
+
+        if corrects {
+            vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 10, rir: nil, confirmCheckOff: false, store: store)
+        } else {
+            vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+        }
+
+        #expect(vm.exercises[0].reductionWeight == nil)
+        #expect(vm.exercises[0].sets.dropFirst().map(\.weight) == [60, 60])
+        #expect(vm.exercises[0].sets.dropFirst().map(\.suggestedWeight) == [60, 60])
+    }
+
+    @Test("an own weight is logged as entered after a set with too few reps")
+    func ownWeightAfterRule4Reduction() throws {
+        let (store, gym, press, _, _, _) = try makeFixture()
+        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 3, repRange: .hypertrophy)])
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 1, rir: nil, confirmCheckOff: true, store: store)
+
+        vm.updateSet(exerciseIndex: 0, setIndex: 2, weight: 45, reps: 10, rir: nil, confirmCheckOff: false, store: store)
+        vm.updateSet(exerciseIndex: 0, setIndex: 1, weight: 50, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+
+        #expect(vm.exercises[0].sets.map(\.weight) == [60, 50, 45])
+        #expect(vm.exercises[0].sets[1].isCompleted)
+    }
+
+    @Test("continuing with another variant keeps the logged sets with their own variant")
+    func continueWithVariant() throws {
+        let (store, gym, press, _, pressVar, _) = try makeFixture()
+        let other = store.saveVariant(Variant(exerciseId: press.id, gymAvailability: .allGyms, equipment: "Barbell"))
+        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 3, repRange: .hypertrophy)])
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+
+        vm.continueWithVariant(other, forExerciseAt: 0, store: store)
+        #expect(vm.selectedExerciseIndex == 1)
+        #expect(vm.exercises[1].sets.count == 2)
+        vm.updateSet(exerciseIndex: 1, setIndex: 0, weight: 40, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+
+        let saved = vm.buildSession().exercises
+        #expect(saved.map(\.variantId) == [pressVar.id, other.id])
+        #expect(saved.map { $0.sets.map(\.weight) } == [[60], [40]])
+    }
+
     @Test("warm-up adds one set per tap and delete supports undo")
     func warmUpAndUndoDelete() throws {
         let (store, gym, press, _, _, _) = try makeFixture()

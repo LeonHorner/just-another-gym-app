@@ -144,6 +144,8 @@ fun ActiveWorkoutScreen(
     var targetEditingIndex by remember { mutableStateOf<Int?>(null) }
     var noteDraft by remember { mutableStateOf("") }
     var createVariantForExercise by remember { mutableStateOf<Pair<Int, UUID>?>(null) }
+    /** Exercise index and variant id waiting for the decision about the sets already logged. */
+    var pendingVariantSwitch by remember { mutableStateOf<Pair<Int, UUID>?>(null) }
     var editingSetsItemId by remember { mutableStateOf<UUID?>(null) }
     val exerciseNames = remember(storeState.snapshot.exercises) { storeState.snapshot.exercises.associate { it.id to it.name } }
 
@@ -157,6 +159,30 @@ fun ActiveWorkoutScreen(
             editingSetTarget = exerciseIndex to setIndex
         } else {
             controller.toggleCheckOff(exerciseIndex, setIndex, store)
+        }
+    }
+
+    /** Makes the variant available in the current gym if needed before it is used. */
+    fun useVariant(exerciseIndex: Int, variantId: UUID, includesLoggedSets: Boolean) {
+        val item = workout.exercises.getOrNull(exerciseIndex) ?: return
+        workout.gymId?.let { gymId ->
+            val adoptable = VariantResolver.adoptableVariants(item.exerciseId, gymId, store.state.value.snapshot.variants)
+            if (adoptable.any { it.id == variantId }) store.adoptVariant(variantId, gymId)
+        }
+        if (includesLoggedSets) {
+            controller.selectVariant(exerciseIndex, variantId, store)
+        } else {
+            controller.continueWithVariant(exerciseIndex, variantId, store)
+        }
+    }
+
+    /** Asks first when sets were already logged with another variant. */
+    fun chooseVariant(exerciseIndex: Int, variantId: UUID) {
+        val item = workout.exercises.getOrNull(exerciseIndex) ?: return
+        when {
+            item.variantId == variantId -> Unit
+            item.variantId != null && item.hasLoggedSets -> pendingVariantSwitch = exerciseIndex to variantId
+            else -> useVariant(exerciseIndex, variantId, includesLoggedSets = true)
         }
     }
 
@@ -383,7 +409,7 @@ fun ActiveWorkoutScreen(
                                                         text = { Text(AppFormatting.localizedEquipment(v.equipment, isGerman)) },
                                                         onClick = {
                                                             showVariantMenu = false
-                                                            controller.selectVariant(pageIdx, v.id, store)
+                                                            chooseVariant(pageIdx, v.id)
                                                         },
                                                     )
                                                 }
@@ -399,7 +425,7 @@ fun ActiveWorkoutScreen(
                                                         },
                                                         onClick = {
                                                             showVariantMenu = false
-                                                            controller.adoptVariantForSessionGym(pageIdx, v.id, store)
+                                                            chooseVariant(pageIdx, v.id)
                                                         },
                                                     )
                                                 }
@@ -501,13 +527,7 @@ fun ActiveWorkoutScreen(
                                     hasGym = workout.gymId != null,
                                     // Without a gym every variant matches, for example after the chosen one was deleted.
                                     choices = matchingVariants + adoptableVariants,
-                                    onChoose = { chosen ->
-                                        if (chosen in adoptableVariants) {
-                                            controller.adoptVariantForSessionGym(pageIdx, chosen.id, store)
-                                        } else {
-                                            controller.selectVariant(pageIdx, chosen.id, store)
-                                        }
-                                    },
+                                    onChoose = { chooseVariant(pageIdx, it.id) },
                                     onCreate = { createVariantForExercise = pageIdx to item.exerciseId },
                                 )
                             }
@@ -701,8 +721,21 @@ fun ActiveWorkoutScreen(
             exerciseId = exId,
             existingVariant = null,
             defaultGymId = workout.gymId,
-            onSaved = { saved -> controller.selectVariant(exIdx, saved.id, store) },
+            onSaved = { saved -> chooseVariant(exIdx, saved.id) },
             onDismiss = { createVariantForExercise = null },
+        )
+    }
+
+    pendingVariantSwitch?.let { (exIdx, variantId) ->
+        val currentVariantId = workout.exercises.getOrNull(exIdx)?.variantId
+        val equipment = storeState.snapshot.variants.firstOrNull { it.id == currentVariantId }?.equipment.orEmpty()
+        SwitchVariantDialog(
+            currentEquipment = AppFormatting.localizedEquipment(equipment, isGerman),
+            onSwitch = { includesLoggedSets ->
+                pendingVariantSwitch = null
+                useVariant(exIdx, variantId, includesLoggedSets)
+            },
+            onDismiss = { pendingVariantSwitch = null },
         )
     }
 

@@ -340,6 +340,10 @@
     <string name="workout_superset_hint">Verknüpfe diese Übung mit einer anderen, um die Sätze abwechselnd zu machen.</string>
     <string name="workout_superset_needs_two">Für einen Supersatz brauchst du eine zweite Übung. Füge sie zu diesem Training hinzu, um beide zu verknüpfen.</string>
     <string name="workout_superset_title">Supersatz</string>
+    <string name="workout_switch_variant_all">Auch die abgehakten Sätze</string>
+    <string name="workout_switch_variant_message">Die bisher abgehakten Sätze gehören zu „%1$s“.</string>
+    <string name="workout_switch_variant_next">Nur die nächsten Sätze</string>
+    <string name="workout_switch_variant_title">Abgehakte Sätze auch umstellen?</string>
     <string name="workout_target_hint">Dein Plan bleibt unverändert.</string>
     <string name="workout_target_max">Max. Wdh.: %1$d</string>
     <string name="workout_target_min">Min. Wdh.: %1$d</string>

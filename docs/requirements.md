@@ -171,8 +171,9 @@ logs it. The normative examples are in
 3. Otherwise → same working weight; target per set = last repetitions + 1,
    at most the upper end of the range.
 4. Within a session: a set below the lower end of the range → suggest one step
-   less for the remaining sets. The next session starts with the previous
-   working weight again.
+   less for the remaining sets. Correcting that set brings the former weight
+   back, and weights the user entered stay. The next session starts with the
+   previous working weight again.
 5. Already the first working set below the lower end → the next session starts
    one step lower.
 6. Stagnation: three sessions of the same variant without progress (neither

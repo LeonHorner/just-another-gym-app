@@ -7091,6 +7091,70 @@
           }
         }
       }
+    },
+    "Switch the logged sets too?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgehakte Sätze auch umstellen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch the logged sets too?"
+          }
+        }
+      }
+    },
+    "Only the next sets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur die nächsten Sätze"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the next sets"
+          }
+        }
+      }
+    },
+    "Logged sets too": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch die abgehakten Sätze"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged sets too"
+          }
+        }
+      }
+    },
+    "The sets you logged so far belong to “%@”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die bisher abgehakten Sätze gehören zu „%@“."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sets you logged so far belong to “%@”."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

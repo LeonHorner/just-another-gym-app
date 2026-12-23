@@ -13,6 +13,13 @@ import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
+/** Values of an open set before an earlier set with too few reps lowered them. */
+@Serializable
+data class WeightBeforeReduction(
+    val weight: Double?,
+    val suggestedWeight: Double?,
+)
+
 @Serializable
 data class ActiveSetRow(
     val id: UUID = UUID.randomUUID(),
@@ -24,6 +31,8 @@ data class ActiveSetRow(
     val suggestedReps: Int? = null,
     /** Weight carried over from the last logged set because no suggestion exists (first time with this variant). */
     val prefilledWeight: Double? = null,
+    /** Set while the weight is lowered by an earlier set, so that correcting that set brings it back. */
+    val beforeReduction: WeightBeforeReduction? = null,
     val isCompleted: Boolean = false,
 )
 
@@ -40,11 +49,15 @@ data class ActiveExerciseItem(
     val isSkipped: Boolean = false,
     val isPlanned: Boolean = true,
     val rationale: ProgressionRationale = ProgressionRationale.NoHistory,
+    /** Set while an earlier set with too few reps lowers the open sets. */
+    val rationaleBeforeReduction: ProgressionRationale? = null,
     val isStagnating: Boolean = false,
     val resetWeight: Double? = null,
     val sets: List<ActiveSetRow> = emptyList(),
     val previousSets: List<WorkoutSet> = emptyList(),
-)
+) {
+    val hasLoggedSets: Boolean get() = sets.any { it.isCompleted }
+}
 
 @Serializable
 data class RestTimerContext(
