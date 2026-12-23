@@ -132,7 +132,19 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
+            -resultBundlePath build/check.xcresult \
             test-without-building
+      - name: Print calendar screenshots
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path build/check.xcresult --output-path build/shots
+          cd build/shots
+          cat manifest.json
+          for f in *.jpg *.jpeg *.png *.heic; do
+            [ -f "$f" ] || continue
+            sips -s format jpeg -s formatOptions 60 -Z 1000 "$f" --out "$f.out.jpg" > /dev/null
+            echo "SHOT $f $(base64 < "$f.out.jpg" | tr -d '\n')"
+          done
 
   android:
     # Builds the pure Kotlin core module, runs spec/core/app unit and UI tests
