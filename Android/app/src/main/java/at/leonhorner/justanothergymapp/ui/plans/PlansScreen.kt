@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -86,46 +84,44 @@ class PlansScreenState {
     var planToDelete by mutableStateOf<Plan?>(null)
 }
 
-/** Top bar of the plans tab: the way to all plans, and editing the active one. */
+/** Top bar of the plans tab: the way to all plans, and creating one. */
 @Composable
 fun PlansTopBarActions(store: GymStore, screenState: PlansScreenState) {
     val state by store.state.collectAsState()
-    val activePlan = state.activePlan ?: return
+    if (state.activePlan == null) return
     TextButton(onClick = { screenState.isListOpen = true }) {
         Text(stringResource(R.string.plans_all), fontWeight = FontWeight.SemiBold)
     }
-    IconButton(onClick = { screenState.editingPlan = activePlan }) {
-        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.plans_edit_title))
+    NewPlanButton(screenState)
+}
+
+@Composable
+private fun NewPlanButton(screenState: PlansScreenState) {
+    IconButton(onClick = { screenState.isCreating = true }) {
+        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.plans_new))
     }
 }
 
-/** Menu on the page of [plan]. Version history and AI exchange are in its card. */
+/** Menu on the page of [plan]. Everything else to do with the plan is in its card. */
 @Composable
 private fun PlanMenu(plan: Plan, screenState: PlansScreenState) {
     var isOpen by remember { mutableStateOf(false) }
-
-    @Composable
-    fun Item(@StringRes label: Int, icon: ImageVector, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) {
-        DropdownMenuItem(
-            text = { Text(stringResource(label), color = color) },
-            leadingIcon = { Icon(icon, contentDescription = null, tint = color) },
-            onClick = {
-                isOpen = false
-                onClick()
-            },
-        )
-    }
 
     Box {
         IconButton(onClick = { isOpen = true }) {
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.plans_more_actions))
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
-            Item(R.string.plans_edit_title, Icons.Filled.Edit) { screenState.editingPlan = plan }
-            HorizontalDivider()
-            Item(R.string.plans_delete, Icons.Filled.Delete, MaterialTheme.colorScheme.error) {
-                screenState.planToDelete = plan
-            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.plans_delete), color = MaterialTheme.colorScheme.error) },
+                leadingIcon = {
+                    Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                },
+                onClick = {
+                    isOpen = false
+                    screenState.planToDelete = plan
+                },
+            )
         }
     }
 }
@@ -228,11 +224,7 @@ private fun AllPlansPage(state: GymStoreState, screenState: PlansScreenState) {
     GymFullScreenSheet(
         title = stringResource(R.string.plans_all),
         onDismiss = { screenState.isListOpen = false },
-        actions = {
-            IconButton(onClick = { screenState.isCreating = true }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.plans_new))
-            }
-        },
+        actions = { NewPlanButton(screenState) },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -282,6 +274,7 @@ private fun PlanContent(
                 plan = plan,
                 cycle = cycle,
                 isActive = isActive,
+                onEdit = { screenState.editingPlan = plan },
                 onActivate = { store.setActivePlan(plan.id) },
                 onHistory = { screenState.historyPlan = plan },
                 onAiExchange = { screenState.aiPlan = plan },
@@ -299,6 +292,7 @@ private fun PlanCard(
     plan: Plan,
     cycle: PlanCycleStatus?,
     isActive: Boolean,
+    onEdit: () -> Unit,
     onActivate: () -> Unit,
     onHistory: () -> Unit,
     onAiExchange: () -> Unit,
@@ -310,10 +304,23 @@ private fun PlanCard(
 
     GymSectionCard(contentPadding = PaddingValues(0.dp)) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(plan.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    plan.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                IconButton(onClick = onEdit) {
+                    Icon(
+                        Icons.Filled.Edit,
+                        contentDescription = stringResource(R.string.plans_edit_title),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
             if (version != null) {
                 Text(
                     text = stringResource(R.string.plans_version_info, plan.versions.size, dateFormatter.format(version.createdAt)),

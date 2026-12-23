@@ -6,7 +6,6 @@ struct PlansView: View {
     @Environment(GymStore.self) private var store
     @Binding var openCreatePlanTrigger: Bool
     @State private var showCreatePlan = false
-    @State private var showEditPlan = false
     @State private var showAIExchange = false
 
     init(openCreatePlanTrigger: Binding<Bool> = .constant(false)) {
@@ -43,20 +42,15 @@ struct PlansView: View {
                             AllPlansView()
                         }
                         Button {
-                            showEditPlan = true
+                            showCreatePlan = true
                         } label: {
-                            Label(String(appLocalized: "Edit plan"), systemImage: "pencil")
+                            Label(String(appLocalized: "New plan"), systemImage: "plus")
                         }
                     }
                 }
             }
             .sheet(isPresented: $showCreatePlan) {
                 PlanEditorView(existingPlan: nil)
-            }
-            .sheet(isPresented: $showEditPlan) {
-                if let plan = store.activePlan {
-                    PlanEditorView(existingPlan: plan)
-                }
             }
             .sheet(isPresented: $showAIExchange) {
                 AIExchangeSheet(plan: nil)
@@ -140,7 +134,6 @@ struct PlanDetailView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     let planId: UUID
-    @State private var showEditPlan = false
     @State private var showDeleteConfirmation = false
 
     private var plan: Plan? {
@@ -158,12 +151,6 @@ struct PlanDetailView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    Button {
-                        showEditPlan = true
-                    } label: {
-                        Label(String(appLocalized: "Edit plan"), systemImage: "pencil")
-                    }
-                    Divider()
                     Button(role: .destructive) {
                         showDeleteConfirmation = true
                     } label: {
@@ -172,11 +159,6 @@ struct PlanDetailView: View {
                 } label: {
                     Label(String(appLocalized: "Actions"), systemImage: "ellipsis.circle")
                 }
-            }
-        }
-        .sheet(isPresented: $showEditPlan) {
-            if let plan {
-                PlanEditorView(existingPlan: plan)
             }
         }
         .confirmationDialog(
@@ -199,6 +181,7 @@ struct PlanDetailView: View {
 private struct PlanContentView: View {
     @Environment(GymStore.self) private var store
     let plan: Plan
+    @State private var showEditPlan = false
     @State private var showAIExchange = false
 
     var body: some View {
@@ -208,8 +191,21 @@ private struct PlanContentView: View {
                 let isActive = plan.id == store.activePlan?.id
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(plan.name)
-                            .font(.headline)
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(plan.name)
+                                .font(.headline)
+                            Spacer()
+                            Button {
+                                showEditPlan = true
+                            } label: {
+                                Label(String(appLocalized: "Edit plan"), systemImage: "pencil")
+                                    .labelStyle(.iconOnly)
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            // Without this the whole row of the list would act as the button.
+                            .buttonStyle(.borderless)
+                        }
                         Text(
                             String(
                                 appLocalized: "Version \(plan.versions.count) · \(AppFormatting.formatDate(version.createdAt, date: .abbreviated, time: .omitted))"
@@ -304,6 +300,9 @@ private struct PlanContentView: View {
                     }
                 }
             }
+        }
+        .sheet(isPresented: $showEditPlan) {
+            PlanEditorView(existingPlan: plan)
         }
         .sheet(isPresented: $showAIExchange) {
             AIExchangeSheet(plan: plan)

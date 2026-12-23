@@ -86,8 +86,7 @@ class PlansScreenUiTests {
 
     @Test
     fun savingTheShownPlanLeavesTheOtherOneActive() {
-        compose.onNodeWithContentDescription("More plan actions").performClick()
-        compose.onNodeWithText("Edit plan").performClick()
+        compose.onNodeWithContentDescription("Edit plan").performClick()
         compose.onNode(hasSetTextAction() and hasText("Winter")).performTextReplacement("Cold")
         compose.onNodeWithText("Save").performClick()
 
