@@ -21,7 +21,9 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         val app = application as GymApplication
         // Every change of the app or system language recreates the activity.
-        app.store.localizeStandardExercises(useGerman = AppFormatting.isGermanLocale())
+        app.store.localizeStandardExercises(
+            useGerman = AppFormatting.isGermanLocale(resources.configuration.locales[0]),
+        )
         setContent {
             val prefState by app.preferences.state.collectAsState()
             val darkTheme = when (prefState.appearance) {
