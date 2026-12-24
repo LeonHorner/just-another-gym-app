@@ -79,40 +79,53 @@ class HealthSync(
         }
     }
 
-    fun turnOff(feature: HealthFeature) {
+    /** With [deletesRecords] everything that this app wrote for the feature is removed from the health store. */
+    fun turnOff(feature: HealthFeature, deletesRecords: Boolean = false) {
+        val wasOn = feature in _state.value.enabled
+        // A feature that was already off can still have deletions to repeat, which must not be forgotten.
+        fun HealthOutbox.Queue.turnedOff() = when {
+            deletesRecords -> deletingAll()
+            wasOn -> withoutOpenWork()
+            else -> this
+        }
         var enabled = _state.value.enabled - feature
         when (feature) {
             HealthFeature.WORKOUTS -> {
                 enabled = enabled - HealthFeature.CALORIES
-                outbox = outbox.copy(workouts = outbox.workouts.withoutOpenWork())
+                outbox = outbox.copy(workouts = outbox.workouts.turnedOff())
             }
-            HealthFeature.WRITE_BODY_WEIGHT -> outbox = outbox.copy(bodyWeights = outbox.bodyWeights.withoutOpenWork())
-            HealthFeature.CALORIES, HealthFeature.READ_BODY_WEIGHT -> Unit
+            HealthFeature.WRITE_BODY_WEIGHT -> outbox = outbox.copy(bodyWeights = outbox.bodyWeights.turnedOff())
+            HealthFeature.CALORIES -> if (deletesRecords) outbox = outbox.rewritingWorkoutsWithCalories()
+            HealthFeature.READ_BODY_WEIGHT -> Unit
         }
         setEnabled(enabled)
         _state.update { it.copy(problem = null) }
+        if (deletesRecords) sync()
     }
 
-    /** Whether the app keeps its body weights in the health store right now. */
-    val hasWrittenBodyWeights: Boolean
-        get() = HealthFeature.WRITE_BODY_WEIGHT in _state.value.enabled && outbox.bodyWeights.written.isNotEmpty()
+    /** Whether the health store has something that this app wrote for the feature, also when it is off by now. */
+    fun hasRecords(feature: HealthFeature): Boolean = when (feature) {
+        HealthFeature.WORKOUTS -> outbox.workouts.hasRecords
+        // Only a workout that still exists can be written again without them.
+        HealthFeature.CALORIES -> store.state.value.snapshot.sessions.any { it.id in outbox.workoutsWithCalories }
+        HealthFeature.WRITE_BODY_WEIGHT -> outbox.bodyWeights.hasRecords
+        HealthFeature.READ_BODY_WEIGHT -> false
+    }
 
     /** Stops everything that uses the body weight. With [deletesRecords] the ones written by this app are removed. */
     fun turnOffBodyWeight(deletesRecords: Boolean) {
-        val queue = outbox.bodyWeights
-        listOf(HealthFeature.CALORIES, HealthFeature.READ_BODY_WEIGHT, HealthFeature.WRITE_BODY_WEIGHT).forEach(::turnOff)
-        if (deletesRecords) {
-            outbox = outbox.copy(bodyWeights = queue.deletingAll())
-            sync()
-        }
+        turnOff(HealthFeature.CALORIES)
+        turnOff(HealthFeature.READ_BODY_WEIGHT)
+        turnOff(HealthFeature.WRITE_BODY_WEIGHT, deletesRecords)
     }
 
     /** Repeats failed writes and reads new body weights. */
     fun sync(): Job = scope.launch {
         mutex.withLock {
-            val hasDeletions = outbox.bodyWeights.toDelete.isNotEmpty()
+            val hasDeletions = outbox.workouts.toDelete.isNotEmpty() || outbox.bodyWeights.toDelete.isNotEmpty()
             if (_state.value.enabled.isEmpty() && !hasDeletions || checkAvailability() != null) return@withLock
-            // One item that cannot be written does not hold up the others.
+            // One item that cannot be written or deleted does not hold up the others.
+            deleteOpenWork()
             writeOpenWork()
             attempt { readBodyWeights() }
         }
@@ -136,69 +149,79 @@ class HealthSync(
                 bodyWeights = if (exportsBodyWeights) outbox.bodyWeights.deleted(change.id) else outbox.bodyWeights,
                 ignoredBodyWeightIds = outbox.ignoredBodyWeightIds + change.id,
             )
-            // Deleting everything in the app leaves the health data alone, so it is only forgotten here.
-            GymStoreChange.AllSessionsDeleted -> outbox.copy(workouts = HealthOutbox.Queue())
+            // Deleting everything in the app leaves the health data alone. The outbox still knows what was written,
+            // so that the user can delete it later.
+            GymStoreChange.AllSessionsDeleted -> outbox
             GymStoreChange.AllDataDeleted -> {
                 setEnabled(emptySet())
-                HealthOutbox()
+                outbox.copy(ignoredBodyWeightIds = emptySet())
             }
         }
         sync()
     }
 
-    private suspend fun writeOpenWork() {
-        if (HealthFeature.WORKOUTS in _state.value.enabled) {
-            for (id in outbox.workouts.toDelete) {
-                attempt {
-                    client.deleteWorkout(id)
-                    outbox = outbox.copy(workouts = outbox.workouts.finishedDeleting(id))
-                }
-            }
-            for (id in outbox.workouts.toWrite) {
-                writeItem(
-                    id,
-                    current = { healthWorkout(id) },
-                    write = { client.write(it) },
-                    update = { change -> outbox = outbox.copy(workouts = change(outbox.workouts)) },
-                )
+    /** Does not depend on the switches, because the user can ask for it while turning a feature off. */
+    private suspend fun deleteOpenWork() {
+        for (id in outbox.workouts.toDelete) {
+            attempt {
+                client.deleteWorkout(id)
+                outbox = outbox.finishedDeletingWorkout(id)
             }
         }
-        // The user can ask for these while turning the feature off.
         for (id in outbox.bodyWeights.toDelete) {
             attempt {
                 client.deleteBodyWeight(id)
                 outbox = outbox.copy(bodyWeights = outbox.bodyWeights.finishedDeleting(id))
             }
         }
+    }
+
+    private suspend fun writeOpenWork() {
+        if (HealthFeature.WORKOUTS in _state.value.enabled) {
+            for (id in outbox.workouts.toWrite) {
+                writeItem(
+                    id,
+                    queue = { outbox.workouts },
+                    current = { healthWorkout(id) },
+                    write = { client.write(it) },
+                    finish = { outbox = outbox.finishedWritingWorkout(id, withCalories = it.activeKilocalories != null) },
+                    update = { change -> outbox = outbox.copy(workouts = change(outbox.workouts)) },
+                )
+            }
+        }
         if (HealthFeature.WRITE_BODY_WEIGHT in _state.value.enabled) {
             for (id in outbox.bodyWeights.toWrite) {
                 writeItem(
                     id,
+                    queue = { outbox.bodyWeights },
                     current = { bodyWeight(id) },
                     write = { client.write(it) },
+                    finish = { outbox = outbox.copy(bodyWeights = outbox.bodyWeights.finishedWriting(id)) },
                     update = { change -> outbox = outbox.copy(bodyWeights = change(outbox.bodyWeights)) },
                 )
             }
         }
     }
 
-    /** The user can change or delete the item while it is being written. */
+    /** The user can change or delete the item or turn the feature off while it is being written. */
     private suspend fun <T : Any> writeItem(
         id: UUID,
+        queue: () -> HealthOutbox.Queue,
         current: () -> T?,
         write: suspend (T) -> Unit,
+        finish: (T) -> Unit,
         update: ((HealthOutbox.Queue) -> HealthOutbox.Queue) -> Unit,
     ) {
+        if (id !in queue().toWrite) return
         val item = current() ?: return update { it.skipping(id) }
         attempt { write(item) } ?: return
-        val latest = current()
-        update { queue ->
-            val finished = queue.finishedWriting(id)
-            when (latest) {
-                item -> finished
-                null -> finished.deleted(id)
-                else -> finished.saved(id, isNew = false)
-            }
+        finish(item)
+        // Its deletion is already waiting.
+        if (id in queue().toDelete) return
+        when (current()) {
+            item -> Unit
+            null -> update { it.deleted(id) }
+            else -> update { it.saved(id, isNew = false) }
         }
     }
 

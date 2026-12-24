@@ -58,6 +58,7 @@ import at.leonhorner.justanothergymapp.data.AppLanguage
 import at.leonhorner.justanothergymapp.data.AppPreferences
 import at.leonhorner.justanothergymapp.data.BackupSharing
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.health.HealthFeature
 import at.leonhorner.justanothergymapp.health.HealthSync
 import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightSwitchRow
 import at.leonhorner.justanothergymapp.ui.bodyweight.TurnOffBodyWeightDialog
@@ -217,7 +218,8 @@ fun SettingsScreen(
                         onToggle = { isOn ->
                             when {
                                 isOn -> preferences.setTracksBodyWeight(true)
-                                state.snapshot.bodyWeights.isEmpty() && health?.hasWrittenBodyWeights != true ->
+                                state.snapshot.bodyWeights.isEmpty() &&
+                                    health?.hasRecords(HealthFeature.WRITE_BODY_WEIGHT) != true ->
                                     turnOffBodyWeight(preferences, health)
                                 else -> showBodyWeightDialog = true
                             }
@@ -398,7 +400,8 @@ fun SettingsScreen(
 
     if (showBodyWeightDialog) {
         TurnOffBodyWeightDialog(
-            canDeleteHealthRecords = health?.hasWrittenBodyWeights == true,
+            hasEntries = state.snapshot.bodyWeights.isNotEmpty(),
+            canDeleteHealthRecords = health?.hasRecords(HealthFeature.WRITE_BODY_WEIGHT) == true,
             onConfirm = { deletesEntries, deletesHealthRecords ->
                 turnOffBodyWeight(preferences, health, deletesHealthRecords)
                 if (deletesEntries) store.deleteAllBodyWeights()

@@ -144,7 +144,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   - A switch in the settings, on by default, hides all of this and turns off the
     parts of the health store that need the body weight. If weights exist, the
     app asks whether to keep them, delete them, or also delete the ones it wrote
-    to the health store.
+    to the health store. It also asks when only the health store still has some,
+    even if writing to it was turned off before.
 - **Apple Health and Health Connect** are optional and off by default. Separate
   switches write new workouts, include estimated calories, write body weights
   and read them. Each switch asks only for its own permission; Apple Health
@@ -160,6 +161,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   - Saving in the app never waits for or depends on the health store. Failed writes
     are repeated when the app is opened, and a missing permission is explained
     with a way to the system settings.
+  - Turning off a switch asks whether to keep or delete what the app wrote for it,
+    if there is anything. Without calories, the workouts are written again. The
+    data in the app stays either way.
   - Deleting all workouts or all data in the app does not touch the health store.
 - Metric kinds: weight × repetitions; distance × time (stored, no UI in 1.0).
 

@@ -59,6 +59,7 @@ internal fun BodyWeightSwitchRow(isOn: Boolean, onToggle: (Boolean) -> Unit) {
 /** Asks what happens to the logged weights. [onConfirm] gets whether to delete them here and in Health Connect. */
 @Composable
 internal fun TurnOffBodyWeightDialog(
+    hasEntries: Boolean,
     canDeleteHealthRecords: Boolean,
     onConfirm: (deletesEntries: Boolean, deletesHealthRecords: Boolean) -> Unit,
     onDismiss: () -> Unit,
@@ -68,18 +69,27 @@ internal fun TurnOffBodyWeightDialog(
         title = { Text(stringResource(R.string.body_weight_off_title)) },
         text = {
             Text(
-                listOfNotNull(
-                    stringResource(R.string.body_weight_off_message),
-                    stringResource(R.string.body_weight_off_health).takeIf { canDeleteHealthRecords },
-                ).joinToString("\n\n"),
+                if (hasEntries) {
+                    listOfNotNull(
+                        stringResource(R.string.body_weight_off_message),
+                        stringResource(R.string.body_weight_off_health).takeIf { canDeleteHealthRecords },
+                    ).joinToString("\n\n")
+                } else {
+                    stringResource(R.string.body_weight_off_only_health)
+                },
             )
         },
         confirmButton = {
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                TextButton(onClick = { onConfirm(false, false) }) { Text(stringResource(R.string.body_weight_off_keep)) }
-                DeleteButton(R.string.body_weight_off_delete) { onConfirm(true, false) }
+                TextButton(onClick = { onConfirm(false, false) }) {
+                    Text(stringResource(if (hasEntries) R.string.body_weight_off_keep else R.string.health_off_keep))
+                }
+                if (hasEntries) {
+                    DeleteButton(R.string.body_weight_off_delete) { onConfirm(true, false) }
+                }
                 if (canDeleteHealthRecords) {
-                    DeleteButton(R.string.body_weight_off_delete_health) { onConfirm(true, true) }
+                    val label = if (hasEntries) R.string.body_weight_off_delete_health else R.string.health_off_delete
+                    DeleteButton(label) { onConfirm(hasEntries, true) }
                 }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
             }
@@ -88,7 +98,7 @@ internal fun TurnOffBodyWeightDialog(
 }
 
 @Composable
-private fun DeleteButton(label: Int, onClick: () -> Unit) {
+internal fun DeleteButton(label: Int, onClick: () -> Unit) {
     TextButton(onClick = onClick) {
         Text(stringResource(label), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.End)
     }

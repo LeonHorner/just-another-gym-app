@@ -515,6 +515,7 @@
     <string name="body_weight_off_title">Körpergewicht ausschalten?</string>
     <string name="body_weight_off_message">Was soll mit deinen eingetragenen Gewichten passieren? Behältst du sie, sind sie wieder da, sobald du es einschaltest.</string>
     <string name="body_weight_off_health">In Health Connect werden nur Einträge gelöscht, die diese App geschrieben hat.</string>
+    <string name="body_weight_off_only_health">In Health Connect stehen noch Gewichte, die diese App geschrieben hat. Was soll damit passieren?</string>
     <string name="body_weight_off_keep">Einträge behalten</string>
     <string name="body_weight_off_delete">Einträge löschen</string>
     <string name="body_weight_off_delete_health">Löschen, auch in Health Connect</string>
@@ -532,6 +533,14 @@
     <string name="health_calories_no_weight">Trage zuerst dein Körpergewicht ein. Ohne es ist keine Schätzung möglich.</string>
     <string name="health_read_weight">Körpergewicht übernehmen</string>
     <string name="health_write_weight">Körpergewicht schreiben</string>
+    <string name="health_workouts_off_title">Trainings nicht mehr schreiben?</string>
+    <string name="health_workouts_off_message">Was soll mit den Trainings passieren, die diese App in Health Connect geschrieben hat? Deine Trainings in der App bleiben.</string>
+    <string name="health_calories_off_title">Kalorien nicht mehr mitschreiben?</string>
+    <string name="health_calories_off_message">Was soll mit den Kalorien passieren, die diese App in Health Connect geschrieben hat? Die Trainings bleiben dort.</string>
+    <string name="health_write_weight_off_title">Körpergewicht nicht mehr schreiben?</string>
+    <string name="health_write_weight_off_message">Was soll mit den Gewichten passieren, die diese App in Health Connect geschrieben hat? Deine Einträge in der App bleiben.</string>
+    <string name="health_off_keep">In Health Connect behalten</string>
+    <string name="health_off_delete">Aus Health Connect löschen</string>
     <string name="health_footer">Alles bleibt auf deinem Gerät. Geschrieben werden neue Trainings und Gewichte, ältere werden nicht nachgetragen.</string>
     <string name="health_problem_unsupported">Health Connect gibt es auf diesem Gerät nicht. Training und Körpergewicht funktionieren trotzdem.</string>
     <string name="health_problem_install">Installiere oder aktualisiere dafür Health Connect.</string>

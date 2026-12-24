@@ -141,10 +141,33 @@ class HealthTests {
     fun everythingWrittenOrFoundBeforeCanBeDeletedAtOnce() {
         val written = UUID.randomUUID()
         val found = UUID.randomUUID()
+        val running = UUID.randomUUID()
         val queue = HealthOutbox.Queue().saved(written, isNew = true).finishedWriting(written).found(found)
-            .saved(UUID.randomUUID(), isNew = true)
-            .deletingAll()
-        assertEquals(emptySet<UUID>(), queue.toWrite)
-        assertEquals(setOf(written, found), queue.toDelete)
+            .saved(running, isNew = true)
+        assertEquals(true, queue.hasRecords)
+        val deleting = queue.deletingAll()
+        assertEquals(emptySet<UUID>(), deleting.toWrite)
+        assertEquals(setOf(written, found, running), deleting.toDelete)
+        assertEquals(false, deleting.hasRecords)
+    }
+
+    @Test
+    fun onlyWorkoutsWithCaloriesAreWrittenAgain() {
+        val with = UUID.randomUUID()
+        val without = UUID.randomUUID()
+        val outbox = HealthOutbox().finishedWritingWorkout(with, withCalories = true)
+            .finishedWritingWorkout(without, withCalories = false)
+            .rewritingWorkoutsWithCalories()
+        assertEquals(setOf(with), outbox.workouts.toWrite)
+        assertEquals(emptySet<UUID>(), outbox.finishedWritingWorkout(with, withCalories = false).workoutsWithCalories)
+    }
+
+    @Test
+    fun workoutsStoredByTheBetaMayAllHaveCalories() {
+        val id = UUID.randomUUID()
+        val stored = """{"workouts":{"written":["$id"]}}"""
+        assertEquals(setOf(id), Json.decodeFromString<HealthOutbox>(stored).workoutsWithCalories)
+        val outbox = HealthOutbox().finishedWritingWorkout(id, withCalories = false)
+        assertEquals(outbox, Json.decodeFromString<HealthOutbox>(Json.encodeToString(HealthOutbox.serializer(), outbox)))
     }
 }

@@ -1073,6 +1073,16 @@
         }
       }
     },
+    "Apple Health still has weights that this app wrote. What should happen to them?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Apple Health stehen noch Gewichte, die diese App geschrieben hat. Was soll damit passieren?"
+          }
+        }
+      }
+    },
     "Applies to this exercise variant in this gym, also in later workouts.": {
       "localizations": {
         "de": {
@@ -1727,6 +1737,16 @@
         }
       }
     },
+    "Delete from Apple Health": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Apple Health löschen"
+          }
+        }
+      }
+    },
     "Estimated with %@ from %@": {
       "localizations": {
         "de": {
@@ -1867,6 +1887,16 @@
         }
       }
     },
+    "Keep in Apple Health": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Apple Health behalten"
+          }
+        }
+      }
+    },
     "Log": {
       "localizations": {
         "de": {
@@ -1943,6 +1973,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plan aktualisiert"
+          }
+        }
+      }
+    },
+    "Stop including calories?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalorien nicht mehr mitschreiben?"
+          }
+        }
+      }
+    },
+    "Stop writing body weight?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körpergewicht nicht mehr schreiben?"
+          }
+        }
+      }
+    },
+    "Stop writing workouts?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainings nicht mehr schreiben?"
           }
         }
       }
@@ -2113,6 +2173,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Körpergewicht ausschalten?"
+          }
+        }
+      }
+    },
+    "What should happen to the calories this app wrote to Apple Health? The workouts stay there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was soll mit den Kalorien passieren, die diese App in Apple Health geschrieben hat? Die Trainings bleiben dort."
+          }
+        }
+      }
+    },
+    "What should happen to the weights this app wrote to Apple Health? Your entries in the app stay.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was soll mit den Gewichten passieren, die diese App in Apple Health geschrieben hat? Deine Einträge in der App bleiben."
+          }
+        }
+      }
+    },
+    "What should happen to the workouts this app wrote to Apple Health? Your workouts in the app stay.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was soll mit den Trainings passieren, die diese App in Apple Health geschrieben hat? Deine Trainings in der App bleiben."
           }
         }
       }

@@ -54,36 +54,55 @@ final class HealthSync {
         await sync().value
     }
 
-    func turnOff(_ feature: HealthFeature) {
-        enabled.remove(feature)
+    /// With `deletingRecords` everything that this app wrote for the feature is removed from Apple Health.
+    func turnOff(_ feature: HealthFeature, deletingRecords: Bool = false) {
+        let wasOn = enabled.remove(feature) != nil
         switch feature {
         case .workouts:
             enabled.remove(.calories)
-            outbox.workouts.cancelOpenWork()
+            finishQueue(\.workouts, deletingRecords: deletingRecords, wasOn: wasOn)
         case .writeBodyWeight:
-            outbox.bodyWeights.cancelOpenWork()
-        case .calories, .readBodyWeight:
+            finishQueue(\.bodyWeights, deletingRecords: deletingRecords, wasOn: wasOn)
+        case .calories:
+            if deletingRecords { outbox.rewriteWorkoutsWithCalories() }
+        case .readBodyWeight:
             break
         }
         problem = nil
+        if deletingRecords { sync() }
     }
 
-    /// Whether the app keeps its body weights in Apple Health right now.
-    var hasWrittenBodyWeights: Bool {
-        enabled.contains(.writeBodyWeight) && !outbox.bodyWeights.written.isEmpty
+    /// A feature that was already off can still have deletions to repeat, which must not be forgotten.
+    private func finishQueue(
+        _ queue: WritableKeyPath<HealthOutbox, HealthOutbox.Queue>, deletingRecords: Bool, wasOn: Bool
+    ) {
+        if deletingRecords {
+            outbox[keyPath: queue].deleteAll()
+        } else if wasOn {
+            outbox[keyPath: queue].cancelOpenWork()
+        }
+    }
+
+    /// Whether Apple Health has something that this app wrote for the feature, also when it is turned off by now.
+    func hasRecords(of feature: HealthFeature) -> Bool {
+        switch feature {
+        case .workouts:
+            return outbox.workouts.hasRecords
+        case .calories:
+            // Only a workout that still exists can be written again without them.
+            return store.snapshot.sessions.contains { outbox.workoutsWithCalories.contains($0.id) }
+        case .writeBodyWeight:
+            return outbox.bodyWeights.hasRecords
+        case .readBodyWeight:
+            return false
+        }
     }
 
     /// Stops everything that uses the body weight. With `deletingRecords` the ones written by this app are removed.
     func turnOffBodyWeight(deletingRecords: Bool) {
-        var queue = outbox.bodyWeights
-        for feature in [HealthFeature.calories, .readBodyWeight, .writeBodyWeight] {
-            turnOff(feature)
-        }
-        if deletingRecords {
-            queue.deleteAll()
-            outbox.bodyWeights = queue
-            sync()
-        }
+        turnOff(.calories)
+        turnOff(.readBodyWeight)
+        turnOff(.writeBodyWeight, deletingRecords: deletingRecords)
     }
 
     /// Repeats failed writes and reads new body weights.
@@ -99,25 +118,29 @@ final class HealthSync {
     }
 
     private func exchange() async {
-        guard !enabled.isEmpty || !outbox.bodyWeights.toDelete.isEmpty else { return }
+        let hasDeletions = !outbox.workouts.toDelete.isEmpty || !outbox.bodyWeights.toDelete.isEmpty
+        guard !enabled.isEmpty || hasDeletions else { return }
         guard client.isAvailable else {
             problem = .unavailable
             return
         }
         problem = nil
-        // One item that cannot be written does not hold up the others.
-        if enabled.contains(.workouts) {
-            for id in outbox.workouts.toDelete {
-                await attempt {
-                    try await client.deleteWorkout(sessionId: id)
-                    outbox.workouts.finishDeleting(id)
-                }
-            }
-            for id in outbox.workouts.toWrite {
-                await write(id, in: \.workouts, current: { healthWorkout(id) }, using: client.write)
+        // One item that cannot be written or deleted does not hold up the others. Deletions do not depend on the
+        // switches, because the user can ask for them while turning a feature off.
+        for id in outbox.workouts.toDelete {
+            await attempt {
+                try await client.deleteWorkout(sessionId: id)
+                outbox.finishDeletingWorkout(id)
             }
         }
-        // The user can ask for these while turning the feature off.
+        if enabled.contains(.workouts) {
+            for id in outbox.workouts.toWrite {
+                await write(
+                    id, in: \.workouts, current: { healthWorkout(id) }, using: client.write,
+                    finish: { outbox.finishWritingWorkout(id, withCalories: $0.activeKilocalories != nil) }
+                )
+            }
+        }
         for id in outbox.bodyWeights.toDelete {
             await attempt {
                 try await client.deleteBodyWeight(entryId: id)
@@ -126,7 +149,10 @@ final class HealthSync {
         }
         if enabled.contains(.writeBodyWeight) {
             for id in outbox.bodyWeights.toWrite {
-                await write(id, in: \.bodyWeights, current: { bodyWeight(id) }, using: client.write)
+                await write(
+                    id, in: \.bodyWeights, current: { bodyWeight(id) }, using: client.write,
+                    finish: { _ in outbox.bodyWeights.finishWriting(id) }
+                )
             }
         }
         if enabled.contains(.readBodyWeight) {
@@ -134,19 +160,23 @@ final class HealthSync {
         }
     }
 
-    /// The user can change or delete the item while it is being written.
+    /// The user can change or delete the item or turn the feature off while it is being written.
     private func write<Item: Equatable & Sendable>(
         _ id: UUID,
         in queue: WritableKeyPath<HealthOutbox, HealthOutbox.Queue>,
         current: () -> Item?,
-        using write: @Sendable (Item) async throws -> Void
+        using write: @Sendable (Item) async throws -> Void,
+        finish: (Item) -> Void
     ) async {
+        guard outbox[keyPath: queue].toWrite.contains(id) else { return }
         guard let item = current() else {
             outbox[keyPath: queue].skip(id)
             return
         }
         guard await attempt({ try await write(item) }) != nil else { return }
-        outbox[keyPath: queue].finishWriting(id)
+        finish(item)
+        // Its deletion is already waiting.
+        guard !outbox[keyPath: queue].toDelete.contains(id) else { return }
         let latest = current()
         if latest == nil {
             outbox[keyPath: queue].didDelete(id)
@@ -200,12 +230,13 @@ final class HealthSync {
         case .bodyWeightDeleted(let id):
             outbox.ignoredBodyWeightIds.insert(id)
             if enabled.contains(.writeBodyWeight) { outbox.bodyWeights.didDelete(id) }
-        // Deleting everything in the app leaves the health data alone, so it is only forgotten here.
+        // Deleting everything in the app leaves the health data alone. The outbox still knows what was written, so
+        // that the user can delete it later.
         case .allSessionsDeleted:
-            outbox.workouts = HealthOutbox.Queue()
+            break
         case .allDataDeleted:
             enabled = []
-            outbox = HealthOutbox()
+            outbox.ignoredBodyWeightIds = []
         }
         sync()
     }
