@@ -455,6 +455,7 @@ private struct MinimizedWorkoutAccessoryView: View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.subheadline.weight(.bold))
+                .foregroundStyle(.tint)
             VStack(alignment: .leading, spacing: 1) {
                 Text(String(appLocalized: "Rest finished"))
                     .font((placement == .inline ? Font.caption : Font.subheadline).weight(.bold))
@@ -468,10 +469,7 @@ private struct MinimizedWorkoutAccessoryView: View {
             }
             Spacer(minLength: 0)
         }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 3)
-        .background(Capsule().fill(AppTheme.restFinishedBackground))
+        .foregroundStyle(.primary)
         .attentionPulse()
     }
 
@@ -527,7 +525,10 @@ private struct MinimizedWorkoutAccessoryView: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .foregroundStyle(.tint)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(AppTheme.solidGreen))
         case .idle, .finished:
             Text("\(vm.completedWorkingSetCount)/\(vm.totalWorkingSetCount)")
                 .font(.caption2.weight(.bold))
@@ -550,7 +551,10 @@ private struct MinimizedWorkoutAccessoryView: View {
                     .minimumScaleFactor(0.85)
             }
             .font(.caption.weight(.bold))
-            .foregroundStyle(.tint)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(AppTheme.solidGreen))
         case .idle, .finished:
             HStack(spacing: 4) {
                 Image(systemName: "play.fill")

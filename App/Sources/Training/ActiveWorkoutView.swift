@@ -1486,9 +1486,11 @@ struct ActiveWorkoutView: View {
                 Label(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds), systemImage: "timer")
                     .font(.headline.monospacedDigit())
             }
-            .liquidGlassChrome(
-                in: RoundedRectangle(cornerRadius: 26, style: .continuous),
-                tint: Color.accentColor.opacity(0.18)
+            .foregroundStyle(.white)
+            .tint(.white)
+            .background(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(AppTheme.solidGreen)
             )
             .padding(.horizontal)
             .padding(.bottom, 8)
@@ -1500,12 +1502,7 @@ struct ActiveWorkoutView: View {
                 Label(String(appLocalized: "Rest finished"), systemImage: "checkmark.circle.fill")
                     .font(.subheadline.weight(.bold))
             }
-            .foregroundStyle(.white)
-            .tint(.white)
-            .background(
-                RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .fill(AppTheme.restFinishedBackground)
-            )
+            .liquidGlassChrome(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
             .attentionPulse()
             .padding(.horizontal)
             .padding(.bottom, 8)

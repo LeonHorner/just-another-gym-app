@@ -369,8 +369,8 @@ enum AppTheme {
     static let warningTextLight = Color(red: 0.45, green: 0.28, blue: 0.02)
     static let warningTextDark = Color(red: 0.98, green: 0.78, blue: 0.38)
 
-    /// Solid green behind white text (≥ 6:1) for the finished rest in the timer bar and mini-bar.
-    static let restFinishedBackground = Color(red: 0.07, green: 0.42, blue: 0.18)
+    /// Solid green behind white text (≥ 6:1) for a running rest and a finished workout.
+    static let solidGreen = Color(red: 0.07, green: 0.42, blue: 0.18)
 
     static func completedRowBackground(for scheme: ColorScheme) -> Color {
         scheme == .dark ? completedRowDark : completedRowLight
