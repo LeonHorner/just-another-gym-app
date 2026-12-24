@@ -61,6 +61,8 @@ data class ActiveExerciseItem(
 ) : SupersetMember<ActiveExerciseItem> {
     val hasLoggedSets: Boolean get() = sets.any { it.isCompleted }
 
+    val nextUnloggedSetIndex: Int? get() = sets.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }
+
     override fun withSupersetGroup(group: Int?) = copy(supersetGroup = group)
 }
 
