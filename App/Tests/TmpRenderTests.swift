@@ -19,7 +19,7 @@ struct TmpRenderTests {
     private func menuButton(in view: UIView) -> UIButton? {
         if let button = view as? UIButton {
             print("TMP button \(button.accessibilityLabel ?? "-") menu: \(button.menu != nil) \(button.convert(button.bounds, to: nil))")
-            if button.menu != nil { return button }
+            if button.convert(button.bounds, to: nil).minX > 300 { return button }
         }
         return view.subviews.lazy.compactMap { menuButton(in: $0) }.first
     }
