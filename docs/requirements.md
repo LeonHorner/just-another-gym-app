@@ -318,7 +318,10 @@ logs it. The normative examples are in
   to an imported own exercise with the same name.
 - Own photos and short videos per variant are recorded with the camera or
   picked from the photo library and stored locally. External videos are only
-  linked, never copied into the app.
+  linked, never copied into the app. A link is a web address (http or https);
+  an address without a scheme gets https. Any other link cannot be saved and is
+  dropped when a backup is imported, and the host of a link is shown before it
+  is opened.
 
 ## AI plan suggestions
 

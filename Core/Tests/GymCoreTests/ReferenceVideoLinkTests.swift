@@ -42,10 +42,32 @@ struct ReferenceVideoLinkTests {
             ("http://192.168.0.10/video.mp4", "http://192.168.0.10/video.mp4"),
             ("youtube.com/watch?v=abc", "https://youtube.com/watch?v=abc"),
             ("example.com:8080/a", "https://example.com:8080/a"),
+            ("HTTPS://Example.com/Video", "https://Example.com/Video"),
         ]
     )
     func importKeepsWebLinks(text: String, expected: String) throws {
         #expect(try importedLink(text) == expected)
+    }
+
+    @Test(
+        "an empty link and a web address can be saved, any other text cannot",
+        arguments: [
+            ("", true),
+            ("  ", true),
+            ("https://example.com/video", true),
+            ("example.com/video", true),
+            ("tel:+431234567", false),
+            ("example.com@example.org/video", false),
+            ("video", false),
+        ]
+    )
+    func validity(text: String, isValid: Bool) {
+        #expect(ReferenceVideoLink.isValid(text) == isValid)
+    }
+
+    @Test("spaces around a link are ignored")
+    func trimsSpaces() {
+        #expect(ReferenceVideoLink.url(from: "  www.example.com/a \n")?.absoluteString == "https://www.example.com/a")
     }
 
     @Test("a variant keeps a web address and drops any other link")

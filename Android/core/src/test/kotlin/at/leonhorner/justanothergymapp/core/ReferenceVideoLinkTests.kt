@@ -1,6 +1,7 @@
 package at.leonhorner.justanothergymapp.core
 
 import at.leonhorner.justanothergymapp.core.export.BackupCodec
+import at.leonhorner.justanothergymapp.core.model.ReferenceVideoLink
 import at.leonhorner.justanothergymapp.core.model.Variant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -46,9 +47,35 @@ class ReferenceVideoLinkTests {
         "http://192.168.0.10/video.mp4, http://192.168.0.10/video.mp4",
         "youtube.com/watch?v=abc, https://youtube.com/watch?v=abc",
         "example.com:8080/a, https://example.com:8080/a",
+        "HTTPS://Example.com/Video, https://Example.com/Video",
     )
     fun aWebAddressIsKeptWhenABackupIsImportedAndAMissingSchemeBecomesHttps(text: String, expected: String) {
         assertEquals(expected, importedLink(text))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "'', true",
+        "'  ', true",
+        "https://example.com/video, true",
+        "example.com/video, true",
+        "tel:+431234567, false",
+        "example.com@example.org/video, false",
+        "video, false",
+    )
+    fun anEmptyLinkAndAWebAddressCanBeSavedAnyOtherTextCannot(text: String, isValid: Boolean) {
+        assertEquals(isValid, ReferenceVideoLink.isValid(text))
+    }
+
+    @Test
+    fun spacesAroundALinkAreIgnored() {
+        assertEquals("https://www.example.com/a", ReferenceVideoLink.url("  www.example.com/a \n"))
+    }
+
+    @Test
+    fun theHostShowsWhereALinkLeads() {
+        assertEquals("www.youtube.com", ReferenceVideoLink.host("https://www.youtube.com/watch?v=abc"))
+        assertEquals("example.com", ReferenceVideoLink.host("https://example.com:8080/a"))
     }
 
     @Test

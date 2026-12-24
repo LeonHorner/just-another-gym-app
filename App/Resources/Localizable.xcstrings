@@ -1747,6 +1747,16 @@
         }
       }
     },
+    "Enter a web address, for example https://example.com/video. Other links cannot be opened.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib eine Webadresse ein, zum Beispiel https://example.com/video. Andere Links lassen sich nicht öffnen."
+          }
+        }
+      }
+    },
     "Estimated with %@ from %@": {
       "localizations": {
         "de": {
