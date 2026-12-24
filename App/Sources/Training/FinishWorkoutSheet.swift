@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Finish workout summary sheet.
-/// Discarding logged sets has to be confirmed. The option is omitted once all planned non-skipped working sets are completed.
+/// Discarding logged sets has to be confirmed. The option is omitted while a plan workout is complete.
 struct FinishWorkoutSheet: View {
     @Environment(\.dismiss) private var dismiss
     let viewModel: ActiveWorkoutViewModel
@@ -47,7 +47,7 @@ struct FinishWorkoutSheet: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
 
-                    if !viewModel.allPlannedWorkingSetsCompleted {
+                    if viewModel.canDiscard {
                         Button(role: .destructive) {
                             if viewModel.completedSetCount > 0 {
                                 isConfirmingDiscard = true

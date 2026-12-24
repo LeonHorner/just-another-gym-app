@@ -72,6 +72,20 @@ data class ActiveWorkoutState(
     val allPlannedSetsCompleted: Boolean
         get() = totalWorkingSetCount > 0 && completedWorkingSetCount >= totalWorkingSetCount
 
+    /**
+     * Per UX decision, a completed plan workout cannot be discarded from the finish dialog.
+     * Sets and exercises added during the workout make it incomplete again until they are logged.
+     */
+    val canDiscard: Boolean
+        get() {
+            val active = exercises.filter { !it.isSkipped }
+            if (active.none { it.isPlanned }) return true
+            return active.any { item ->
+                val working = item.sets.filter { it.type == SetType.working }
+                working.isEmpty() || working.any { !it.isCompleted }
+            }
+        }
+
     /** The next exercise after [exerciseIndex], wrapping around, that still has a working set to log. */
     fun nextOpenExerciseIndex(exerciseIndex: Int): Int? =
         (1 until exercises.size)

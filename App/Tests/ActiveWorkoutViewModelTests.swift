@@ -55,7 +55,30 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.canCheckOff(exerciseIndex: 0, setIndex: 1) == true)
 
         vm.toggleCheckOff(exerciseIndex: 0, setIndex: 1, store: store)
-        #expect(vm.allPlannedWorkingSetsCompleted == true)
+        #expect(vm.canDiscard == false)
+    }
+
+    @Test("A completed plan workout can be discarded again after a set or an exercise was added")
+    func discardAfterAddingToCompletedWorkout() throws {
+        let (store, gym, press, row, _, _) = try makeFixture()
+        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 1, repRange: .hypertrophy)])
+        func completedWorkout() -> ActiveWorkoutViewModel {
+            let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+            vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+            return vm
+        }
+
+        let withSet = completedWorkout()
+        #expect(withSet.canDiscard == false)
+        withSet.addWorkingSet(exerciseIndex: 0)
+        #expect(withSet.canDiscard == true)
+
+        let withExercise = completedWorkout()
+        withExercise.addExercise(exerciseId: row.id, store: store)
+        #expect(withExercise.canDiscard == true)
+
+        withExercise.toggleSkip(exerciseIndex: 1)
+        #expect(withExercise.canDiscard == false)
     }
 
     @Test("suggestions at a gym in pounds can be loaded there and keep the history in kilograms")
