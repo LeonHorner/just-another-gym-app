@@ -6,10 +6,11 @@ remembers how every machine in every gym is set up. No account, no server, no
 subscription: your data stays on your phone.
 
 <p>
-  <img src="docs/screenshots/training.png" width="24%" alt="Training tab with the next training day and the last seven days">
-  <img src="docs/screenshots/workout.png" width="24%" alt="Active workout with suggested weights, logged sets and the rest timer">
-  <img src="docs/screenshots/plans.png" width="24%" alt="Training plan with its days and exercises">
-  <img src="docs/screenshots/statistics.png" width="24%" alt="Statistics with training frequency and weekly volume per muscle group">
+  <img src="docs/screenshots/training.png" width="19%" alt="Training tab with the next training day and the last seven days">
+  <img src="docs/screenshots/workout.png" width="19%" alt="Active workout with suggested weights, logged sets and the rest timer">
+  <img src="docs/screenshots/plans.png" width="19%" alt="Training plan with its days and exercises">
+  <img src="docs/screenshots/calendar.png" width="19%" alt="Training calendar with the days of past workouts">
+  <img src="docs/screenshots/statistics.png" width="19%" alt="Statistics with training frequency and weekly volume per muscle group">
 </p>
 
 <sub>iPhone app with synthetic example data.</sub>
