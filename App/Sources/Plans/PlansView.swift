@@ -223,10 +223,7 @@ private struct PlanContentView: View {
                                 .foregroundStyle(.tint)
                         }
                         if let cycle {
-                            Label(
-                                AppFormatting.formatCycle(cycle),
-                                systemImage: "arrow.trianglehead.2.clockwise.rotate.90"
-                            )
+                            Text(AppFormatting.formatCycle(cycle))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             if cycle.isDurationCompleted {
