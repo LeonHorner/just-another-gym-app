@@ -19,6 +19,7 @@ import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.adaptingWeightUnitTo
 import at.leonhorner.justanothergymapp.core.model.newest
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import java.io.File
 import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,11 @@ data class GymStoreState(
     val dataResetCount: Int = 0,
     val offeredStandardExerciseIds: Set<UUID> = emptySet(),
     val lastError: String? = null,
+    /**
+     * Why the stored data could not be read, or `null`. While it is set, the state is empty and nothing
+     * is saved, because saving would replace the stored data.
+     */
+    val loadFailure: String? = null,
 ) {
     val activePlan: Plan?
         get() = activePlanId?.let { id -> snapshot.plans.firstOrNull { it.id == id } }
@@ -104,9 +110,32 @@ class GymStore(
                 hasRequestedNotificationPermission = meta.hasRequestedNotificationPermission,
                 offeredStandardExerciseIds = meta.offeredStandardExerciseIds.mapNotNull(::parseUuidOrNull).toSet(),
                 lastError = null,
+                loadFailure = null,
             )
         } catch (e: Exception) {
-            _state.value = _state.value.copy(lastError = e.message ?: "Failed to load local data.")
+            _state.value = _state.value.copy(loadFailure = e.message ?: "Failed to load local data.")
+        }
+    }
+
+    /** The stored data as it is on the device while it cannot be read, to hand out a copy of it. */
+    val unreadableDataFile: File?
+        get() = storage.snapshotFile.takeIf { _state.value.loadFailure != null && it.exists() }
+
+    /**
+     * Starts with empty data after the stored data could not be read. The unreadable file is moved aside
+     * instead of deleted. Settings stay, and the standard exercises can be added again.
+     */
+    fun startWithEmptyData() {
+        if (_state.value.loadFailure == null) return
+        if (!storage.setUnreadableSnapshotAside(now())) return
+        reload()
+        updateState { current ->
+            current.copy(
+                lastSelectedGymId = null,
+                activePlanId = null,
+                offeredStandardExerciseIds = emptySet(),
+                dataResetCount = current.dataResetCount + 1,
+            )
         }
     }
 
@@ -293,8 +322,7 @@ class GymStore(
      */
     fun addStandardExercises(useGerman: Boolean): Int {
         val current = _state.value
-        // After a failed load the snapshot is empty, and saving it would overwrite the stored data.
-        if (current.lastError != null) return 0
+        if (current.loadFailure != null) return 0
         val offeredIds = standardExercises.exercises.map { it.id }.toSet()
         if (current.offeredStandardExerciseIds.containsAll(offeredIds)) return 0
 
@@ -315,7 +343,7 @@ class GymStore(
     /** Switches the standard exercises to the app language. Names and descriptions the user changed stay. */
     fun localizeStandardExercises(useGerman: Boolean) {
         val current = _state.value
-        if (current.lastError != null) return
+        if (current.loadFailure != null) return
         val localized = current.snapshot.exercises.map { standardExercises.localized(it, useGerman) }
         if (localized == current.snapshot.exercises) return
         updateState { state -> state.copy(snapshot = state.snapshot.copy(exercises = localized)) }
@@ -583,6 +611,8 @@ class GymStore(
 
     /** [change] is reported after the new state was saved. */
     private fun updateState(change: GymStoreChange? = null, transform: (GymStoreState) -> GymStoreState) {
+        // After a failed load the state is empty, and saving it would replace the stored data.
+        if (_state.value.loadFailure != null) return
         val next = transform(_state.value)
         try {
             storage.saveSnapshot(next.snapshot, now = now())

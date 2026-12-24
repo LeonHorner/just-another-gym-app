@@ -685,6 +685,56 @@ final class GymStore {
         }
     }
 
+    /// All photos and videos that exist on the device, in the order of the variants.
+    var storedMediaFiles: [StoredMediaFile] {
+        snapshot.variants.flatMap { variant in
+            (localMediaByVariant[variant.id]?.localFilenames ?? []).compactMap { filename in
+                LocalMediaStorage.url(for: filename).map { StoredMediaFile(variantId: variant.id, url: $0) }
+            }
+        }
+    }
+
+    var storedMediaIds: Set<UUID> {
+        Set(storedMediaFiles.compactMap { MediaBackupFile.id(ofStoredFile: $0.url.lastPathComponent) })
+    }
+
+    /// Adds media files that are already in the media folder to their variants. Returns the number of files whose
+    /// variant exists; the others are left out.
+    @discardableResult
+    func attachMedia(_ filenamesByVariant: [UUID: [String]]) -> Int {
+        var count = 0
+        perform { context in
+            for variant in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()) {
+                let new = (filenamesByVariant[variant.id] ?? []).filter { !variant.localMediaFilenames.contains($0) }
+                variant.localMediaFilenames += new
+                count += new.count
+            }
+            try context.save()
+        }
+        return lastError == nil ? count : 0
+    }
+
+    /// Imports a backup and the media that was unpacked from it. Returns the number of added media files, or nil
+    /// when the import failed, which `lastError` explains.
+    func importBackup(_ imported: GymDataSnapshot, media: UnpackedMediaBackup?) -> Int? {
+        mergeImportedSnapshot(imported)
+        guard lastError == nil else { return nil }
+        guard let media else { return 0 }
+        let variantIds = Set(snapshot.variants.map(\.id))
+        var filenames: [UUID: [String]] = [:]
+        for file in media.files where variantIds.contains(file.variantId) {
+            if let filename = LocalMediaStorage.adopt(file, from: media.directory) {
+                filenames[file.variantId, default: []].append(filename)
+            }
+        }
+        let count = attachMedia(filenames)
+        guard lastError == nil else {
+            filenames.values.joined().forEach(LocalMediaStorage.delete(filename:))
+            return nil
+        }
+        return count
+    }
+
     func exportBackupJSON() throws -> Data {
         try BackupCodec.export(snapshot: snapshot, exportedAt: now(), prettyPrinted: true)
     }

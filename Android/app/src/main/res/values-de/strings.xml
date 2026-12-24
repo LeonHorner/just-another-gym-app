@@ -9,6 +9,19 @@
     <string name="tab_exercises">Übungen</string>
     <string name="tab_settings">Einstellungen</string>
 
+    <string name="recovery_body">Die App hat deine gespeicherten Daten gefunden, kann sie aber nicht lesen. Es wurde nichts geändert oder gelöscht, und bis das gelöst ist, wird nichts gespeichert. Bewahre eine Kopie der Datendatei außerhalb der App auf. Ein Update der App kann die Daten vielleicht wieder lesen.</string>
+    <string name="recovery_copy_failed">Die Kopie konnte nicht erstellt werden.</string>
+    <string name="recovery_details">Details: %1$s</string>
+    <string name="recovery_retry">Erneut versuchen</string>
+    <string name="recovery_save_copy">Kopie der Datendatei speichern</string>
+    <string name="recovery_share_copy">Kopie der Datendatei teilen</string>
+    <string name="recovery_start_empty">Mit leeren Daten starten</string>
+    <string name="recovery_start_empty_confirm">Leer starten</string>
+    <string name="recovery_start_empty_message">Die App startet ohne deine Trainings, Pläne, Übungen und Gyms. Die nicht lesbare Datendatei bleibt auf diesem Gerät, die App verwendet sie aber nicht mehr. Speichere vorher eine Kopie, wenn du sie außerhalb der App behalten willst.</string>
+    <string name="recovery_start_empty_title">Mit leeren Daten starten?</string>
+    <string name="recovery_still_unreadable">Die Daten können weiterhin nicht gelesen werden.</string>
+    <string name="recovery_title">Deine Daten konnten nicht gelesen werden</string>
+
     <string name="common_add">Hinzufügen</string>
     <string name="common_all">Alle</string>
     <string name="common_cancel">Abbrechen</string>

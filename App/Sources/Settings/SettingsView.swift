@@ -31,7 +31,9 @@ struct SettingsView: View {
     @State private var showBackupImporter = false
     @State private var backupExportDoc: JSONBackupDocument?
     @State private var sharedBackup: SharedBackup?
-    @State private var backupPreview: BackupMergePreview?
+    @State private var backupPreview: PendingBackupImport?
+    @State private var showMediaBackup = false
+    @State private var isReadingBackup = false
     @State private var backupError: String?
     @State private var showDeleteWorkoutsDialog = false
     @State private var showDeletePlansDialog = false
@@ -188,14 +190,27 @@ struct SettingsView: View {
                     }
 
                     Button {
+                        showMediaBackup = true
+                    } label: {
+                        Label(String(appLocalized: "Backup with photos and videos"), systemImage: "photo.on.rectangle.angled")
+                    }
+
+                    Button {
                         showBackupImporter = true
                     } label: {
-                        Label(String(appLocalized: "Import JSON backup"), systemImage: "square.and.arrow.down")
+                        HStack {
+                            Label(String(appLocalized: "Import backup"), systemImage: "square.and.arrow.down")
+                            if isReadingBackup {
+                                Spacer()
+                                ProgressView()
+                            }
+                        }
                     }
+                    .disabled(isReadingBackup)
                 } header: {
                     Text(String(appLocalized: "Backup & Data"))
                 } footer: {
-                    Text(String(appLocalized: "Photos and videos of your variants are not part of this backup."))
+                    Text(String(appLocalized: "The JSON backup has no photos and videos. The backup with photos and videos holds everything and can be much larger."))
                 }
 
                 Section(String(appLocalized: "Delete data")) {
@@ -266,29 +281,30 @@ struct SettingsView: View {
             }
             .fileImporter(
                 isPresented: $showBackupImporter,
-                allowedContentTypes: [.json]
+                allowedContentTypes: [.json, .zip]
             ) { result in
                 handleBackupFileSelection(result)
             }
+            .sheet(isPresented: $showMediaBackup) {
+                MediaBackupSheet()
+            }
             .sheet(
-                item: Binding(
-                    get: { backupPreview.map { IdentifiableBackupPreview(preview: $0) } },
-                    set: { if $0 == nil { backupPreview = nil } }
-                ),
+                item: $backupPreview,
                 onDismiss: {
+                    MediaBackupArchive.discardUnpackedFiles()
                     // An alert can only appear once the sheet is gone.
                     doneMessage = importMessage
                     importMessage = nil
                 }
-            ) { wrapper in
-                BackupImportPreviewSheet(preview: wrapper.preview) {
-                    store.mergeImportedSnapshot(wrapper.preview.document.snapshot)
-                    store.localizeStandardExercises(useGerman: AppFormatting.currentLanguageIsGerman())
-                    backupPreview = nil
+            ) { pending in
+                BackupImportPreviewSheet(preview: pending.preview, media: pending.media) {
                     // A failed import is reported by the store.
-                    if store.lastError == nil {
-                        importMessage = String(appLocalized: "Backup imported. New entries: \(wrapper.preview.totalAdditions).")
+                    if let mediaCount = store.importBackup(pending.preview.document.snapshot, media: pending.media) {
+                        store.localizeStandardExercises(useGerman: AppFormatting.currentLanguageIsGerman())
+                        let additions = pending.preview.totalAdditions + mediaCount
+                        importMessage = String(appLocalized: "Backup imported. New entries: \(additions).")
                     }
+                    backupPreview = nil
                 }
             }
             .confirmationDialog(
@@ -328,7 +344,7 @@ struct SettingsView: View {
                 }
                 Button(String(appLocalized: "Cancel"), role: .cancel) {}
             } message: {
-                Text(String(appLocalized: "This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy."))
+                Text(String(appLocalized: "This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again. Create a backup with photos and videos first if you want to keep a copy."))
             }
             .alert(
                 String(appLocalized: "Done"),
@@ -465,13 +481,31 @@ struct SettingsView: View {
     private func handleBackupFileSelection(_ result: Result<URL, Error>) {
         do {
             let url = try result.get()
-            let needsStop = url.startAccessingSecurityScopedResource()
-            defer { if needsStop { url.stopAccessingSecurityScopedResource() } }
-            let data = try Data(contentsOf: url)
-            backupPreview = try store.previewBackup(data)
+            isReadingBackup = true
+            Task {
+                do {
+                    backupPreview = try await readBackup(at: url)
+                } catch {
+                    MediaBackupArchive.discardUnpackedFiles()
+                    backupError = MediaBackupProblem.message(for: error)
+                }
+                isReadingBackup = false
+            }
         } catch {
             backupError = error.localizedDescription
         }
+    }
+
+    private func readBackup(at url: URL) async throws -> PendingBackupImport {
+        let needsStop = url.startAccessingSecurityScopedResource()
+        defer { if needsStop { url.stopAccessingSecurityScopedResource() } }
+        guard try MediaBackupArchive.isArchive(url) else {
+            return PendingBackupImport(preview: try store.previewBackup(Data(contentsOf: url)), media: nil)
+        }
+        let media = try await MediaBackupArchive.unpack(
+            url, existingIds: store.storedMediaIds, into: MediaBackupArchive.unpackDirectory
+        )
+        return PendingBackupImport(preview: try store.previewBackup(media.document), media: media)
     }
 }
 
@@ -480,9 +514,11 @@ private struct SharedBackup: Identifiable {
     let url: URL
 }
 
-private struct IdentifiableBackupPreview: Identifiable {
+/// A backup that was read and waits for the confirmation of the user.
+private struct PendingBackupImport: Identifiable {
     let id = UUID()
     let preview: BackupMergePreview
+    let media: UnpackedMediaBackup?
 }
 
 #Preview {
