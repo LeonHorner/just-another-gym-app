@@ -62,6 +62,14 @@ class BodyWeightFormTests {
     }
 
     @Test
+    fun withoutAWeightTheFirstStepShowsAUsualOne() {
+        val kilograms = BodyWeightForm.start(null, null, WeightUnit.kg, now)
+        assertEquals("70", kilograms.moved(1).weightText)
+        assertEquals("70", kilograms.moved(-1).weightText)
+        assertEquals("150", BodyWeightForm.start(null, null, WeightUnit.lb, now).moved(1).weightText)
+    }
+
+    @Test
     fun stepsDoNotAccumulateRoundingErrors() {
         val form = (1..10).fold(BodyWeightForm.start(null, latest, WeightUnit.kg, now)) { form, _ -> form.moved(-1) }
         assertEquals("77.2", form.weightText)

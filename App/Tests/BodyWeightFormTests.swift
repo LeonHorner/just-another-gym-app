@@ -52,6 +52,13 @@ struct BodyWeightFormTests {
         #expect(abs(changed.weight - 172.6 * WeightUnit.kilogramsPerPound) < 1e-9)
     }
 
+    @Test("Without a weight the first step shows a usual one", arguments: [WeightUnit.kg, .lb], [1, -1])
+    func firstStep(unit: WeightUnit, steps: Int) {
+        var form = BodyWeightForm(entry: nil, latest: nil, unit: unit, now: now)
+        form.move(by: steps)
+        #expect(value(form) == (unit == .kg ? 70 : 150))
+    }
+
     @Test("Steps do not accumulate rounding errors")
     func steps() {
         var form = BodyWeightForm(entry: nil, latest: latest, unit: .kg, now: now)

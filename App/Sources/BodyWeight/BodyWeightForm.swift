@@ -39,9 +39,12 @@ struct BodyWeightForm: Equatable {
         return BodyWeightEntry(id: id, measuredAt: measuredAt, weight: kilograms)
     }
 
-    /// Changes the weight by steps of 0.1 kg or 0.2 lb.
+    /// Changes the weight by steps of 0.1 kg or 0.2 lb. Without a weight the first step shows a usual one to go on from.
     mutating func move(by steps: Int) {
-        let current = AppFormatting.parseDecimalInput(weightText) ?? 0
+        guard let current = AppFormatting.parseDecimalInput(weightText) else {
+            weightText = AppFormatting.formatNumber(unit == .kg ? 70 : 150)
+            return
+        }
         let next = max(0, current + Double(steps) * (unit == .kg ? 0.1 : 0.2))
         weightText = AppFormatting.formatNumber((next * 10).rounded() / 10)
     }
