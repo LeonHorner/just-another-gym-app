@@ -43,4 +43,10 @@ struct ActiveWorkoutDraftStore: Sendable {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
         try? FileManager.default.removeItem(at: fileURL)
     }
+
+    /// Keeps the draft under another name, so that it is not restored into data it does not belong to.
+    func setAside(at date: Date) {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        try? FileManager.default.moveItem(at: fileURL, to: StoreFiles.asideURL(for: fileURL, at: date))
+    }
 }
