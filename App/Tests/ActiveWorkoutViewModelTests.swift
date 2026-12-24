@@ -609,6 +609,19 @@ struct ActiveWorkoutViewModelTests {
         #expect(snapshot.setLabel.hasSuffix("2/4"))
     }
 
+    @Test(
+        "the weight to load is the next open set's, then the last logged one",
+        arguments: [([true, false], 62.5), ([true, true], 62.5), ([false, false], 60.0)] as [([Bool], Double)]
+    )
+    func nextDisplayWeight(logged: [Bool], expected: Double) {
+        let sets = zip([60.0, 62.5], logged).map { ActiveSetRow(type: .working, weight: $0, reps: 10, isCompleted: $1) }
+        let item = ActiveExerciseItem(
+            exerciseId: UUID(), variantId: nil, repRange: .hypertrophy, plannedSets: 2, restSeconds: 90, sets: sets
+        )
+
+        #expect(item.nextDisplayWeight == expected)
+    }
+
     // MARK: - Logged sets are never lost
 
     private func startPressAndRow(sets: Int = 3) throws -> (GymStore, ActiveWorkoutViewModel) {
