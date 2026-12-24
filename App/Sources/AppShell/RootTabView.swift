@@ -134,7 +134,12 @@ struct RootTabView: View {
                         clearLiveActivityBridge()
                         clearActiveWorkoutPersistence()
                         restTimer.endWorkoutLiveActivity()
-                        completedWorkout = CompletedWorkout(session: session, title: vm.title, store: store)
+                        completedWorkout = CompletedWorkout(
+                            session: session,
+                            title: vm.title,
+                            store: store,
+                            layout: vm.workoutLayout()
+                        )
                         activeWorkout = nil
                     },
                     onDiscarded: {

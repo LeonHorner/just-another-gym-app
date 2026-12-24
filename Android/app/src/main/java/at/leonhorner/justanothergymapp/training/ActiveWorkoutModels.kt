@@ -49,6 +49,8 @@ data class ActiveExerciseItem(
     val note: String = "",
     val isSkipped: Boolean = false,
     val isPlanned: Boolean = true,
+    /** Position in the plan day as the workout started; null for added exercises and drafts of older app versions. */
+    val planIndex: Int? = null,
     val rationale: ProgressionRationale = ProgressionRationale.NoHistory,
     /** Set while an earlier set with too few reps lowers the open sets. */
     val rationaleBeforeReduction: ProgressionRationale? = null,

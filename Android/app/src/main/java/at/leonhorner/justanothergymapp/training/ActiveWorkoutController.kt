@@ -8,6 +8,7 @@ import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.VariantResolver
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.WorkoutLayoutEntry
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.model.gatheringSupersets
@@ -16,6 +17,7 @@ import at.leonhorner.justanothergymapp.core.model.movingExercise
 import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import at.leonhorner.justanothergymapp.core.model.unlinkingSeparatedExercises
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
+import at.leonhorner.justanothergymapp.core.model.workoutExercises
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -479,7 +481,7 @@ class ActiveWorkoutController(
             isPlanned = item.isPlanned,
             gymId = _state.value.gymId,
             store = store,
-        )
+        ).copy(planIndex = item.planIndex)
         val list = current.exercises.toMutableList()
         var selected = current.selectedExerciseIndex
         if (logged.isEmpty()) {
@@ -665,6 +667,27 @@ class ActiveWorkoutController(
             durationSeconds = elapsed,
             exercises = recordedExercises,
         )
+    }
+
+    /**
+     * Exercises as the user left them, to compare them with the plan. Empty when a draft of an older app version does
+     * not say where the exercises come from.
+     */
+    fun workoutLayout(): List<WorkoutLayoutEntry> {
+        val exercises = _state.value.exercises
+        if (exercises.any { it.isPlanned && it.planIndex == null }) return emptyList()
+        return exercises.map { item ->
+            val workingSets = item.sets.filter { it.type == SetType.working }
+            WorkoutLayoutEntry(
+                planIndex = item.planIndex,
+                exerciseId = item.exerciseId,
+                workingSets = workingSets.size,
+                hasLoggedWorkingSet = workingSets.any { it.isCompleted },
+                repRange = item.repRange,
+                restSeconds = item.restSeconds,
+                supersetGroup = item.supersetGroup,
+            )
+        }
     }
 
     fun saveSession(store: GymStore): WorkoutSession = buildSession().also(store::saveSession)
@@ -853,7 +876,7 @@ class ActiveWorkoutController(
             gymId: UUID?,
             store: GymStore,
         ): ActiveWorkoutController {
-            val items = day.exercises.map { ex ->
+            val items = day.workoutExercises.mapIndexed { index, ex ->
                 buildExerciseItem(
                     exerciseId = ex.exerciseId,
                     variant = preferredVariant(ex.exerciseId, gymId, day.id, store),
@@ -865,7 +888,7 @@ class ActiveWorkoutController(
                     isPlanned = true,
                     gymId = gymId,
                     store = store,
-                )
+                ).copy(planIndex = index)
             }
             return ActiveWorkoutController(
                 initialState = ActiveWorkoutState(
@@ -874,7 +897,7 @@ class ActiveWorkoutController(
                     trainingDayId = day.id,
                     gymId = gymId,
                     startedAt = store.now(),
-                    exercises = items.gatheringSupersets(),
+                    exercises = items,
                 ),
                 now = store.now,
             )

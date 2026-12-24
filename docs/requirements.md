@@ -53,6 +53,14 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - Plans are versioned. Every change, manual or from an AI suggestion, creates a
   new version with date and reason; past sessions keep their version. Saving
   without a change or with only a new duration keeps the current version.
+- After a workout that changed its plan day, the completion summary offers to
+  **update the plan**. It compares added, removed and substituted exercises, the
+  order, the number of working sets and supersets; warm-ups, weights, repetitions
+  and RIR do not count, and neither do exercises or sets that were left out. A
+  confirmation lists the changes; confirming takes over all of them as a new
+  version of the plan, cancelling leaves the plan as it is.
+  Nothing is offered for free workouts or when the day was edited during the
+  workout.
 
 ## Gyms and exercise variants
 

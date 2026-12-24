@@ -131,6 +131,9 @@ fun WorkoutCompleteScreen(workout: CompletedWorkout, store: GymStore, darkTheme:
                 }
             }
             item { KeyFigures(summary, workout.weightUnit) }
+            workout.planUpdate?.let { update ->
+                item { PlanUpdateCard(update, workout.startedAt, store) }
+            }
             item {
                 Text(
                     text = stringResource(R.string.tab_exercises),

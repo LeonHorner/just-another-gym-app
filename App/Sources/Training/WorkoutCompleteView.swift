@@ -4,12 +4,22 @@ import SwiftUI
 /// A saved workout whose result is shown before returning to the Training tab.
 struct CompletedWorkout {
     let title: String
+    let startedAt: Date
     let summary: WorkoutSummary
     let weightUnit: WeightUnit
+    /// Changes the user can take over into the plan; nil when the workout followed it.
+    let planUpdate: PlanUpdate?
 
     @MainActor
-    init(session: WorkoutSession, title: String, store: GymStore) {
+    init(session: WorkoutSession, title: String, store: GymStore, layout: [WorkoutLayoutEntry] = []) {
         self.title = title
+        startedAt = session.startedAt
+        planUpdate = PlanUpdate.detect(
+            planVersionId: session.planVersionId,
+            trainingDayId: session.trainingDayId,
+            workout: layout,
+            plans: store.snapshot.plans
+        )
         weightUnit = store.weightUnit(forGym: session.gymId)
         summary = WorkoutSummaryEngine.summarize(
             session,
@@ -37,6 +47,9 @@ struct WorkoutCompleteView: View {
             VStack(spacing: 20) {
                 header
                 keyFigures
+                if let planUpdate = workout.planUpdate {
+                    PlanUpdateCard(update: planUpdate, workoutDate: workout.startedAt)
+                }
                 exerciseOverview
             }
             .padding(.horizontal)
