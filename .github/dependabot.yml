@@ -8,6 +8,20 @@ updates:
       prefix: build
       include: scope
 
+  # Minor and patch updates arrive together. Major updates stay separate pull
+  # requests, because they can need changes to the code or the build.
+  - package-ecosystem: gradle
+    directory: /Android
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      android:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
   - package-ecosystem: npm
     directory: /tools/release
     schedule:
