@@ -151,18 +151,21 @@ public struct AIPlanExerciseChange: Sendable, Equatable, Identifiable {
 
 /// Diff result for a single training day.
 public struct AIPlanDayDiff: Sendable, Equatable, Identifiable {
-    public var id: String { name }
+    /// Position in the diff. The name does not identify a day, because several days can share it.
+    public var id: Int
     public var name: String
     public var isNewDay: Bool
     public var isRemovedDay: Bool
     public var changes: [AIPlanExerciseChange]
 
     public init(
+        id: Int = 0,
         name: String,
         isNewDay: Bool = false,
         isRemovedDay: Bool = false,
         changes: [AIPlanExerciseChange]
     ) {
+        self.id = id
         self.name = name
         self.isNewDay = isNewDay
         self.isRemovedDay = isRemovedDay
@@ -432,16 +435,22 @@ public enum AIPlanProposalValidator {
         against currentVersion: PlanVersion?,
         exercises: [Exercise]
     ) -> AIPlanDiff {
-        let exerciseNameById = Dictionary(uniqueKeysWithValues: exercises.map { ($0.id, $0.name) })
-        let currentDaysByKey = Dictionary(
-            uniqueKeysWithValues: (currentVersion?.days ?? []).map { (normalize($0.name), $0) }
+        let exerciseNameById = Dictionary(
+            exercises.map { ($0.id, $0.name) },
+            uniquingKeysWith: { first, _ in first }
         )
-        var matchedCurrentDayKeys = Set<String>()
+        let currentDays = currentVersion?.days ?? []
+        // Several days can have the same name, so each proposed day is compared with the next one of
+        // its name that is still unmatched.
+        var unmatchedDayIndices = Dictionary(grouping: currentDays.indices) { index in
+            normalize(currentDays[index].name)
+        }
+        var matchedDayIndices = Set<Int>()
         var dayDiffs: [AIPlanDayDiff] = []
 
         for proposedDay in proposal.days {
             let dayKey = normalize(proposedDay.name)
-            guard let oldDay = currentDaysByKey[dayKey] else {
+            guard let oldDayIndex = unmatchedDayIndices[dayKey]?.first else {
                 let addedChanges = proposedDay.exercises.enumerated().map { idx, ex in
                     AIPlanExerciseChange(
                         dayName: proposedDay.name,
@@ -452,11 +461,20 @@ public enum AIPlanProposalValidator {
                         reason: ex.reason
                     )
                 }
-                dayDiffs.append(AIPlanDayDiff(name: proposedDay.name, isNewDay: true, changes: addedChanges))
+                dayDiffs.append(
+                    AIPlanDayDiff(
+                        id: dayDiffs.count,
+                        name: proposedDay.name,
+                        isNewDay: true,
+                        changes: addedChanges
+                    )
+                )
                 continue
             }
 
-            matchedCurrentDayKeys.insert(dayKey)
+            unmatchedDayIndices[dayKey]?.removeFirst()
+            matchedDayIndices.insert(oldDayIndex)
+            let oldDay = currentDays[oldDayIndex]
 
             var oldEntries: [(index: Int, name: String, summary: String, sets: Int, repMin: Int, repMax: Int, restSeconds: Int?, supersetGroup: Int?, note: String?)] = []
             for (idx, ex) in oldDay.exercises.enumerated() {
@@ -539,10 +557,10 @@ public enum AIPlanProposalValidator {
                 )
             }
 
-            dayDiffs.append(AIPlanDayDiff(name: proposedDay.name, changes: changes))
+            dayDiffs.append(AIPlanDayDiff(id: dayDiffs.count, name: proposedDay.name, changes: changes))
         }
 
-        for oldDay in currentVersion?.days ?? [] where !matchedCurrentDayKeys.contains(normalize(oldDay.name)) {
+        for (index, oldDay) in currentDays.enumerated() where !matchedDayIndices.contains(index) {
             let removedChanges = oldDay.exercises.enumerated().map { idx, ex in
                 let name = exerciseNameById[ex.exerciseId] ?? "Unknown"
                 return AIPlanExerciseChange(
@@ -553,7 +571,14 @@ public enum AIPlanProposalValidator {
                     oldSummary: summarize(ex)
                 )
             }
-            dayDiffs.append(AIPlanDayDiff(name: oldDay.name, isRemovedDay: true, changes: removedChanges))
+            dayDiffs.append(
+                AIPlanDayDiff(
+                    id: dayDiffs.count,
+                    name: oldDay.name,
+                    isRemovedDay: true,
+                    changes: removedChanges
+                )
+            )
         }
 
         return AIPlanDiff(summary: proposal.summary, days: dayDiffs)
