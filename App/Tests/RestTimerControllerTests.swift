@@ -322,6 +322,48 @@ struct RestTimerControllerTests {
             """
         let state = try JSONDecoder().decode(RestTimerAttributes.ContentState.self, from: Data(json.utf8))
         #expect(state.languageCode == nil)
+        #expect(state.suggestionSummary == nil)
+    }
+
+    @Test("the Live Activity keeps the suggestion before, during and after a rest")
+    func contentStateCarriesSuggestion() async {
+        let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
+        let host = FakeLiveActivityHost()
+        let controller = RestTimerController(
+            now: { clock.now() }, scheduler: FakeNotificationScheduler(), liveActivityHost: host
+        )
+        let sessionId = UUID()
+        var snapshot = self.snapshot()
+        snapshot.suggestionSummary = "80 kg × 8"
+
+        controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot)
+        await controller.waitForLiveActivity()
+        #expect(await host.latestState?.phase == .ready)
+        #expect(await host.latestState?.suggestionSummary == "80 kg × 8")
+
+        let context = RestTimerContext(exerciseName: "Row", setLabel: "Set 2/3", targetSummary: "82.5 kg × 8")
+        controller.startTimer(sessionId: sessionId, context: context, seconds: 60)
+        await controller.waitForLiveActivity()
+        #expect(await host.latestState?.phase == .resting)
+        #expect(await host.latestState?.suggestionSummary == "80 kg × 8")
+
+        clock.advance(by: 60)
+        controller.evaluateTick()
+        await controller.waitForLiveActivity()
+        #expect(await host.latestState?.phase == .restFinished)
+        #expect(await host.latestState?.suggestionSummary == "80 kg × 8")
+    }
+
+    @Test("the suggestion button of the Live Activity reaches the active workout")
+    func useSuggestionIntentCallsTheBridge() async throws {
+        let previous = LiveActivityActionBridge.onUseSuggestion
+        defer { LiveActivityActionBridge.onUseSuggestion = previous }
+        var used = 0
+        LiveActivityActionBridge.onUseSuggestion = { used += 1 }
+
+        _ = try await UseSuggestionIntent().perform()
+
+        #expect(used == 1)
     }
 
     @Test("an update keeps the activity of the current session and ends duplicates and leftovers")

@@ -82,30 +82,42 @@ struct RestTimerLiveActivity: Widget {
     }
 
     private func lockScreenBanner(state: RestTimerAttributes.ContentState) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Top compact status row: status label left, timer/progress badge right
+        VStack(alignment: .leading, spacing: 6) {
+            // Top status row: state badge left, timer/progress right
             HStack(alignment: .center, spacing: 8) {
-                Label(statusTitle(for: state), systemImage: compactIcon(for: state.phase))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(bannerAccent(for: state.phase))
-                    .fixedSize(horizontal: false, vertical: true)
+                statusBadge(state: state)
                 Spacer(minLength: 8)
-                statusValue(state: state)
+                statusValue(state: state, countdownFont: .title.bold())
             }
 
-            // Full-width exercise title and next-set prescription
-            VStack(alignment: .leading, spacing: 2) {
-                Text(state.exerciseTitle)
-                    .font(.headline)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(nextSetDetailLine(state: state))
-                    .font(.subheadline.weight(.medium))
-                    .monospacedDigit()
-                    .opacity(0.85)
-                    .lineLimit(2)
+            if state.suggestionSummary == nil {
+                // Full-width exercise title and next-set prescription
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(state.exerciseTitle)
+                        .font(.headline)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(nextSetDetailLine(state: state))
+                        .font(.subheadline.weight(.medium))
+                        .monospacedDigit()
+                        .opacity(0.85)
+                        .lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                // The buttons show the values, so the title and the set share one line.
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(state.exerciseTitle)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                    Text(state.setLabel)
+                        .font(.subheadline.weight(.medium))
+                        .monospacedDigit()
+                        .fixedSize()
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
 
             if state.phase == .resting {
                 let start = state.endDate.addingTimeInterval(-TimeInterval(max(1, state.totalSeconds)))
@@ -125,16 +137,41 @@ struct RestTimerLiveActivity: Widget {
         .foregroundStyle(isFinishedPhase(state.phase) ? Color.white : Color.primary)
     }
 
+    /// Icon and name of the state. A filled badge means resting, an outlined one ready for the next set, and an
+    /// inverted one on green finished, so that the states differ in more than color.
+    private func statusBadge(state: RestTimerAttributes.ContentState) -> some View {
+        let isFinished = isFinishedPhase(state.phase)
+        return Label(statusTitle(for: state), systemImage: compactIcon(for: state.phase))
+            .font(.footnote.weight(.bold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(
+                isFinished ? Self.finishedBackground : state.phase == .resting ? Color.white : Color.primary
+            )
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background {
+                switch state.phase {
+                case .ready: Capsule().strokeBorder(Color.blue, lineWidth: 1.5)
+                case .resting: Capsule().fill(Self.restingBadge)
+                case .restFinished, .workoutComplete: Capsule().fill(Color.white)
+                }
+            }
+    }
+
     /// The one number that matters in the current phase: remaining rest or logged sets of the workout.
     @ViewBuilder
-    private func statusValue(state: RestTimerAttributes.ContentState) -> some View {
+    private func statusValue(
+        state: RestTimerAttributes.ContentState,
+        countdownFont: Font = .title3.bold()
+    ) -> some View {
         switch state.phase {
         case .resting:
             Text(timerInterval: Date()...max(Date(), state.endDate), countsDown: true)
-                .font(.title3.bold())
+                .font(countdownFont)
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
-                .frame(maxWidth: 72, alignment: .trailing)
+                .frame(maxWidth: 100, alignment: .trailing)
         case .restFinished, .ready, .workoutComplete:
             Text(text("\(state.completedSets)/\(state.totalSets) sets", state))
                 .font(.caption.weight(.bold))
@@ -146,6 +183,67 @@ struct RestTimerLiveActivity: Widget {
 
     @ViewBuilder
     private func actionButtons(state: RestTimerAttributes.ContentState) -> some View {
+        if let suggestion = state.suggestionSummary {
+            suggestionButtons(suggestion: suggestion, state: state)
+        } else {
+            defaultButtons(state: state)
+        }
+    }
+
+    /// Two ways to log the set, each with the values it logs. Logging also ends the rest, so one rest button is enough.
+    private func suggestionButtons(suggestion: String, state: RestTimerAttributes.ContentState) -> some View {
+        let isFinished = isFinishedPhase(state.phase)
+        return HStack(spacing: 8) {
+            if state.phase != .ready {
+                Button(intent: ExtendRestTimerIntent(seconds: 15)) {
+                    Text("+15 s")
+                        .font(.caption.weight(.semibold))
+                        .fixedSize()
+                        .frame(maxHeight: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(isFinished ? Color.white : nil)
+            }
+
+            Button(intent: UseSuggestionIntent()) {
+                valueLabel(Text(text("Suggestion", state)), values: suggestion)
+            }
+            .buttonStyle(.bordered)
+            .tint(isFinished ? Color.white : Color.blue)
+            .accessibilityLabel(Text("\(text("Use suggestion", state)), \(suggestion)"))
+
+            if state.canCheckOff {
+                Button(intent: CheckOffCurrentSetIntent()) {
+                    valueLabel(
+                        Text("\(Image(systemName: "checkmark")) \(text("Check off", state))"),
+                        values: state.targetSummary
+                    )
+                    .foregroundStyle(isFinished ? Self.finishedBackground : Color.white)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(isFinished ? Color.white : Color.blue)
+                .accessibilityLabel(Text("\(text("Check off", state)), \(state.targetSummary)"))
+            }
+        }
+        .buttonBorderShape(.roundedRectangle(radius: 14))
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func valueLabel(_ title: Text, values: String) -> some View {
+        VStack(spacing: 0) {
+            title
+                .font(.caption2.weight(.semibold))
+            Text(values)
+                .font(.subheadline.weight(.bold))
+                .monospacedDigit()
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private func defaultButtons(state: RestTimerAttributes.ContentState) -> some View {
         switch state.phase {
         case .resting:
             HStack(spacing: 8) {
@@ -225,6 +323,9 @@ struct RestTimerLiveActivity: Widget {
     }
 
     private func nextSetDetailLine(state: RestTimerAttributes.ContentState) -> String {
+        if state.suggestionSummary != nil {
+            return state.setLabel
+        }
         if state.setLabel.isEmpty {
             return state.targetSummary
         }
@@ -261,6 +362,8 @@ struct RestTimerLiveActivity: Widget {
 
     /// Solid green that keeps white text at 6:1 or better in Light and Dark Mode.
     private static let finishedBackground = Color(red: 0.07, green: 0.42, blue: 0.18)
+    /// Dark blue that keeps white text at 6:1 in Light and Dark Mode.
+    private static let restingBadge = Color(red: 0, green: 0.34, blue: 0.85)
     /// Light green for text on the always black Dynamic Island.
     private static let finishedIslandAccent = Color(red: 0.54, green: 0.91, blue: 0.63)
 

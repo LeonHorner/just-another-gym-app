@@ -383,6 +383,101 @@ struct ActiveWorkoutViewModelTests {
         #expect(done.totalSets == 2)
     }
 
+    // MARK: - Suggestion in the Live Activity
+
+    /// Two sets of the press. With history (60 kg × 10, 10) the suggestion is 60 kg × 11 for the first set.
+    private func startPress() throws -> (GymStore, ActiveWorkoutViewModel) {
+        let (store, gym, press, _, _, _) = try makeFixture()
+        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
+        return (store, ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store))
+    }
+
+    private func enter(_ weight: Double?, _ reps: Int?, inSet index: Int, _ vm: ActiveWorkoutViewModel, _ store: GymStore) {
+        vm.updateSet(
+            exerciseIndex: 0, setIndex: index, weight: weight, reps: reps, rir: nil, confirmCheckOff: false, store: store
+        )
+    }
+
+    @Test("Live Activity offers no suggestion while the set still has the suggested values")
+    func noSuggestionForUnchangedValues() throws {
+        let (store, vm) = try startPress()
+
+        let snapshot = vm.currentLiveActivitySnapshot(store: store)
+
+        #expect(snapshot.canCheckOff)
+        #expect(snapshot.suggestionSummary == nil)
+        #expect(vm.useSuggestionFromLiveActivity(store: store) == false)
+        #expect(vm.completedSetCount == 0)
+    }
+
+    @Test("Live Activity offers the suggestion when weight or reps differ or the weight is missing")
+    func suggestionForDifferentValues() throws {
+        let (store, vm) = try startPress()
+        let suggested = vm.currentLiveActivitySnapshot(store: store).targetSummary
+        let row = vm.exercises[0].sets[0]
+
+        let entries: [(Double?, Int?)] = [(62.5, row.suggestedReps), (row.suggestedWeight, 7), (nil, row.suggestedReps)]
+        for (weight, reps) in entries {
+            enter(weight, reps, inSet: 0, vm, store)
+            #expect(vm.currentLiveActivitySnapshot(store: store).suggestionSummary == suggested)
+        }
+    }
+
+    @Test("Using the suggestion logs it and starts the rest, but not after the last set")
+    func useSuggestionLogsSetAndControlsRest() throws {
+        let (store, vm) = try startPress()
+        var suppressed: [Bool] = []
+        vm.onWorkingSetRestEvent = { suppressed.append($0.suppressRest) }
+        let suggested = vm.exercises[0].sets
+
+        for index in 0..<2 {
+            enter(70, 9, inSet: index, vm, store)
+            #expect(vm.useSuggestionFromLiveActivity(store: store))
+        }
+
+        let logged = try #require(vm.buildSession().exercises.first).sets
+        #expect(logged.map(\.weight) == suggested.map(\.suggestedWeight))
+        #expect(logged.map(\.reps) == suggested.map(\.suggestedReps))
+        #expect(suppressed == [false, true])
+        #expect(vm.currentLiveActivitySnapshot(store: store).isWorkoutComplete)
+        #expect(vm.useSuggestionFromLiveActivity(store: store) == false)
+    }
+
+    @Test("Live Activity offers the reduced weight when an own weight was entered for the next set")
+    func useReducedSuggestion() throws {
+        let (store, vm) = try startPress()
+        enter(65, 10, inSet: 1, vm, store)
+        enter(60, 5, inSet: 0, vm, store)
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+        let reduced = try #require(vm.exercises[0].sets[1].suggestedWeight)
+        #expect(reduced < 60)
+
+        #expect(vm.useSuggestionFromLiveActivity(store: store))
+
+        #expect(vm.exercises[0].sets[1].weight == reduced)
+        #expect(vm.exercises[0].sets[1].isCompleted)
+    }
+
+    @Test("Live Activity offers no suggestion without history or for bodyweight exercises")
+    func noSuggestionWithoutHistoryOrWeight() throws {
+        let (store, gym, _, row, _, _) = try makeFixture()
+        let pullUp = store.saveExercise(Exercise(name: "Pull-Up"))
+        store.saveVariant(
+            Variant(exerciseId: pullUp.id, gymAvailability: .allGyms, equipment: "Bar", weightKind: .bodyweight)
+        )
+        for exercise in [row, pullUp] {
+            let day = TrainingDay(
+                name: "Pull", exercises: [PlanExercise(exerciseId: exercise.id, sets: 1, repRange: .hypertrophy)]
+            )
+            let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+            enter(exercise.id == row.id ? 50 : nil, 5, inSet: 0, vm, store)
+
+            #expect(vm.currentLiveActivitySnapshot(store: store).canCheckOff)
+            #expect(vm.currentLiveActivitySnapshot(store: store).suggestionSummary == nil)
+            #expect(vm.useSuggestionFromLiveActivity(store: store) == false)
+        }
+    }
+
     @Test("moveExercise reorders forward and backward while keeping selection on the same exercise")
     func moveExercisePreservesSelection() throws {
         let (store, gym, press, row, _, _) = try makeFixture()

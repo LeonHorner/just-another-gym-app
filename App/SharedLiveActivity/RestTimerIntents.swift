@@ -15,6 +15,7 @@ enum LiveActivityActionBridge {
     static var onExtendRest: ((Int) -> Void)?
     static var onSkipRest: (() -> Void)?
     static var onCheckOffCurrentSet: (() -> Void)?
+    static var onUseSuggestion: (() -> Void)?
 }
 
 /// Interactive Lock Screen / Dynamic Island intent to extend the rest timer by `+15 s` or `+30 s`.
@@ -101,6 +102,23 @@ struct CheckOffCurrentSetIntent: LiveActivityIntent {
             LiveActivityActionBridge.onCheckOffCurrentSet?()
         }
         UserDefaults.standard.set("checkOff", forKey: RestTimerCommandKeys.lastCommandType)
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: RestTimerCommandKeys.lastCommandTimestamp)
+        return .result()
+    }
+}
+
+/// Interactive Lock Screen / Dynamic Island intent to log the current set with the suggested instead of the entered values.
+struct UseSuggestionIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Use suggestion"
+    static let description = IntentDescription("Logs the current set with its suggested weight and reps.")
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        await MainActor.run {
+            LiveActivityActionBridge.onUseSuggestion?()
+        }
+        UserDefaults.standard.set("useSuggestion", forKey: RestTimerCommandKeys.lastCommandType)
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: RestTimerCommandKeys.lastCommandTimestamp)
         return .result()
     }

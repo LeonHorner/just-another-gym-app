@@ -118,6 +118,8 @@ data class WorkoutNotificationSnapshot(
     val exerciseName: String,
     val setLabel: String,
     val targetSummary: String,
+    /** Suggested values, for example "80 kg × 8". Only set when they differ from what checking off would log. */
+    val suggestionSummary: String? = null,
     val completedSets: Int,
     val totalSets: Int,
     val canCheckOff: Boolean,
