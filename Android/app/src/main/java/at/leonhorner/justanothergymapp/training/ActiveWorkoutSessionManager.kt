@@ -228,6 +228,11 @@ class ActiveWorkoutSessionManager(
             syncNotificationNow()
             persistDraft()
         }
+        WorkoutNotificationBridge.onUseSuggestion = {
+            controller.useSuggestionFromNotification(store)
+            syncNotificationNow()
+            persistDraft()
+        }
 
         watchJob = scope.launch {
             controller.state.collect {

@@ -174,6 +174,8 @@ struct LiveActivityWorkoutSnapshot: Equatable, Sendable {
     var variantName: String? = nil
     var setLabel: String
     var targetSummary: String
+    /// Suggested values, for example "80 kg × 8". Only set when they differ from what checking off would log.
+    var suggestionSummary: String? = nil
     var completedSets: Int
     var totalSets: Int
     var canCheckOff: Bool
@@ -1125,7 +1127,7 @@ final class ActiveWorkoutViewModel {
         } else if kind == .bodyweight, let r = row.reps {
             targetSummary = "BW × \(r)"
         } else if let w = row.weight, let r = row.reps {
-            targetSummary = "\(AppFormatting.formatWeight(w, kind: kind, unit: store.weightUnit(forGym: gymId))) × \(r)"
+            targetSummary = weightAndReps(w, r, kind: kind, store: store)
         } else if let w = row.weight {
             targetSummary = AppFormatting.formatWeight(w, kind: kind, unit: store.weightUnit(forGym: gymId))
         } else if let r = row.reps {
@@ -1134,11 +1136,18 @@ final class ActiveWorkoutViewModel {
             targetSummary = String(appLocalized: "Enter weight & reps in app")
         }
 
+        var suggestionSummary: String?
+        if hasVariant, kind != .bodyweight, let weight = row.suggestedWeight, let reps = row.suggestedReps ?? row.reps {
+            let summary = weightAndReps(weight, reps, kind: kind, store: store)
+            suggestionSummary = summary == targetSummary ? nil : summary
+        }
+
         return LiveActivityWorkoutSnapshot(
             exerciseName: exName,
             variantName: store.variantLabel(id: item.variantId),
             setLabel: setLabel(in: item.sets, at: target.setIndex),
             targetSummary: targetSummary,
+            suggestionSummary: suggestionSummary,
             completedSets: completedWorkingSetCount,
             totalSets: totalWorkingSetCount,
             canCheckOff: canCheckOff,
@@ -1156,6 +1165,32 @@ final class ActiveWorkoutViewModel {
         }
         toggleCheckOff(exerciseIndex: target.exerciseIndex, setIndex: target.setIndex, store: store)
         return true
+    }
+
+    /// Logs the next set with the suggested instead of the entered values, if the Live Activity offers that.
+    @discardableResult
+    func useSuggestionFromLiveActivity(store: GymStore) -> Bool {
+        guard let target = activeLiveActivityTarget(),
+            currentLiveActivitySnapshot(store: store).suggestionSummary != nil
+        else { return false }
+        if selectedExerciseIndex != target.exerciseIndex {
+            selectedExerciseIndex = target.exerciseIndex
+        }
+        let row = exercises[target.exerciseIndex].sets[target.setIndex]
+        updateSet(
+            exerciseIndex: target.exerciseIndex,
+            setIndex: target.setIndex,
+            weight: row.suggestedWeight,
+            reps: row.suggestedReps ?? row.reps,
+            rir: row.rir,
+            confirmCheckOff: true,
+            store: store
+        )
+        return true
+    }
+
+    private func weightAndReps(_ weight: Double, _ reps: Int, kind: WeightKind, store: GymStore) -> String {
+        "\(AppFormatting.formatWeight(weight, kind: kind, unit: store.weightUnit(forGym: gymId))) × \(reps)"
     }
 
     // MARK: - Persistence

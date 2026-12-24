@@ -370,12 +370,15 @@
     <string name="notif_perm_body">Erlaube Benachrichtigungen für den Live-Pausentimer, den aktuellen Satz und direktes Abhaken am Sperrbildschirm.</string>
     <string name="notif_perm_not_now">Nicht jetzt</string>
     <string name="notif_perm_title">Benachrichtigungen</string>
+    <string name="notif_ready_body">Bereit · %1$s</string>
     <string name="notif_ready_fallback">Bereit für den nächsten Satz</string>
     <string name="notif_rest_finished_body">Nächster: %1$s</string>
     <string name="notif_rest_finished_status">Pause vorbei · Nächster: %1$s</string>
     <string name="notif_resting_body">Pause · Nächster: %1$s</string>
     <string name="notif_resting_short">Pause</string>
     <string name="notif_sets_progress">%1$d/%2$d Sätze</string>
+    <string name="notif_use_suggestion">Vorschlag</string>
+    <string name="notif_suggestion">Vorschlag: %1$s</string>
     <string name="notif_workout_complete">Alle geplanten Sätze erledigt</string>
 
     <string name="stats_chart_a11y">Fortschrittsdiagramm für %1$s mit %2$d Trainings</string>

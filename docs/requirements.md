@@ -196,6 +196,13 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   every tab with a haptic pattern and a highlighted timer or mini-bar. Without
   a running timer, a rest with the duration of the current exercise can be
   started manually.
+- The Live Activity logs the next set with the entered values. When they differ
+  from the suggested weight and reps, a second button logs the suggestion
+  instead, and both buttons show their values. Without a suggestion, for
+  bodyweight exercises and for unchanged values there is only one button, because
+  it already logs the suggestion. Resting, rest finished and ready each have
+  their own icon, label and badge, never only a different color. Android offers
+  the same in the workout notification.
 - On Android the workout notification takes the place of the Live Activity. From
   Android 16 on it is a Live Update: it stays at the top of the lock screen, and
   a chip in the status bar shows the countdown, `0:00` when the rest is over, or

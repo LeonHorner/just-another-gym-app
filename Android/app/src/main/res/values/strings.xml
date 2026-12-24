@@ -370,12 +370,15 @@
     <string name="notif_perm_body">Allow notifications to see your live rest timer, current set, and check off sets directly from the lock screen.</string>
     <string name="notif_perm_not_now">Not now</string>
     <string name="notif_perm_title">Workout notifications</string>
+    <string name="notif_ready_body">Ready · %1$s</string>
     <string name="notif_ready_fallback">Ready for next set</string>
     <string name="notif_rest_finished_body">Next: %1$s</string>
     <string name="notif_rest_finished_status">Rest finished · Next: %1$s</string>
     <string name="notif_resting_body">Resting · Next: %1$s</string>
     <string name="notif_resting_short">Resting</string>
     <string name="notif_sets_progress">%1$d/%2$d sets</string>
+    <string name="notif_use_suggestion">Suggestion</string>
+    <string name="notif_suggestion">Suggestion: %1$s</string>
     <string name="notif_workout_complete">All planned sets complete</string>
 
     <string name="stats_chart_a11y">Progress chart for %1$s with %2$d sessions</string>
