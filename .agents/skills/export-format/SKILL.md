@@ -21,6 +21,9 @@ version.
   strings. `weightUnit` states the unit of the numbers (older files may use
   `lb`); `defaultWeightUnit` and the `weightUnit` of a gym only state what the
   app shows.
+- `externalVideoURL` is a web address (http or https). Text without a scheme
+  gets `https://`, any other value is dropped, on import as well as when a
+  variant is saved.
 
 ## Backup with photos and videos
 

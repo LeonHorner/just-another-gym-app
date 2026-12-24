@@ -120,10 +120,14 @@ data class Variant(
         return gymAvailability == GymAvailability.allGyms || gymIds.contains(inGymId)
     }
 
-    /** Returns a copy with normalized `baseWeight` and sorted unique `availableWeights`. */
+    /**
+     * Returns a copy with normalized `baseWeight`, sorted unique `availableWeights` and a reference video
+     * link that is a web address or `null`.
+     */
     fun normalized(): Variant = copy(
         baseWeight = normalizeBaseWeight(baseWeight),
         availableWeights = WeightMath.sortedUnique(availableWeights),
+        externalVideoURL = ReferenceVideoLink.url(externalVideoURL),
     )
 
     companion object {
