@@ -76,7 +76,7 @@ struct PlanUpdateTests {
     }
 
     private func text(_ change: PlanChange) -> String {
-        switch change.kind {
+        switch change {
         case .substituted(let old, let new): "\(name(old))>\(name(new))"
         case .workingSets(let exercise, let old, let new): "\(name(exercise)) \(old)>\(new)"
         case .added(let exercise): "+\(name(exercise.exerciseId))\(exercise.sets)"
@@ -123,7 +123,7 @@ struct PlanUpdateTests {
     }
 
     @Test(
-        "detects the differences and takes over all of them",
+        "detects and takes over all differences",
         arguments: [
             ("a3 b3", "0a4 1b2", ["a 3>4", "b 3>2"], "a4 b2"),
             ("a3 b3", "0a3 +x2 1b3", ["+x2"], "a3 x2 b3"),
@@ -150,34 +150,13 @@ struct PlanUpdateTests {
     func detected(planned: String, trained: String, changes: [String], updated: String) throws {
         let update = try #require(detect(planned, trained))
         #expect(update.changes.map(text) == changes)
-        #expect(text(update.updatedDay(selectedIds: Set(update.changes.map(\.id)))) == updated)
-    }
-
-    @Test(
-        "takes over only the selected changes",
-        arguments: [
-            ("a3 b3 c3 d3", "2c4 0x3/1 +y2/1 3d3", ["a>x"], "x3 b3 c3 d3"),
-            ("a3 b3 c3 d3", "2c4 0x3/1 +y2/1 3d3", ["c 3>4", "+y2"], "a3 b3 y2 c4 d3"),
-            ("a3 b3 c3 d3", "2c4 0x3/1 +y2/1 3d3", ["order cxd"], "c3 a3 b3 d3"),
-            ("a3 b3 c3 d3", "2c4 0x3/1 +y2/1 3d3", ["-b"], "a3 c3 d3"),
-            ("a3 b3 c3 d3", "2c4 0x3/1 +y2/1 3d3", ["supersets xy"], "a3 b3 c3 d3"),
-            // A superset without the new order brings its exercises together.
-            ("a3 b3 c3", "0a3/1 2c3/1 1b3", ["supersets ac"], "a3/1 c3/1 b3"),
-            // Declining a removal keeps the superset.
-            ("a3/1 b3/1 c3", "0a4 2c3", ["a 3>4"], "a4/1 b3/1 c3"),
-        ]
-    )
-    func selected(planned: String, trained: String, accepted: [String], updated: String) throws {
-        let update = try #require(detect(planned, trained))
-        let selected = update.changes.filter { accepted.contains(text($0)) }
-        #expect(selected.map(text) == accepted)
-        #expect(text(update.updatedDay(selectedIds: Set(selected.map(\.id)))) == updated)
+        #expect(text(update.updatedDay) == updated)
     }
 
     @Test("a substitute keeps the targets of the plan, an added exercise those of the workout")
     func targets() throws {
         let update = try #require(detect("a3", "0x3 +y2"))
-        let exercises = update.updatedDay(selectedIds: [0, 1]).exercises
+        let exercises = update.updatedDay.exercises
         #expect(
             exercises == [
                 PlanExercise(
@@ -235,15 +214,6 @@ struct PlanUpdateTests {
         #expect(detect("0a4", day: original, plan: plan) == nil)
     }
 
-    @Test("a superset with a declined exercise changes nothing")
-    func supersetWithDeclinedExercise() throws {
-        let update = try #require(detect("a3 b3", "0a3/1 +x3/1 1b3"))
-        #expect(update.changes.map(text) == ["+x3", "supersets ax"])
-
-        #expect(!update.changesDay(selectedIds: [1]))
-        #expect(update.changesDay(selectedIds: [0]))
-    }
-
     @Test("the new version is based on the latest one and keeps its other days")
     func newVersion() throws {
         let day = day("a3")
@@ -256,7 +226,7 @@ struct PlanUpdateTests {
         let now = start.addingTimeInterval(120)
 
         let version = try #require(
-            update.newVersion(of: plan, selectedIds: [0], createdAt: now, reason: "Updated")
+            update.newVersion(of: plan, createdAt: now, reason: "Updated")
         )
 
         #expect(update.planId == plan.id)
@@ -266,7 +236,7 @@ struct PlanUpdateTests {
         #expect(text(version.days[1]) == "a4")
     }
 
-    @Test("no version without a selection or after the day changed")
+    @Test("no version after the day changed")
     func noNewVersion() throws {
         let original = day("a3")
         let plan = plan(original)
@@ -276,9 +246,8 @@ struct PlanUpdateTests {
             PlanVersion(createdAt: start.addingTimeInterval(60), days: [day("a5", id: original.id)])
         )
 
-        #expect(update.newVersion(of: plan, selectedIds: [], createdAt: start, reason: "") == nil)
         #expect(
-            update.newVersion(of: edited, selectedIds: [0], createdAt: start, reason: "") == nil
+            update.newVersion(of: edited, createdAt: start, reason: "") == nil
         )
     }
 }

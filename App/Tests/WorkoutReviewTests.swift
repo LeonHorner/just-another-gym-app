@@ -180,25 +180,25 @@ struct WorkoutReviewTests {
         #expect(try complete(vm, store: store).planUpdate == nil)
     }
 
-    @Test("Only the selected changes of a workout become a new plan version")
-    func selectedChangesBecomePlanVersion() throws {
+    @Test("The changes of a workout become a new plan version")
+    func changesBecomePlanVersion() throws {
         let (store, plan, vm) = try startPlanWorkout()
         vm.addWorkingSet(exerciseIndex: 0)
         vm.removeExercise(at: 1)
         let update = try #require(try complete(vm, store: store).planUpdate)
-        let texts = update.changes.map { PlanChangeText($0, store: store).title }
+        let texts = update.changes.map { AppFormatting.planChangeText($0, exercises: store.snapshot.exercises) }
         #expect(
             texts == [
                 String(appLocalized: "\("Squat"): \(4) instead of \(3) sets"),
                 String(appLocalized: "\("Row") removed"),
             ])
 
-        store.applyPlanUpdate(update, selectedIds: [update.changes[0].id], reason: "Workout")
+        store.applyPlanUpdate(update, reason: "Workout")
 
         let stored = try #require(store.snapshot.plans.first { $0.id == plan.id })
         #expect(stored.versions.count == 2)
         #expect(stored.latestVersion?.reason == "Workout")
-        #expect(stored.latestVersion?.days.first?.exercises.map(\.sets) == [4, 3])
+        #expect(stored.latestVersion?.days.first?.exercises.map(\.sets) == [4])
         #expect(stored.versions.contains { $0.days == plan.versions[0].days })
         #expect(!update.isOpen(in: stored))
     }

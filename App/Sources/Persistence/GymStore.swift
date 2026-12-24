@@ -429,10 +429,10 @@ final class GymStore {
         }
     }
 
-    /// Adds a plan version with the selected changes of a workout. Does nothing when the day was changed meanwhile.
-    func applyPlanUpdate(_ update: PlanUpdate, selectedIds: Set<Int>, reason: String) {
+    /// Adds a plan version with the changes of a workout. Does nothing when the day was changed meanwhile.
+    func applyPlanUpdate(_ update: PlanUpdate, reason: String) {
         guard let plan = snapshot.plans.first(where: { $0.id == update.planId }),
-            let version = update.newVersion(of: plan, selectedIds: selectedIds, createdAt: now(), reason: reason)
+            let version = update.newVersion(of: plan, createdAt: now(), reason: reason)
         else { return }
         appendPlanVersion(version, toPlan: plan.id)
     }

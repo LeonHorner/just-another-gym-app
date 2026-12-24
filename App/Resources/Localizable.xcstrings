@@ -11,12 +11,22 @@
         }
       }
     },
-    "%@ added": {
+    "%@ added with %lld sets": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hinzugefügt"
+            "value": "%1$@ mit %2$lld Sätzen hinzugefügt"
+          }
+        }
+      }
+    },
+    "%@ added with 1 set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mit 1 Satz hinzugefügt"
           }
         }
       }
@@ -297,16 +307,6 @@
         }
       }
     },
-    "%lld sets, %@ reps": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld Sätze, %2$@ Wdh."
-          }
-        }
-      }
-    },
     "%lld variants": {
       "localizations": {
         "de": {
@@ -423,16 +423,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 set"
-          }
-        }
-      }
-    },
-    "1 set, %@ reps": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 Satz, %@ Wdh."
           }
         }
       }
@@ -989,26 +979,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gilt für diese Übungsvariante in diesem Gym, auch in späteren Trainings."
-          }
-        }
-      }
-    },
-    "Apply %lld changes": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Änderungen übernehmen"
-          }
-        }
-      }
-    },
-    "Apply 1 change": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 Änderung übernehmen"
           }
         }
       }
@@ -1627,6 +1597,16 @@
         }
       }
     },
+    "From now on, “%@” changes like this:\n\n%@\n\nPast workouts stay as they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ändert sich ab jetzt bei „%1$@“:\n\n%2$@\n\nFrühere Trainings bleiben unverändert."
+          }
+        }
+      }
+    },
     "Make up %@?": {
       "localizations": {
         "de": {
@@ -1637,12 +1617,12 @@
         }
       }
     },
-    "New order": {
+    "New order: %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neue Reihenfolge"
+            "value": "Neue Reihenfolge: %@"
           }
         }
       }
@@ -1657,32 +1637,22 @@
         }
       }
     },
-    "Reps and rest stay as planned": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wiederholungen und Pause bleiben wie geplant"
-          }
-        }
-      }
-    },
-    "Supersets changed": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supersätze geändert"
-          }
-        }
-      }
-    },
     "Supersets split": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Supersätze aufgelöst"
+          }
+        }
+      }
+    },
+    "Supersets: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supersätze: %@"
           }
         }
       }
@@ -1697,22 +1667,22 @@
         }
       }
     },
+    "Update plan?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan aktualisieren?"
+          }
+        }
+      }
+    },
     "Updated after the workout on %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nach dem Training vom %@ aktualisiert"
-          }
-        }
-      }
-    },
-    "What should apply to “%@” from now on? Past workouts stay as they are.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was soll ab jetzt für „%@“ gelten? Frühere Trainings bleiben unverändert."
           }
         }
       }

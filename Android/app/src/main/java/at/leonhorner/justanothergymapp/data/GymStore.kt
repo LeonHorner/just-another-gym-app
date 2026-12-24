@@ -350,10 +350,10 @@ class GymStore(
         }
     }
 
-    /** Adds a plan version with the selected changes of a workout. Does nothing when the day was changed meanwhile. */
-    fun applyPlanUpdate(update: PlanUpdate, selectedIds: Set<Int>, reason: String) {
+    /** Adds a plan version with the changes of a workout. Does nothing when the day was changed meanwhile. */
+    fun applyPlanUpdate(update: PlanUpdate, reason: String) {
         val plan = _state.value.snapshot.plans.firstOrNull { it.id == update.planId } ?: return
-        val version = update.newVersion(plan, selectedIds, createdAt = now(), reason = reason) ?: return
+        val version = update.newVersion(plan, createdAt = now(), reason = reason) ?: return
         appendPlanVersion(version, plan.id)
     }
 

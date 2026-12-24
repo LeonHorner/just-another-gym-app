@@ -39,7 +39,6 @@ struct WorkoutCompleteView: View {
     let onDone: () -> Void
 
     @State private var didAppear = false
-    @State private var isReviewingPlan = false
 
     private var summary: WorkoutSummary { workout.summary }
 
@@ -49,7 +48,7 @@ struct WorkoutCompleteView: View {
                 header
                 keyFigures
                 if let planUpdate = workout.planUpdate {
-                    PlanUpdateCard(update: planUpdate) { isReviewingPlan = true }
+                    PlanUpdateCard(update: planUpdate, workoutDate: workout.startedAt)
                 }
                 exerciseOverview
             }
@@ -70,11 +69,6 @@ struct WorkoutCompleteView: View {
         }
         .sensoryFeedback(.success, trigger: didAppear)
         .onAppear { didAppear = true }
-        .sheet(isPresented: $isReviewingPlan) {
-            if let planUpdate = workout.planUpdate {
-                PlanUpdateSheet(update: planUpdate, workoutDate: workout.startedAt)
-            }
-        }
     }
 
     private var header: some View {

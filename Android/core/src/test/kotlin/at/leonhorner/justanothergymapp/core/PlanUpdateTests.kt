@@ -1,7 +1,7 @@
 package at.leonhorner.justanothergymapp.core
 
 import at.leonhorner.justanothergymapp.core.model.Plan
-import at.leonhorner.justanothergymapp.core.model.PlanChange.Kind
+import at.leonhorner.justanothergymapp.core.model.PlanChange
 import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.PlanUpdate
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
@@ -11,9 +11,7 @@ import at.leonhorner.justanothergymapp.core.model.WorkoutLayoutEntry
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** Exercises are named by letters: "a3 b3/1" is a with 3 sets, then b with 3 sets in superset 1. */
@@ -57,14 +55,14 @@ class PlanUpdateTests {
         return PlanUpdate.detect(plan.versions[0].id, plan.versions[0].days[0].id, workout(trained), listOf(plan))
     }
 
-    private fun PlanUpdate.text(): List<String> = changes.map { change ->
-        when (val kind = change.kind) {
-            is Kind.Substituted -> "${name(kind.oldExerciseId)}>${name(kind.newExerciseId)}"
-            is Kind.WorkingSets -> "${name(kind.exerciseId)} ${kind.old}>${kind.new}"
-            is Kind.Added -> "+${name(kind.exercise.exerciseId)}${kind.exercise.sets}"
-            is Kind.Removed -> "-${name(kind.exerciseId)}"
-            is Kind.Order -> "order " + kind.exerciseIds.map(::name).joinToString("")
-            is Kind.Supersets -> "supersets " + kind.groups.joinToString(",") { it.map(::name).joinToString("") }
+    private fun PlanUpdate.text(): List<String> = changes.map { kind ->
+        when (kind) {
+            is PlanChange.Substituted -> "${name(kind.oldExerciseId)}>${name(kind.newExerciseId)}"
+            is PlanChange.WorkingSets -> "${name(kind.exerciseId)} ${kind.old}>${kind.new}"
+            is PlanChange.Added -> "+${name(kind.exercise.exerciseId)}${kind.exercise.sets}"
+            is PlanChange.Removed -> "-${name(kind.exerciseId)}"
+            is PlanChange.Order -> "order " + kind.exerciseIds.map(::name).joinToString("")
+            is PlanChange.Supersets -> "supersets " + kind.groups.joinToString(",") { it.map(::name).joinToString("") }
         }
     }
 
@@ -75,14 +73,7 @@ class PlanUpdateTests {
     private fun assertDetected(planned: String, trained: String, changes: List<String>, updated: String) {
         val update = detect(planned, trained)!!
         assertEquals(changes, update.text())
-        assertEquals(updated, update.updatedDay(update.changes.map { it.id }.toSet()).text())
-    }
-
-    private fun assertAccepting(planned: String, trained: String, accepted: List<String>, updated: String) {
-        val update = detect(planned, trained)!!
-        val texts = update.text()
-        assertEquals(accepted, texts.filter { it in accepted })
-        assertEquals(updated, update.updatedDay(update.changes.map { it.id }.filter { texts[it] in accepted }.toSet()).text())
+        assertEquals(updated, update.updatedDay.text())
     }
 
     @Test
@@ -147,7 +138,7 @@ class PlanUpdateTests {
     fun substitutedExerciseKeepsTargetsOfThePlan() {
         assertDetected("a3 b3", "0x3 1b3", listOf("a>x"), "x3 b3")
         val update = detect("a3 b3", "0x3 1b3")!!
-        val exercise = update.updatedDay(setOf(0)).exercises[0]
+        val exercise = update.updatedDay.exercises[0]
         assertEquals(PlanExercise(id('x'), 3, planRange, 120, null, "note a"), exercise)
     }
 
@@ -189,27 +180,6 @@ class PlanUpdateTests {
     }
 
     @Test
-    fun onlySelectedChangesAreTakenOver() {
-        val planned = "a3 b3 c3 d3"
-        val trained = "2c4 0x3/1 +y2/1 3d3"
-        assertAccepting(planned, trained, listOf("a>x"), "x3 b3 c3 d3")
-        assertAccepting(planned, trained, listOf("c 3>4", "+y2"), "a3 b3 y2 c4 d3")
-        assertAccepting(planned, trained, listOf("order cxd"), "c3 a3 b3 d3")
-        assertAccepting(planned, trained, listOf("-b"), "a3 c3 d3")
-        assertAccepting(planned, trained, listOf("supersets xy"), "a3 b3 c3 d3")
-    }
-
-    @Test
-    fun aSupersetWithoutTheNewOrderBringsItsExercisesTogether() {
-        assertAccepting("a3 b3 c3", "0a3/1 2c3/1 1b3", listOf("supersets ac"), "a3/1 c3/1 b3")
-    }
-
-    @Test
-    fun aKeptSupersetSurvivesADeclinedRemoval() {
-        assertAccepting("a3/1 b3/1 c3", "0a4 2c3", listOf("a 3>4"), "a4/1 b3/1 c3")
-    }
-
-    @Test
     fun freeWorkoutsAndUnknownPlansHaveNoUpdate() {
         val plan = plan(day("a3"))
         val trained = workout("0a4")
@@ -235,7 +205,7 @@ class PlanUpdateTests {
         val update = PlanUpdate.detect(plan.versions[0].id, day.id, workout("0a4"), listOf(edited))!!
         val now = start.plusSeconds(120)
 
-        val version = update.newVersion(edited, setOf(0), createdAt = now, reason = "Updated")!!
+        val version = update.newVersion(edited, createdAt = now, reason = "Updated")!!
 
         assertEquals(plan.id, update.planId)
         assertEquals(now, version.createdAt)
@@ -245,21 +215,11 @@ class PlanUpdateTests {
     }
 
     @Test
-    fun noVersionWithoutASelectionOrAfterTheDayChanged() {
+    fun noVersionAfterTheDayChanged() {
         val plan = plan(day("a3"))
         val update = PlanUpdate.detect(plan.versions[0].id, plan.versions[0].days[0].id, workout("0a4"), listOf(plan))!!
         val edited = plan.copy(versions = plan.versions + PlanVersion(createdAt = start.plusSeconds(60), days = listOf(day("a5"))))
 
-        assertNull(update.newVersion(plan, emptySet(), createdAt = start, reason = ""))
-        assertNull(update.newVersion(edited, setOf(0), createdAt = start, reason = ""))
-    }
-
-    @Test
-    fun aSupersetWithADeclinedExerciseChangesNothing() {
-        val update = detect("a3 b3", "0a3/1 +x3/1 1b3")!!
-        assertEquals(listOf("+x3", "supersets ax"), update.text())
-
-        assertFalse(update.changesDay(setOf(1)))
-        assertTrue(update.changesDay(setOf(0)))
+        assertNull(update.newVersion(edited, createdAt = start, reason = ""))
     }
 }

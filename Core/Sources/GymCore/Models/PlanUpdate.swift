@@ -31,22 +31,16 @@ public struct WorkoutLayoutEntry: Sendable, Equatable {
     }
 }
 
-/// One difference between a workout and its plan day. The user can take it over on its own.
-public struct PlanChange: Sendable, Equatable, Identifiable {
-    public enum Kind: Sendable, Equatable {
-        case substituted(oldExerciseId: UUID, newExerciseId: UUID)
-        case workingSets(exerciseId: UUID, old: Int, new: Int)
-        case added(PlanExercise)
-        case removed(exerciseId: UUID)
-        /// New order of the exercises that stay in the plan.
-        case order(exerciseIds: [UUID])
-        /// All supersets of the workout; empty when none is left.
-        case supersets([[UUID]])
-    }
-
-    public let id: Int
-    public let kind: Kind
-    let slot: Int?
+/// One difference between a workout and its plan day.
+public enum PlanChange: Sendable, Equatable {
+    case substituted(oldExerciseId: UUID, newExerciseId: UUID)
+    case workingSets(exerciseId: UUID, old: Int, new: Int)
+    case added(PlanExercise)
+    case removed(exerciseId: UUID)
+    /// New order of the exercises that stay in the plan.
+    case order(exerciseIds: [UUID])
+    /// All supersets of the workout; empty when none is left.
+    case supersets([[UUID]])
 }
 
 extension TrainingDay {
@@ -62,7 +56,7 @@ extension TrainingDay {
 /// Structural differences between a finished workout and the plan day it was started from.
 public struct PlanUpdate: Sendable, Equatable {
     /// An exercise with a stable identity: its position in the plan day, or a higher number when it was added.
-    private struct Slot: Sendable, Equatable {
+    private struct Slot {
         var id: Int
         var exercise: PlanExercise
     }
@@ -72,8 +66,9 @@ public struct PlanUpdate: Sendable, Equatable {
     public let planId: UUID
     /// The day as it is in the plan now.
     public let day: TrainingDay
+    /// The day with all changes of the workout.
+    public let updatedDay: TrainingDay
     public let changes: [PlanChange]
-    private let workout: [Slot]
 
     /// Compares a workout with its plan day. Nil for free workouts, without structural differences, and when the
     /// day was changed or deleted since the workout started.
@@ -97,92 +92,27 @@ public struct PlanUpdate: Sendable, Equatable {
         else { return nil }
         let slots = slots(planned: planned, workout: workout)
         let changes = changes(planned: planned, slots: slots)
-        return changes.isEmpty
-            ? nil : PlanUpdate(planId: plan.id, day: day, changes: changes, workout: slots)
+        guard !changes.isEmpty else { return nil }
+        var updatedDay = day
+        updatedDay.exercises = slots.map(\.exercise)
+        return PlanUpdate(planId: plan.id, day: day, updatedDay: updatedDay, changes: changes)
     }
 
     // MARK: - Applying
-
-    /// The plan day with only the changes in `selectedIds`.
-    public func updatedDay(selectedIds: Set<Int>) -> TrainingDay {
-        var substituted: Set<Int> = []
-        var resized: Set<Int> = []
-        var added: Set<Int> = []
-        var removed: Set<Int> = []
-        var takesOrder = false
-        var takesSupersets = false
-        for change in changes where selectedIds.contains(change.id) {
-            switch change.kind {
-            case .substituted: substituted.formUnion([change.slot].compactMap { $0 })
-            case .workingSets: resized.formUnion([change.slot].compactMap { $0 })
-            case .added: added.formUnion([change.slot].compactMap { $0 })
-            case .removed: removed.formUnion([change.slot].compactMap { $0 })
-            case .order: takesOrder = true
-            case .supersets: takesSupersets = true
-            }
-        }
-
-        let plan = day.workoutExercises
-        let workoutOrder = workout.map(\.id)
-        let kept = workoutOrder.filter(plan.indices.contains)
-        var order = takesOrder ? kept : kept.sorted()
-        Self.insert(workoutOrder.filter(added.contains), into: &order, reference: workoutOrder)
-        Self.insert(
-            plan.indices.filter { !kept.contains($0) && !removed.contains($0) },
-            into: &order,
-            reference: Array(plan.indices)
-        )
-
-        let trained = Dictionary(uniqueKeysWithValues: workout.map { ($0.id, $0.exercise) })
-        var exercises = order.compactMap { slot -> PlanExercise? in
-            let old = plan.indices.contains(slot) ? plan[slot] : nil
-            let new = trained[slot]
-            guard var exercise = old ?? new else { return nil }
-            if let new, substituted.contains(slot) { exercise.exerciseId = new.exerciseId }
-            if let new, resized.contains(slot) { exercise.sets = new.sets }
-            exercise.supersetGroup = takesSupersets ? new?.supersetGroup : old?.supersetGroup
-            return exercise
-        }
-        exercises.gatherSupersets()
-        exercises.unlinkSeparatedExercises()
-        var result = day
-        result.exercises = exercises
-        return result
-    }
-
-    /// False when the selected changes only make sense together with others, for example a superset with a declined
-    /// exercise.
-    public func changesDay(selectedIds: Set<Int>) -> Bool {
-        updatedDay(selectedIds: selectedIds).exercises != day.workoutExercises
-    }
 
     /// Whether `plan` still has the day the changes were detected for.
     public func isOpen(in plan: Plan) -> Bool {
         plan.latestVersion?.days.contains(day) ?? false
     }
 
-    /// A new version of `plan` with the changes in `selectedIds`; nil without a change or when the day was edited
-    /// meanwhile.
-    public func newVersion(of plan: Plan, selectedIds: Set<Int>, createdAt: Date, reason: String)
-        -> PlanVersion?
-    {
-        guard let days = plan.latestVersion?.days, isOpen(in: plan),
-            changesDay(selectedIds: selectedIds)
-        else { return nil }
+    /// A new version of `plan` with the changes; nil when the day was edited meanwhile.
+    public func newVersion(of plan: Plan, createdAt: Date, reason: String) -> PlanVersion? {
+        guard let days = plan.latestVersion?.days, isOpen(in: plan) else { return nil }
         return PlanVersion(
             createdAt: createdAt,
             reason: reason,
-            days: days.map { $0.id == day.id ? updatedDay(selectedIds: selectedIds) : $0 }
+            days: days.map { $0.id == day.id ? updatedDay : $0 }
         )
-    }
-
-    /// Inserts each slot behind the closest one that precedes it in `reference`, or at the front.
-    private static func insert(_ slots: [Int], into order: inout [Int], reference: [Int]) {
-        for slot in slots {
-            let before = reference.prefix { $0 != slot }.last(where: order.contains)
-            let index = before.flatMap(order.firstIndex).map { $0 + 1 } ?? 0
-            order.insert(slot, at: index)
-        }
     }
 
     // MARK: - Detecting
@@ -276,42 +206,37 @@ public struct PlanUpdate: Sendable, Equatable {
 
     private static func changes(planned: [PlanExercise], slots: [Slot]) -> [PlanChange] {
         var result: [PlanChange] = []
-        func add(_ kind: PlanChange.Kind, slot: Int? = nil) {
-            result.append(PlanChange(id: result.count, kind: kind, slot: slot))
-        }
         for slot in slots {
             let new = slot.exercise
             guard planned.indices.contains(slot.id) else {
-                add(.added(new), slot: slot.id)
+                result.append(.added(new))
                 continue
             }
             let old = planned[slot.id]
             if old.exerciseId != new.exerciseId {
-                add(
-                    .substituted(oldExerciseId: old.exerciseId, newExerciseId: new.exerciseId),
-                    slot: slot.id
+                result.append(
+                    .substituted(oldExerciseId: old.exerciseId, newExerciseId: new.exerciseId)
                 )
             }
             if old.sets != new.sets {
-                add(
-                    .workingSets(exerciseId: new.exerciseId, old: old.sets, new: new.sets),
-                    slot: slot.id
+                result.append(
+                    .workingSets(exerciseId: new.exerciseId, old: old.sets, new: new.sets)
                 )
             }
         }
         let kept = slots.filter { planned.indices.contains($0.id) }
         for index in planned.indices where !kept.contains(where: { $0.id == index }) {
-            add(.removed(exerciseId: planned[index].exerciseId), slot: index)
+            result.append(.removed(exerciseId: planned[index].exerciseId))
         }
         if kept.map(\.id) != kept.map(\.id).sorted() {
-            add(.order(exerciseIds: kept.map(\.exercise.exerciseId)))
+            result.append(.order(exerciseIds: kept.map(\.exercise.exerciseId)))
         }
         let plannedGroups = supersets(kept.map { Slot(id: $0.id, exercise: planned[$0.id]) })
         let workoutGroups = supersets(slots)
         if Set(plannedGroups.map { Set($0.map(\.id)) })
             != Set(workoutGroups.map { Set($0.map(\.id)) })
         {
-            add(.supersets(workoutGroups.map { $0.map(\.exercise.exerciseId) }))
+            result.append(.supersets(workoutGroups.map { $0.map(\.exercise.exerciseId) }))
         }
         return result
     }

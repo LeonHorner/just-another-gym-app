@@ -36,10 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -78,8 +75,6 @@ fun WorkoutCompleteScreen(workout: CompletedWorkout, store: GymStore, darkTheme:
     val improvedColor = if (darkTheme) GymThemeTokens.CompletedTextDark else GymThemeTokens.CompletedTextLight
     val improvedBackground = if (darkTheme) GymThemeTokens.CompletedRowDark else GymThemeTokens.CompletedRowLight
     val summary = workout.summary
-
-    var isReviewingPlan by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
 
@@ -137,7 +132,7 @@ fun WorkoutCompleteScreen(workout: CompletedWorkout, store: GymStore, darkTheme:
             }
             item { KeyFigures(summary, workout.weightUnit) }
             workout.planUpdate?.let { update ->
-                item { PlanUpdateCard(update, store, onReview = { isReviewingPlan = true }) }
+                item { PlanUpdateCard(update, workout.startedAt, store) }
             }
             item {
                 Text(
@@ -152,11 +147,6 @@ fun WorkoutCompleteScreen(workout: CompletedWorkout, store: GymStore, darkTheme:
                 ExerciseSummaryCard(entry, name, variant, workout.weightUnit, improvedColor)
             }
         }
-    }
-
-    val planUpdate = workout.planUpdate
-    if (planUpdate != null && isReviewingPlan) {
-        PlanUpdateSheet(planUpdate, workout.startedAt, store, onDismiss = { isReviewingPlan = false })
     }
 }
 

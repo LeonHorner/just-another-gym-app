@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -114,7 +116,7 @@ class WorkoutScreenUiTests {
     }
 
     @Test
-    fun aFinishedWorkoutOffersToUpdateThePlanWithTheSelectedChanges() {
+    fun aFinishedWorkoutOffersToUpdateThePlanWithItsChanges() {
         val controller = manager.activeController.value!!
         repeat(2) { controller.toggleCheckOff(0, it, store) }
         controller.addWorkingSet(0)
@@ -123,18 +125,18 @@ class WorkoutScreenUiTests {
         manager.finishWorkout()
 
         compose.onNodeWithText("Update plan").performScrollTo().performClick()
-        compose.onNodeWithText("Squat removed").performClick()
-        compose.onNodeWithText("Apply 1 change").performClick()
+        compose.onNodeWithText("• Bench: 3 instead of 2 sets\n• Squat removed", substring = true).assertExists()
+        compose.onNode(hasText("Update plan") and hasAnyAncestor(isDialog())).performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText("Plan updated").assertExists()
         val plan = store.state.value.snapshot.plans.single()
-        assertEquals(listOf(3, 2, 2, 2), plan.latestVersion!!.days.single().exercises.map { it.sets })
+        assertEquals(listOf(3, 2, 2), plan.latestVersion!!.days.single().exercises.map { it.sets })
         assertEquals(2, plan.versions.size)
     }
 
     @Test
-    fun cancellingTheReviewLeavesThePlanUntouched() {
+    fun cancellingLeavesThePlanUntouched() {
         val controller = manager.activeController.value!!
         controller.toggleCheckOff(0, 0, store)
         controller.addWorkingSet(0)
@@ -142,7 +144,7 @@ class WorkoutScreenUiTests {
         manager.finishWorkout()
 
         compose.onNodeWithText("Update plan").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Cancel").performClick()
+        compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText("Update plan").assertExists()
