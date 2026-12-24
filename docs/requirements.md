@@ -289,7 +289,7 @@ logs it. The normative examples are in
 
 | Statistic | Content | Period |
 |---|---|---|
-| Volume per muscle group | Working sets and tonnage per week; primary counts fully, secondary half | week, 4 and 12 weeks |
+| Volume per muscle group | Working sets and tonnage per week, with a bar for the sets in relation to the group with the most; primary counts fully, secondary half | week, 4 and 12 weeks |
 | Progress per variant | Top set and estimated 1RM (Epley) | all history |
 | Frequency | Sessions per week, days since each training day | 12 weeks |
 | Records | Best weight, repetitions at weight, estimated 1RM per variant | all history |
@@ -318,7 +318,10 @@ logs it. The normative examples are in
   to an imported own exercise with the same name.
 - Own photos and short videos per variant are recorded with the camera or
   picked from the photo library and stored locally. External videos are only
-  linked, never copied into the app.
+  linked, never copied into the app. A link is a web address (http or https);
+  an address without a scheme gets https. Any other link cannot be saved and is
+  dropped when a backup is imported, and the host of a link is shown before it
+  is opened.
 
 ## AI plan suggestions
 
@@ -337,13 +340,23 @@ logs it. The normative examples are in
 
 - Full JSON export and import (backup), versioned by
   [`spec/export.schema.json`](../spec/export.schema.json), as a file through the
-  Files app and the share sheet. Settings show when a backup was last saved or
+  Files app and the share sheet. Photos and videos of variants are not part of
+  a backup, which the settings say. They also show how many workouts are not in
+  a backup yet, without reminding of it, and when a backup was last saved or
   shared.
 - An id that a backup file contains more than once is imported once, with its
   first entry.
 - An import takes over the default weight unit only while no workout is logged.
   Otherwise the imported gyms keep the unit of the backup as their own.
+- Android: if the stored data cannot be read, the app says so instead of
+  showing an empty app, and saves nothing until this is solved, so the data is
+  never replaced. A copy of the data file can be saved or shared. Starting
+  empty moves the unreadable file aside instead of deleting it.
 - Later: optional iCloud sync.
+- iOS: if the stored data cannot be opened when the app starts, the app says so
+  instead of stopping. It offers to try again, to share a copy of the data
+  files and to start with empty data. Starting empty sets the unreadable files
+  aside instead of deleting them.
 
 ## Settings
 

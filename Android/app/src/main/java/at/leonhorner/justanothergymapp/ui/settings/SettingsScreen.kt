@@ -45,12 +45,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.export.BackupMergePreview
+import at.leonhorner.justanothergymapp.core.export.BackupStatus
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.data.AppAppearance
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -290,8 +292,12 @@ fun SettingsScreen(
 
             // Backup & Data
             item {
+                // States what a backup made now would add. It is shown where the backup is made and nowhere
+                // else, so that it informs without reminding.
+                val notInBackup = BackupStatus.workoutsNotInBackup(state.snapshot.sessions, prefState.lastBackupAt)
                 GymSectionCard(
                     header = stringResource(R.string.settings_section_backup),
+                    footer = stringResource(R.string.settings_backup_media_hint),
                     contentPadding = PaddingValues(0.dp),
                 ) {
                     SettingsActionRow(
@@ -304,9 +310,16 @@ fun SettingsScreen(
                     SettingsActionRow(
                         icon = Icons.Filled.FileUpload,
                         label = stringResource(R.string.settings_export_backup),
-                        subtitle = prefState.lastBackupAt?.let {
-                            stringResource(R.string.settings_last_backup, backupDateFormatter.format(it))
-                        } ?: stringResource(R.string.settings_last_backup_none),
+                        subtitle = listOfNotNull(
+                            prefState.lastBackupAt?.let {
+                                stringResource(R.string.settings_last_backup, backupDateFormatter.format(it))
+                            } ?: stringResource(R.string.settings_last_backup_none),
+                            if (notInBackup > 0) {
+                                pluralStringResource(R.plurals.settings_not_in_backup, notInBackup, notInBackup)
+                            } else {
+                                null
+                            },
+                        ).joinToString("\n"),
                         onClick = { exportBackupLauncher.launch(BackupSharing.fileName(store.now())) },
                     )
                     SettingsDivider()

@@ -242,7 +242,7 @@ struct TrainingCalendarSheet: View {
             ) { _, symbol in
                 Text(symbol)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)
@@ -288,7 +288,7 @@ struct TrainingCalendarSheet: View {
             if monthCount > 0 || month <= today {
                 Text(AppFormatting.formatSessionCount(monthCount))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
         }
         .padding(.top, 18)
@@ -329,7 +329,7 @@ struct TrainingCalendarSheet: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .foregroundStyle(isSelected ? Color.white : date > today ? Color.secondary : Color.primary)
+                    .foregroundStyle(isSelected ? Color.white : date > today ? Color.secondaryText : Color.primary)
                     .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 4 : 0)
                     .frame(minWidth: 30, minHeight: 30)
                     .background {
@@ -460,7 +460,7 @@ struct TrainingCalendarSheet: View {
                         .font(.body.weight(.semibold))
                     Text(AppFormatting.formatDate(entry.measuredAt, date: .omitted, time: .shortened))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
                 Spacer()
                 Text(AppFormatting.formatWeight(entry.weight, unit: store.weightUnit))
@@ -496,7 +496,7 @@ struct TrainingCalendarSheet: View {
             sessionCount == 0 ? String(appLocalized: "No workout") : AppFormatting.formatSessionCount(sessionCount)
         )
         .font(.subheadline)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
 
         return ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -529,11 +529,11 @@ struct TrainingCalendarSheet: View {
                                     .foregroundStyle(.primary)
                                 Text(sessionMetadata(session))
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                                 if dynamicTypeSize.isAccessibilitySize {
                                     Text(AppFormatting.formatSetCount(workingSetCount(in: session)))
                                         .font(.caption.weight(.medium))
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.secondaryText)
                                         .monospacedDigit()
                                 }
                             }
@@ -541,7 +541,7 @@ struct TrainingCalendarSheet: View {
                             if !dynamicTypeSize.isAccessibilitySize {
                                 Text(AppFormatting.formatSetCount(workingSetCount(in: session)))
                                     .font(.caption.weight(.medium))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                                     .monospacedDigit()
                             }
                             Image(systemName: "chevron.right")

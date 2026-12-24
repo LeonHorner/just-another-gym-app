@@ -93,11 +93,11 @@ struct WorkoutHistoryView: View {
                     .foregroundStyle(.primary)
                 Text(sessionMetadata(session))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                 if dynamicTypeSize.isAccessibilitySize {
                     Text("\(setSummary) · \(durationText)")
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                         .monospacedDigit()
                 }
             }
@@ -106,11 +106,11 @@ struct WorkoutHistoryView: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(durationText)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                         .monospacedDigit()
                     Text(setSummary)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                         .monospacedDigit()
                 }
             }

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LeonHorner/just-another-gym-app/blob/main/spec/media-backup.schema.json",
+  "title": "Just Another Gym App backup with photos and videos",
+  "description": "Describes media.json in a backup with photos and videos. Such a backup is a ZIP archive with backup.json (see export.schema.json), media.json and one entry per media file, named media/<id>.<fileExtension> with the id in lower case. All entries are stored without compression (method 0), without encryption and without ZIP64, so an archive is smaller than 4 GB. Other entries are ignored. Draft until the first release: version 1 may still change. Importers ignore unknown properties.",
+  "type": "object",
+  "required": [
+    "formatVersion",
+    "files"
+  ],
+  "properties": {
+    "formatVersion": {
+      "const": 1
+    },
+    "files": {
+      "description": "In the order in which the media of a variant is shown.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "variantId",
+          "fileExtension"
+        ],
+        "properties": {
+          "id": {
+            "description": "Identity of the media file. It stays the same when the file is exported in another format, and an import skips files whose id is already on the device.",
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "description": "The variant in backup.json that the file belongs to.",
+            "type": "string",
+            "format": "uuid"
+          },
+          "fileExtension": {
+            "description": "Format of the file, for example jpg, heic, mov or mp4.",
+            "type": "string",
+            "pattern": "^[a-z0-9]{1,10}$"
+          }
+        }
+      }
+    }
+  }
+}

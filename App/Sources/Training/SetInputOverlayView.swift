@@ -150,7 +150,7 @@ struct SetInputOverlayView: View {
                             if let prefix = weightSignPrefix {
                                 Text(prefix)
                                     .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.6)
                             }
@@ -159,7 +159,7 @@ struct SetInputOverlayView: View {
                                 .monospacedDigit()
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
-                                .foregroundStyle(currentFieldText.isEmpty ? .secondary : .primary)
+                                .foregroundStyle(currentFieldText.isEmpty ? AnyShapeStyle(.secondaryText) : AnyShapeStyle(.primary))
                                 .padding(.horizontal, 4)
                                 .background(
                                     RoundedRectangle(cornerRadius: 6)
@@ -172,7 +172,7 @@ struct SetInputOverlayView: View {
                         }
                         Text(liveDisplayCaption)
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity, minHeight: 56)
@@ -216,7 +216,7 @@ struct SetInputOverlayView: View {
                 if let totalLoadText {
                     Text(totalLoadText)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
 
                 // Quick-pick / reset-to-suggestion pills

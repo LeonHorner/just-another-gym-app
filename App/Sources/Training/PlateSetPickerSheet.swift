@@ -104,7 +104,7 @@ struct PlateSetPickerSheet: View {
                         .foregroundStyle(.primary)
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
                 Spacer()
                 if isSelected {
