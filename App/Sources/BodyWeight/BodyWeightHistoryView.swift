@@ -70,7 +70,7 @@ struct BodyWeightHistoryView: View {
                 if let change = BodyWeightLog.change(in: entries, period: period, now: now) {
                     Text(AppFormatting.formatWeightChange(change, in: period, unit: store.weightUnit))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
             }
             Picker(String(appLocalized: "Period"), selection: $period) {
@@ -82,7 +82,7 @@ struct BodyWeightHistoryView: View {
             if shown.isEmpty {
                 Text(String(appLocalized: "No entries in this period."))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             } else {
                 BodyWeightChart(entries: shown, unit: store.weightUnit)
                     .frame(height: 190)
@@ -102,7 +102,7 @@ struct BodyWeightHistoryView: View {
                     Text(AppFormatting.formatDate(entry.measuredAt, date: .abbreviated, time: .omitted))
                     Text(caption(entry))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
                 Spacer()
                 Text(AppFormatting.formatWeight(entry.weight, unit: store.weightUnit))

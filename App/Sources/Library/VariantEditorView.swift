@@ -125,12 +125,12 @@ struct VariantEditorView: View {
                 if gymAvailability == .allGyms {
                     Text(String(appLocalized: "Available automatically in every current and future gym with one shared history."))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 } else {
                     if store.snapshot.gyms.isEmpty {
                         Text(String(appLocalized: "No gyms added yet. You can leave this unassigned and assign it later."))
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                     } else {
                         ForEach(store.snapshot.gyms) { gym in
                             let isSelected = selectedGymIds.contains(gym.id)
@@ -159,7 +159,7 @@ struct VariantEditorView: View {
                                 : String(appLocalized: "Selected gyms share one history and weight progression for this machine.")
                         )
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                     }
                 }
             } header: {
@@ -483,7 +483,7 @@ struct VariantEditorView: View {
                 .keyboardType(.decimalPad)
                 .focused($focusedWeightEntry, equals: id)
             Text(unit.rawValue)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
             Button(role: .destructive) {
                 weightIncrement.removeEntry(id: id)
             } label: {

@@ -84,7 +84,7 @@ struct ExerciseFormView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                 Text(
                     selection.wrappedValue.isEmpty
                         ? String(appLocalized: "None selected")

@@ -37,7 +37,7 @@ struct PlanUpdateCard: View {
                     .font(.body.weight(.semibold))
                 Text(overview)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
             .accessibilityElement(children: .combine)
             Button {

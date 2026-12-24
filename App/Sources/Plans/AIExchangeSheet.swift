@@ -32,7 +32,7 @@ struct AIExchangeSheet: View {
                 Section {
                     Text(String(appLocalized: "Share your plan and recent history with any AI assistant you choose. The app never sends data automatically."))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                     LabeledTextField(
                         title: String(appLocalized: "Request for AI (optional)"),
                         placeholder: String(appLocalized: "e.g., focus on upper back"),
@@ -137,21 +137,21 @@ struct AIExchangeSheet: View {
             if let oldSummary = change.oldSummary, let newSummary = change.newSummary, oldSummary != newSummary {
                 Text("\(oldSummary) → \(newSummary)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             } else if let newSummary = change.newSummary {
                 Text(newSummary)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             } else if let oldSummary = change.oldSummary {
                 Text(oldSummary)
                     .font(.caption)
                     .strikethrough()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
             if let reason = change.reason, !reason.isEmpty {
                 Text(reason)
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
         }
     }
@@ -172,7 +172,7 @@ struct AIExchangeSheet: View {
         case .removed: return .red
         case .modified: return .orange
         case .reordered: return .blue
-        case .unchanged: return .secondary
+        case .unchanged: return .secondaryText
         }
     }
 

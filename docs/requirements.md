@@ -289,7 +289,7 @@ logs it. The normative examples are in
 
 | Statistic | Content | Period |
 |---|---|---|
-| Volume per muscle group | Working sets and tonnage per week; primary counts fully, secondary half | week, 4 and 12 weeks |
+| Volume per muscle group | Working sets and tonnage per week, with a bar for the sets in relation to the group with the most; primary counts fully, secondary half | week, 4 and 12 weeks |
 | Progress per variant | Top set and estimated 1RM (Epley) | all history |
 | Frequency | Sessions per week, days since each training day | 12 weeks |
 | Records | Best weight, repetitions at weight, estimated 1RM per variant | all history |
@@ -353,6 +353,10 @@ logs it. The normative examples are in
   never replaced. A copy of the data file can be saved or shared. Starting
   empty moves the unreadable file aside instead of deleting it.
 - Later: optional iCloud sync.
+- iOS: if the stored data cannot be opened when the app starts, the app says so
+  instead of stopping. It offers to try again, to share a copy of the data
+  files and to start with empty data. Starting empty sets the unreadable files
+  aside instead of deleting them.
 
 ## Settings
 

@@ -260,7 +260,7 @@ struct PlanEditorView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(String(appLocalized: "Reps"))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             repPresetButtons(dayIndex: dayIndex, exerciseIndex: exerciseIndex, range: range)
@@ -271,7 +271,7 @@ struct PlanEditorView: View {
                 HStack(spacing: 8) {
                     Text(String(appLocalized: "Reps"))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                     Spacer()
                     repPresetButtons(dayIndex: dayIndex, exerciseIndex: exerciseIndex, range: range)
                 }
@@ -372,7 +372,7 @@ struct PlanEditorView: View {
         } label: {
             Image(systemName: "ellipsis.circle")
                 .font(.title3)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
                 .frame(width: 44, height: 44)
         }
         .accessibilityLabel(String(appLocalized: "Actions"))

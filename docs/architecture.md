@@ -296,6 +296,13 @@ Dated entries; newest last. Each states the decision and its rationale.
   after records were kept. The ids therefore stay known when a switch is turned off
   or all data in the app is deleted. Calories belong to their workout, so removing
   them means writing the workout again without them.
+- **2026-12-24 — iOS keeps running when its store cannot be opened.** The app
+  stopped at launch in that case, which left deleting the app, and with it the
+  data, as the only way out. The launch now reports the failure and the app shows
+  a recovery screen instead of its tabs. Starting empty renames the store files
+  instead of deleting them, because a later version may be able to read them. The
+  draft of a running workout is renamed with them, and the standard exercises are
+  offered again.
 - **2026-12-24 — The IPA names its HealthKit entitlement in an ad-hoc signature.**
   A sideloading tool signs the app again and decides which entitlements it
   requests. Without HealthKit the switches stay off and the settings explain it.

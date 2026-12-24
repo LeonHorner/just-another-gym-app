@@ -142,7 +142,7 @@ struct GymDetailView: View {
                             .font(.body.weight(.medium))
                         Text(AppFormatting.formatPlateSummary(plateSet, unit: weightUnit))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                     }
                     .padding(.vertical, 2)
                 }
@@ -208,7 +208,7 @@ struct GymDetailView: View {
             if assignedVariants.isEmpty {
                 Text(String(appLocalized: "No gym-specific machines assigned yet. You can assign them here or directly inside your workout."))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             } else {
                 ForEach(assignedVariants) { variant in
                     NavigationLink {
@@ -243,7 +243,7 @@ struct GymDetailView: View {
             if allGymsVariants.isEmpty {
                 Text(String(appLocalized: "No universal variants yet."))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             } else {
                 ForEach(allGymsVariants) { variant in
                     NavigationLink {
@@ -321,20 +321,20 @@ struct GymDetailView: View {
             HStack(spacing: 6) {
                 Text(AppFormatting.localizedEquipment(variant.equipment))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                 if let base = variant.baseWeight {
                     Text("·")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                     Text(String(appLocalized: "Base weight: \(AppFormatting.formatWeightNumber(base, unit: weightUnit)) \(weightUnit.rawValue)"))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
             }
             if !variant.settings.isEmpty {
                 Label(variant.settings, systemImage: "slider.horizontal.3")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .lineLimit(1)
             }
         }
