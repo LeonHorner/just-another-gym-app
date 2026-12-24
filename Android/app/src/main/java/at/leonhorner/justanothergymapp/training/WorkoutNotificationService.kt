@@ -24,19 +24,22 @@ object WorkoutNotificationBridge {
     var onSkipRest: (() -> Unit)? = null
     var onDismissRestFinished: (() -> Unit)? = null
     var onCheckOffCurrentSet: (() -> Unit)? = null
+    var onUseSuggestion: (() -> Unit)? = null
 
     fun clear() {
         onExtendRest = null
         onSkipRest = null
         onDismissRestFinished = null
         onCheckOffCurrentSet = null
+        onUseSuggestion = null
     }
 }
 
 /**
  * Persistent ongoing Foreground Service notification serving as the Android counterpart
  * to the iOS Live Activity: shows active exercise, set progress, live countdown chronometer,
- * and direct action buttons (extend, skip or dismiss the rest, check off the next set).
+ * and direct action buttons (extend, skip or dismiss the rest, check off the next set
+ * with its entered or its suggested values).
  * On Android 16 and later it is a Live Update with a chip in the status bar.
  */
 class WorkoutNotificationService : Service() {
@@ -68,6 +71,10 @@ class WorkoutNotificationService : Service() {
             }
             ACTION_CHECK_OFF -> {
                 WorkoutNotificationBridge.onCheckOffCurrentSet?.invoke()
+                return START_NOT_STICKY
+            }
+            ACTION_USE_SUGGESTION -> {
+                WorkoutNotificationBridge.onUseSuggestion?.invoke()
                 return START_NOT_STICKY
             }
             ACTION_LIVE_UPDATE_DISMISSED -> {
@@ -120,6 +127,7 @@ class WorkoutNotificationService : Service() {
         val exerciseName = intent.getStringExtra(EXTRA_EXERCISE_NAME).orEmpty().ifEmpty { localized.getString(R.string.app_name) }
         val setLabel = intent.getStringExtra(EXTRA_SET_LABEL).orEmpty()
         val targetSummary = intent.getStringExtra(EXTRA_TARGET_SUMMARY).orEmpty()
+        val suggestionSummary = intent.getStringExtra(EXTRA_SUGGESTION_SUMMARY)
         val completedSets = intent.getIntExtra(EXTRA_COMPLETED_SETS, 0)
         val totalSets = intent.getIntExtra(EXTRA_TOTAL_SETS, 0)
         val canCheckOff = intent.getBooleanExtra(EXTRA_CAN_CHECK_OFF, false)
@@ -150,13 +158,26 @@ class WorkoutNotificationService : Service() {
                 localized.getString(R.string.workout_rest_finished)
             }
             PHASE_WORKOUT_COMPLETE -> localized.getString(R.string.notif_workout_complete)
-            else -> targetSummary.ifBlank { localized.getString(R.string.notif_ready_fallback) }
+            else -> if (targetSummary.isNotBlank()) {
+                localized.getString(R.string.notif_ready_body, targetSummary)
+            } else {
+                localized.getString(R.string.notif_ready_fallback)
+            }
+        }
+        val suggestion = suggestionSummary?.let { localized.getString(R.string.notif_suggestion, it) }
+        // Each state has its own icon, because color alone does not tell them apart.
+        val icon = when (phase) {
+            PHASE_RESTING -> R.drawable.ic_notification_rest
+            PHASE_REST_FINISHED -> R.drawable.ic_notification_rest_finished
+            else -> R.drawable.ic_notification
         }
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ONGOING_ID)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(icon)
             .setContentTitle(title)
-            .setContentText(body)
+            .setContentText(listOfNotNull(body, suggestion).joinToString(" · "))
+            // The expanded notification has room for a second line, so that the suggestion is not cut off.
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(body, suggestion).joinToString("\n")))
             .setSubText(progressText.ifBlank { null })
             .setContentIntent(contentPending)
             .setOngoing(true)
@@ -183,26 +204,25 @@ class WorkoutNotificationService : Service() {
             builder.setColor(GymThemeTokens.FinishedBackground.toArgb()).setColorized(true)
         }
 
-        // Android shows at most three actions.
-        when (phase) {
-            PHASE_RESTING -> {
-                builder.addAction(0, "+15 s", serviceActionPending(1, ACTION_EXTEND_15))
-                if (!canCheckOff) builder.addAction(0, "+30 s", serviceActionPending(2, ACTION_EXTEND_30))
-                builder.addAction(0, localized.getString(R.string.workout_skip), serviceActionPending(3, ACTION_SKIP_REST))
-            }
-            PHASE_REST_FINISHED -> {
-                builder.addAction(0, "+15 s", serviceActionPending(1, ACTION_EXTEND_15))
-                builder.addAction(0, "+30 s", serviceActionPending(2, ACTION_EXTEND_30))
-                if (!canCheckOff) {
-                    builder.addAction(0, localized.getString(R.string.workout_dismiss), serviceActionPending(4, ACTION_DISMISS_FINISHED))
-                }
-            }
-        }
-        if (canCheckOff && phase != PHASE_WORKOUT_COMPLETE) {
-            builder.addAction(0, localized.getString(R.string.notif_check_off), serviceActionPending(5, ACTION_CHECK_OFF))
-        }
+        workoutNotificationActions(phase, canCheckOff, hasSuggestion = suggestionSummary != null)
+            .forEach { builder.addAction(it) }
 
         return builder.build()
+    }
+
+    private fun NotificationCompat.Builder.addAction(action: WorkoutNotificationAction) {
+        when (action) {
+            WorkoutNotificationAction.Extend15 -> addAction(0, "+15 s", serviceActionPending(1, ACTION_EXTEND_15))
+            WorkoutNotificationAction.Extend30 -> addAction(0, "+30 s", serviceActionPending(2, ACTION_EXTEND_30))
+            WorkoutNotificationAction.SkipRest ->
+                addAction(0, localized.getString(R.string.workout_skip), serviceActionPending(3, ACTION_SKIP_REST))
+            WorkoutNotificationAction.DismissFinished ->
+                addAction(0, localized.getString(R.string.workout_dismiss), serviceActionPending(4, ACTION_DISMISS_FINISHED))
+            WorkoutNotificationAction.UseSuggestion ->
+                addAction(0, localized.getString(R.string.notif_use_suggestion), serviceActionPending(7, ACTION_USE_SUGGESTION))
+            WorkoutNotificationAction.CheckOff ->
+                addAction(0, localized.getString(R.string.notif_check_off), serviceActionPending(5, ACTION_CHECK_OFF))
+        }
     }
 
     private fun postFinishedAlert(title: String, target: String) {
@@ -273,6 +293,7 @@ class WorkoutNotificationService : Service() {
         const val ACTION_SKIP_REST = "at.leonhorner.justanothergymapp.ACTION_SKIP_REST"
         const val ACTION_DISMISS_FINISHED = "at.leonhorner.justanothergymapp.ACTION_DISMISS_FINISHED"
         const val ACTION_CHECK_OFF = "at.leonhorner.justanothergymapp.ACTION_CHECK_OFF"
+        const val ACTION_USE_SUGGESTION = "at.leonhorner.justanothergymapp.ACTION_USE_SUGGESTION"
         const val ACTION_LIVE_UPDATE_DISMISSED = "at.leonhorner.justanothergymapp.ACTION_LIVE_UPDATE_DISMISSED"
 
         const val PHASE_READY = "ready"
@@ -284,6 +305,7 @@ class WorkoutNotificationService : Service() {
         const val EXTRA_EXERCISE_NAME = "exerciseName"
         const val EXTRA_SET_LABEL = "setLabel"
         const val EXTRA_TARGET_SUMMARY = "targetSummary"
+        const val EXTRA_SUGGESTION_SUMMARY = "suggestionSummary"
         const val EXTRA_COMPLETED_SETS = "completedSets"
         const val EXTRA_TOTAL_SETS = "totalSets"
         const val EXTRA_CAN_CHECK_OFF = "canCheckOff"
@@ -309,6 +331,7 @@ class WorkoutNotificationService : Service() {
                 putExtra(EXTRA_EXERCISE_NAME, snapshot.exerciseName)
                 putExtra(EXTRA_SET_LABEL, snapshot.setLabel)
                 putExtra(EXTRA_TARGET_SUMMARY, snapshot.targetSummary)
+                putExtra(EXTRA_SUGGESTION_SUMMARY, snapshot.suggestionSummary)
                 putExtra(EXTRA_COMPLETED_SETS, snapshot.completedSets)
                 putExtra(EXTRA_TOTAL_SETS, snapshot.totalSets)
                 putExtra(EXTRA_CAN_CHECK_OFF, snapshot.canCheckOff)

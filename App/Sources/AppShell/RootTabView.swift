@@ -370,6 +370,12 @@ struct RootTabView: View {
             syncLiveActivity(for: vm)
             persistActiveDraft()
         }
+        LiveActivityActionBridge.onUseSuggestion = { [weak vm] in
+            guard let vm else { return }
+            vm.useSuggestionFromLiveActivity(store: store)
+            syncLiveActivity(for: vm)
+            persistActiveDraft()
+        }
     }
 
     private func syncLiveActivity(for vm: ActiveWorkoutViewModel) {
@@ -381,6 +387,7 @@ struct RootTabView: View {
         LiveActivityActionBridge.onExtendRest = nil
         LiveActivityActionBridge.onSkipRest = nil
         LiveActivityActionBridge.onCheckOffCurrentSet = nil
+        LiveActivityActionBridge.onUseSuggestion = nil
     }
 
     private func minimizedWorkoutSubtitle(vm: ActiveWorkoutViewModel) -> String {
