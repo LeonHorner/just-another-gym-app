@@ -54,6 +54,19 @@ final class Check: XCTestCase {
         shot("h9-result")
     }
 
+    @MainActor func testEnergy() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiCheck", "-energyCheck", "-noWeights", "-AppleLanguages", "(de)", "-AppleLocale", "de_AT"]
+        app.launch()
+        shot("k1-none")
+        app.launchArguments.append("-oldWeight")
+        app.launch()
+        shot("k2-old")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Geschätzt mit'")).firstMatch.tap()
+        shot("k3-editor")
+        app.buttons["Speichern"].firstMatch.tap()
+        shot("k4-new")
+    }
     @MainActor func testHealthSettings() {
         let app = start([])
         app.tabBars.buttons["Einstellungen"].tap()

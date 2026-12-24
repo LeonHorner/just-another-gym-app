@@ -19,6 +19,9 @@ struct JustAnotherGymApp: App {
                         BodyWeightEntry(measuredAt: store.now().addingTimeInterval(Double(index - 11) * 7 * 86_400), weight: weight))
                 }
             }
+            if ProcessInfo.processInfo.arguments.contains("-oldWeight") {
+                store.saveBodyWeight(BodyWeightEntry(measuredAt: store.now().addingTimeInterval(-45 * 86_400), weight: 82))
+            }
             _store = State(initialValue: store)
             UserDefaults.standard.removeObject(forKey: AppPreferences.bodyWeightKey)
             UserDefaults.standard.removeObject(forKey: HealthSync.featuresKey)
@@ -78,22 +81,20 @@ struct JustAnotherGymApp: App {
         try? await Task.sleep(for: .seconds(4))
         await health.turnOn(.calories)
         try? await Task.sleep(for: .seconds(4))
+        await health.turnOn(.readBodyWeight)
+        status("read on")
+        try? await Task.sleep(for: .seconds(4))
         await health.turnOn(.writeBodyWeight)
-        status("before read")
+        status("write on")
         var first = BodyWeightEntry(measuredAt: Date().addingTimeInterval(-20000), weight: 81)
         store.saveBodyWeight(first)
         await health.sync().value
-        await dump("weight, write only")
-        await raw("write only")
-        try? await Task.sleep(for: .seconds(4))
-        await health.turnOn(.readBodyWeight)
-        status("after read")
-        await dump("read on")
+        await dump("weight")
         first.weight = 82
         store.saveBodyWeight(first)
         await health.sync().value
         await dump("weight changed")
-        await raw("after read")
+        await raw("after change")
         var session = WorkoutSession(startedAt: Date().addingTimeInterval(-7200), durationSeconds: 3600)
         store.saveSession(session)
         await health.sync().value
@@ -112,6 +113,19 @@ struct JustAnotherGymApp: App {
 
     var body: some Scene {
         WindowGroup {
+            if ProcessInfo.processInfo.arguments.contains("-energyCheck") { energyCheck } else { root }
+        }
+    }
+
+    @ViewBuilder private var energyCheck: some View {
+        if let session = store.snapshot.sessions.first {
+            let copy = WorkoutSession(startedAt: session.startedAt, durationSeconds: 3720, exercises: session.exercises)
+            WorkoutCompleteView(workout: CompletedWorkout(session: copy, title: "Pull", store: store), onDone: {})
+                .environment(store).environment(health).environment(\.locale, preferences.effectiveLocale)
+        }
+    }
+
+    private var root: some View {
             RootTabView()
                 .dismissesKeyboardOnOutsideTap()
                 .environment(store)
@@ -134,6 +148,5 @@ struct JustAnotherGymApp: App {
                 .preferredColorScheme(preferences.appearance.colorScheme)
                 .environment(\.locale, preferences.effectiveLocale)
                 .modelContainer(store.modelContainer)
-        }
     }
 }
