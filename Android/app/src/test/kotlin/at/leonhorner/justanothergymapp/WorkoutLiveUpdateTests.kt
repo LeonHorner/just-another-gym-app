@@ -25,18 +25,18 @@ class WorkoutLiveUpdateTests {
     }
 
     @Test
-    fun withoutLiveUpdatesOnlyAFinishedRestOrWorkoutIsColored() {
+    fun withoutLiveUpdatesOnlyARunningRestOrFinishedWorkoutIsColored() {
         for (phase in allPhases) {
             val presentation = presentation(phase, canPostLiveUpdates = false)
 
             assertFalse(presentation.requestsPromotion, phase)
-            assertEquals(phase == PHASE_REST_FINISHED || phase == PHASE_WORKOUT_COMPLETE, presentation.isColorized, phase)
+            assertEquals(phase == PHASE_RESTING || phase == PHASE_WORKOUT_COMPLETE, presentation.isColorized, phase)
         }
     }
 
     @Test
     fun aDismissedLiveUpdateIsNotPromotedAgain() {
-        val presentation = presentation(PHASE_REST_FINISHED, wasDismissed = true)
+        val presentation = presentation(PHASE_RESTING, wasDismissed = true)
 
         assertFalse(presentation.requestsPromotion)
         assertTrue(presentation.isColorized)

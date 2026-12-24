@@ -201,7 +201,7 @@ class WorkoutNotificationService : Service() {
 
         if (presentation.isColorized) {
             // The system picks a readable text color for the solid background.
-            builder.setColor(GymThemeTokens.FinishedBackground.toArgb()).setColorized(true)
+            builder.setColor(GymThemeTokens.SolidGreen.toArgb()).setColorized(true)
         }
 
         workoutNotificationActions(phase, canCheckOff, hasSuggestion = suggestionSummary != null)

@@ -45,7 +45,7 @@ internal data class WorkoutNotificationPresentation(
             wasDismissed: Boolean,
         ): WorkoutNotificationPresentation {
             val isLiveUpdate = canPostLiveUpdates && !wasDismissed
-            val isFinished = phase == WorkoutNotificationService.PHASE_REST_FINISHED ||
+            val isGreen = phase == WorkoutNotificationService.PHASE_RESTING ||
                 phase == WorkoutNotificationService.PHASE_WORKOUT_COMPLETE
             return WorkoutNotificationPresentation(
                 requestsPromotion = isLiveUpdate,
@@ -56,7 +56,7 @@ internal data class WorkoutNotificationPresentation(
                     else -> null
                 },
                 // Android does not promote colorized notifications.
-                isColorized = isFinished && !isLiveUpdate,
+                isColorized = isGreen && !isLiveUpdate,
                 keepsFinishedAlert = phase == WorkoutNotificationService.PHASE_REST_FINISHED,
             )
         }

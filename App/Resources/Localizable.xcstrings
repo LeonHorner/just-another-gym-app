@@ -11,6 +11,46 @@
         }
       }
     },
+    "%@ added with %lld sets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ mit %2$lld Sätzen hinzugefügt"
+          }
+        }
+      }
+    },
+    "%@ added with 1 set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mit 1 Satz hinzugefügt"
+          }
+        }
+      }
+    },
+    "%@ and %lld more changes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ und %2$lld weitere Änderungen"
+          }
+        }
+      }
+    },
+    "%@ and 1 more change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ und 1 weitere Änderung"
+          }
+        }
+      }
+    },
     "%@ in 12 weeks": {
       "localizations": {
         "de": {
@@ -57,6 +97,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ mehr als beim letzten Mal"
+          }
+        }
+      }
+    },
+    "%@ removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernt"
+          }
+        }
+      }
+    },
+    "%@ replaces %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ersetzt %2$@"
           }
         }
       }
@@ -151,6 +211,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, trained"
+          }
+        }
+      }
+    },
+    "%@: %lld instead of %lld sets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld statt %3$lld Sätze"
+          }
+        }
+      }
+    },
+    "%@: %lld instead of 1 set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld statt 1 Satz"
           }
         }
       }
@@ -1637,6 +1717,16 @@
         }
       }
     },
+    "From now on, “%@” changes like this:\n\n%@\n\nPast workouts stay as they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ändert sich ab jetzt bei „%1$@“:\n\n%2$@\n\nFrühere Trainings bleiben unverändert."
+          }
+        }
+      }
+    },
     "Delete entries": {
       "localizations": {
         "de": {
@@ -1803,6 +1893,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ nachholen?"
+          }
+        }
+      }
+    },
+    "New order: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Reihenfolge: %@"
+          }
+        }
+      }
+    },
+    "Plan updated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan aktualisiert"
+          }
+        }
+      }
+    },
+    "Supersets split": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supersätze aufgelöst"
+          }
+        }
+      }
+    },
+    "Supersets: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supersätze: %@"
+          }
+        }
+      }
+    },
+    "Update plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan aktualisieren"
+          }
+        }
+      }
+    },
+    "Update plan?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan aktualisieren?"
+          }
+        }
+      }
+    },
+    "Updated after the workout on %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Training vom %@ aktualisiert"
           }
         }
       }
@@ -6522,6 +6682,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your plans, exercises, and gyms stay intact."
+          }
+        }
+      }
+    },
+    "Your workout differs from the plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training weicht vom Plan ab"
           }
         }
       }

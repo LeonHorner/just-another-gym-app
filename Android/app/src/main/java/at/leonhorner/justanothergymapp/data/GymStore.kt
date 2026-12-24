@@ -9,6 +9,7 @@ import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.Plan
+import at.leonhorner.justanothergymapp.core.model.PlanUpdate
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.SkippedTrainingDay
 import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
@@ -361,6 +362,13 @@ class GymStore(
             }
             current.copy(snapshot = current.snapshot.copy(plans = updatedPlans))
         }
+    }
+
+    /** Adds a plan version with the changes of a workout. Does nothing when the day was changed meanwhile. */
+    fun applyPlanUpdate(update: PlanUpdate, reason: String) {
+        val plan = _state.value.snapshot.plans.firstOrNull { it.id == update.planId } ?: return
+        val version = update.newVersion(plan, createdAt = now(), reason = reason) ?: return
+        appendPlanVersion(version, plan.id)
     }
 
     /** Plans the number of cycles, or removes the end of the plan with null. */

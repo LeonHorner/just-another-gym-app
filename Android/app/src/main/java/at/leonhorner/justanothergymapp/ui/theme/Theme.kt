@@ -26,8 +26,8 @@ object GymThemeTokens {
     val CompletedRowDark = Color(0xFF144021)
     val CompletedTextDark = Color(0xFF8AE8A1)
 
-    /** Solid green behind white text (>= 6:1) for a finished rest and a finished workout. */
-    val FinishedBackground = Color(0xFF126B2E)
+    /** Solid green behind white text (>= 6:1) for a running rest, logged sets and a finished workout. */
+    val SolidGreen = Color(0xFF126B2E)
 
     val WarningBgLight = Color(0xFFFFF2D6)
     val WarningTextLight = Color(0xFF734705)

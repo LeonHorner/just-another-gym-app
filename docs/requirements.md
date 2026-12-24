@@ -53,6 +53,14 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - Plans are versioned. Every change, manual or from an AI suggestion, creates a
   new version with date and reason; past sessions keep their version. Saving
   without a change or with only a new duration keeps the current version.
+- After a workout that changed its plan day, the completion summary offers to
+  **update the plan**. It compares added, removed and substituted exercises, the
+  order, the number of working sets and supersets; warm-ups, weights, repetitions
+  and RIR do not count, and neither do exercises or sets that were left out. A
+  confirmation lists the changes; confirming takes over all of them as a new
+  version of the plan, cancelling leaves the plan as it is.
+  Nothing is offered for free workouts or when the day was edited during the
+  workout.
 
 ## Gyms and exercise variants
 
@@ -207,8 +215,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   instead, and both buttons show their values. Without a suggestion, for
   bodyweight exercises and for unchanged values there is only one button, because
   it already logs the suggestion. Resting, rest finished and ready each have
-  their own icon, label and badge, never only a different color. Android offers
-  the same in the workout notification.
+  their own icon, label and badge, never only a different color. Only a running
+  rest and a finished workout have a green background. The rest timer in the app
+  is green while it runs, too. Android offers the same in the workout
+  notification.
 - On Android the workout notification takes the place of the Live Activity. From
   Android 16 on it is a Live Update: it stays at the top of the lock screen, and
   a chip in the status bar shows the countdown, `0:00` when the rest is over, or

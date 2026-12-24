@@ -4,12 +4,22 @@ import SwiftUI
 /// A saved workout whose result is shown before returning to the Training tab.
 struct CompletedWorkout {
     let title: String
+    let startedAt: Date
     let summary: WorkoutSummary
     let weightUnit: WeightUnit
+    /// Changes the user can take over into the plan; nil when the workout followed it.
+    let planUpdate: PlanUpdate?
 
     @MainActor
-    init(session: WorkoutSession, title: String, store: GymStore) {
+    init(session: WorkoutSession, title: String, store: GymStore, layout: [WorkoutLayoutEntry] = []) {
         self.title = title
+        startedAt = session.startedAt
+        planUpdate = PlanUpdate.detect(
+            planVersionId: session.planVersionId,
+            trainingDayId: session.trainingDayId,
+            workout: layout,
+            plans: store.snapshot.plans
+        )
         weightUnit = store.weightUnit(forGym: session.gymId)
         summary = WorkoutSummaryEngine.summarize(
             session,
@@ -38,6 +48,9 @@ struct WorkoutCompleteView: View {
             VStack(spacing: 20) {
                 header
                 keyFigures
+                if let planUpdate = workout.planUpdate {
+                    PlanUpdateCard(update: planUpdate, workoutDate: workout.startedAt)
+                }
                 if let health, health.problem != nil, health.enabled.contains(.workouts) {
                     Text(String(appLocalized: "Saved in the app, but not written to Apple Health yet. See Settings."))
                         .font(.footnote)
@@ -205,7 +218,7 @@ private struct CompletionCheckmark: View {
             Image(systemName: "checkmark.circle.fill")
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(.white, AppTheme.restFinishedBackground)
+                .foregroundStyle(.white, AppTheme.solidGreen)
                 .frame(width: size, height: size)
                 .scaleEffect(isShown || reduceMotion ? 1 : 0.3)
                 .opacity(isShown || reduceMotion ? 1 : 0)

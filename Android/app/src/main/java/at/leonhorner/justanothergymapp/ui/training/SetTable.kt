@@ -314,7 +314,7 @@ private fun SetActionButton(
             },
         )
         val container = when {
-            row.isCompleted -> GymThemeTokens.FinishedBackground
+            row.isCompleted -> GymThemeTokens.SolidGreen
             canCheckOff -> MaterialTheme.colorScheme.primary
             else -> MaterialTheme.colorScheme.surfaceVariant
         }

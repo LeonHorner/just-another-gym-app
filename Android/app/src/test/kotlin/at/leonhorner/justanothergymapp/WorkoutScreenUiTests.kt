@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -49,6 +51,8 @@ class WorkoutScreenUiTests {
     @get:Rule
     val folder = TemporaryFolder()
 
+    private var clock = Instant.ofEpochSecond(1_800_000_000)
+    private lateinit var store: GymStore
     private lateinit var manager: ActiveWorkoutSessionManager
 
     private val workout get() = manager.activeController.value!!.state.value
@@ -57,7 +61,7 @@ class WorkoutScreenUiTests {
 
     @Before
     fun startWorkout() {
-        val store = GymStore(GymLocalStorage(folder.root), LocalMediaStorage(folder.root), { Instant.ofEpochSecond(1_800_000_000) })
+        store = GymStore(GymLocalStorage(folder.root), LocalMediaStorage(folder.root), { clock })
         val exercises = listOf("Bench", "Row", "Curl", "Squat").map { store.saveExercise(Exercise(name = it)) }
         names = exercises.associate { it.id to it.name }
         exercises.forEach { store.saveVariant(Variant(exerciseId = it.id, equipment = "None", weightKind = WeightKind.bodyweight)) }
@@ -109,5 +113,52 @@ class WorkoutScreenUiTests {
 
         assertEquals(listOf("Row", "Bench", "Curl", "Squat"), order)
         assertEquals(listOf(null, null, null, null), workout.exercises.map { it.supersetGroup })
+    }
+
+    @Test
+    fun aFinishedWorkoutOffersToUpdateThePlanWithItsChanges() {
+        val controller = manager.activeController.value!!
+        repeat(2) { controller.toggleCheckOff(0, it, store) }
+        controller.addWorkingSet(0)
+        controller.removeExercise(3)
+        clock = clock.plusSeconds(3600)
+        manager.finishWorkout()
+
+        compose.onNodeWithText("Update plan").performScrollTo().performClick()
+        compose.onNodeWithText("• Bench: 3 instead of 2 sets\n• Squat removed", substring = true).assertExists()
+        compose.onNode(hasText("Update plan") and hasAnyAncestor(isDialog())).performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Plan updated").assertExists()
+        val plan = store.state.value.snapshot.plans.single()
+        assertEquals(listOf(3, 2, 2), plan.latestVersion!!.days.single().exercises.map { it.sets })
+        assertEquals(2, plan.versions.size)
+    }
+
+    @Test
+    fun cancellingLeavesThePlanUntouched() {
+        val controller = manager.activeController.value!!
+        controller.toggleCheckOff(0, 0, store)
+        controller.addWorkingSet(0)
+        clock = clock.plusSeconds(3600)
+        manager.finishWorkout()
+
+        compose.onNodeWithText("Update plan").performScrollTo().performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Update plan").assertExists()
+        assertEquals(1, store.state.value.snapshot.plans.single().versions.size)
+    }
+
+    @Test
+    fun aWorkoutThatFollowedThePlanOffersNoUpdate() {
+        manager.activeController.value!!.toggleCheckOff(0, 0, store)
+        clock = clock.plusSeconds(3600)
+        manager.finishWorkout()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Workout complete").assertExists()
+        compose.onNodeWithText("Update plan").assertDoesNotExist()
     }
 }

@@ -110,7 +110,12 @@ class ActiveWorkoutSessionManager(
         val controller = _activeController.value ?: return
         val session = controller.saveSession(store)
         clearActiveSession()
-        _completedWorkout.value = CompletedWorkout.from(session, controller.state.value.title, store.state.value.snapshot)
+        _completedWorkout.value = CompletedWorkout.from(
+            session = session,
+            title = controller.state.value.title,
+            snapshot = store.state.value.snapshot,
+            layout = controller.workoutLayout(),
+        )
     }
 
     fun dismissCompletedWorkout() {

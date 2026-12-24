@@ -129,34 +129,32 @@ struct RestTimerLiveActivity: Widget {
                     label: { EmptyView() },
                     currentValueLabel: { EmptyView() }
                 )
-                .tint(.blue)
+                .tint(.white)
                 .accessibilityHidden(true)
             }
 
             actionButtons(state: state)
         }
         .padding(14)
-        .foregroundStyle(isFinishedPhase(state.phase) ? Color.white : Color.primary)
+        .foregroundStyle(solidBackground(for: state.phase) == nil ? Color.primary : Color.white)
     }
 
-    /// Icon and name of the state. A filled badge means resting, an outlined one ready for the next set, and an
-    /// inverted one on green finished, so that the states differ in more than color.
+    /// Icon and name of the state: inverted on the green of a running rest, filled when the rest is over, and outlined
+    /// when ready for the next set, so that the states differ in more than color.
     private func statusBadge(state: RestTimerAttributes.ContentState) -> some View {
-        let isFinished = isFinishedPhase(state.phase)
+        let background = solidBackground(for: state.phase)
         return Label(statusTitle(for: state), systemImage: compactIcon(for: state.phase))
             .font(.footnote.weight(.bold))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            .foregroundStyle(
-                isFinished ? Self.finishedBackground : state.phase == .resting ? Color.white : Color.primary
-            )
+            .foregroundStyle(background ?? (state.phase == .restFinished ? Color.white : Color.primary))
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background {
                 switch state.phase {
                 case .ready: Capsule().strokeBorder(Color.blue, lineWidth: 1.5)
-                case .resting: Capsule().fill(Self.actionBlue)
-                case .restFinished, .workoutComplete: Capsule().fill(Color.white)
+                case .restFinished: Capsule().fill(Self.solidBlue)
+                case .resting, .workoutComplete: Capsule().fill(Color.white)
                 }
             }
     }
@@ -194,7 +192,7 @@ struct RestTimerLiveActivity: Widget {
 
     /// Two ways to log the set, each with the values it logs. Logging also ends the rest, so one rest button is enough.
     private func suggestionButtons(suggestion: String, state: RestTimerAttributes.ContentState) -> some View {
-        let isFinished = isFinishedPhase(state.phase)
+        let background = solidBackground(for: state.phase)
         return HStack(spacing: 8) {
             if state.phase != .ready {
                 Button(intent: ExtendRestTimerIntent(seconds: 15)) {
@@ -204,14 +202,14 @@ struct RestTimerLiveActivity: Widget {
                         .frame(maxHeight: .infinity)
                 }
                 .buttonStyle(.bordered)
-                .tint(isFinished ? Color.white : nil)
+                .tint(background == nil ? nil : Color.white)
             }
 
             Button(intent: UseSuggestionIntent()) {
                 valueLabel(Text(text("Suggestion", state)), values: suggestion)
             }
             .buttonStyle(.bordered)
-            .tint(isFinished ? Color.white : Color.blue)
+            .tint(background == nil ? Color.blue : Color.white)
             .accessibilityLabel(Text("\(text("Use suggestion", state)), \(suggestion)"))
 
             if state.canCheckOff {
@@ -220,10 +218,10 @@ struct RestTimerLiveActivity: Widget {
                         Text("\(Image(systemName: "checkmark")) \(text("Check off", state))"),
                         values: state.targetSummary
                     )
-                    .foregroundStyle(isFinished ? Self.finishedBackground : Color.white)
+                    .foregroundStyle(background ?? Color.white)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(isFinished ? Color.white : Self.actionBlue)
+                .tint(background == nil ? Self.solidBlue : Color.white)
                 .accessibilityLabel(Text("\(text("Check off", state)), \(state.targetSummary)"))
             }
         }
@@ -255,9 +253,38 @@ struct RestTimerLiveActivity: Widget {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
+                .tint(.white)
 
                 Button(intent: SkipRestTimerIntent()) {
                     Text(text("Skip", state))
+                        .font(.caption.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(.white)
+
+                if state.canCheckOff {
+                    Button(intent: CheckOffCurrentSetIntent()) {
+                        Label(text("Check off", state), systemImage: "checkmark")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Self.solidGreen)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.white)
+                }
+            }
+        case .restFinished:
+            HStack(spacing: 8) {
+                Button(intent: ExtendRestTimerIntent(seconds: 15)) {
+                    Text("+15 s")
+                        .font(.caption.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+
+                Button(intent: ExtendRestTimerIntent(seconds: 30)) {
+                    Text("+30 s")
                         .font(.caption.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
@@ -271,36 +298,7 @@ struct RestTimerLiveActivity: Widget {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(Self.actionBlue)
-                }
-            }
-        case .restFinished:
-            HStack(spacing: 8) {
-                Button(intent: ExtendRestTimerIntent(seconds: 15)) {
-                    Text("+15 s")
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .tint(.white)
-
-                Button(intent: ExtendRestTimerIntent(seconds: 30)) {
-                    Text("+30 s")
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .tint(.white)
-
-                if state.canCheckOff {
-                    Button(intent: CheckOffCurrentSetIntent()) {
-                        Label(text("Check off", state), systemImage: "checkmark")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(Self.finishedBackground)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.white)
+                    .tint(Self.solidBlue)
                 }
             }
         case .ready:
@@ -312,7 +310,7 @@ struct RestTimerLiveActivity: Widget {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Self.actionBlue)
+                .tint(Self.solidBlue)
             } else {
                 Text(text("Open app to enter weight", state))
                     .font(.caption)
@@ -365,25 +363,33 @@ struct RestTimerLiveActivity: Widget {
     }
 
     /// Solid green that keeps white text at 6:1 or better in Light and Dark Mode.
-    private static let finishedBackground = Color(red: 0.07, green: 0.42, blue: 0.18)
+    private static let solidGreen = Color(red: 0.07, green: 0.42, blue: 0.18)
     /// Dark blue that keeps white text at 6:1 in Light and Dark Mode.
-    private static let actionBlue = Color(red: 0, green: 0.34, blue: 0.85)
-    /// Light green for text on the always black Dynamic Island.
-    private static let finishedIslandAccent = Color(red: 0.54, green: 0.91, blue: 0.63)
+    private static let solidBlue = Color(red: 0, green: 0.34, blue: 0.85)
+    /// Light green and blue for text on the always black Dynamic Island.
+    private static let islandGreen = Color(red: 0.54, green: 0.91, blue: 0.63)
+    private static let islandBlue = Color(red: 0.3, green: 0.64, blue: 1)
 
-    private func isFinishedPhase(_ phase: LiveActivityPhase) -> Bool {
-        phase == .restFinished || phase == .workoutComplete
+    /// Green while resting and at the end of the workout. `nil` keeps the normal background.
+    private func solidBackground(for phase: LiveActivityPhase) -> Color? {
+        switch phase {
+        case .ready, .restFinished: return nil
+        case .resting, .workoutComplete: return Self.solidGreen
+        }
     }
 
     private func bannerAccent(for phase: LiveActivityPhase) -> Color {
-        isFinishedPhase(phase) ? .white : .blue
+        solidBackground(for: phase) == nil ? .blue : .white
     }
 
     private func islandAccent(for phase: LiveActivityPhase) -> Color {
-        isFinishedPhase(phase) ? Self.finishedIslandAccent : .blue
+        switch phase {
+        case .ready, .restFinished: return Self.islandBlue
+        case .resting, .workoutComplete: return Self.islandGreen
+        }
     }
 
     private func backgroundTint(for phase: LiveActivityPhase) -> Color {
-        isFinishedPhase(phase) ? Self.finishedBackground : Color(.secondarySystemBackground)
+        solidBackground(for: phase) ?? Color(.secondarySystemBackground)
     }
 }

@@ -65,8 +65,8 @@ fun RestTimerBar(
         is RestTimerState.Running -> TimerSurface(
             icon = Icons.Filled.Timer,
             status = AppFormatting.formatCountdown(snapshot.remainingSeconds),
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            containerColor = GymThemeTokens.SolidGreen,
+            contentColor = Color.White,
             adjustments = listOf(-15, 15),
             dismissLabel = stringResource(R.string.workout_skip),
             onAdjust = onAdjust,
@@ -75,8 +75,8 @@ fun RestTimerBar(
         is RestTimerState.Finished -> TimerSurface(
             icon = Icons.Filled.CheckCircle,
             status = stringResource(R.string.workout_rest_finished),
-            containerColor = GymThemeTokens.FinishedBackground,
-            contentColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             adjustments = listOf(15, 30),
             dismissLabel = stringResource(R.string.workout_dismiss),
             onAdjust = onAdjust,

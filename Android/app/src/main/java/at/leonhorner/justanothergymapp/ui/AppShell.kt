@@ -399,12 +399,10 @@ private fun ActiveWorkoutMiniBar(
     val variantLabel = storeState.variantLabel(workout.currentExercise?.variantId)
     val subtitle = listOfNotNull(currentExName, variantLabel, gymName).joinToString(" · ")
     val isRestFinished = timerSnap.state is RestTimerState.Finished
-    val contentColor = if (isRestFinished) Color.White else MaterialTheme.colorScheme.onSurface
-    val secondaryColor = if (isRestFinished) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
         onClick = onOpen,
-        color = if (isRestFinished) GymThemeTokens.FinishedBackground else MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shadowElevation = 6.dp,
         shape = MaterialTheme.shapes.large,
         modifier = Modifier
@@ -421,7 +419,7 @@ private fun ActiveWorkoutMiniBar(
             Icon(
                 imageVector = if (isRestFinished) Icons.Filled.CheckCircle else Icons.Filled.PlayArrow,
                 contentDescription = null,
-                tint = if (isRestFinished) Color.White else MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.width(10.dp))
@@ -431,14 +429,14 @@ private fun ActiveWorkoutMiniBar(
                     Text(
                         text = stringResource(R.string.workout_rest_finished),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = contentColor,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                     )
                 } else {
                     Text(
                         text = workout.title,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = contentColor,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -447,7 +445,7 @@ private fun ActiveWorkoutMiniBar(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = secondaryColor,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -457,7 +455,7 @@ private fun ActiveWorkoutMiniBar(
             when (timerSnap.state) {
                 is RestTimerState.Running -> {
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = GymThemeTokens.SolidGreen,
                         shape = RoundedCornerShape(999.dp),
                     ) {
                         Row(
@@ -467,14 +465,14 @@ private fun ActiveWorkoutMiniBar(
                             Icon(
                                 imageVector = Icons.Filled.Timer,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = Color.White,
                                 modifier = Modifier.size(14.dp),
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = AppFormatting.formatCountdown(timerSnap.remainingSeconds),
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                color = Color.White,
                             )
                         }
                     }
