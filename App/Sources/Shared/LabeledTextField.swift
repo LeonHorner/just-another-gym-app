@@ -15,11 +15,11 @@ struct LabeledTextField: View {
             if let systemImage {
                 Label(title, systemImage: systemImage)
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             } else {
                 Text(title)
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
 
             if let lineLimit {

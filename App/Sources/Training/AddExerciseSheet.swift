@@ -37,7 +37,7 @@ struct AddExerciseSheet: View {
                             if !ex.primaryMuscles.isEmpty {
                                 Text(AppFormatting.localizedMusclesJoined(ex.primaryMuscles))
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                             }
                         }
                         .frame(minHeight: 44)

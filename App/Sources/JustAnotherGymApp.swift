@@ -3,41 +3,44 @@ import SwiftUI
 
 @main
 struct JustAnotherGymApp: App {
-    @State private var store: GymStore
+    @State private var launch: AppLaunch
     @State private var preferences = AppPreferences()
-    @State private var health: HealthSync
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        let container: ModelContainer
-        do {
-            container = try ModelContainerFactory.makeContainer(inMemory: false)
-        } catch {
-            fatalError("Failed to initialize SwiftData ModelContainer: \(error)")
-        }
-        let store = GymStore(modelContainer: container)
-        let useGerman = AppFormatting.currentLanguageIsGerman()
-        store.addStandardExercises(useGerman: useGerman)
-        // Follows a change of the iPhone language, which restarts the app.
-        store.localizeStandardExercises(useGerman: useGerman)
-        _store = State(initialValue: store)
-        _health = State(initialValue: HealthSync(store: store))
+        _launch = State(initialValue: AppLaunch())
     }
 
     var body: some Scene {
         WindowGroup {
-            RootTabView()
-                .dismissesKeyboardOnOutsideTap()
-                .environment(store)
-                .environment(preferences)
-                .environment(health)
-                .environment(\.tracksBodyWeight, preferences.tracksBodyWeight)
-                .onChange(of: scenePhase, initial: true) { _, phase in
-                    if phase == .active { health.sync() }
+            Group {
+                switch launch.state {
+                case .ready(let store, let health):
+                    RootTabView()
+                        .dismissesKeyboardOnOutsideTap()
+                        .environment(store)
+                        .environment(health)
+                        .onChange(of: scenePhase, initial: true) { _, phase in
+                            if phase == .active { health.sync() }
+                        }
+                        .modelContainer(store.modelContainer)
+                case .failed(let details):
+                    DataRecoveryView(
+                        details: details,
+                        copiesOfDataFiles: {
+                            try launch.copiesOfDataFiles(
+                                in: FileManager.default.temporaryDirectory.appending(path: "unreadable-data")
+                            )
+                        },
+                        retry: { launch.retry() },
+                        startWithEmptyData: { launch.startWithEmptyData() }
+                    )
                 }
-                .preferredColorScheme(preferences.appearance.colorScheme)
-                .environment(\.locale, preferences.effectiveLocale)
-                .modelContainer(store.modelContainer)
+            }
+            .environment(preferences)
+            .environment(\.tracksBodyWeight, preferences.tracksBodyWeight)
+            .preferredColorScheme(preferences.appearance.colorScheme)
+            .environment(\.locale, preferences.effectiveLocale)
         }
     }
 }

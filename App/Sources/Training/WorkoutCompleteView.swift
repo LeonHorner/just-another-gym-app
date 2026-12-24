@@ -56,7 +56,7 @@ struct WorkoutCompleteView: View {
                 if let health, health.problem != nil, health.enabled.contains(.workouts) {
                     Text(String(appLocalized: "Saved in the app, but not written to Apple Health yet. See Settings."))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 exerciseOverview
@@ -92,7 +92,7 @@ struct WorkoutCompleteView: View {
                 .accessibilityAddTraits(.isHeader)
             Text(workout.title)
                 .font(.title3)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
                 .multilineTextAlignment(.center)
             if summary.improvedExerciseCount > 0 {
                 Label(
@@ -148,7 +148,7 @@ struct WorkoutCompleteView: View {
                 .minimumScaleFactor(0.6)
             Text(label)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
@@ -181,11 +181,11 @@ struct WorkoutCompleteView: View {
             if let variantLabel = store.variantLabel(id: entry.variantId) {
                 Text(variantLabel)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
             Text(sets.joined(separator: " · "))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
                 .monospacedDigit()
             ForEach(entry.improvements, id: \.self) { improvement in
                 Label(
@@ -198,7 +198,7 @@ struct WorkoutCompleteView: View {
             if !entry.hasPreviousSession {
                 Text(String(appLocalized: "Logged for the first time"))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

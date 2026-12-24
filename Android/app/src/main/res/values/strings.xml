@@ -164,6 +164,8 @@
     <string name="variants_step_mode">Weight step</string>
     <string name="variants_unassigned">No gym assigned</string>
     <string name="variants_unassigned_hint">Without a gym this variant is not offered in workouts at a gym until you assign it.</string>
+    <string name="variants_video_host">Reference video: %1$s</string>
+    <string name="variants_video_url_error">Enter a web address, for example https://example.com/video. Other links cannot be opened.</string>
     <string name="variants_video_url_label">External video link (optional)</string>
     <string name="variants_weight_header">Load &amp; progression</string>
 

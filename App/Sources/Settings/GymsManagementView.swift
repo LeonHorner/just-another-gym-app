@@ -28,7 +28,7 @@ struct GymsManagementView: View {
                                     .font(.body.weight(.medium))
                                 Text(AppFormatting.formatAvailableVariantCount(count))
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                             }
                             Spacer()
                             if store.lastSelectedGymId == gym.id {

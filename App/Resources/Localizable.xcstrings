@@ -1747,6 +1747,16 @@
         }
       }
     },
+    "Enter a web address, for example https://example.com/video. Other links cannot be opened.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib eine Webadresse ein, zum Beispiel https://example.com/video. Andere Links lassen sich nicht öffnen."
+          }
+        }
+      }
+    },
     "Estimated with %@ from %@": {
       "localizations": {
         "de": {
@@ -1997,6 +2007,46 @@
         }
       }
     },
+    "Share a copy of the data files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopie der Datendateien teilen"
+          }
+        }
+      }
+    },
+    "Start empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer starten"
+          }
+        }
+      }
+    },
+    "Start with empty data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit leeren Daten starten"
+          }
+        }
+      }
+    },
+    "Start with empty data?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit leeren Daten starten?"
+          }
+        }
+      }
+    },
     "Stop including calories?": {
       "localizations": {
         "de": {
@@ -2043,6 +2093,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supersätze: %@"
+          }
+        }
+      }
+    },
+    "The app could not start with empty data.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App konnte nicht mit leeren Daten starten."
+          }
+        }
+      }
+    },
+    "The app found your saved data but cannot read it. Nothing was changed or deleted. Keep a copy of the data files outside the app, because deleting the app deletes them too. An update of the app may be able to read the data again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App hat deine gespeicherten Daten gefunden, kann sie aber nicht lesen. Es wurde nichts geändert oder gelöscht. Bewahre eine Kopie der Datendateien außerhalb der App auf, denn wenn du die App löschst, werden auch sie gelöscht. Ein Update der App kann die Daten vielleicht wieder lesen."
+          }
+        }
+      }
+    },
+    "The app starts without your workouts, plans, exercises, gyms and body weights. The unreadable data files stay on this device, but the app no longer uses them. Share a copy first if you want to keep them outside the app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App startet ohne deine Trainings, Pläne, Übungen, Gyms und Körpergewichte. Die nicht lesbaren Datendateien bleiben auf diesem Gerät, die App verwendet sie aber nicht mehr. Teile vorher eine Kopie, wenn du sie außerhalb der App behalten willst."
+          }
+        }
+      }
+    },
+    "The copy could not be created.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kopie konnte nicht erstellt werden."
+          }
+        }
+      }
+    },
+    "The data still cannot be read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Daten können weiterhin nicht gelesen werden."
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
           }
         }
       }
@@ -2733,6 +2843,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Description / cues"
+          }
+        }
+      }
+    },
+    "Details: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details: %@"
           }
         }
       }
@@ -6822,6 +6942,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine abgeschlossenen Trainings erscheinen hier."
+          }
+        }
+      }
+    },
+    "Your data could not be read": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Daten konnten nicht gelesen werden"
           }
         }
       }

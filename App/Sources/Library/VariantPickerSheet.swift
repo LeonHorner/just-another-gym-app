@@ -57,7 +57,7 @@ struct VariantPickerSheet: View {
                                 .foregroundStyle(Color.primary)
                             Text(option.equipment)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         }
                         Spacer()
                         if option.id == selectedId {
