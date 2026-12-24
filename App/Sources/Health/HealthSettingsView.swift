@@ -1,7 +1,8 @@
 import GymCore
 import SwiftUI
 
-/// Switches for Apple Health. Each one asks only for its own permission.
+/// Switches for Apple Health. Each one asks only for the permission it needs; the two for the body weight
+/// share one question.
 struct HealthSettingsView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.openURL) private var openURL

@@ -38,7 +38,8 @@ local app storage.
   to alert you when a rest period ends. The app works without notifications if
   declined.
 - **Apple Health (iOS) and Health Connect (Android):** Off by default. Each part
-  is turned on separately in the settings and asks only for its own permission:
+  is turned on separately in the settings and asks only for its own permission
+  (Apple Health asks for reading and writing your body weight together):
   writing workouts (title, start, end), adding estimated active calories, writing
   your body weight and reading your body weight. The data is exchanged between
   the app and the health store on your device. It is not used for anything else
@@ -103,7 +104,8 @@ iPhone gespeichert (SwiftData und lokaler App-Speicher).
   Die App funktioniert auch ohne Mitteilungen.
 - **Apple Health (iOS) und Health Connect (Android):** Standardmäßig aus. Jeder
   Teil wird in den Einstellungen einzeln eingeschaltet und fragt nur nach seiner
-  eigenen Berechtigung: Trainings schreiben (Titel, Beginn, Ende), geschätzte
+  eigenen Berechtigung (Apple Health fragt Lesen und Schreiben des Körpergewichts
+  zusammen ab): Trainings schreiben (Titel, Beginn, Ende), geschätzte
   aktive Kalorien ergänzen, dein Körpergewicht schreiben und dein Körpergewicht
   übernehmen. Die Daten werden auf deinem Gerät zwischen der App und dem
   Gesundheitsspeicher ausgetauscht, für nichts anderes verwendet und nicht

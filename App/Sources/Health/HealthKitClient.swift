@@ -21,9 +21,12 @@ struct HealthKitClient: HealthClient {
             case .readBodyWeight: nil
             }
         do {
+            // Asking later for one direction only makes Apple Health forget the other one, so both parts of the
+            // body weight are asked for together.
+            let isBodyWeight = feature == .writeBodyWeight || feature == .readBodyWeight
             try await store.requestAuthorization(
-                toShare: writtenType.map { [$0] } ?? [],
-                read: feature == .readBodyWeight ? [weightType] : []
+                toShare: isBodyWeight ? [weightType] : writtenType.map { [$0] } ?? [],
+                read: isBodyWeight ? [weightType] : []
             )
         } catch {
             // Fails without asking when the app was signed without the HealthKit entitlement.
