@@ -15,13 +15,22 @@ enum BackupFile {
     }
 }
 
-/// System share sheet for a file. Reports whether the file was handed over, which `ShareLink` does not.
+/// System share sheet for files. Reports whether they were handed over, which `ShareLink` does not.
 struct FileShareSheet: UIViewControllerRepresentable {
-    let url: URL
+    let urls: [URL]
     let onFinish: (_ completed: Bool) -> Void
 
+    init(url: URL, onFinish: @escaping (_ completed: Bool) -> Void) {
+        self.init(urls: [url], onFinish: onFinish)
+    }
+
+    init(urls: [URL], onFinish: @escaping (_ completed: Bool) -> Void) {
+        self.urls = urls
+        self.onFinish = onFinish
+    }
+
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        let controller = UIActivityViewController(activityItems: urls, applicationActivities: nil)
         controller.completionWithItemsHandler = { _, completed, _, _ in
             onFinish(completed)
         }

@@ -40,14 +40,14 @@ struct ExerciseLibraryView: View {
                                         if !exercise.primaryMuscles.isEmpty {
                                             Text(AppFormatting.localizedMusclesJoined(exercise.primaryMuscles))
                                                 .font(.caption)
-                                                .foregroundStyle(.secondary)
+                                                .foregroundStyle(.secondaryText)
                                         }
                                         Text("·")
                                             .font(.caption)
                                             .foregroundStyle(.tertiary)
                                         Text(AppFormatting.formatVariantCount(variantCount))
                                             .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(.secondaryText)
                                     }
                                 }
                                 .padding(.vertical, 2)

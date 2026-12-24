@@ -119,7 +119,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(String(appLocalized: "Appearance"))
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                             Picker(
                                 String(appLocalized: "Appearance"),
                                 selection: Binding(
@@ -137,7 +137,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(String(appLocalized: "Language"))
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                             Picker(
                                 String(appLocalized: "Language"),
                                 selection: Binding(
@@ -156,7 +156,7 @@ struct SettingsView: View {
                     Text(String(appLocalized: "Appearance & Language"))
                 }
 
-                Section(String(appLocalized: "Backup & Data")) {
+                Section {
                     NavigationLink {
                         WorkoutHistoryView()
                     } label: {
@@ -172,9 +172,9 @@ struct SettingsView: View {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(String(appLocalized: "Export JSON backup"))
-                                Text(lastBackupText)
+                                Text(backupStatusText)
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                             }
                         } icon: {
                             Image(systemName: "square.and.arrow.up")
@@ -192,6 +192,10 @@ struct SettingsView: View {
                     } label: {
                         Label(String(appLocalized: "Import JSON backup"), systemImage: "square.and.arrow.down")
                     }
+                } header: {
+                    Text(String(appLocalized: "Backup & Data"))
+                } footer: {
+                    Text(String(appLocalized: "Photos and videos of your variants are not part of this backup."))
                 }
 
                 Section(String(appLocalized: "Delete data")) {
@@ -227,7 +231,7 @@ struct SettingsView: View {
                 Section(String(appLocalized: "Privacy")) {
                     Text(String(appLocalized: "All training data stays strictly on your device. No account, no analytics, and no automatic cloud sync."))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
 
                 Section(String(appLocalized: "About")) {
@@ -376,7 +380,7 @@ struct SettingsView: View {
                 Text(String(appLocalized: "Track body weight"))
                 Text(String(appLocalized: "Shown in the statistics, the calendar and while logging sets"))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
         }
         .alert(String(appLocalized: "Turn off body weight?"), isPresented: $asksAboutBodyWeights) {
@@ -420,6 +424,19 @@ struct SettingsView: View {
         if deletingEntries {
             store.deleteAllBodyWeights()
         }
+    }
+
+    /// When the last backup was made and what one made now would add. This is shown where the backup is made
+    /// and nowhere else, so that it informs without reminding.
+    private var backupStatusText: String {
+        var lines = [lastBackupText]
+        let notInBackup = BackupStatus.workoutsNotInBackup(
+            store.snapshot.sessions, lastBackupAt: preferences.lastBackupAt
+        )
+        if notInBackup > 0 {
+            lines.append(String(appLocalized: "Not in a backup yet: \(AppFormatting.formatSessionCount(notInBackup))"))
+        }
+        return lines.joined(separator: "\n")
     }
 
     private var lastBackupText: String {

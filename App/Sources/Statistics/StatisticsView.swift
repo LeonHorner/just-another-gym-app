@@ -148,14 +148,14 @@ struct StatisticsView: View {
                             .font(.title.bold())
                         Text(String(appLocalized: "sessions / week"))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(summary.totalSessionsInWindow)")
                             .font(.title3.bold())
                         Text(String(appLocalized: "total sessions"))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                     }
                 }
             } else {
@@ -165,7 +165,7 @@ struct StatisticsView: View {
                             .font(.title.bold())
                         Text(String(appLocalized: "sessions / week"))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
@@ -173,7 +173,7 @@ struct StatisticsView: View {
                             .font(.title3.bold())
                         Text(String(appLocalized: "total sessions"))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                     }
                 }
             }
@@ -188,7 +188,7 @@ struct StatisticsView: View {
                                 .font(.subheadline)
                             Text(recencyText)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         }
                     } else {
                         HStack {
@@ -197,7 +197,7 @@ struct StatisticsView: View {
                             Spacer()
                             Text(recencyText)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         }
                     }
                 }
@@ -221,7 +221,7 @@ struct StatisticsView: View {
             if volumes.isEmpty {
                 Text(String(appLocalized: "No working sets recorded in this window."))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             } else {
                 ForEach(volumes) { entry in
                     if dynamicTypeSize.isAccessibilitySize {
@@ -232,7 +232,7 @@ struct StatisticsView: View {
                                 "\(String(appLocalized: "\(AppFormatting.formatNumber(entry.workingSets)) sets")) · \(AppFormatting.formatVolume(entry.tonnage, unit: store.weightUnit))"
                             )
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                         }
                     } else {
                         HStack {
@@ -245,7 +245,7 @@ struct StatisticsView: View {
                                 .foregroundStyle(.tertiary)
                             Text(AppFormatting.formatVolume(entry.tonnage, unit: store.weightUnit))
                                 .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         }
                     }
                     // Belongs to the numbers above it, so it is closer to them than to the next muscle group.
@@ -310,7 +310,7 @@ struct StatisticsView: View {
                                     .font(.caption.weight(.medium))
                                 Text(summaryText)
                                     .font(.caption.monospacedDigit())
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                             }
                         } else {
                             HStack {
@@ -319,7 +319,7 @@ struct StatisticsView: View {
                                 Spacer()
                                 Text(summaryText)
                                     .font(.caption.monospacedDigit())
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                             }
                         }
                     }
@@ -358,7 +358,7 @@ struct StatisticsView: View {
                             "\(AppFormatting.formatDate(nearest.date, date: .abbreviated, time: .omitted)): \(AppFormatting.formatWeightNumber(nearest.topSetWeight, unit: store.weightUnit)) × \(nearest.topSetReps) (1RM \(AppFormatting.formatWeightNumber(nearest.estimated1RM, unit: store.weightUnit)) \(store.weightUnit.rawValue))"
                         )
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                     }
                 }
             }
@@ -388,7 +388,7 @@ struct StatisticsView: View {
             } else {
                 Text(String(appLocalized: "Log working sets to compute records."))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
         }
         .solidCardStyle()
@@ -402,7 +402,7 @@ struct StatisticsView: View {
 
             Text(String(appLocalized: "In the next workout you can apply the suggested weight with one tap."))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
 
             ForEach(stagnating) { item in
                 let variant = store.snapshot.variants.first { $0.id == item.variantId }
@@ -414,7 +414,7 @@ struct StatisticsView: View {
                         .font(.subheadline.weight(.semibold))
                     Text(String(appLocalized: "\(item.sessionsWithoutProgress) flat sessions at \(load)"))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                     Text(String(appLocalized: "Suggested weight: \(suggested)"))
                         .font(.caption)
                 }

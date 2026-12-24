@@ -181,7 +181,7 @@ struct SessionEditorView: View {
                 if let note = entry.note, !note.isEmpty {
                     Label(note, systemImage: "note.text")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
             }
         }
@@ -197,7 +197,7 @@ struct SessionEditorView: View {
         return layout {
             Text(title)
                 .font(.subheadline)
-                .foregroundStyle(set.type == .warmUp ? .orange : .secondary)
+                .foregroundStyle(set.type == .warmUp ? .orange : .secondaryText)
             if !dynamicTypeSize.isAccessibilitySize {
                 Spacer(minLength: 8)
             }
@@ -207,7 +207,7 @@ struct SessionEditorView: View {
             if let rir = set.rir {
                 Text(String(appLocalized: "RIR \(rir)"))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .monospacedDigit()
             }
         }
@@ -226,7 +226,7 @@ struct SessionEditorView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(.caption2.weight(.semibold))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
     }
 
     private func inlineEditRow(exIdx: Int, setIdx: Int) -> some View {
@@ -235,14 +235,14 @@ struct SessionEditorView: View {
             setTypeMenu(exIdx: exIdx, setIdx: setIdx) {
                 Text(isWarmUp ? "W" : "\(workingSetNumber(exIdx: exIdx, setIdx: setIdx))")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(isWarmUp ? Color.orange : Color.secondary)
+                    .foregroundStyle(isWarmUp ? Color.orange : Color.secondaryText)
                     .frame(width: 28, alignment: .leading)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
             weightField(exIdx: exIdx, setIdx: setIdx)
             Text("×")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
             repsField(exIdx: exIdx, setIdx: setIdx)
         }
     }
@@ -253,21 +253,21 @@ struct SessionEditorView: View {
             setTypeMenu(exIdx: exIdx, setIdx: setIdx) {
                 Text(setTitle(exIdx: exIdx, setIdx: setIdx))
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(set.type == .warmUp ? Color.orange : Color.secondary)
+                    .foregroundStyle(set.type == .warmUp ? Color.orange : Color.secondaryText)
                     .frame(minHeight: 44)
             }
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(weightUnit.rawValue.uppercased())
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                 weightField(exIdx: exIdx, setIdx: setIdx)
             }
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(String(appLocalized: "Reps"))
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                 repsField(exIdx: exIdx, setIdx: setIdx)
             }
         }

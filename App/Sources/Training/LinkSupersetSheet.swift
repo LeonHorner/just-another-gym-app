@@ -14,7 +14,7 @@ struct LinkSupersetSheet: View {
                 Section {
                     Text(String(appLocalized: "Paired exercises move next to each other, alternate without rest after A and share rest after B. Your saved plan stays unchanged."))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
 
                 ForEach(Array(viewModel.exercises.enumerated()), id: \.element.id) { idx, item in

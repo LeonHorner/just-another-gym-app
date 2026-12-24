@@ -92,7 +92,7 @@ struct AllPlansView: View {
                             Text(plan.name)
                             Text((plan.latestVersion?.days ?? []).map(\.name).joined(separator: " · "))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         }
                         Spacer()
                         if plan.id == store.activePlan?.id {
@@ -230,7 +230,7 @@ private struct PlanContentView: View {
                             )
                         )
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                         if isActive {
                             Label(String(appLocalized: "Active plan"), systemImage: "checkmark.circle.fill")
                                 .font(.subheadline)
@@ -239,7 +239,7 @@ private struct PlanContentView: View {
                         if let cycle {
                             Text(AppFormatting.formatCycle(cycle))
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                             if cycle.isDurationCompleted {
                                 PlanDurationCompletedText()
                             }
@@ -247,7 +247,7 @@ private struct PlanContentView: View {
                         if let reason = version.reason, !reason.isEmpty {
                             Text(reason)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         }
                     }
                     .padding(.vertical, 2)
@@ -281,7 +281,7 @@ private struct PlanContentView: View {
                         if day.exercises.isEmpty {
                             Text(String(appLocalized: "No exercises in this day."))
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         } else {
                             let labels = day.exercises.supersetLabels
                             ForEach(Array(day.exercises.enumerated()), id: \.offset) { idx, ex in
@@ -296,7 +296,7 @@ private struct PlanContentView: View {
                                                 .font(.body.weight(.medium))
                                             Text(exerciseSubtitle(ex))
                                                 .font(.caption)
-                                                .foregroundStyle(.secondary)
+                                                .foregroundStyle(.secondaryText)
                                         }
                                         Spacer()
                                         if labels[idx].last?.isLetter == true {
