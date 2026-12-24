@@ -164,4 +164,39 @@ class BodyWeightSettingUiTests {
         assertEquals(0, client.weights.size)
         assertEquals(0, store.state.value.snapshot.bodyWeights.size)
     }
+
+    @Test
+    fun turningOffAHealthSwitchAsksAndTheBodyWeightSwitchAsksAgain() {
+        health.turnOn(HealthFeature.WRITE_BODY_WEIGHT)
+        tap("More")
+        tap("Health Connect")
+        val writing = compose.onNode(isToggleable() and hasText("Write body weight"))
+        store.saveBodyWeight(BodyWeightEntry(measuredAt = noon(7), weight = 79.6))
+        writing.assertIsOn().tap()
+        tap("Cancel")
+        writing.assertIsOn().tap()
+        tap("Keep in Health Connect")
+        writing.assertIsOff()
+        assertEquals(1, client.weights.size)
+
+        compose.onNodeWithContentDescription("Close").tap()
+        store.deleteAllBodyWeights()
+        switch.tap()
+        compose.onNodeWithText("Delete entries").assertDoesNotExist()
+        tap("Delete from Health Connect")
+        switch.assertIsOff()
+        assertEquals(0, client.weights.size)
+    }
+
+    @Test
+    fun recordsCanBeDeletedWhenAHealthSwitchIsTurnedOff() {
+        health.turnOn(HealthFeature.WRITE_BODY_WEIGHT)
+        store.saveBodyWeight(BodyWeightEntry(measuredAt = noon(7), weight = 79.6))
+        tap("More")
+        tap("Health Connect")
+        compose.onNode(isToggleable() and hasText("Write body weight")).tap()
+        tap("Delete from Health Connect")
+        assertEquals(0, client.weights.size)
+        assertEquals(1, store.state.value.snapshot.bodyWeights.size)
+    }
 }

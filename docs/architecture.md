@@ -287,6 +287,11 @@ Dated entries; newest last. Each states the decision and its rationale.
   setting that hides the entries instead of removing them; deleting is a separate
   answer. Records in the health store are only deleted on request, also when
   writing is turned off by then, so the outbox still works off open deletions.
+- **2026-12-24 — The outbox never forgets what is in the health store.** Every switch
+  offers to delete its own records, and the switch for the body weight asks again
+  after records were kept. The ids therefore stay known when a switch is turned off
+  or all data in the app is deleted. Calories belong to their workout, so removing
+  them means writing the workout again without them.
 - **2026-12-24 — The IPA names its HealthKit entitlement in an ad-hoc signature.**
   A sideloading tool signs the app again and decides which entitlements it
   requests. Without HealthKit the switches stay off and the settings explain it.

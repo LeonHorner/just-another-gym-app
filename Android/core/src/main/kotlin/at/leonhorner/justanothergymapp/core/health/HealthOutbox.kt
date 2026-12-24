@@ -17,7 +17,25 @@ data class HealthOutbox(
     val bodyWeights: Queue = Queue(),
     /** Body weights that the user deleted or replaced in the app. They are not read again. */
     val ignoredBodyWeightIds: Set<UUID> = emptySet(),
+    /**
+     * Workouts that were written together with an estimate of their calories. Version 1.1.0-beta.2 did not remember
+     * it, so every workout may have calories when nothing is stored.
+     */
+    val workoutsWithCalories: Set<UUID> = workouts.written,
 ) {
+    fun finishedWritingWorkout(id: UUID, withCalories: Boolean): HealthOutbox = copy(
+        workouts = workouts.finishedWriting(id),
+        workoutsWithCalories = if (withCalories) workoutsWithCalories + id else workoutsWithCalories - id,
+    )
+
+    fun finishedDeletingWorkout(id: UUID): HealthOutbox =
+        copy(workouts = workouts.finishedDeleting(id), workoutsWithCalories = workoutsWithCalories - id)
+
+    /** Writes the workouts again that have calories, so that the new records come without them. */
+    fun rewritingWorkoutsWithCalories(): HealthOutbox = copy(
+        workouts = (workoutsWithCalories - workouts.toDelete).fold(workouts) { queue, id -> queue.saved(id, isNew = false) },
+    )
+
     /** Items of one kind, by the id they have in the app. */
     @Serializable
     data class Queue(
@@ -45,8 +63,14 @@ data class HealthOutbox(
         /** Remembers an item that is known to be in the health store, for example after a new installation. */
         fun found(id: UUID): Queue = copy(written = written + id)
 
-        /** Removes everything that was written before. */
-        fun deletingAll(): Queue = copy(toWrite = emptySet(), toDelete = written)
+        /**
+         * Removes everything that was written before. A write that is running right now can still finish, so open
+         * ones are included.
+         */
+        fun deletingAll(): Queue = copy(toWrite = emptySet(), toDelete = written + toWrite)
+
+        /** Whether something is in the health store that the user has not deleted yet. */
+        val hasRecords: Boolean get() = (written - toDelete).isNotEmpty()
 
         /** Forgets open work after the user turned writing off. */
         fun withoutOpenWork(): Queue = copy(toWrite = emptySet(), toDelete = emptySet())

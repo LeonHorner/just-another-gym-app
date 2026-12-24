@@ -380,19 +380,28 @@ struct SettingsView: View {
             }
         }
         .alert(String(appLocalized: "Turn off body weight?"), isPresented: $asksAboutBodyWeights) {
-            Button(String(appLocalized: "Keep entries")) { turnOffBodyWeight() }
-            Button(String(appLocalized: "Delete entries"), role: .destructive) {
-                turnOffBodyWeight(deletingEntries: true)
-            }
-            if canDeleteHealthWeights {
-                Button(String(appLocalized: "Delete, also in Apple Health"), role: .destructive) {
-                    turnOffBodyWeight(deletingEntries: true, deletingHealthRecords: true)
+            if store.snapshot.bodyWeights.isEmpty {
+                Button(String(appLocalized: "Keep in Apple Health")) { turnOffBodyWeight() }
+                Button(String(appLocalized: "Delete from Apple Health"), role: .destructive) {
+                    turnOffBodyWeight(deletingHealthRecords: true)
+                }
+            } else {
+                Button(String(appLocalized: "Keep entries")) { turnOffBodyWeight() }
+                Button(String(appLocalized: "Delete entries"), role: .destructive) {
+                    turnOffBodyWeight(deletingEntries: true)
+                }
+                if canDeleteHealthWeights {
+                    Button(String(appLocalized: "Delete, also in Apple Health"), role: .destructive) {
+                        turnOffBodyWeight(deletingEntries: true, deletingHealthRecords: true)
+                    }
                 }
             }
             Button(String(appLocalized: "Cancel"), role: .cancel) {}
         } message: {
             let question = String(appLocalized: "What should happen to your logged weights? If you keep them, they are back as soon as you turn it on again.")
-            if canDeleteHealthWeights {
+            if store.snapshot.bodyWeights.isEmpty {
+                Text(String(appLocalized: "Apple Health still has weights that this app wrote. What should happen to them?"))
+            } else if canDeleteHealthWeights {
                 Text("\(question)\n\n\(String(appLocalized: "In Apple Health only entries written by this app are deleted."))")
             } else {
                 Text(question)
@@ -401,7 +410,7 @@ struct SettingsView: View {
     }
 
     private var canDeleteHealthWeights: Bool {
-        health?.hasWrittenBodyWeights == true
+        health?.hasRecords(of: .writeBodyWeight) == true
     }
 
     /// Hides everything about body weight and stops exchanging it with Apple Health.

@@ -228,6 +228,93 @@ struct HealthSyncTests {
         await health.sync().value
         #expect(client.workouts.count == 1)
         #expect(health.enabled.isEmpty)
+        #expect(health.hasRecords(of: .workouts))
+    }
+
+    @Test("Turning off the workouts keeps or deletes the written ones", arguments: [true, false])
+    func turnsOffWorkouts(deletesRecords: Bool) async {
+        let client = FakeHealthClient()
+        let health = makeSync(client)
+        await health.turnOn(.workouts)
+        #expect(!health.hasRecords(of: .workouts))
+        store.saveSession(makeSession())
+        await health.sync().value
+        #expect(health.hasRecords(of: .workouts))
+
+        health.turnOff(.workouts, deletingRecords: deletesRecords)
+        await health.sync().value
+        #expect(client.workouts.isEmpty == deletesRecords)
+        #expect(health.hasRecords(of: .workouts) != deletesRecords)
+        #expect(store.snapshot.sessions.count == 1)
+    }
+
+    @Test("Turning off the calories can remove them from the written workouts")
+    func turnsOffCalories() async {
+        let client = FakeHealthClient()
+        let health = makeSync(client)
+        store.saveBodyWeight(BodyWeightEntry(measuredAt: now, weight: 80))
+        await health.turnOn(.workouts)
+        await health.turnOn(.calories)
+        #expect(!health.hasRecords(of: .calories))
+        store.saveSession(makeSession())
+        await health.sync().value
+        #expect(health.hasRecords(of: .calories))
+
+        health.turnOff(.calories, deletingRecords: true)
+        await health.sync().value
+        #expect(client.workouts.values.map(\.activeKilocalories) == [nil])
+        #expect(!health.hasRecords(of: .calories))
+        #expect(health.enabled == [.workouts])
+    }
+
+    @Test("A workout that is being written is deleted too")
+    func turnedOffDuringWrite() async {
+        let client = FakeHealthClient()
+        let health = makeSync(client)
+        await health.turnOn(.workouts)
+        await health.turnOn(.calories)
+        store.saveBodyWeight(BodyWeightEntry(measuredAt: now, weight: 80))
+        client.onWrite = { health.turnOff(.workouts, deletingRecords: true) }
+        store.saveSession(makeSession())
+        await health.sync().value
+        await health.sync().value
+        #expect(client.workouts.isEmpty)
+    }
+
+    @Test("Weights kept in Apple Health can still be deleted after writing was turned off")
+    func deletesKeptWeights() async {
+        let client = FakeHealthClient()
+        let health = makeSync(client)
+        await health.turnOn(.writeBodyWeight)
+        store.saveBodyWeight(BodyWeightEntry(measuredAt: now, weight: 80))
+        await health.sync().value
+        health.turnOff(.writeBodyWeight)
+        await health.sync().value
+        #expect(client.weights.count == 1)
+        #expect(health.hasRecords(of: .writeBodyWeight))
+
+        health.turnOffBodyWeight(deletingRecords: true)
+        await health.sync().value
+        #expect(client.weights.isEmpty)
+        #expect(!health.hasRecords(of: .writeBodyWeight))
+    }
+
+    @Test("An earlier answer to delete is not forgotten")
+    func keepsOpenDeletion() async {
+        let client = FakeHealthClient()
+        let health = makeSync(client)
+        await health.turnOn(.writeBodyWeight)
+        store.saveBodyWeight(BodyWeightEntry(measuredAt: now, weight: 80))
+        await health.sync().value
+        client.problem = .failed
+        health.turnOff(.writeBodyWeight, deletingRecords: true)
+        await health.sync().value
+        #expect(!health.hasRecords(of: .writeBodyWeight))
+        health.turnOffBodyWeight(deletingRecords: false)
+
+        client.problem = nil
+        await health.sync().value
+        #expect(client.weights.isEmpty)
     }
 
     @Test("Turning off the body weight can also remove it from Apple Health", arguments: [true, false])
@@ -235,10 +322,10 @@ struct HealthSyncTests {
         let client = FakeHealthClient()
         let health = makeSync(client)
         for feature in [HealthFeature.workouts, .calories, .writeBodyWeight] { await health.turnOn(feature) }
-        #expect(!health.hasWrittenBodyWeights)
+        #expect(!health.hasRecords(of: .writeBodyWeight))
         store.saveBodyWeight(BodyWeightEntry(measuredAt: now, weight: 80))
         await health.sync().value
-        #expect(health.hasWrittenBodyWeights)
+        #expect(health.hasRecords(of: .writeBodyWeight))
 
         health.turnOffBodyWeight(deletingRecords: deletesRecords)
         store.deleteAllBodyWeights()

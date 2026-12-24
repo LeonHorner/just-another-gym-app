@@ -44,10 +44,16 @@ public struct HealthOutbox: Codable, Sendable, Equatable {
             written.insert(id)
         }
 
-        /// Removes everything that was written before.
+        /// Removes everything that was written before. A write that is running right now can still finish, so open
+        /// ones are included.
         public mutating func deleteAll() {
+            toDelete = written.union(toWrite)
             toWrite = []
-            toDelete = written
+        }
+
+        /// Whether something is in the health store that the user has not deleted yet.
+        public var hasRecords: Bool {
+            !written.isSubset(of: toDelete)
         }
 
         /// Forgets open work after the user turned writing off.
@@ -62,5 +68,39 @@ public struct HealthOutbox: Codable, Sendable, Equatable {
     /// Body weights that the user deleted or replaced in the app. They are not read again.
     public var ignoredBodyWeightIds: Set<UUID> = []
 
+    /// Workouts that were written together with an estimate of their calories.
+    public private(set) var workoutsWithCalories: Set<UUID> = []
+
     public init() {}
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        workouts = try container.decode(Queue.self, forKey: .workouts)
+        bodyWeights = try container.decode(Queue.self, forKey: .bodyWeights)
+        ignoredBodyWeightIds = try container.decode(Set<UUID>.self, forKey: .ignoredBodyWeightIds)
+        // Version 1.1.0-beta.2 did not remember it, so every workout may have calories.
+        workoutsWithCalories =
+            try container.decodeIfPresent(Set<UUID>.self, forKey: .workoutsWithCalories) ?? workouts.written
+    }
+
+    public mutating func finishWritingWorkout(_ id: UUID, withCalories: Bool) {
+        workouts.finishWriting(id)
+        if withCalories {
+            workoutsWithCalories.insert(id)
+        } else {
+            workoutsWithCalories.remove(id)
+        }
+    }
+
+    public mutating func finishDeletingWorkout(_ id: UUID) {
+        workouts.finishDeleting(id)
+        workoutsWithCalories.remove(id)
+    }
+
+    /// Writes the workouts again that have calories, so that the new records come without them.
+    public mutating func rewriteWorkoutsWithCalories() {
+        for id in workoutsWithCalories.subtracting(workouts.toDelete) {
+            workouts.didSave(id, isNew: false)
+        }
+    }
 }
