@@ -332,7 +332,8 @@ logs it. The normative examples are in
 - The assistant answers with a plan proposal in a fixed, versioned JSON schema
   with a reason per change.
 - Pasting it into the app validates it against the schema and shows a diff
-  (old and new per exercise); accepting creates a new plan version.
+  (old and new per exercise); accepting creates a new plan version. Days are
+  compared by name, and days with the same name in their order.
 - The app never calls an AI service and never sends data anywhere itself.
 
 ## Data, import and export
