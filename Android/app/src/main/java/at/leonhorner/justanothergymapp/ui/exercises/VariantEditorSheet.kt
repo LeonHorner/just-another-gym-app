@@ -59,6 +59,7 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.ExerciseInstructions
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.PlateLoading
+import at.leonhorner.justanothergymapp.core.model.ReferenceVideoLink
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
@@ -213,7 +214,8 @@ fun VariantEditorSheet(
         closeLabel = stringResource(R.string.common_cancel),
         actions = {
             TextButton(
-                enabled = equipment.isNotEmpty() && (!usesWeight || increment.isValid),
+                enabled = equipment.isNotEmpty() && (!usesWeight || increment.isValid) &&
+                    ReferenceVideoLink.isValid(videoUrl),
                 onClick = {
                     val variant = Variant(
                         id = existingVariant?.id ?: UUID.randomUUID(),
@@ -226,7 +228,7 @@ fun VariantEditorSheet(
                         baseWeight = parsedBase.takeIf { usesWeight },
                         availableWeights = increment.availableWeights.takeIf { usesWeight },
                         settings = settings.trim(),
-                        externalVideoURL = videoUrl.trim().ifEmpty { null },
+                        externalVideoURL = ReferenceVideoLink.url(videoUrl),
                         setup = ExerciseInstructions.ownText(ownSetup, standardInstructions?.setup),
                         execution = ExerciseInstructions.ownText(ownExecution, standardInstructions?.execution),
                         plateLoading = selectedPlateLoading,
@@ -413,6 +415,12 @@ fun VariantEditorSheet(
                         onValueChange = { videoUrl = it },
                         label = { Text(stringResource(R.string.variants_video_url_label)) },
                         singleLine = true,
+                        isError = !ReferenceVideoLink.isValid(videoUrl),
+                        supportingText = if (ReferenceVideoLink.isValid(videoUrl)) {
+                            null
+                        } else {
+                            { Text(stringResource(R.string.variants_video_url_error)) }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(10.dp))

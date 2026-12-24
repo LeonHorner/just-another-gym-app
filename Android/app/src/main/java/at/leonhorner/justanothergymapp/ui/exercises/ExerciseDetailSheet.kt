@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.ReferenceVideoLink
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.weightUnitForVariant
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -195,6 +196,15 @@ fun ExerciseDetailSheet(
                     store.instructions(variant)?.let { instructions ->
                         ExpandableExerciseInstructions(instructions)
                     }
+                    // Only a web address is opened, and its host shows where the link leads.
+                    val videoLink = ReferenceVideoLink.url(variant.externalVideoURL)
+                    videoLink?.let(ReferenceVideoLink::host)?.let { host ->
+                        Text(
+                            text = stringResource(R.string.variants_video_host, host),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilledTonalButton(onClick = { editingVariant = variant }) {
@@ -202,9 +212,9 @@ fun ExerciseDetailSheet(
                             Spacer(Modifier.width(4.dp))
                             Text(stringResource(R.string.common_edit))
                         }
-                        if (!variant.externalVideoURL.isNullOrBlank()) {
+                        if (videoLink != null) {
                             FilledTonalButton(onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(variant.externalVideoURL))
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(videoLink))
                                 runCatching { context.startActivity(intent) }
                             }) {
                                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)

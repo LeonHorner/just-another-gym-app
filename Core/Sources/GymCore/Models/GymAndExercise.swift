@@ -137,7 +137,7 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         self.baseWeight = Self.normalizeBaseWeight(baseWeight)
         self.availableWeights = WeightMath.sortedUnique(availableWeights)
         self.settings = settings
-        self.externalVideoURL = externalVideoURL
+        self.externalVideoURL = ReferenceVideoLink.url(from: externalVideoURL)
         self.setup = setup
         self.execution = execution
         self.plateLoading = plateLoading
@@ -176,7 +176,9 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         let rawWeights = try container.decodeIfPresent([Double].self, forKey: .availableWeights)
         availableWeights = WeightMath.sortedUnique(rawWeights)
         settings = try container.decodeIfPresent(String.self, forKey: .settings) ?? ""
-        externalVideoURL = try container.decodeIfPresent(URL.self, forKey: .externalVideoURL)
+        // Text that is no web address is dropped, so that it does not stop the whole import.
+        let rawVideoLink = try container.decodeIfPresent(String.self, forKey: .externalVideoURL)
+        externalVideoURL = rawVideoLink.flatMap(ReferenceVideoLink.url(from:))
         setup = try container.decodeIfPresent(String.self, forKey: .setup)
         execution = try container.decodeIfPresent(String.self, forKey: .execution)
         plateLoading = try container.decodeIfPresent(PlateLoading.self, forKey: .plateLoading)
