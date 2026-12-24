@@ -58,6 +58,16 @@ data class BackupDocument(
             bodyWeights = bodyWeights,
         )
 
+    /** The same document with the first entry of every id, see [GymDataSnapshot.keepingFirstEntryOfEachId]. */
+    internal fun keepingFirstEntryOfEachId(): BackupDocument = copy(
+        gyms = gyms.distinctBy { it.id },
+        exercises = exercises.distinctBy { it.id },
+        variants = variants.distinctBy { it.id },
+        plans = plans.distinctBy { it.id },
+        sessions = sessions.distinctBy { it.id },
+        bodyWeights = bodyWeights.distinctBy { it.id },
+    )
+
     /** The same document with all weights in kilograms. */
     internal fun convertedToKilograms(): BackupDocument {
         if (weightUnit == WeightUnit.kg) return this
@@ -142,7 +152,10 @@ object BackupCodec {
         return formatter.encodeToString(BackupDocument.serializer(), document)
     }
 
-    /** Decodes and validates a backup payload with all weights in kilograms. Unknown properties are ignored by design. */
+    /**
+     * Decodes and validates a backup payload with all weights in kilograms. Unknown properties are ignored by
+     * design, and an id that occurs more than once keeps its first entry.
+     */
     fun decode(rawJson: String): BackupDocument {
         val element = try {
             compactJson.parseToJsonElement(rawJson)
@@ -169,7 +182,9 @@ object BackupCodec {
         }
 
         return try {
-            compactJson.decodeFromString(BackupDocument.serializer(), rawJson).convertedToKilograms()
+            compactJson.decodeFromString(BackupDocument.serializer(), rawJson)
+                .keepingFirstEntryOfEachId()
+                .convertedToKilograms()
         } catch (e: Exception) {
             throw BackupException.InvalidJson(e.message ?: "Failed to decode BackupDocument")
         }

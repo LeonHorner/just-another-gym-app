@@ -670,7 +670,9 @@ final class GymStore {
     }
 
     /// Merges strictly by id. Only standard exercises the user never touched give way to the incoming version.
+    /// An id that `imported` contains twice is stored once, with its first entry.
     func mergeImportedSnapshot(_ imported: GymDataSnapshot) {
+        let imported = imported.keepingFirstEntryOfEachId()
         let base = StandardExerciseCatalog.bundled.importBase(
             existing: snapshot,
             incoming: imported,
