@@ -21,9 +21,8 @@ cannot read, or a behavior change users must adapt to. Use it intentionally.
 The owner starts the **Release** workflow manually on `main` and picks a
 channel:
 
-- **`stable`** (default): publishes a regular release `vX.Y.Z` as the latest
-  release.
-- **`beta`**: publishes a GitHub pre-release `vX.Y.Z-beta.N` (incrementing `N`
+- **`stable`**: publishes a regular release `vX.Y.Z` as the latest release.
+- **`beta`** (default): publishes a GitHub pre-release `vX.Y.Z-beta.N` (incrementing `N`
   automatically for each beta of that base version) without moving the
   `releases/latest` links.
 
