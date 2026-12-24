@@ -54,37 +54,59 @@ struct JustAnotherGymApp: App {
             lines.append("\(label): workouts \(workouts.map { "\(Int($0.duration))s \($0.workoutActivityType.rawValue) \($0.metadata?[HKMetadataKeyWorkoutBrandName] ?? "-")" }) energy \(energy.map { $0.quantity.doubleValue(for: .kilocalorie()) }) weights \(weights.map { $0.quantity.doubleValue(for: .gramUnit(with: .kilo)) }) entries \(store.snapshot.bodyWeights.count) problem \(String(describing: health.problem)) on \(health.enabled.map(\.rawValue).sorted())")
             checkResult = "running " + lines.joined(separator: " | ")
         }
-        // Lets the test query everything the app wrote.
+        let mass = HKQuantityType(.bodyMass)
+        let energyT = HKQuantityType(.activeEnergyBurned)
+        func status(_ label: String) {
+            lines.append("STATUS \(label): mass \(hk.authorizationStatus(for: mass).rawValue) energy \(hk.authorizationStatus(for: energyT).rawValue) workout \(hk.authorizationStatus(for: .workoutType()).rawValue)")
+        }
+        func attempt(_ label: String, _ work: () async throws -> Void) async {
+            do { try await work(); lines.append("RAW \(label): ok") } catch {
+                let e = error as NSError
+                lines.append("RAW \(label): \(e.domain) \(e.code) \(e.localizedDescription)")
+            }
+        }
+        func raw(_ label: String) async {
+            await attempt(label + " delete") {
+                _ = try await hk.deleteObjects(of: mass, predicate: HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncIdentifier, operatorType: .equalTo, value: "nothing"))
+            }
+            await attempt(label + " save") {
+                let q = HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: 70)
+                try await hk.save(HKQuantitySample(type: mass, quantity: q, start: Date().addingTimeInterval(-600), end: Date().addingTimeInterval(-600), metadata: [HKMetadataKeyWasUserEntered: true]))
+            }
+        }
         await health.turnOn(.workouts)
-        await dump("on")
         try? await Task.sleep(for: .seconds(4))
         await health.turnOn(.calories)
-        await dump("calories")
         try? await Task.sleep(for: .seconds(4))
         await health.turnOn(.writeBodyWeight)
-        await dump("writeBodyWeight")
+        status("before read")
+        var first = BodyWeightEntry(measuredAt: Date().addingTimeInterval(-20000), weight: 81)
+        store.saveBodyWeight(first)
+        await health.sync().value
+        await dump("weight, write only")
+        await raw("write only")
         try? await Task.sleep(for: .seconds(4))
         await health.turnOn(.readBodyWeight)
-        await dump("readBodyWeight")
+        status("after read")
+        await dump("read on")
+        first.weight = 82
+        store.saveBodyWeight(first)
+        await health.sync().value
+        await dump("weight changed")
+        await raw("after read")
         var session = WorkoutSession(startedAt: Date().addingTimeInterval(-7200), durationSeconds: 3600)
         store.saveSession(session)
         await health.sync().value
-        await dump("saved")
+        await dump("workout with calories")
         session.durationSeconds = 1800
         store.saveSession(session)
         await health.sync().value
-        await dump("changed")
-        var entry = BodyWeightEntry(measuredAt: Date(), weight: 81)
-        store.saveBodyWeight(entry)
-        await health.sync().value
-        entry.weight = 82
-        store.saveBodyWeight(entry)
-        await health.sync().value
-        await dump("weight")
+        await dump("workout changed")
         store.deleteSession(id: session.id)
-        store.deleteBodyWeight(id: entry.id)
+        store.deleteBodyWeight(id: first.id)
         await health.sync().value
         await dump("deleted")
+        status("end")
         checkResult = "finished " + lines.joined(separator: " | ")
     }
 
