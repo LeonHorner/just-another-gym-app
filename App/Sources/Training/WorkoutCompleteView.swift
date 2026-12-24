@@ -35,10 +35,13 @@ struct WorkoutCompleteView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(HealthSync.self) private var health: HealthSync?
     let workout: CompletedWorkout
     let onDone: () -> Void
 
+    @Environment(\.tracksBodyWeight) private var tracksBodyWeight
     @State private var didAppear = false
+    @State private var isLoggingWeight = false
 
     private var summary: WorkoutSummary { workout.summary }
 
@@ -49,6 +52,12 @@ struct WorkoutCompleteView: View {
                 keyFigures
                 if let planUpdate = workout.planUpdate {
                     PlanUpdateCard(update: planUpdate, workoutDate: workout.startedAt)
+                }
+                if let health, health.problem != nil, health.enabled.contains(.workouts) {
+                    Text(String(appLocalized: "Saved in the app, but not written to Apple Health yet. See Settings."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 exerciseOverview
             }
@@ -69,6 +78,9 @@ struct WorkoutCompleteView: View {
         }
         .sensoryFeedback(.success, trigger: didAppear)
         .onAppear { didAppear = true }
+        .sheet(isPresented: $isLoggingWeight) {
+            BodyWeightEditorSheet(entry: nil, store: store)
+        }
     }
 
     private var header: some View {
@@ -104,7 +116,7 @@ struct WorkoutCompleteView: View {
             dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-        return layout {
+        let figures = layout {
             keyFigure(
                 String(appLocalized: "Duration"),
                 value: AppFormatting.formatDuration(seconds: summary.durationSeconds)
@@ -114,6 +126,14 @@ struct WorkoutCompleteView: View {
                 String(appLocalized: "Volume"),
                 value: AppFormatting.formatVolume(summary.tonnage, unit: workout.weightUnit)
             )
+        }
+        return VStack(alignment: .leading, spacing: 12) {
+            figures
+            if tracksBodyWeight {
+                WorkoutEnergyLine(startedAt: workout.startedAt, durationSeconds: summary.durationSeconds) {
+                    isLoggingWeight = true
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .solidCardStyle()

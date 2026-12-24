@@ -136,6 +136,7 @@ fun GymDataSnapshot.convertedToKilograms(unit: WeightUnit): GymDataSnapshot {
                 },
             )
         },
+        bodyWeights = bodyWeights.map { it.copy(weight = unit.toKilograms(it.weight)) },
     )
 }
 

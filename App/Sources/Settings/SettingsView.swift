@@ -36,6 +36,8 @@ struct SettingsView: View {
     @State private var showDeleteWorkoutsDialog = false
     @State private var showDeletePlansDialog = false
     @State private var showDeleteAllAlert = false
+    @Environment(HealthSync.self) private var health: HealthSync?
+    @State private var asksAboutBodyWeights = false
     @State private var doneMessage: String?
     @State private var importMessage: String?
 
@@ -66,6 +68,8 @@ struct SettingsView: View {
                         )
                     )
 
+                    bodyWeightToggle
+
                     NavigationLink {
                         GymsManagementView()
                     } label: {
@@ -73,6 +77,14 @@ struct SettingsView: View {
                             String(appLocalized: "Gyms"),
                             value: "\(store.snapshot.gyms.count)"
                         )
+                    }
+                }
+
+                if let health {
+                    Section {
+                        NavigationLink(String(appLocalized: "Apple Health")) {
+                            HealthSettingsView(health: health)
+                        }
                     }
                 }
 
@@ -208,6 +220,7 @@ struct SettingsView: View {
                             && store.snapshot.exercises.isEmpty
                             && store.snapshot.variants.isEmpty
                             && store.snapshot.gyms.isEmpty
+                            && store.snapshot.bodyWeights.isEmpty
                     )
                 }
 
@@ -311,7 +324,7 @@ struct SettingsView: View {
                 }
                 Button(String(appLocalized: "Cancel"), role: .cancel) {}
             } message: {
-                Text(String(appLocalized: "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy."))
+                Text(String(appLocalized: "This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy."))
             }
             .alert(
                 String(appLocalized: "Done"),
@@ -341,6 +354,62 @@ struct SettingsView: View {
                     openBackupImportTrigger = false
                 }
             }
+        }
+    }
+
+    private var bodyWeightToggle: some View {
+        Toggle(
+            isOn: Binding(
+                get: { preferences.tracksBodyWeight },
+                set: { isOn in
+                    if isOn {
+                        preferences.tracksBodyWeight = true
+                    } else if store.snapshot.bodyWeights.isEmpty && !canDeleteHealthWeights {
+                        turnOffBodyWeight()
+                    } else {
+                        asksAboutBodyWeights = true
+                    }
+                }
+            )
+        ) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(appLocalized: "Track body weight"))
+                Text(String(appLocalized: "Shown in the statistics, the calendar and while logging sets"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .alert(String(appLocalized: "Turn off body weight?"), isPresented: $asksAboutBodyWeights) {
+            Button(String(appLocalized: "Keep entries")) { turnOffBodyWeight() }
+            Button(String(appLocalized: "Delete entries"), role: .destructive) {
+                turnOffBodyWeight(deletingEntries: true)
+            }
+            if canDeleteHealthWeights {
+                Button(String(appLocalized: "Delete, also in Apple Health"), role: .destructive) {
+                    turnOffBodyWeight(deletingEntries: true, deletingHealthRecords: true)
+                }
+            }
+            Button(String(appLocalized: "Cancel"), role: .cancel) {}
+        } message: {
+            let question = String(appLocalized: "What should happen to your logged weights? If you keep them, they are back as soon as you turn it on again.")
+            if canDeleteHealthWeights {
+                Text("\(question)\n\n\(String(appLocalized: "In Apple Health only entries written by this app are deleted."))")
+            } else {
+                Text(question)
+            }
+        }
+    }
+
+    private var canDeleteHealthWeights: Bool {
+        health?.hasWrittenBodyWeights == true
+    }
+
+    /// Hides everything about body weight and stops exchanging it with Apple Health.
+    private func turnOffBodyWeight(deletingEntries: Bool = false, deletingHealthRecords: Bool = false) {
+        preferences.tracksBodyWeight = false
+        health?.turnOffBodyWeight(deletingRecords: deletingHealthRecords)
+        if deletingEntries {
+            store.deleteAllBodyWeights()
         }
     }
 

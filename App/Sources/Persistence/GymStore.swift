@@ -3,6 +3,16 @@ import GymCore
 import Observation
 import SwiftData
 
+/// A change of the user that other parts of the app can follow. Imported data is not reported.
+enum GymStoreChange {
+    case sessionSaved(UUID, isNew: Bool)
+    case sessionDeleted(UUID)
+    case bodyWeightSaved(UUID, isNew: Bool)
+    case bodyWeightDeleted(UUID)
+    case allSessionsDeleted
+    case allDataDeleted
+}
+
 /// Central `@MainActor` store mediating between SwiftUI views, SwiftData persistence, and `GymCore`.
 @MainActor
 @Observable
@@ -10,6 +20,8 @@ final class GymStore {
     let modelContainer: ModelContainer
     let now: @Sendable () -> Date
     private let offeredStandardExercises: OfferedStandardExercises
+    /// Called on every change by the user, after it was saved.
+    @ObservationIgnored var onChange: ((GymStoreChange) -> Void)?
 
     private(set) var snapshot = GymDataSnapshot()
     private(set) var localMediaByVariant: [UUID: VariantLocalMedia] = [:]
@@ -511,7 +523,8 @@ final class GymStore {
     // MARK: - Sessions
 
     func saveSession(_ session: WorkoutSession) {
-        perform { context in
+        let isNew = !snapshot.sessions.contains { $0.id == session.id }
+        perform(.sessionSaved(session.id, isNew: isNew)) { context in
             let existing = try context.fetch(FetchDescriptor<SchemaV1.SDSession>())
                 .first { $0.id == session.id }
             if let existing {
@@ -532,7 +545,7 @@ final class GymStore {
     }
 
     func deleteSession(id: UUID) {
-        perform { context in
+        perform(.sessionDeleted(id)) { context in
             if let existing = try context.fetch(FetchDescriptor<SchemaV1.SDSession>())
                 .first(where: { $0.id == id })
             {
@@ -543,7 +556,7 @@ final class GymStore {
     }
 
     func deleteAllSessions() {
-        perform { context in
+        perform(.allSessionsDeleted) { context in
             let sessions = try context.fetch(FetchDescriptor<SchemaV1.SDSession>())
             for session in sessions {
                 context.delete(session)
@@ -552,9 +565,49 @@ final class GymStore {
         }
     }
 
-    /// Permanently removes all user training data (sessions, plans, variants, exercises, gyms, and local media).
-    func deleteAllData() {
+    // MARK: - Body weight
+
+    /// Adds the entry or replaces the one with the same id.
+    func saveBodyWeight(_ entry: BodyWeightEntry) {
+        guard BodyWeightEntry.isValid(weight: entry.weight) else { return }
+        let isNew = !snapshot.bodyWeights.contains { $0.id == entry.id }
+        perform(.bodyWeightSaved(entry.id, isNew: isNew)) { try Self.replaceBodyWeights([entry], in: $0) }
+    }
+
+    /// Adds or replaces entries that were read from Apple Health, which does not count as a change by the user.
+    func importBodyWeights(_ entries: [BodyWeightEntry]) {
+        guard !entries.isEmpty else { return }
+        perform { try Self.replaceBodyWeights(entries, in: $0) }
+    }
+
+    private static func replaceBodyWeights(_ entries: [BodyWeightEntry], in context: ModelContext) throws {
+        try GymCoreMapper.deleteBodyWeights(Set(entries.map(\.id)), from: context)
+        for entry in entries {
+            context.insert(GymCoreMapper.makeBodyWeightModel(entry))
+        }
+        try context.save()
+    }
+
+    func deleteBodyWeight(id: UUID) {
+        perform(.bodyWeightDeleted(id)) { context in
+            try GymCoreMapper.deleteBodyWeights([id], from: context)
+            try context.save()
+        }
+    }
+
+    /// Not reported as a change, because the health store is only changed when the user asks for it.
+    func deleteAllBodyWeights() {
         perform { context in
+            for entry in try context.fetch(FetchDescriptor<SchemaV7.SDBodyWeightEntry>()) {
+                context.delete(entry)
+            }
+            try context.save()
+        }
+    }
+
+    /// Permanently removes all user data (sessions, plans, variants, exercises, gyms, body weights, and local media).
+    func deleteAllData() {
+        perform(.allDataDeleted) { context in
             for session in try context.fetch(FetchDescriptor<SchemaV1.SDSession>()) {
                 context.delete(session)
             }
@@ -590,6 +643,9 @@ final class GymStore {
             }
             for loading in try context.fetch(FetchDescriptor<SchemaV6.SDVariantPlateLoading>()) {
                 context.delete(loading)
+            }
+            for entry in try context.fetch(FetchDescriptor<SchemaV7.SDBodyWeightEntry>()) {
+                context.delete(entry)
             }
             let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
             settings.activePlanId = nil
@@ -750,13 +806,16 @@ final class GymStore {
 
     // MARK: - Private helper
 
-    private func perform(_ work: (ModelContext) throws -> Void) {
+    /// `change` is reported after the work succeeded.
+    private func perform(_ change: GymStoreChange? = nil, _ work: (ModelContext) throws -> Void) {
         let context = modelContainer.mainContext
         do {
             try work(context)
             reload()
         } catch {
             lastError = error.localizedDescription
+            return
         }
+        if let change { onChange?(change) }
     }
 }

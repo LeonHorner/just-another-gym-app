@@ -35,6 +35,28 @@ enum AppFormatting {
         }
     }
 
+    /// A sum with the body weight, rounded to the decimal that a scale shows.
+    static func formatTotalLoad(_ kilograms: Double, unit: WeightUnit) -> String {
+        "\(formatNumber(roundedToTenth(kilograms, unit: unit))) \(unit.rawValue)"
+    }
+
+    /// Development of the body weight in the period, for example "−1.4 kg in 12 weeks".
+    static func formatWeightChange(_ kilograms: Double, in period: BodyWeightPeriod, unit: WeightUnit) -> String {
+        let value = roundedToTenth(kilograms, unit: unit)
+        let sign = value > 0 ? "+" : value < 0 ? "−" : "±"
+        let change = "\(sign)\(formatNumber(abs(value))) \(unit.rawValue)"
+        switch period {
+        case .fourWeeks: return String(appLocalized: "\(change) in 4 weeks")
+        case .twelveWeeks: return String(appLocalized: "\(change) in 12 weeks")
+        case .all: return String(appLocalized: "\(change) in total")
+        }
+    }
+
+    private static func roundedToTenth(_ kilograms: Double, unit: WeightUnit) -> Double {
+        let value = unit == .kg ? kilograms : kilograms / WeightUnit.kilogramsPerPound
+        return (value * 10).rounded() / 10
+    }
+
     static func formatSignedWeightCell(_ value: Double?, kind: WeightKind, unit: WeightUnit) -> String {
         if kind == .bodyweight {
             return String(appLocalized: "BW")

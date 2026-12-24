@@ -5,6 +5,7 @@ import SwiftUI
 /// Shows **Confirm & check off** ONLY when editing the next unlogged set; otherwise shows only **Done**.
 struct SetInputOverlayView: View {
     @Environment(GymStore.self) private var store
+    @Environment(\.tracksBodyWeight) private var tracksBodyWeight
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -212,6 +213,12 @@ struct SetInputOverlayView: View {
                     .background(Capsule().fill(Color.accentColor.opacity(0.12)))
                 }
 
+                if let totalLoadText {
+                    Text(totalLoadText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 // Quick-pick / reset-to-suggestion pills
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -349,6 +356,17 @@ struct SetInputOverlayView: View {
         guard variant?.weightKind != .bodyweight, let value = AppFormatting.parseDecimalInput(weightText) else { return nil }
         return variant?.kilograms(fromValue: value, in: weightUnit, replacing: row?.weight)
             ?? weightUnit.kilograms(fromValue: value, replacing: row?.weight)
+    }
+
+    /// Load including the latest body weight, or nil when none was logged or it does not matter here.
+    private var totalLoadText: String? {
+        guard tracksBodyWeight, activeField != .rir, let kind = variant?.weightKind,
+            let bodyWeight = BodyWeightLog.latest(in: store.snapshot.bodyWeights)?.weight,
+            let total = BodyWeightLog.totalLoad(kind: kind, loggedWeight: enteredWeight, bodyWeight: bodyWeight)
+        else { return nil }
+        let load = AppFormatting.formatTotalLoad(total, unit: weightUnit)
+        return kind == .bodyweight
+            ? String(appLocalized: "Body weight: \(load)") : String(appLocalized: "With body weight: \(load)")
     }
 
     private var unusualWeightTitle: String {

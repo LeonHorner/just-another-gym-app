@@ -51,6 +51,36 @@
         }
       }
     },
+    "%@ in 12 weeks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in 12 Wochen"
+          }
+        }
+      }
+    },
+    "%@ in 4 weeks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in 4 Wochen"
+          }
+        }
+      }
+    },
+    "%@ in total": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ insgesamt"
+          }
+        }
+      }
+    },
     "%@ less assistance than last time": {
       "localizations": {
         "de": {
@@ -509,6 +539,26 @@
         }
       }
     },
+    "About %lld kcal, estimated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ca. %lld kcal, geschätzt"
+          }
+        }
+      }
+    },
+    "Access is missing. Allow it in the iPhone settings under Health, Data Access & Devices.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Zugriff fehlt. Erlaube ihn in den iPhone-Einstellungen unter Health, Datenzugriff & Geräte."
+          }
+        }
+      }
+    },
     "ADD": {
       "localizations": {
         "de": {
@@ -785,6 +835,16 @@
         }
       }
     },
+    "All": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle"
+          }
+        }
+      }
+    },
     "All gym-specific variants are already assigned to this gym.": {
       "localizations": {
         "de": {
@@ -973,6 +1033,46 @@
         }
       }
     },
+    "Apple Health": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health"
+          }
+        }
+      }
+    },
+    "Apple Health did not respond as expected. The app tries again the next time you open it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health hat nicht wie erwartet geantwortet. Die App versucht es beim nächsten Öffnen erneut."
+          }
+        }
+      }
+    },
+    "Apple Health does not tell apps whether reading is allowed. If no weights appear, check the access in the Health app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health verrät Apps nicht, ob das Lesen erlaubt ist. Erscheinen keine Gewichte, prüfe den Zugriff in der Health-App."
+          }
+        }
+      }
+    },
+    "Apple Health is not available. The app was probably signed without the Health permission when it was installed. Workouts and body weights still work.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health ist nicht verfügbar. Wahrscheinlich wurde die App beim Installieren ohne Health-Berechtigung signiert. Training und Körpergewicht funktionieren trotzdem."
+          }
+        }
+      }
+    },
     "Applies to this exercise variant in this gym, also in later workouts.": {
       "localizations": {
         "de": {
@@ -1073,6 +1173,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Available automatically in every gym."
+          }
+        }
+      }
+    },
+    "Body weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körpergewicht"
+          }
+        }
+      }
+    },
+    "Body weight chart with %lld entries, from %@ to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagramm des Körpergewichts mit %1$lld Einträgen, von %2$@ bis %3$@"
+          }
+        }
+      }
+    },
+    "Body weight: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körpergewicht: %@"
           }
         }
       }
@@ -1597,12 +1727,192 @@
         }
       }
     },
+    "Estimated with %@ from %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätzt mit %1$@ vom %2$@"
+          }
+        }
+      }
+    },
     "From now on, “%@” changes like this:\n\n%@\n\nPast workouts stay as they are.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Das ändert sich ab jetzt bei „%1$@“:\n\n%2$@\n\nFrühere Trainings bleiben unverändert."
+          }
+        }
+      }
+    },
+    "Delete entries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einträge löschen"
+          }
+        }
+      }
+    },
+    "Delete entry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eintrag löschen"
+          }
+        }
+      }
+    },
+    "Delete, also in Apple Health": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen, auch in Apple Health"
+          }
+        }
+      }
+    },
+    "Edit weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht ändern"
+          }
+        }
+      }
+    },
+    "Enter a weight between %@ and %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib ein Gewicht zwischen %1$@ und %2$@ ein."
+          }
+        }
+      }
+    },
+    "Entries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einträge"
+          }
+        }
+      }
+    },
+    "Estimated from duration and body weight, not measured": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schätzung aus Dauer und Körpergewicht, nicht gemessen"
+          }
+        }
+      }
+    },
+    "Everything stays on your device. New workouts and weights are written, older ones are not added.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles bleibt auf deinem Gerät. Geschrieben werden neue Trainings und Gewichte, ältere werden nicht nachgetragen."
+          }
+        }
+      }
+    },
+    "from Apple Health": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aus Apple Health"
+          }
+        }
+      }
+    },
+    "In Apple Health only entries written by this app are deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Apple Health werden nur Einträge gelöscht, die diese App geschrieben hat."
+          }
+        }
+      }
+    },
+    "Include estimated calories": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätzte Kalorien mitschreiben"
+          }
+        }
+      }
+    },
+    "Keep entries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einträge behalten"
+          }
+        }
+      }
+    },
+    "Log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eintragen"
+          }
+        }
+      }
+    },
+    "Log weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht eintragen"
+          }
+        }
+      }
+    },
+    "Log your body weight first. Without it nothing can be estimated.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trage zuerst dein Körpergewicht ein. Ohne es ist keine Schätzung möglich."
+          }
+        }
+      }
+    },
+    "Log your weight to estimate calories": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht eintragen, um Kalorien zu schätzen"
+          }
+        }
+      }
+    },
+    "Log your weight to see how it develops.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trage dein Gewicht ein, um den Verlauf zu sehen."
           }
         }
       }
@@ -1683,6 +1993,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nach dem Training vom %@ aktualisiert"
+          }
+        }
+      }
+    },
+    "No body weight yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Körpergewicht"
+          }
+        }
+      }
+    },
+    "No entries in this period.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Einträge in diesem Zeitraum."
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "Optional. Helps with pull-ups, dips and other exercises that move your own body.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional. Hilft bei Klimmzügen, Dips und anderen Übungen, die deinen Körper bewegen."
+          }
+        }
+      }
+    },
+    "Read from Apple Health": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Apple Health übernehmen"
+          }
+        }
+      }
+    },
+    "Saved in the app, but not written to Apple Health yet. See Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der App gespeichert, aber noch nicht in Apple Health. Mehr dazu in den Einstellungen."
+          }
+        }
+      }
+    },
+    "Shown in the statistics, the calendar and while logging sets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erscheint in der Statistik, im Kalender und beim Eintragen von Sätzen"
+          }
+        }
+      }
+    },
+    "Strength training with start, duration and title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krafttraining mit Beginn, Dauer und Titel"
+          }
+        }
+      }
+    },
+    "Tap to edit, swipe left to delete.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antippen zum Ändern, nach links wischen zum Löschen."
+          }
+        }
+      }
+    },
+    "The body weight of %@ is removed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Körpergewicht vom %@ wird entfernt."
+          }
+        }
+      }
+    },
+    "Track body weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körpergewicht erfassen"
+          }
+        }
+      }
+    },
+    "Turn off body weight?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körpergewicht ausschalten?"
+          }
+        }
+      }
+    },
+    "What should happen to your logged weights? If you keep them, they are back as soon as you turn it on again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was soll mit deinen eingetragenen Gewichten passieren? Behältst du sie, sind sie wieder da, sobald du es einschaltest."
+          }
+        }
+      }
+    },
+    "With body weight: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Körpergewicht: %@"
+          }
+        }
+      }
+    },
+    "Workouts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainings"
+          }
+        }
+      }
+    },
+    "Write to Apple Health": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Apple Health speichern"
+          }
+        }
+      }
+    },
+    "Write workouts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainings schreiben"
           }
         }
       }
@@ -5568,12 +6048,12 @@
         }
       }
     },
-    "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy.": {
+    "This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch werden alle Trainings, Pläne, Übungen, Varianten, Gyms und lokalen Medien dauerhaft von diesem Gerät gelöscht. Exportiere vorher ein JSON-Backup, falls du eine Kopie behalten möchtest."
+            "value": "Dadurch werden alle Trainings, Pläne, Übungen, Varianten, Gyms, Körpergewichte und lokalen Medien dauerhaft von diesem Gerät gelöscht. Exportiere vorher ein JSON-Backup, falls du eine Kopie behalten möchtest."
           }
         }
       }

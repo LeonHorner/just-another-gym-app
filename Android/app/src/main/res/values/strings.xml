@@ -173,7 +173,7 @@
     <string name="settings_backup_imported">JSON backup imported.</string>
     <string name="settings_dark">Dark</string>
     <string name="settings_delete_all">Delete all data</string>
-    <string name="settings_delete_all_confirm_msg">This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. The standard exercises are added again.</string>
+    <string name="settings_delete_all_confirm_msg">This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again.</string>
     <string name="settings_delete_all_confirm_title">Delete all data?</string>
     <string name="settings_delete_plans">Delete all plans</string>
     <string name="settings_delete_plans_confirm_msg">Logged workouts, exercises, and gyms stay intact.</string>
@@ -486,4 +486,60 @@
     <string name="plates_total">In total</string>
     <string name="plates_variant_hint">The workout shows the plates to load from the plate set of your gym.</string>
     <string name="plates_variant_hint_base">The workout shows the plates to load from the plate set of your gym. The base weight, such as the bar, is subtracted first.</string>
+
+    <!-- Body weight -->
+    <string name="body_weight_title">Body weight</string>
+    <string name="body_weight_add">Log weight</string>
+    <string name="body_weight_edit">Edit weight</string>
+    <string name="body_weight_hint">Optional. Helps with pull-ups, dips and other exercises that move your own body.</string>
+    <string name="body_weight_today">Today</string>
+    <string name="body_weight_entries">Entries</string>
+    <string name="body_weight_empty_title">No body weight yet</string>
+    <string name="body_weight_empty_subtitle">Log your weight to see how it develops.</string>
+    <string name="body_weight_from_health">from Health Connect</string>
+    <string name="body_weight_change_4">%1$s in 4 weeks</string>
+    <string name="body_weight_change_12">%1$s in 12 weeks</string>
+    <string name="body_weight_change_all">%1$s in total</string>
+    <string name="body_weight_date">Date</string>
+    <string name="body_weight_invalid">Enter a weight between %1$s and %2$s.</string>
+    <string name="body_weight_delete">Delete entry</string>
+    <string name="body_weight_delete_message">The body weight of %1$s is removed.</string>
+    <string name="body_weight_chart">Body weight chart with %1$d entries, from %2$s to %3$s</string>
+    <string name="body_weight_total">With body weight: %1$s</string>
+    <string name="body_weight_own">Body weight: %1$s</string>
+    <string name="body_weight_period_all">All</string>
+    <string name="body_weight_period_empty">No entries in this period.</string>
+    <string name="body_weight_weight">Weight</string>
+    <string name="body_weight_setting">Track body weight</string>
+    <string name="body_weight_setting_hint">Shown in the statistics, the calendar and while logging sets</string>
+    <string name="body_weight_off_title">Turn off body weight?</string>
+    <string name="body_weight_off_message">What should happen to your logged weights? If you keep them, they are back as soon as you turn it on again.</string>
+    <string name="body_weight_off_health">In Health Connect only entries written by this app are deleted.</string>
+    <string name="body_weight_off_keep">Keep entries</string>
+    <string name="body_weight_off_delete">Delete entries</string>
+    <string name="body_weight_off_delete_health">Delete, also in Health Connect</string>
+    <string name="energy_estimate">About %1$d kcal, estimated</string>
+    <string name="energy_no_weight">Log your weight to estimate calories</string>
+    <string name="energy_outdated_weight">Estimated with %1$s from %2$s</string>
+
+    <!-- Health Connect -->
+    <string name="health_title">Health Connect</string>
+    <string name="health_section_workouts">Workouts</string>
+    <string name="health_workouts">Write workouts</string>
+    <string name="health_workouts_hint">Strength training with start, duration and title</string>
+    <string name="health_calories">Include estimated calories</string>
+    <string name="health_calories_hint">Estimated from duration and body weight, not measured</string>
+    <string name="health_calories_no_weight">Log your body weight first. Without it nothing can be estimated.</string>
+    <string name="health_read_weight">Read body weight</string>
+    <string name="health_write_weight">Write body weight</string>
+    <string name="health_footer">Everything stays on your device. New workouts and weights are written, older ones are not added.</string>
+    <string name="health_problem_unsupported">Health Connect is not available on this device. Workouts and body weights still work.</string>
+    <string name="health_problem_install">Install or update Health Connect to use this.</string>
+    <string name="health_problem_denied">Access is missing. Allow it for this app in Health Connect.</string>
+    <string name="health_problem_failed">Health Connect did not respond as expected. The app tries again the next time you open it.</string>
+    <string name="health_open_settings">Open Health Connect</string>
+    <string name="health_install">Install Health Connect</string>
+    <string name="health_notice_saved_only">Saved in the app, but not written to Health Connect yet. See Settings.</string>
+    <string name="health_privacy_title">Health data and privacy</string>
+    <string name="health_privacy_body">The app uses Health Connect only for what you turn on in its settings: writing your workouts with an optional calorie estimate, and writing or reading your body weight. The data is exchanged on this device only. The app has no server, no account and no analytics, and never passes health data on. You can turn each part off in the app or in Health Connect at any time.</string>
 </resources>

@@ -79,13 +79,26 @@ enum GymCoreMapper {
         let sessionModels = try context.fetch(FetchDescriptor<SchemaV1.SDSession>(sortBy: [SortDescriptor(\.startedAt)]))
         let sessions = sessionModels.map { mapSession($0) }
 
+        let bodyWeights = try context.fetch(
+            FetchDescriptor<SchemaV7.SDBodyWeightEntry>(sortBy: [SortDescriptor(\.measuredAt)])
+        )
+        .map {
+            BodyWeightEntry(
+                id: $0.id,
+                measuredAt: $0.measuredAt,
+                weight: $0.weight,
+                source: $0.sourceRaw.flatMap(BodyWeightSource.init(rawValue:))
+            )
+        }
+
         return GymDataSnapshot(
             weightUnit: unit,
             gyms: gymsWithPlates,
             exercises: exercises,
             variants: variants,
             plans: plans,
-            sessions: sessions
+            sessions: sessions,
+            bodyWeights: bodyWeights
         )
     }
 
@@ -299,6 +312,22 @@ enum GymCoreMapper {
         }
     }
 
+    static func makeBodyWeightModel(_ entry: BodyWeightEntry) -> SchemaV7.SDBodyWeightEntry {
+        SchemaV7.SDBodyWeightEntry(
+            id: entry.id,
+            measuredAt: entry.measuredAt,
+            weight: entry.weight,
+            sourceRaw: entry.source?.rawValue
+        )
+    }
+
+    /// The caller saves.
+    static func deleteBodyWeights(_ ids: Set<UUID>, from context: ModelContext) throws {
+        for model in try context.fetch(FetchDescriptor<SchemaV7.SDBodyWeightEntry>()) where ids.contains(model.id) {
+            context.delete(model)
+        }
+    }
+
     static func makeExerciseModel(_ exercise: Exercise) -> SchemaV1.SDExercise {
         SchemaV1.SDExercise(
             id: exercise.id,
@@ -470,6 +499,13 @@ enum GymCoreMapper {
         let existingSessionIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDSession>()).map(\.id))
         for session in snapshot.sessions where !existingSessionIds.contains(session.id) {
             context.insert(makeSessionModel(session))
+        }
+
+        let existingBodyWeightIds = Set(
+            try context.fetch(FetchDescriptor<SchemaV7.SDBodyWeightEntry>()).map(\.id)
+        )
+        for entry in snapshot.bodyWeights where !existingBodyWeightIds.contains(entry.id) {
+            context.insert(makeBodyWeightModel(entry))
         }
 
         let settings = try fetchOrCreateSettings(in: context)

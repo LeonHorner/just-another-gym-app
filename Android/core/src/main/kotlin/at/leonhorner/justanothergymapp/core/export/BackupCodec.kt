@@ -2,6 +2,7 @@
 
 package at.leonhorner.justanothergymapp.core.export
 
+import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
@@ -43,6 +44,7 @@ data class BackupDocument(
     val variants: List<Variant> = emptyList(),
     val plans: List<Plan> = emptyList(),
     val sessions: List<WorkoutSession> = emptyList(),
+    val bodyWeights: List<BodyWeightEntry> = emptyList(),
 ) {
     /** Converts this document into a [GymDataSnapshot]. */
     val snapshot: GymDataSnapshot
@@ -53,6 +55,7 @@ data class BackupDocument(
             variants = variants.map { it.normalized() },
             plans = plans,
             sessions = sessions,
+            bodyWeights = bodyWeights,
         )
 
     /** The same document with all weights in kilograms. */
@@ -65,6 +68,7 @@ data class BackupDocument(
             gyms = converted.gyms,
             variants = converted.variants,
             sessions = converted.sessions,
+            bodyWeights = converted.bodyWeights,
         )
     }
 }
@@ -82,13 +86,17 @@ data class BackupMergePreview(
     val skippedPlanCount: Int,
     val addedSessions: List<WorkoutSession>,
     val skippedSessionCount: Int,
+    val addedBodyWeights: List<BodyWeightEntry>,
+    val skippedBodyWeightCount: Int,
     val warnings: List<String>,
 ) {
     val totalAdditions: Int
-        get() = addedGyms.size + addedExercises.size + addedVariants.size + addedPlans.size + addedSessions.size
+        get() = addedGyms.size + addedExercises.size + addedVariants.size + addedPlans.size + addedSessions.size +
+            addedBodyWeights.size
 
     val totalSkipped: Int
-        get() = skippedGymCount + skippedExerciseCount + skippedVariantCount + skippedPlanCount + skippedSessionCount
+        get() = skippedGymCount + skippedExerciseCount + skippedVariantCount + skippedPlanCount + skippedSessionCount +
+            skippedBodyWeightCount
 }
 
 /** Encodes, decodes, validates, and previews UUID-based merges for versioned JSON backups. */
@@ -123,6 +131,7 @@ object BackupCodec {
             variants = snapshot.variants.map { it.normalized() },
             plans = snapshot.plans,
             sessions = snapshot.sessions,
+            bodyWeights = snapshot.bodyWeights,
         )
         return encode(document, prettyPrinted)
     }
@@ -185,12 +194,14 @@ object BackupCodec {
         val existingVariantIds = existing.variants.map { it.id }.toSet()
         val existingPlanIds = existing.plans.map { it.id }.toSet()
         val existingSessionIds = existing.sessions.map { it.id }.toSet()
+        val existingBodyWeightIds = existing.bodyWeights.map { it.id }.toSet()
 
         val addedGyms = document.gyms.filter { it.id !in existingGymIds }
         val addedExercises = document.exercises.filter { it.id !in existingExerciseIds }
         val addedVariants = document.variants.filter { it.id !in existingVariantIds }.map { it.normalized() }
         val addedPlans = document.plans.filter { it.id !in existingPlanIds }
         val addedSessions = document.sessions.filter { it.id !in existingSessionIds }
+        val addedBodyWeights = document.bodyWeights.filter { it.id !in existingBodyWeightIds }
 
         return BackupMergePreview(
             document = document,
@@ -204,6 +215,8 @@ object BackupCodec {
             skippedPlanCount = document.plans.size - addedPlans.size,
             addedSessions = addedSessions,
             skippedSessionCount = document.sessions.size - addedSessions.size,
+            addedBodyWeights = addedBodyWeights,
+            skippedBodyWeightCount = document.bodyWeights.size - addedBodyWeights.size,
             warnings = emptyList(),
         )
     }
@@ -221,6 +234,7 @@ object BackupCodec {
             variants = existing.variants + preview.addedVariants,
             plans = existing.plans + preview.addedPlans,
             sessions = existing.sessions + preview.addedSessions,
+            bodyWeights = existing.bodyWeights + preview.addedBodyWeights,
         )
     }
 

@@ -260,3 +260,33 @@ Dated entries; newest last. Each states the decision and its rationale.
   Pull requests record the parent commit and file tree they tested as the name of
   an artifact, and `main` skips its platform jobs only if both match. Pull
   requests therefore have to be up to date with `main` before they are merged.
+- **2026-12-24 — Body weights are a separate log.** Sets keep storing only the
+  added or assisting weight, so a changed body weight never rewrites history,
+  suggestions or records; the total load is only displayed. The export has the
+  optional field `bodyWeights` (format version unchanged), and `SchemaV7` adds an
+  independent model, so existing stores migrate with a lightweight stage.
+- **2026-12-24 — Workout energy is a labelled estimate.** The core derives active
+  kilocalories only from duration and body weight, with 3.5 MET for resistance
+  training from the Compendium of Physical Activities minus 1 MET at rest. There
+  is no measurement, so without a body weight there is no number. The weight
+  measured closest to the end of the workout counts, so logging one afterwards
+  replaces an outdated one.
+- **2026-12-24 — Health data is written from an outbox after saving.** The store
+  reports changes by the user, and `HealthOutbox` in the core remembers what is
+  still to be written or deleted. A workout is therefore saved the same way with
+  and without Apple Health or Health Connect. Records carry ids derived from the
+  app's own ids. Only things saved after the opt-in are written, because a bulk
+  export is hard to undo. Missing records never delete an entry, because Apple
+  Health returns nothing when reading is not allowed. The state is a device
+  setting and not part of the backup.
+- **2026-12-24 — Apple Health asks for both directions of the body weight at once.**
+  In the iOS 26 simulator, asking only for reading withdrew an earlier permission
+  to write the same type. Both switches therefore request both, and each one still
+  decides alone what the app does.
+- **2026-12-24 — Body weight can be turned off as a whole.** The switch is a device
+  setting that hides the entries instead of removing them; deleting is a separate
+  answer. Records in the health store are only deleted on request, also when
+  writing is turned off by then, so the outbox still works off open deletions.
+- **2026-12-24 — The IPA names its HealthKit entitlement in an ad-hoc signature.**
+  A sideloading tool signs the app again and decides which entitlements it
+  requests. Without HealthKit the switches stay off and the settings explain it.

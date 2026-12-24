@@ -104,6 +104,14 @@ jobs:
             echo "::error::Expected display version $DISPLAY_VERSION, got $ACTUAL"
             exit 1
           fi
+          # Without a signature a signing tool cannot see which permissions the app needs.
+          # An ad-hoc one names them and is replaced when the app is installed.
+          codesign --force --sign - "$APP_PATH/PlugIns/RestTimerLiveActivityExtension.appex"
+          codesign --force --sign - --entitlements App/JustAnotherGymApp.entitlements "$APP_PATH"
+          if ! codesign --display --entitlements - --xml "$APP_PATH" | grep -q com.apple.developer.healthkit; then
+            echo "::error::The app does not name the HealthKit entitlement"
+            exit 1
+          fi
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/
           (cd build/ipa && zip -qry ../JustAnotherGymApp.ipa Payload)

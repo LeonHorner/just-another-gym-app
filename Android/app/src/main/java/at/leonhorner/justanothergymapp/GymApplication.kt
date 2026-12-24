@@ -12,8 +12,12 @@ import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
 import at.leonhorner.justanothergymapp.data.SharedPreferencesBackend
+import at.leonhorner.justanothergymapp.health.HealthConnect
+import at.leonhorner.justanothergymapp.health.HealthSync
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutDraftStore
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
+import at.leonhorner.justanothergymapp.training.trainingDayName
+import kotlinx.coroutines.MainScope
 import java.io.File
 import java.util.Locale
 
@@ -23,6 +27,8 @@ class GymApplication : Application() {
     lateinit var preferences: AppPreferences
         private set
     lateinit var sessionManager: ActiveWorkoutSessionManager
+        private set
+    lateinit var health: HealthSync
         private set
 
     override fun onCreate() {
@@ -46,6 +52,17 @@ class GymApplication : Application() {
 
         applyLanguageToDefaultLocale()
         store.addStandardExercises(useGerman = usesGerman())
+
+        health = HealthSync(
+            store = store,
+            client = HealthConnect(this),
+            backend = SharedPreferencesBackend(sharedPrefs),
+            scope = MainScope(),
+            workoutTitle = { session ->
+                store.state.value.snapshot.trainingDayName(session)
+                    ?: getString(if (session.isFreeWorkout) R.string.session_free_title else R.string.session_generic_title)
+            },
+        )
 
         val draftStore = ActiveWorkoutDraftStore(File(filesDir, "active-workout-draft.json"))
         sessionManager = ActiveWorkoutSessionManager(

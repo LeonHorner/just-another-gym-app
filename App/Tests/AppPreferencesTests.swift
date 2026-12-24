@@ -47,6 +47,17 @@ struct AppPreferencesTests {
         #expect(makePreferences(defaults, suiteName).lastBackupAt == savedAt)
     }
 
+    @Test("tracks the body weight until it is turned off")
+    func tracksBodyWeight() {
+        let (defaults, suiteName) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let prefs = makePreferences(defaults, suiteName)
+        #expect(prefs.tracksBodyWeight)
+        prefs.tracksBodyWeight = false
+        #expect(!makePreferences(defaults, suiteName).tracksBodyWeight)
+    }
+
     @Test("a shared backup is written to a file with its date")
     func backupFile() throws {
         let savedAt = Date(timeIntervalSince1970: 1_800_000_000)

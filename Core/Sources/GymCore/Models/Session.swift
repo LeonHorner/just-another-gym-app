@@ -97,6 +97,7 @@ public struct GymDataSnapshot: Sendable, Equatable {
     public var variants: [Variant]
     public var plans: [Plan]
     public var sessions: [WorkoutSession]
+    public var bodyWeights: [BodyWeightEntry]
 
     public init(
         weightUnit: WeightUnit = .kg,
@@ -104,7 +105,8 @@ public struct GymDataSnapshot: Sendable, Equatable {
         exercises: [Exercise] = [],
         variants: [Variant] = [],
         plans: [Plan] = [],
-        sessions: [WorkoutSession] = []
+        sessions: [WorkoutSession] = [],
+        bodyWeights: [BodyWeightEntry] = []
     ) {
         self.weightUnit = weightUnit
         self.gyms = gyms
@@ -112,5 +114,6 @@ public struct GymDataSnapshot: Sendable, Equatable {
         self.variants = variants
         self.plans = plans
         self.sessions = sessions
+        self.bodyWeights = bodyWeights
     }
 }

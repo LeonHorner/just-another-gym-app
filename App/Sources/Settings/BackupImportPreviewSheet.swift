@@ -16,6 +16,7 @@ struct BackupImportPreviewSheet: View {
                     LabeledContent(String(appLocalized: "Variants"), value: "\(preview.addedVariants.count)")
                     LabeledContent(String(appLocalized: "Plans"), value: "\(preview.addedPlans.count)")
                     LabeledContent(String(appLocalized: "Sessions"), value: "\(preview.addedSessions.count)")
+                    LabeledContent(String(appLocalized: "Body weight"), value: "\(preview.addedBodyWeights.count)")
                 }
 
                 Section(String(appLocalized: "Already present (skipped)")) {

@@ -80,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.BodyWeightLog
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
@@ -96,6 +97,7 @@ import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.RestTimerController
 import at.leonhorner.justanothergymapp.training.SetInputRules
+import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.ExercisePickerSheet
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
 import at.leonhorner.justanothergymapp.ui.components.GymListRow
@@ -628,6 +630,8 @@ fun ActiveWorkoutScreen(
                 showRIR = storeState.showRIRColumn,
                 isNextUnlogged = isNextUnlogged,
                 referenceWeight = controller.referenceWeight(exIdx, setIdx),
+                bodyWeight = BodyWeightLog.latest(storeState.snapshot.bodyWeights)?.weight
+                    .takeIf { LocalTracksBodyWeight.current },
                 onSave = { w, r, rir, checkOff ->
                     controller.updateSet(exIdx, setIdx, w, r, rir, confirmCheckOff = checkOff, store = store)
                 },

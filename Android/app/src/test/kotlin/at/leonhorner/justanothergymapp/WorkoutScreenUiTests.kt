@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -14,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
@@ -160,5 +163,24 @@ class WorkoutScreenUiTests {
 
         compose.onNodeWithText("Workout complete").assertExists()
         compose.onNodeWithText("Update plan").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSummaryEstimatesCaloriesAndNamesAnOldBodyWeight() {
+        manager.activeController.value!!.toggleCheckOff(0, 0, store)
+        clock = clock.plusSeconds(3600)
+        manager.finishWorkout()
+        compose.waitForIdle()
+        compose.onNodeWithText("Log your weight to estimate calories").assertExists()
+
+        store.saveBodyWeight(BodyWeightEntry(measuredAt = clock.minusSeconds(40L * 86_400), weight = 80.0))
+        compose.waitForIdle()
+        compose.onNodeWithText("About 200 kcal, estimated").assertExists()
+
+        compose.onNodeWithText("Estimated with 80 kg from", substring = true).performClick()
+        compose.onNodeWithText("Save").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithText("About 200 kcal, estimated").assertExists()
+        compose.onNodeWithText("Estimated with", substring = true).assertDoesNotExist()
     }
 }

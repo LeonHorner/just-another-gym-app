@@ -63,6 +63,8 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.lastTrainedVariantId
 import at.leonhorner.justanothergymapp.data.variantOptions
+import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightCard
+import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
@@ -88,6 +90,7 @@ fun StatisticsScreen(
     darkTheme: Boolean = isSystemInDarkTheme(),
 ) {
     val state by store.state.collectAsState()
+    val tracksBodyWeight = LocalTracksBodyWeight.current
     val context = LocalContext.current
     val isGerman = AppFormatting.isGermanLocale()
     val zoneId = remember { ZoneId.systemDefault() }
@@ -107,12 +110,15 @@ fun StatisticsScreen(
     val warningFg = if (darkTheme) GymThemeTokens.WarningTextDark else GymThemeTokens.WarningTextLight
 
     if (snapshot.sessions.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            GymEmptyStateCard(
-                icon = Icons.AutoMirrored.Filled.ShowChart,
-                title = stringResource(R.string.stats_empty_title),
-                subtitle = stringResource(R.string.stats_empty_subtitle),
-            )
+        Column(modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+            BodyWeightCard(store)
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                GymEmptyStateCard(
+                    icon = Icons.AutoMirrored.Filled.ShowChart,
+                    title = stringResource(R.string.stats_empty_title),
+                    subtitle = stringResource(R.string.stats_empty_subtitle),
+                )
+            }
         }
         return
     }
@@ -169,6 +175,10 @@ fun StatisticsScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        if (tracksBodyWeight) {
+            item { BodyWeightCard(store) }
+        }
+
         // Frequency card (12 weeks)
         item {
             GymSectionCard {

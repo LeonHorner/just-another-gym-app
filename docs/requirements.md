@@ -130,6 +130,37 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   [`spec/plates/cases.json`](../spec/plates/cases.json).
 - Tapping the plates during a workout switches, edits or creates a plate set. A
   new one is assigned to the variant in this gym right away.
+- **Body weight** is an optional log of dated weights in the default unit (20 to
+  500 kg). The statistics tab shows the latest one with its development and the
+  history, where entries are changed and deleted. Once a weight is logged, the
+  set input names the total load for added, assisted and body weight exercises
+  ("With body weight: 98.2 kg"). Logged sets, suggestions and records never use
+  the body weight, and nothing requires one.
+  - After a workout, the summary shows an estimate of the active calories. Without
+    a logged weight a small line offers to log one instead, and if the weight is
+    more than 30 days away from the workout, a small line names it.
+  - The training calendar marks days with a weight and lists them below the
+    workouts of the selected day, where weights are added, changed and deleted.
+  - A switch in the settings, on by default, hides all of this and turns off the
+    parts of the health store that need the body weight. If weights exist, the
+    app asks whether to keep them, delete them, or also delete the ones it wrote
+    to the health store.
+- **Apple Health and Health Connect** are optional and off by default. Separate
+  switches write new workouts, include estimated calories, write body weights
+  and read them. Each switch asks only for its own permission; Apple Health
+  asks for reading and writing body weights together.
+  - A workout is written as strength training with its title, start and end.
+    Changing or deleting it later updates the record; workouts from before the
+    opt-in are not added.
+  - Active calories are an estimate from duration and body weight, named as such
+    in the settings, and left out without a logged body weight.
+  - Every record has a fixed id, so nothing is written twice. Weights that several
+    apps recorded for the same minute are read once, and weights that were deleted
+    in the app are not read again.
+  - Saving in the app never waits for or depends on the health store. Failed writes
+    are repeated when the app is opened, and a missing permission is explained
+    with a way to the system settings.
+  - Deleting all workouts or all data in the app does not touch the health store.
 - Metric kinds: weight × repetitions; distance × time (stored, no UI in 1.0).
 
 ## Guided training
@@ -303,7 +334,7 @@ logs it. The normative examples are in
   shared.
 - An import takes over the default weight unit only while no workout is logged.
   Otherwise the imported gyms keep the unit of the backup as their own.
-- Later: write workouts to Apple Health, optional iCloud sync.
+- Later: optional iCloud sync.
 
 ## Settings
 

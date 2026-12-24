@@ -36,6 +36,11 @@ fun BackupImportPreviewSheet(
                 PreviewRow(stringResource(R.string.backup_variants), preview.addedVariants.size, preview.skippedVariantCount)
                 PreviewRow(stringResource(R.string.tab_plans), preview.addedPlans.size, preview.skippedPlanCount)
                 PreviewRow(stringResource(R.string.backup_workouts), preview.addedSessions.size, preview.skippedSessionCount)
+                PreviewRow(
+                    stringResource(R.string.body_weight_title),
+                    preview.addedBodyWeights.size,
+                    preview.skippedBodyWeightCount,
+                )
 
                 if (preview.warnings.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))

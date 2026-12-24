@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp.data
 
 import at.leonhorner.justanothergymapp.core.export.BackupCodec
 import at.leonhorner.justanothergymapp.core.export.BackupMergePreview
+import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.ExerciseInstructions
 import at.leonhorner.justanothergymapp.core.model.Gym
@@ -52,6 +53,16 @@ data class GymStoreState(
         get() = snapshot.plans.isEmpty() && snapshot.sessions.isEmpty()
 }
 
+/** A change of the user that other parts of the app can follow. Imported data is not reported. */
+sealed interface GymStoreChange {
+    data class SessionSaved(val id: UUID, val isNew: Boolean) : GymStoreChange
+    data class SessionDeleted(val id: UUID) : GymStoreChange
+    data class BodyWeightSaved(val id: UUID, val isNew: Boolean) : GymStoreChange
+    data class BodyWeightDeleted(val id: UUID) : GymStoreChange
+    data object AllSessionsDeleted : GymStoreChange
+    data object AllDataDeleted : GymStoreChange
+}
+
 /**
  * Central state store mediating between Jetpack Compose UI, atomic JSON storage,
  * and the pure Kotlin `core` domain engine.
@@ -64,6 +75,9 @@ class GymStore(
 ) {
     private val _state = MutableStateFlow(GymStoreState())
     val state: StateFlow<GymStoreState> = _state.asStateFlow()
+
+    /** Called on every change by the user, after it was saved. */
+    var onChange: ((GymStoreChange) -> Unit)? = null
 
     init {
         reload()
@@ -401,7 +415,8 @@ class GymStore(
     // MARK: - Sessions
 
     fun saveSession(session: WorkoutSession) {
-        updateState { current ->
+        val isNew = _state.value.snapshot.sessions.none { it.id == session.id }
+        updateState(GymStoreChange.SessionSaved(session.id, isNew)) { current ->
             val existing = current.snapshot.sessions
             val updated = if (existing.any { it.id == session.id }) {
                 existing.map { if (it.id == session.id) session else it }
@@ -413,21 +428,57 @@ class GymStore(
     }
 
     fun deleteSession(id: UUID) {
-        updateState { current ->
+        updateState(GymStoreChange.SessionDeleted(id)) { current ->
             current.copy(snapshot = current.snapshot.copy(sessions = current.snapshot.sessions.filterNot { it.id == id }))
         }
     }
 
     fun deleteAllSessions() {
-        updateState { current ->
+        updateState(GymStoreChange.AllSessionsDeleted) { current ->
             current.copy(snapshot = current.snapshot.copy(sessions = emptyList()))
         }
     }
 
-    /** Permanently deletes all training data and local variant media on this device. */
+    // MARK: - Body weight
+
+    /** Adds the entry or replaces the one with the same id. */
+    fun saveBodyWeight(entry: BodyWeightEntry) {
+        if (!BodyWeightEntry.isValid(entry.weight)) return
+        val isNew = _state.value.snapshot.bodyWeights.none { it.id == entry.id }
+        updateState(GymStoreChange.BodyWeightSaved(entry.id, isNew)) { it.withBodyWeights(listOf(entry)) }
+    }
+
+    /** Adds or replaces entries that were read from Health Connect, which does not count as a change by the user. */
+    fun importBodyWeights(entries: List<BodyWeightEntry>) {
+        if (entries.isEmpty()) return
+        updateState { it.withBodyWeights(entries) }
+    }
+
+    private fun GymStoreState.withBodyWeights(entries: List<BodyWeightEntry>): GymStoreState {
+        val ids = entries.map { it.id }.toSet()
+        val others = snapshot.bodyWeights.filterNot { it.id in ids }
+        return copy(snapshot = snapshot.copy(bodyWeights = (others + entries).sortedBy { it.measuredAt }))
+    }
+
+    fun deleteBodyWeight(id: UUID) {
+        updateState(GymStoreChange.BodyWeightDeleted(id)) { current ->
+            current.copy(
+                snapshot = current.snapshot.copy(
+                    bodyWeights = current.snapshot.bodyWeights.filterNot { it.id == id },
+                ),
+            )
+        }
+    }
+
+    /** Not reported as a change, because the health store is only changed when the user asks for it. */
+    fun deleteAllBodyWeights() {
+        updateState { it.copy(snapshot = it.snapshot.copy(bodyWeights = emptyList())) }
+    }
+
+    /** Permanently deletes all training data, body weights and local variant media on this device. */
     fun deleteAllData() {
         mediaStorage.deleteAll()
-        updateState { current ->
+        updateState(GymStoreChange.AllDataDeleted) { current ->
             GymStoreState(
                 snapshot = GymDataSnapshot(weightUnit = current.snapshot.weightUnit),
                 dataResetCount = current.dataResetCount + 1,
@@ -467,6 +518,7 @@ class GymStore(
             val varIds = existing.variants.map { it.id }.toSet()
             val planIds = existing.plans.map { it.id }.toSet()
             val sessionIds = existing.sessions.map { it.id }.toSet()
+            val bodyWeightIds = existing.bodyWeights.map { it.id }.toSet()
 
             val mergedPlans = existing.plans + incoming.plans.filter { it.id !in planIds }
             val merged = existing.copy(
@@ -476,6 +528,8 @@ class GymStore(
                 variants = existing.variants + incoming.variants.filter { it.id !in varIds }.map { it.normalized() },
                 plans = mergedPlans,
                 sessions = existing.sessions + incoming.sessions.filter { it.id !in sessionIds },
+                bodyWeights = (existing.bodyWeights + incoming.bodyWeights.filter { it.id !in bodyWeightIds })
+                    .sortedBy { it.measuredAt },
             )
             current.copy(
                 snapshot = merged,
@@ -488,7 +542,8 @@ class GymStore(
         gym.copy(plateSetAssignments = gym.plateSetAssignments.filterNot { it.variantId in variantIds })
     }
 
-    private fun updateState(transform: (GymStoreState) -> GymStoreState) {
+    /** [change] is reported after the new state was saved. */
+    private fun updateState(change: GymStoreChange? = null, transform: (GymStoreState) -> GymStoreState) {
         val next = transform(_state.value)
         try {
             storage.saveSnapshot(next.snapshot, now = now())
@@ -505,7 +560,9 @@ class GymStore(
             _state.value = next.copy(lastError = null)
         } catch (e: Exception) {
             _state.value = _state.value.copy(lastError = e.message ?: "Failed to save local data.")
+            return
         }
+        change?.let { onChange?.invoke(it) }
     }
 
     private fun parseUuidOrNull(raw: String): UUID? = try {

@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.BodyWeightLog
 import at.leonhorner.justanothergymapp.core.model.PlateSet
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
@@ -71,6 +72,8 @@ fun SetInputBottomSheet(
     isNextUnlogged: Boolean,
     /** Usual weight of this set in kilograms, to ask before a probably mistyped one is stored. */
     referenceWeight: Double?,
+    /** Latest body weight in kilograms, or null when none was logged. */
+    bodyWeight: Double?,
     /** Receives the weight in kilograms. */
     onSave: (weight: Double?, reps: Int?, rir: Int?, checkOff: Boolean) -> Unit,
     onDismiss: () -> Unit,
@@ -203,6 +206,18 @@ fun SetInputBottomSheet(
                         }
                     }
                 }
+            }
+
+            bodyWeight?.let { body ->
+                val total = BodyWeightLog.totalLoad(kind, parsedKilograms, body) ?: return@let
+                Text(
+                    text = stringResource(
+                        if (isBodyweight) R.string.body_weight_own else R.string.body_weight_total,
+                        AppFormatting.formatTotalLoad(total, weightUnit),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             // Reps stepper

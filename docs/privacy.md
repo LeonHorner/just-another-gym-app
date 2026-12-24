@@ -1,7 +1,7 @@
 # Privacy Policy / Datenschutzerklärung
 
 **App:** Just Another Gym App  
-**Last updated:** 2026-12-21  
+**Last updated:** 2026-12-24  
 **Source code (AGPL-3.0):** <https://github.com/LeonHorner/just-another-gym-app>
 
 ---
@@ -19,8 +19,9 @@ training data.
 ### Data Stored on Your Device
 
 All data you enter or import—training plans, plan versions, workouts, gyms,
-exercise variants, notes, settings, and optional exercise photos or short
-videos—is stored locally on your iPhone using SwiftData and local app storage.
+exercise variants, notes, settings, optional body weights, and optional exercise
+photos or short videos—is stored locally on your iPhone using SwiftData and
+local app storage.
 
 - **No account** is required.
 - **No servers** are operated by the app.
@@ -36,6 +37,16 @@ videos—is stored locally on your iPhone using SwiftData and local app storage.
   in-app explanation. Local notifications are scheduled solely on your device
   to alert you when a rest period ends. The app works without notifications if
   declined.
+- **Apple Health (iOS) and Health Connect (Android):** Off by default. Each part
+  is turned on separately in the settings and asks only for its own permission
+  (Apple Health asks for reading and writing your body weight together):
+  writing workouts (title, start, end), adding estimated active calories, writing
+  your body weight and reading your body weight. The data is exchanged between
+  the app and the health store on your device. It is not used for anything else
+  and not passed on. What happens to it in the health store, for example a sync
+  through iCloud, is up to the settings there. You can turn each part off at any
+  time; records already written stay in the health store until you delete them.
+  When you turn off body weight tracking, the app can delete the weights it wrote.
 
 ### User-Initiated Exports and Backups
 
@@ -48,9 +59,9 @@ Data leaves your device only when **you** explicitly share or export it:
 
 ### Data Deletion
 
-You can delete individual gyms, exercises, variants, plans, or sessions inside
-the app, or remove all app data at any time by deleting the app from your
-iPhone.
+You can delete individual gyms, exercises, variants, plans, sessions, or body
+weights inside the app, or remove all app data at any time by deleting the app
+from your iPhone.
 
 ### Contact
 
@@ -72,9 +83,9 @@ verkauft oder teilt keinerlei personenbezogene Daten oder Trainingsdaten.
 ### Lokal gespeicherte Daten
 
 Alle Daten, die du eingibst oder importierst – Trainingspläne, Planversionen,
-Einheiten, Gyms, Gerätevarianten, Notizen, Einstellungen sowie optionale Fotos
-oder kurze Videos – werden lokal auf deinem iPhone gespeichert (SwiftData und
-lokaler App-Speicher).
+Einheiten, Gyms, Gerätevarianten, Notizen, Einstellungen, optional dein
+Körpergewicht sowie optionale Fotos oder kurze Videos – werden lokal auf deinem
+iPhone gespeichert (SwiftData und lokaler App-Speicher).
 
 - **Kein Konto** erforderlich.
 - **Keine eigenen Server** im Einsatz.
@@ -91,6 +102,18 @@ lokaler App-Speicher).
   einer kurzen Erklärung in der App angefragt. Lokale Mitteilungen werden
   ausschließlich auf deinem Gerät geplant, um das Ende der Pause anzuzeigen.
   Die App funktioniert auch ohne Mitteilungen.
+- **Apple Health (iOS) und Health Connect (Android):** Standardmäßig aus. Jeder
+  Teil wird in den Einstellungen einzeln eingeschaltet und fragt nur nach seiner
+  eigenen Berechtigung (Apple Health fragt Lesen und Schreiben des Körpergewichts
+  zusammen ab): Trainings schreiben (Titel, Beginn, Ende), geschätzte
+  aktive Kalorien ergänzen, dein Körpergewicht schreiben und dein Körpergewicht
+  übernehmen. Die Daten werden auf deinem Gerät zwischen der App und dem
+  Gesundheitsspeicher ausgetauscht, für nichts anderes verwendet und nicht
+  weitergegeben. Was dort mit ihnen geschieht, etwa ein Abgleich über iCloud,
+  bestimmen die Einstellungen des Gesundheitsspeichers. Du kannst jeden Teil
+  jederzeit ausschalten; bereits geschriebene Einträge bleiben dort, bis du sie
+  löschst. Wenn du das Körpergewicht ausschaltest, kann die App ihre geschriebenen
+  Gewichte löschen.
 
 ### Von dir ausgelöste Exporte und Backups
 
@@ -104,9 +127,9 @@ teilst:
 
 ### Löschung von Daten
 
-Du kannst einzelne Gyms, Übungen, Varianten, Pläne oder Einheiten direkt in der
-App löschen – oder alle App-Daten jederzeit durch Löschen der App vom iPhone
-entfernen.
+Du kannst einzelne Gyms, Übungen, Varianten, Pläne, Einheiten oder
+Körpergewichte direkt in der App löschen – oder alle App-Daten jederzeit durch
+Löschen der App vom iPhone entfernen.
 
 ### Kontakt
 

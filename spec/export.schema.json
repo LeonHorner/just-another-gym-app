@@ -20,7 +20,12 @@
     "exercises": { "type": "array", "items": { "$ref": "#/$defs/exercise" } },
     "variants": { "type": "array", "items": { "$ref": "#/$defs/variant" } },
     "plans": { "type": "array", "items": { "$ref": "#/$defs/plan" } },
-    "sessions": { "type": "array", "items": { "$ref": "#/$defs/session" } }
+    "sessions": { "type": "array", "items": { "$ref": "#/$defs/session" } },
+    "bodyWeights": {
+      "description": "Measured body weights in any order. Absent in older exports.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/bodyWeight" }
+    }
   },
   "$defs": {
     "id": { "type": "string", "format": "uuid" },
@@ -204,6 +209,19 @@
         "supersetGroup": { "type": "integer", "minimum": 1 },
         "note": { "type": "string" },
         "sets": { "type": "array", "items": { "$ref": "#/$defs/set" } }
+      }
+    },
+    "bodyWeight": {
+      "type": "object",
+      "required": ["id", "measuredAt", "weight"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "measuredAt": { "type": "string", "format": "date-time" },
+        "weight": { "type": "number", "exclusiveMinimum": 0 },
+        "source": {
+          "description": "Read from the health store of the device; id is then the id of the record there. Absent for entries made in the app.",
+          "const": "health"
+        }
       }
     },
     "set": {
