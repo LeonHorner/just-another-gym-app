@@ -27,7 +27,8 @@ data class GymLocalMeta(
  * iOS ↔ Android compatibility) and a versioned metadata file for app-only settings.
  */
 class GymLocalStorage(private val baseDir: File) {
-    private val snapshotFile: File
+    /** The file with all training data. Read from outside only to hand out a copy that cannot be read. */
+    val snapshotFile: File
         get() = File(baseDir, "gym-data-v1.json")
 
     private val metaFile: File
@@ -43,6 +44,16 @@ class GymLocalStorage(private val baseDir: File) {
         val file = snapshotFile
         if (!file.exists()) return GymDataSnapshot()
         return BackupCodec.decode(file.readText(Charsets.UTF_8)).snapshot
+    }
+
+    /**
+     * Moves stored data that cannot be read out of the way, so that the app can start empty without
+     * deleting it. Returns false if the file is still in place.
+     */
+    fun setUnreadableSnapshotAside(now: Instant): Boolean {
+        val file = snapshotFile
+        if (!file.exists()) return true
+        return file.renameTo(File(baseDir, "gym-data-v1.unreadable-${now.epochSecond}.json"))
     }
 
     fun saveSnapshot(snapshot: GymDataSnapshot, now: Instant) {

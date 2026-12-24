@@ -319,3 +319,8 @@ Dated entries; newest last. Each states the decision and its rationale.
   and videos are already compressed; that keeps the iOS implementation small
   enough to need no dependency. The plain JSON backup stays the default. ZIP64 is
   left out, so an archive is limited to 4 GB.
+- **2026-12-24 — Android never saves over data it could not read.** After a failed
+  load the state is empty, and every change saved that empty state over the stored
+  data. The store now refuses to save until the data was read, and the app shows a
+  recovery screen instead of its tabs. Starting empty moves the unreadable file
+  aside instead of deleting it, because a later version may be able to read it.

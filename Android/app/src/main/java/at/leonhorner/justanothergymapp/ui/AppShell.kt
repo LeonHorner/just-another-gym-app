@@ -116,6 +116,12 @@ fun AppShell(
     health: HealthSync? = null,
 ) {
     val prefState by preferences.state.collectAsState()
+    val loadFailure = store.state.collectAsState().value.loadFailure
+    if (loadFailure != null) {
+        // Every screen would show an empty app, and nothing can be saved until the data is readable.
+        DataRecoveryScreen(store = store, failure = loadFailure)
+        return
+    }
     CompositionLocalProvider(LocalTracksBodyWeight provides prefState.tracksBodyWeight) {
         FullScreenHost { AppContent(store, preferences, sessionManager, health) }
     }
