@@ -88,12 +88,22 @@ class PlansScreenUiTests {
 
     @Test
     fun savingTheShownPlanLeavesTheOtherOneActive() {
-        compose.onNodeWithContentDescription("Edit plan").performClick()
+        compose.onNodeWithContentDescription("More plan actions").performClick()
+        compose.onNodeWithText("Edit plan").performClick()
         compose.onNode(hasSetTextAction() and hasText("Winter")).performTextReplacement("Cold")
         compose.onNodeWithText("Save").performClick()
 
         assertEquals(listOf("Summer", "Cold"), state.snapshot.plans.map { it.name })
         assertEquals(summer.id, state.activePlanId)
+    }
+
+    @Test
+    fun onlyTheCardInThePlansTabHasAPencil() {
+        compose.onAllNodesWithContentDescription("Edit plan").assertCountEquals(0)
+
+        closeAllPlans()
+
+        compose.onNodeWithContentDescription("Edit plan").assertExists()
     }
 
     @Test
