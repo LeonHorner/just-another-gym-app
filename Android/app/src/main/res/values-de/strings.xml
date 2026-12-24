@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Just Another Gym App</string>
-    <string name="launcher_name">Just Gym</string>
+    <string name="launcher_name">JAGA</string>
     <string name="tab_settings_short">Mehr</string>
     <string name="tab_training">Training</string>
     <string name="tab_plans">Pläne</string>
