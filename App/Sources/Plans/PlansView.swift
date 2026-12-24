@@ -224,8 +224,8 @@ private struct PlanContentView: View {
                         }
                         if let cycle {
                             Text(AppFormatting.formatCycle(cycle))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
                             if cycle.isDurationCompleted {
                                 PlanDurationCompletedText()
                             }
