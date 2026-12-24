@@ -341,6 +341,8 @@ logs it. The normative examples are in
   a backup, which the settings say. They also show how many workouts are not in
   a backup yet, without reminding of it, and when a backup was last saved or
   shared.
+- An id that a backup file contains more than once is imported once, with its
+  first entry.
 - An import takes over the default weight unit only while no workout is logged.
   Otherwise the imported gyms keep the unit of the backup as their own.
 - Later: optional iCloud sync.
