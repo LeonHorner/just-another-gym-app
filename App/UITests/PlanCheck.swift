@@ -16,12 +16,8 @@ final class PlanCheck: XCTestCase {
         let open = app.buttons["Plan aktualisieren"]
         for _ in 0..<4 where !open.isHittable { app.swipeUp() }
         open.tap()
-        shot(prefix + "2-review")
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'entfernt'")).firstMatch
-        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
-        row.tap()
-        shot(prefix + "3-declined")
-        app.buttons["5 Änderungen übernehmen"].tap()
+        shot(prefix + "2-popup")
+        app.alerts.buttons["Plan aktualisieren"].tap()
         shot(prefix + "4-done")
         XCTAssertTrue(app.staticTexts["Plan aktualisiert"].exists)
     }
