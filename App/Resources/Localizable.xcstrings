@@ -1747,16 +1747,6 @@
         }
       }
     },
-    "Details: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Details: %@"
-          }
-        }
-      }
-    },
     "Estimated with %@ from %@": {
       "localizations": {
         "de": {
@@ -2823,6 +2813,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Description / cues"
+          }
+        }
+      }
+    },
+    "Details: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details: %@"
           }
         }
       }
