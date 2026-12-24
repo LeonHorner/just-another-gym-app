@@ -240,7 +240,7 @@ struct PlanEditorView: View {
         let range = draft.days[dayIndex].exercises[exerciseIndex].repRange
         let rest = draft.days[dayIndex].exercises[exerciseIndex].restSeconds ?? 90
 
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .center, spacing: 8) {
                 Text(name)
                     .font(.headline)
@@ -254,7 +254,7 @@ struct PlanEditorView: View {
                 value: $draft.days[dayIndex].exercises[exerciseIndex].sets,
                 in: 1...12
             )
-            .font(.subheadline)
+            .editorStepperRow()
 
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 6) {
@@ -291,7 +291,7 @@ struct PlanEditorView: View {
                 ),
                 in: 1...50
             )
-            .font(.subheadline)
+            .editorStepperRow()
 
             Stepper(
                 String(appLocalized: "Max reps: \(range.max)"),
@@ -307,7 +307,7 @@ struct PlanEditorView: View {
                 ),
                 in: 1...50
             )
-            .font(.subheadline)
+            .editorStepperRow()
 
             Stepper(
                 String(appLocalized: "Rest: \(rest) s"),
@@ -318,7 +318,7 @@ struct PlanEditorView: View {
                 in: 0...300,
                 step: 15
             )
-            .font(.subheadline)
+            .editorStepperRow()
 
             if exerciseIndex < draft.days[dayIndex].exercises.count - 1 {
                 supersetLinkButton(dayIndex: dayIndex, exerciseIndex: exerciseIndex)
@@ -413,4 +413,12 @@ struct PlanEditorView: View {
 private struct DayIndexWrapper: Identifiable {
     let index: Int
     var id: Int { index }
+}
+
+extension View {
+    /// Room for one stepper. In a stack a stepper only takes the height of its text, so its buttons would overlap the
+    /// ones above and below.
+    fileprivate func editorStepperRow() -> some View {
+        font(.subheadline).frame(minHeight: 44)
+    }
 }

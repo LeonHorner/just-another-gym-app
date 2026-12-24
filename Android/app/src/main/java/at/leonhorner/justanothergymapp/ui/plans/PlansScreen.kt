@@ -105,7 +105,7 @@ private fun NewPlanButton(screenState: PlansScreenState) {
     }
 }
 
-/** Menu on the page of [plan]. Everything else to do with the plan is in its card. */
+/** Menu on the page of [plan]: edit or delete it. Everything else to do with the plan is in its card. */
 @Composable
 private fun PlanMenu(plan: Plan, screenState: PlansScreenState) {
     var isOpen by remember { mutableStateOf(false) }
@@ -115,6 +115,14 @@ private fun PlanMenu(plan: Plan, screenState: PlansScreenState) {
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.plans_more_actions))
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.plans_edit_title)) },
+                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                onClick = {
+                    isOpen = false
+                    screenState.editingPlan = plan
+                },
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.plans_delete), color = MaterialTheme.colorScheme.error) },
                 leadingIcon = {
@@ -184,7 +192,7 @@ fun PlansScreen(store: GymStore, screenState: PlansScreenState) {
             modifier = Modifier.fillMaxSize(),
         )
     } else {
-        PlanContent(store, activePlan, screenState, onOpenExercise = { openedExerciseId = it }, canSwitchPlan = true)
+        PlanContent(store, activePlan, screenState, onOpenExercise = { openedExerciseId = it }, isInPlansTab = true)
     }
 
     if (screenState.isListOpen) {
@@ -292,7 +300,10 @@ private fun AllPlansPage(state: GymStoreState, screenState: PlansScreenState) {
     }
 }
 
-/** Card and days of a plan, the same for the active plan and for every other one. */
+/**
+ * Card and days of a plan, the same for the active plan and for every other one. Only the card in the plans tab has
+ * buttons to switch and edit the plan; the page of a plan has a menu instead.
+ */
 @Composable
 private fun PlanContent(
     store: GymStore,
@@ -300,7 +311,7 @@ private fun PlanContent(
     screenState: PlansScreenState,
     onOpenExercise: (UUID) -> Unit,
     modifier: Modifier = Modifier,
-    canSwitchPlan: Boolean = false,
+    isInPlansTab: Boolean = false,
 ) {
     val state by store.state.collectAsState()
     val exerciseNames = remember(state.snapshot.exercises) { state.snapshot.exercises.associate { it.id to it.name } }
@@ -316,8 +327,8 @@ private fun PlanContent(
                 plan = plan,
                 cycle = cycle,
                 isActive = isActive,
-                switchablePlans = state.snapshot.plans.takeIf { canSwitchPlan && it.size > 1 }.orEmpty(),
-                onEdit = { screenState.editingPlan = plan },
+                switchablePlans = state.snapshot.plans.takeIf { isInPlansTab && it.size > 1 }.orEmpty(),
+                onEdit = if (isInPlansTab) ({ screenState.editingPlan = plan }) else null,
                 onActivate = { store.setActivePlan(it) },
                 onHistory = { screenState.historyPlan = plan },
                 onAiExchange = { screenState.aiPlan = plan },
@@ -336,7 +347,7 @@ private fun PlanCard(
     cycle: PlanCycleStatus?,
     isActive: Boolean,
     switchablePlans: List<Plan>,
-    onEdit: () -> Unit,
+    onEdit: (() -> Unit)?,
     onActivate: (UUID) -> Unit,
     onHistory: () -> Unit,
     onAiExchange: () -> Unit,
@@ -355,15 +366,17 @@ private fun PlanCard(
                 Text(
                     plan.name,
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f).semantics { heading() },
+                    modifier = Modifier.weight(1f).padding(vertical = if (onEdit == null) 8.dp else 0.dp).semantics { heading() },
                 )
                 if (switchablePlans.isNotEmpty()) SwitchPlanMenu(switchablePlans, plan, onActivate)
-                IconButton(onClick = onEdit) {
-                    Icon(
-                        Icons.Filled.Edit,
-                        contentDescription = stringResource(R.string.plans_edit_title),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+                if (onEdit != null) {
+                    IconButton(onClick = onEdit) {
+                        Icon(
+                            Icons.Filled.Edit,
+                            contentDescription = stringResource(R.string.plans_edit_title),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
             if (version != null) {

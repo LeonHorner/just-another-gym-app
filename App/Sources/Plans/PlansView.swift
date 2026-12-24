@@ -16,7 +16,7 @@ struct PlansView: View {
         NavigationStack {
             Group {
                 if let plan = store.activePlan {
-                    PlanContentView(plan: plan, canSwitchPlan: true)
+                    PlanContentView(plan: plan, isInPlansTab: true)
                 } else {
                     ContentUnavailableView {
                         Label(String(appLocalized: "No training plans yet"), systemImage: "list.clipboard")
@@ -134,6 +134,7 @@ struct PlanDetailView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     let planId: UUID
+    @State private var showEditPlan = false
     @State private var showDeleteConfirmation = false
 
     private var plan: Plan? {
@@ -151,6 +152,11 @@ struct PlanDetailView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
+                    Button {
+                        showEditPlan = true
+                    } label: {
+                        Label(String(appLocalized: "Edit plan"), systemImage: "pencil")
+                    }
                     Button(role: .destructive) {
                         showDeleteConfirmation = true
                     } label: {
@@ -159,6 +165,11 @@ struct PlanDetailView: View {
                 } label: {
                     Label(String(appLocalized: "Actions"), systemImage: "ellipsis.circle")
                 }
+            }
+        }
+        .sheet(isPresented: $showEditPlan) {
+            if let plan {
+                PlanEditorView(existingPlan: plan)
             }
         }
         .confirmationDialog(
@@ -177,11 +188,12 @@ struct PlanDetailView: View {
     }
 }
 
-/// Card and days of a plan, the same for the active plan and for every other one.
+/// Card and days of a plan, the same for the active plan and for every other one. Only the card in the plans tab has
+/// buttons to switch and edit the plan; the page of a plan has a menu instead.
 private struct PlanContentView: View {
     @Environment(GymStore.self) private var store
     let plan: Plan
-    var canSwitchPlan = false
+    var isInPlansTab = false
     @State private var showEditPlan = false
     @State private var showAIExchange = false
 
@@ -196,19 +208,21 @@ private struct PlanContentView: View {
                             Text(plan.name)
                                 .font(.headline)
                             Spacer()
-                            if canSwitchPlan, store.snapshot.plans.count > 1 {
-                                switchPlanMenu
+                            if isInPlansTab {
+                                if store.snapshot.plans.count > 1 {
+                                    switchPlanMenu
+                                }
+                                Button {
+                                    showEditPlan = true
+                                } label: {
+                                    Label(String(appLocalized: "Edit plan"), systemImage: "pencil")
+                                        .labelStyle(.iconOnly)
+                                        .frame(minWidth: 44, minHeight: 44)
+                                        .contentShape(Rectangle())
+                                }
+                                // Without this the whole row of the list would act as the button.
+                                .buttonStyle(.borderless)
                             }
-                            Button {
-                                showEditPlan = true
-                            } label: {
-                                Label(String(appLocalized: "Edit plan"), systemImage: "pencil")
-                                    .labelStyle(.iconOnly)
-                                    .frame(minWidth: 44, minHeight: 44)
-                                    .contentShape(Rectangle())
-                            }
-                            // Without this the whole row of the list would act as the button.
-                            .buttonStyle(.borderless)
                         }
                         Text(
                             String(
