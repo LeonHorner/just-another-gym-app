@@ -45,7 +45,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         # Only holds keys that Xcode cannot generate; both are merged.
         INFOPLIST_FILE: Info.plist
-        INFOPLIST_KEY_CFBundleDisplayName: Just Another Gym App
+        # Short enough to fit under the Home Screen icon.
+        INFOPLIST_KEY_CFBundleDisplayName: Just Gym
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
