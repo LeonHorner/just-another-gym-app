@@ -39,7 +39,9 @@ struct WorkoutCompleteView: View {
     let workout: CompletedWorkout
     let onDone: () -> Void
 
+    @Environment(\.tracksBodyWeight) private var tracksBodyWeight
     @State private var didAppear = false
+    @State private var isLoggingWeight = false
 
     private var summary: WorkoutSummary { workout.summary }
 
@@ -76,6 +78,9 @@ struct WorkoutCompleteView: View {
         }
         .sensoryFeedback(.success, trigger: didAppear)
         .onAppear { didAppear = true }
+        .sheet(isPresented: $isLoggingWeight) {
+            BodyWeightEditorSheet(entry: nil, store: store)
+        }
     }
 
     private var header: some View {
@@ -111,7 +116,7 @@ struct WorkoutCompleteView: View {
             dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-        return layout {
+        let figures = layout {
             keyFigure(
                 String(appLocalized: "Duration"),
                 value: AppFormatting.formatDuration(seconds: summary.durationSeconds)
@@ -121,6 +126,14 @@ struct WorkoutCompleteView: View {
                 String(appLocalized: "Volume"),
                 value: AppFormatting.formatVolume(summary.tonnage, unit: workout.weightUnit)
             )
+        }
+        return VStack(alignment: .leading, spacing: 12) {
+            figures
+            if tracksBodyWeight {
+                WorkoutEnergyLine(startedAt: workout.startedAt, durationSeconds: summary.durationSeconds) {
+                    isLoggingWeight = true
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .solidCardStyle()

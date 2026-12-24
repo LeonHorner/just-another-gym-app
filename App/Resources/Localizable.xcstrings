@@ -539,6 +539,16 @@
         }
       }
     },
+    "About %lld kcal, estimated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ca. %lld kcal, geschätzt"
+          }
+        }
+      }
+    },
     "Access is missing. Allow it in the iPhone settings under Health, Data Access & Devices.": {
       "localizations": {
         "de": {
@@ -1717,6 +1727,16 @@
         }
       }
     },
+    "Estimated with %@ from %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätzt mit %1$@ vom %2$@"
+          }
+        }
+      }
+    },
     "From now on, “%@” changes like this:\n\n%@\n\nPast workouts stay as they are.": {
       "localizations": {
         "de": {
@@ -1873,6 +1893,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trage zuerst dein Körpergewicht ein. Ohne es ist keine Schätzung möglich."
+          }
+        }
+      }
+    },
+    "Log your weight to estimate calories": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht eintragen, um Kalorien zu schätzen"
           }
         }
       }

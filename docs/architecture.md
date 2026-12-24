@@ -268,7 +268,9 @@ Dated entries; newest last. Each states the decision and its rationale.
 - **2026-12-24 — Workout energy is a labelled estimate.** The core derives active
   kilocalories only from duration and body weight, with 3.5 MET for resistance
   training from the Compendium of Physical Activities minus 1 MET at rest. There
-  is no measurement, so without a body weight there is no number.
+  is no measurement, so without a body weight there is no number. The weight
+  measured closest to the end of the workout counts, so logging one afterwards
+  replaces an outdated one.
 - **2026-12-24 — Health data is written from an outbox after saving.** The store
   reports changes by the user, and `HealthOutbox` in the core remembers what is
   still to be written or deleted. A workout is therefore saved the same way with
@@ -277,6 +279,10 @@ Dated entries; newest last. Each states the decision and its rationale.
   export is hard to undo. Missing records never delete an entry, because Apple
   Health returns nothing when reading is not allowed. The state is a device
   setting and not part of the backup.
+- **2026-12-24 — Apple Health asks for both directions of the body weight at once.**
+  In the iOS 26 simulator, asking only for reading withdrew an earlier permission
+  to write the same type. Both switches therefore request both, and each one still
+  decides alone what the app does.
 - **2026-12-24 — Body weight can be turned off as a whole.** The switch is a device
   setting that hides the entries instead of removing them; deleting is a separate
   answer. Records in the health store are only deleted on request, also when

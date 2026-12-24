@@ -73,9 +73,9 @@ public enum BodyWeightLog {
         return last.weight - first.weight
     }
 
-    /// The weight to use for a workout: the last one measured until its end, otherwise the first one after it.
-    public static func weight(forWorkoutEndingAt end: Date, in entries: [BodyWeightEntry]) -> Double? {
-        (latest(in: entries, notAfter: end) ?? entries.min { $0.measuredAt < $1.measuredAt })?.weight
+    /// The entry to use for a workout: the one measured closest to its end, before or after it.
+    public static func entry(forWorkoutEndingAt end: Date, in entries: [BodyWeightEntry]) -> BodyWeightEntry? {
+        entries.min { abs($0.measuredAt.timeIntervalSince(end)) < abs($1.measuredAt.timeIntervalSince(end)) }
     }
 
     /// Kilograms moved in total including the body, or nil when the body weight says nothing about the load.
@@ -108,4 +108,29 @@ public enum WorkoutEnergyEstimator {
         let kilocalories = Int(((strengthTrainingMET - restingMET) * bodyWeight * hours).rounded())
         return kilocalories > 0 ? kilocalories : nil
     }
+
+    /// The estimate for a workout, or nil without a usable duration or body weight.
+    public static func estimate(
+        startedAt: Date, durationSeconds: Int?, bodyWeights: [BodyWeightEntry]
+    ) -> WorkoutEnergyEstimate? {
+        let end = startedAt.addingTimeInterval(Double(durationSeconds ?? 0))
+        guard let entry = BodyWeightLog.entry(forWorkoutEndingAt: end, in: bodyWeights),
+            let kilocalories = activeKilocalories(durationSeconds: durationSeconds, bodyWeight: entry.weight)
+        else { return nil }
+        return WorkoutEnergyEstimate(
+            kilocalories: kilocalories,
+            bodyWeight: entry,
+            isBodyWeightOutdated: abs(end.timeIntervalSince(entry.measuredAt)) > outdatedAfter
+        )
+    }
+
+    /// A body weight further away from the workout than 30 days makes the estimate less accurate.
+    private static let outdatedAfter: TimeInterval = 30 * 86_400
+}
+
+/// Estimated active energy of a workout and the body weight it is based on.
+public struct WorkoutEnergyEstimate: Sendable, Equatable {
+    public let kilocalories: Int
+    public let bodyWeight: BodyWeightEntry
+    public let isBodyWeightOutdated: Bool
 }

@@ -22,7 +22,7 @@ public struct HealthWorkout: Sendable, Equatable {
             estimatesCalories
             ? WorkoutEnergyEstimator.activeKilocalories(
                 durationSeconds: duration,
-                bodyWeight: BodyWeightLog.weight(forWorkoutEndingAt: end, in: bodyWeights)
+                bodyWeight: BodyWeightLog.entry(forWorkoutEndingAt: end, in: bodyWeights)?.weight
             )
             : nil
     }

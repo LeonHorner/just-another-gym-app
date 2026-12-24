@@ -518,6 +518,9 @@
     <string name="body_weight_off_keep">Einträge behalten</string>
     <string name="body_weight_off_delete">Einträge löschen</string>
     <string name="body_weight_off_delete_health">Löschen, auch in Health Connect</string>
+    <string name="energy_estimate">ca. %1$d kcal, geschätzt</string>
+    <string name="energy_no_weight">Gewicht eintragen, um Kalorien zu schätzen</string>
+    <string name="energy_outdated_weight">Geschätzt mit %1$s vom %2$s</string>
 
     <!-- Health Connect -->
     <string name="health_title">Health Connect</string>

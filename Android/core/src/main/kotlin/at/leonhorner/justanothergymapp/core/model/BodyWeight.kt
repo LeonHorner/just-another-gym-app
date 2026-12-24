@@ -59,9 +59,9 @@ object BodyWeightLog {
         return if (relevant.size > 1) relevant.last().weight - relevant.first().weight else null
     }
 
-    /** The weight to use for a workout: the last one measured until its end, otherwise the first one after it. */
-    fun weightForWorkout(endedAt: Instant, entries: List<BodyWeightEntry>): Double? =
-        (latest(entries, notAfter = endedAt) ?: entries.minByOrNull { it.measuredAt })?.weight
+    /** The entry to use for a workout: the one measured closest to its end, before or after it. */
+    fun entryForWorkout(endedAt: Instant, entries: List<BodyWeightEntry>): BodyWeightEntry? =
+        entries.minByOrNull { Duration.between(it.measuredAt, endedAt).abs() }
 
     /** Kilograms moved in total including the body, or `null` when the body weight says nothing about the load. */
     fun totalLoad(kind: WeightKind, loggedWeight: Double?, bodyWeight: Double): Double? = when (kind) {
@@ -93,4 +93,26 @@ object WorkoutEnergyEstimator {
         val kilocalories = (STRENGTH_TRAINING_MET - RESTING_MET) * bodyWeight * durationSeconds / 3600.0
         return floor(kilocalories + 0.5).toInt().takeIf { it > 0 }
     }
+
+    /** The estimate for a workout, or `null` without a usable duration or body weight. */
+    fun estimate(startedAt: Instant, durationSeconds: Int?, bodyWeights: List<BodyWeightEntry>): WorkoutEnergyEstimate? {
+        val end = startedAt.plusSeconds((durationSeconds ?: 0).toLong())
+        val entry = BodyWeightLog.entryForWorkout(end, bodyWeights) ?: return null
+        val kilocalories = activeKilocalories(durationSeconds, entry.weight) ?: return null
+        return WorkoutEnergyEstimate(
+            kilocalories = kilocalories,
+            bodyWeight = entry,
+            isBodyWeightOutdated = Duration.between(entry.measuredAt, end).abs() > OUTDATED_AFTER,
+        )
+    }
+
+    /** A body weight further away from the workout than this makes the estimate less accurate. */
+    private val OUTDATED_AFTER = Duration.ofDays(30)
 }
+
+/** Estimated active energy of a workout and the body weight it is based on. */
+data class WorkoutEnergyEstimate(
+    val kilocalories: Int,
+    val bodyWeight: BodyWeightEntry,
+    val isBodyWeightOutdated: Boolean,
+)

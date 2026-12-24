@@ -32,12 +32,34 @@ struct BodyWeightTests {
         #expect(BodyWeightLog.change(in: [entries[0]], period: .all, now: now) == nil)
     }
 
-    @Test("a workout uses the last weight before its end, otherwise the first one after it")
+    @Test("a workout uses the weight measured closest to its end")
     func weightForWorkout() {
         let entries = [entry(daysAgo: 10, 80), entry(daysAgo: 5, 79), entry(daysAgo: 1, 78)]
-        #expect(BodyWeightLog.weight(forWorkoutEndingAt: now.addingTimeInterval(-5 * 86_400), in: entries) == 79)
-        #expect(BodyWeightLog.weight(forWorkoutEndingAt: now.addingTimeInterval(-20 * 86_400), in: entries) == 80)
-        #expect(BodyWeightLog.weight(forWorkoutEndingAt: now, in: []) == nil)
+        func weight(daysAgo: Double, _ entries: [BodyWeightEntry]) -> Double? {
+            BodyWeightLog.entry(forWorkoutEndingAt: now.addingTimeInterval(-daysAgo * 86_400), in: entries)?.weight
+        }
+        #expect(weight(daysAgo: 5, entries) == 79)
+        #expect(weight(daysAgo: 4, entries) == 79)
+        #expect(weight(daysAgo: 2, entries) == 78)
+        #expect(weight(daysAgo: 20, entries) == 80)
+        #expect(weight(daysAgo: 0, []) == nil)
+    }
+
+    @Test("an estimate names a body weight that is more than 30 days away", arguments: [(0.0, false), (30, false), (31, true)])
+    func outdatedWeight(daysAgo: Double, isOutdated: Bool) {
+        let weight = BodyWeightEntry(measuredAt: now.addingTimeInterval(-daysAgo * 86_400), weight: 80)
+        func estimate(_ entries: [BodyWeightEntry]) -> WorkoutEnergyEstimate? {
+            WorkoutEnergyEstimator.estimate(
+                startedAt: now.addingTimeInterval(-3600), durationSeconds: 3600, bodyWeights: entries
+            )
+        }
+        #expect(estimate([weight])?.kilocalories == 200)
+        #expect(estimate([weight])?.bodyWeight == weight)
+        #expect(estimate([weight])?.isBodyWeightOutdated == isOutdated)
+        #expect(estimate([]) == nil)
+        // A weight logged right after the workout replaces the old one.
+        let new = BodyWeightEntry(measuredAt: now.addingTimeInterval(60), weight: 60)
+        #expect(estimate([weight, new])?.bodyWeight == (daysAgo == 0 ? weight : new))
     }
 
     @Test(

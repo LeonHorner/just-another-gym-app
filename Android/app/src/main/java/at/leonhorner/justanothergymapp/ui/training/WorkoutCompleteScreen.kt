@@ -36,7 +36,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -64,6 +66,9 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.health.HealthSync
 import at.leonhorner.justanothergymapp.training.CompletedWorkout
+import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightEditorSheet
+import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
+import at.leonhorner.justanothergymapp.ui.bodyweight.WorkoutEnergyLine
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.health.HealthExportNotice
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
@@ -83,6 +88,7 @@ fun WorkoutCompleteScreen(
     val improvedColor = if (darkTheme) GymThemeTokens.CompletedTextDark else GymThemeTokens.CompletedTextLight
     val improvedBackground = if (darkTheme) GymThemeTokens.CompletedRowDark else GymThemeTokens.CompletedRowLight
     val summary = workout.summary
+    var isLoggingWeight by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
 
@@ -138,7 +144,19 @@ fun WorkoutCompleteScreen(
                     }
                 }
             }
-            item { KeyFigures(summary, workout.weightUnit) }
+            item {
+                KeyFigures(summary, workout.weightUnit) {
+                    if (LocalTracksBodyWeight.current) {
+                        WorkoutEnergyLine(
+                            startedAt = workout.startedAt,
+                            durationSeconds = summary.durationSeconds,
+                            bodyWeights = state.snapshot.bodyWeights,
+                            unit = state.weightUnit,
+                            onLogWeight = { isLoggingWeight = true },
+                        )
+                    }
+                }
+            }
             workout.planUpdate?.let { update ->
                 item { PlanUpdateCard(update, workout.startedAt, store) }
             }
@@ -159,11 +177,15 @@ fun WorkoutCompleteScreen(
             }
         }
     }
+
+    if (isLoggingWeight) {
+        BodyWeightEditorSheet(store, entry = null, onDismiss = { isLoggingWeight = false })
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun KeyFigures(summary: WorkoutSummary, unit: WeightUnit) {
+private fun KeyFigures(summary: WorkoutSummary, unit: WeightUnit, energy: @Composable () -> Unit) {
     GymSectionCard {
         // Wraps instead of cutting off values at large font sizes.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -171,6 +193,7 @@ private fun KeyFigures(summary: WorkoutSummary, unit: WeightUnit) {
             KeyFigure(stringResource(R.string.summary_working_sets), "${summary.workingSetCount}")
             KeyFigure(stringResource(R.string.summary_volume), AppFormatting.formatVolume(summary.tonnage, unit))
         }
+        energy()
     }
 }
 

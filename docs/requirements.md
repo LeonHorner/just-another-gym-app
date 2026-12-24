@@ -136,6 +136,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   set input names the total load for added, assisted and body weight exercises
   ("With body weight: 98.2 kg"). Logged sets, suggestions and records never use
   the body weight, and nothing requires one.
+  - After a workout, the summary shows an estimate of the active calories. Without
+    a logged weight a small line offers to log one instead, and if the weight is
+    more than 30 days away from the workout, a small line names it.
   - The training calendar marks days with a weight and lists them below the
     workouts of the selected day, where weights are added, changed and deleted.
   - A switch in the settings, on by default, hides all of this and turns off the
@@ -144,7 +147,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
     to the health store.
 - **Apple Health and Health Connect** are optional and off by default. Separate
   switches write new workouts, include estimated calories, write body weights
-  and read them. Each switch asks only for its own permission.
+  and read them. Each switch asks only for its own permission; Apple Health
+  asks for reading and writing body weights together.
   - A workout is written as strength training with its title, start and end.
     Changing or deleting it later updates the record; workouts from before the
     opt-in are not added.

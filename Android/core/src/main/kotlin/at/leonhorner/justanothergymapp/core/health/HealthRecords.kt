@@ -36,7 +36,7 @@ data class HealthWorkout(
                 start = session.startedAt,
                 end = end,
                 activeKilocalories = if (estimatesCalories) {
-                    WorkoutEnergyEstimator.activeKilocalories(duration, BodyWeightLog.weightForWorkout(end, bodyWeights))
+                    WorkoutEnergyEstimator.activeKilocalories(duration, BodyWeightLog.entryForWorkout(end, bodyWeights)?.weight)
                 } else {
                     null
                 },

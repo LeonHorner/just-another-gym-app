@@ -518,6 +518,9 @@
     <string name="body_weight_off_keep">Keep entries</string>
     <string name="body_weight_off_delete">Delete entries</string>
     <string name="body_weight_off_delete_health">Delete, also in Health Connect</string>
+    <string name="energy_estimate">About %1$d kcal, estimated</string>
+    <string name="energy_no_weight">Log your weight to estimate calories</string>
+    <string name="energy_outdated_weight">Estimated with %1$s from %2$s</string>
 
     <!-- Health Connect -->
     <string name="health_title">Health Connect</string>

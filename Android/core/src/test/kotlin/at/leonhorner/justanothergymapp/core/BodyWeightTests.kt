@@ -7,6 +7,7 @@ import at.leonhorner.justanothergymapp.core.model.BodyWeightPeriod
 import at.leonhorner.justanothergymapp.core.model.BodyWeightSource
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.WeightKind
+import at.leonhorner.justanothergymapp.core.model.WorkoutEnergyEstimate
 import at.leonhorner.justanothergymapp.core.model.WorkoutEnergyEstimator
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -48,11 +49,25 @@ class BodyWeightTests {
     }
 
     @Test
-    fun workoutUsesTheLastWeightBeforeItsEndOrElseTheFirstOneAfter() {
+    fun workoutUsesTheWeightMeasuredClosestToItsEnd() {
         val entries = listOf(entry(10, 80.0), entry(5, 79.0), entry(1, 78.0))
-        assertEquals(79.0, BodyWeightLog.weightForWorkout(now.minus(Duration.ofDays(5)), entries))
-        assertEquals(80.0, BodyWeightLog.weightForWorkout(now.minus(Duration.ofDays(20)), entries))
-        assertNull(BodyWeightLog.weightForWorkout(now, emptyList()))
+        fun weight(daysAgo: Long) = BodyWeightLog.entryForWorkout(now.minus(Duration.ofDays(daysAgo)), entries)?.weight
+        assertEquals(listOf(79.0, 79.0, 78.0, 80.0), listOf(5L, 4L, 2L, 20L).map(::weight))
+        assertNull(BodyWeightLog.entryForWorkout(now, emptyList()))
+    }
+
+    @ParameterizedTest
+    @CsvSource("0, false", "30, false", "31, true")
+    fun anEstimateNamesABodyWeightThatIsMoreThanThirtyDaysAway(daysAgo: Long, isOutdated: Boolean) {
+        val weight = entry(daysAgo, 80.0)
+        fun estimate(vararg entries: BodyWeightEntry) =
+            WorkoutEnergyEstimator.estimate(now.minusSeconds(3600), 3600, entries.toList())
+
+        assertEquals(WorkoutEnergyEstimate(200, weight, isOutdated), estimate(weight))
+        assertNull(estimate())
+        // A weight logged right after the workout replaces the old one.
+        val new = BodyWeightEntry(measuredAt = now.plusSeconds(60), weight = 60.0)
+        assertEquals(if (daysAgo == 0L) weight else new, estimate(weight, new)?.bodyWeight)
     }
 
     @ParameterizedTest
