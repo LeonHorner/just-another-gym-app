@@ -93,6 +93,8 @@ struct JustAnotherGymApp: App {
                 .overlay {
                     if ProcessInfo.processInfo.arguments.contains("-healthCheck") {
                         Text(checkResult).font(.caption2).accessibilityIdentifier("checkResult")
+                            .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.white)
+                            .contentShape(Rectangle()).onTapGesture {}
                     }
                 }
                 .task {
