@@ -342,6 +342,8 @@ logs it. The normative examples are in
   [`spec/export.schema.json`](../spec/export.schema.json), as a file through the
   Files app and the share sheet. Settings show when a backup was last saved or
   shared.
+- An id that a backup file contains more than once is imported once, with its
+  first entry.
 - An import takes over the default weight unit only while no workout is logged.
   Otherwise the imported gyms keep the unit of the backup as their own.
 - Later: optional iCloud sync.

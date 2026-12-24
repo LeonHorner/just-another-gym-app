@@ -53,4 +53,6 @@ version.
   the user confirms the preview.
 - Parsers are strict about structure and lenient about formatting. Unknown
   content becomes a warning, not a crash.
+- An id that a file contains more than once is imported once, with its first
+  entry. Stored data never holds two objects under one id.
 - Never commit real exports; build fixtures with invented values.
