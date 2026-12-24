@@ -1,0 +1,44 @@
+name: Screenshots (temporary)
+on:
+  push:
+    branches: [claude/project-thread-70r5we]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          python3 shots/apply.py
+          brew install xcodegen && xcodegen generate --spec App/project.yml
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          c = [(r, d["udid"]) for r, ds in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in ds if d["name"] == "iPhone 17"]
+          print(max(c)[1])')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcodebuild -quiet -project App/JustAnotherGymApp.xcodeproj -scheme JustAnotherGymApp -destination "id=$UDID" -derivedDataPath build/DD CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build
+      - run: |
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl install "$UDID" build/DD/Build/Products/Debug-iphonesimulator/JustAnotherGymApp.app
+          mkdir shots/out
+          sleep 30
+          for mode in light; do
+            xcrun simctl ui "$UDID" appearance $mode
+            for s in home workout plans statistics calendar; do
+              SIMCTL_CHILD_DEMO_SCREEN=$s xcrun simctl launch --terminate-running-process "$UDID" at.leonhorner.justanothergymapp -AppleLanguages "(en)" -AppleLocale en_US
+              sleep 12
+              xcrun simctl io "$UDID" screenshot "shots/out/$s-$mode.png"
+            done
+          done
+      - name: Print the images
+        run: |
+          for f in shots/out/*.png; do
+            sips --resampleWidth 603 "$f" > /dev/null
+            echo "@@BEGIN $(basename "$f")"
+            base64 -b 4000 -i "$f" | sed 's/^/@@/'
+            echo "@@END"
+          done
