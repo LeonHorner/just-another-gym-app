@@ -22,6 +22,16 @@ version.
   `lb`); `defaultWeightUnit` and the `weightUnit` of a gym only state what the
   app shows.
 
+## Backup with photos and videos
+
+- [`spec/media-backup.schema.json`](../../../spec/media-backup.schema.json)
+  describes the ZIP archive: the backup, a list of media and the media files,
+  stored without compression. The archives in `spec/media-backup/` are read by
+  the tests of both platforms.
+- Media files are recognized by their id, never by content or place. Paths in
+  the archive follow from the id; never use a path from a file.
+- Read and write part by part, and use a file only after its checksum matched.
+
 ## Changing the format
 
 | Change | Version | Required |

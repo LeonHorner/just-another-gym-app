@@ -306,3 +306,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   `targetSdk` stays 35, so the app's behavior is unchanged. The Compose BOM
   follows the Compose version these libraries bring in, so that all parts of
   Compose match.
+- **2026-12-24 — Photos and videos are backed up in a ZIP archive next to the JSON
+  backup.** Media inside the JSON would be a third larger and would have to fit
+  into memory. The archive stores its files without compression, because photos
+  and videos are already compressed; that keeps the iOS implementation small
+  enough to need no dependency. The plain JSON backup stays the default. ZIP64 is
+  left out, so an archive is limited to 4 GB.
