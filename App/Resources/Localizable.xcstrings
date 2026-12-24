@@ -1717,6 +1717,16 @@
         }
       }
     },
+    "Log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eintragen"
+          }
+        }
+      }
+    },
     "Log weight": {
       "localizations": {
         "de": {

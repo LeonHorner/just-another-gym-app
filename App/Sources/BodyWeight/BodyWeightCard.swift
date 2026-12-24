@@ -54,12 +54,14 @@ struct BodyWeightCard: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Button(action: onAdd) {
-                    Label(String(appLocalized: "Log weight"), systemImage: "plus")
+                    Label(String(appLocalized: "Log"), systemImage: "plus")
                         .font(.subheadline.weight(.semibold))
                         .frame(minHeight: 32)
                 }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
+                .fixedSize()
+                .accessibilityLabel(String(appLocalized: "Log weight"))
             }
             Button(action: onShowHistory) {
                 HStack(spacing: 12) {
