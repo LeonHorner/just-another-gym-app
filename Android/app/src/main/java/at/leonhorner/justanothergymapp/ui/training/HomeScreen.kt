@@ -402,7 +402,7 @@ private fun WeekCard(now: Instant, sessions: List<WorkoutSession>, onClick: () -
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(if (cell.hasSession) GymThemeTokens.FinishedBackground else MaterialTheme.colorScheme.surfaceVariant)
+                            .background(if (cell.hasSession) GymThemeTokens.SolidGreen else MaterialTheme.colorScheme.surfaceVariant)
                             .then(
                                 if (cell.isToday) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier,
                             ),
@@ -558,7 +558,7 @@ private fun ResumeWorkoutButton(title: String, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
-        colors = ButtonDefaults.buttonColors(containerColor = GymThemeTokens.FinishedBackground, contentColor = Color.White),
+        colors = ButtonDefaults.buttonColors(containerColor = GymThemeTokens.SolidGreen, contentColor = Color.White),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) {

@@ -197,7 +197,7 @@ Dated entries; newest last. Each states the decision and its rationale.
   promotes ongoing notifications to the lock screen and a status bar chip, the
   closest counterpart to the Live Activity. The existing foreground service
   notification requests promotion instead of a second notification. Android does
-  not promote colorized notifications, so the green background remains only where
+  not promote colorized notifications, so the solid background remains only where
   Live Updates are unavailable, turned off or dismissed. The API needs
   `compileSdk 36`; `targetSdk` stays 35, so the app's behavior is otherwise
   unchanged. The system decides whether to promote: the first Android 16 release

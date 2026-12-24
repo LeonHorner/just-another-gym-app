@@ -232,7 +232,7 @@ private fun CompletionCheckmark() {
     val reduceMotion = rememberReduceMotion()
     val scale = remember { Animatable(if (reduceMotion) 1f else 0.3f) }
     val burst = remember { Animatable(if (reduceMotion) 1f else 0f) }
-    val rayColors = listOf(GymThemeTokens.FinishedBackground, MaterialTheme.colorScheme.primary)
+    val rayColors = listOf(GymThemeTokens.SolidGreen, MaterialTheme.colorScheme.primary)
 
     LaunchedEffect(Unit) {
         if (reduceMotion) return@LaunchedEffect
@@ -266,7 +266,7 @@ private fun CompletionCheckmark() {
                     scaleY = scale.value
                 }
                 .size(88.dp)
-                .background(GymThemeTokens.FinishedBackground, CircleShape),
+                .background(GymThemeTokens.SolidGreen, CircleShape),
         ) {
             Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(56.dp))
         }
