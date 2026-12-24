@@ -587,14 +587,19 @@ class ActiveWorkoutController(
         val summary = if (kind == WeightKind.bodyweight) {
             "BW × ${reps ?: item.repRange.min}"
         } else {
-            val wText = AppFormatting.formatWeight(weight, kind, weightUnit(store))
-            if (reps != null) "$wText × $reps" else wText
+            weightAndReps(weight, reps, kind, store)
+        }
+        val suggestionSummary = if (variant == null || kind == WeightKind.bodyweight || row.suggestedWeight == null) {
+            null
+        } else {
+            weightAndReps(row.suggestedWeight, row.suggestedReps ?: reps, kind, store).takeIf { it != summary }
         }
         val canCheckOff = variant != null && (kind == WeightKind.bodyweight || weight != null) && reps != null
         return WorkoutNotificationSnapshot(
             exerciseName = listOfNotNull(exName, store.state.value.variantLabel(item.variantId)).joinToString(" · "),
             setLabel = setLabel(item.sets, setIdx),
             targetSummary = summary,
+            suggestionSummary = suggestionSummary,
             completedSets = current.completedWorkingSetCount,
             totalSets = current.totalWorkingSetCount,
             canCheckOff = canCheckOff,
@@ -611,6 +616,29 @@ class ActiveWorkoutController(
         val snap = currentNotificationSnapshot(store)
         if (!snap.canCheckOff) return false
         toggleCheckOff(exIdx, setIdx, store)
+        return true
+    }
+
+    private fun weightAndReps(weight: Double?, reps: Int?, kind: WeightKind, store: GymStore): String {
+        val weightText = AppFormatting.formatWeight(weight, kind, weightUnit(store))
+        return if (reps != null) "$weightText × $reps" else weightText
+    }
+
+    /** Logs the next set with the suggested instead of the entered values, if the notification offers that. */
+    fun useSuggestionFromNotification(store: GymStore): Boolean {
+        val (exIdx, setIdx) = nextNotificationTarget() ?: return false
+        if (currentNotificationSnapshot(store).suggestionSummary == null) return false
+        selectExercise(exIdx)
+        val row = _state.value.exercises[exIdx].sets[setIdx]
+        updateSet(
+            exerciseIndex = exIdx,
+            setIndex = setIdx,
+            weight = row.suggestedWeight,
+            reps = row.suggestedReps ?: row.reps,
+            rir = row.rir,
+            confirmCheckOff = true,
+            store = store,
+        )
         return true
     }
 

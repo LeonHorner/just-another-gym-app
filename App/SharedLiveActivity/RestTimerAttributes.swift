@@ -16,6 +16,8 @@ struct RestTimerAttributes: ActivityAttributes {
         var variantName: String?
         var setLabel: String
         var targetSummary: String
+        /// Suggested values, for example "80 kg × 8". Only set when they differ from what checking off would log.
+        var suggestionSummary: String?
         var completedSets: Int
         var totalSets: Int
         var canCheckOff: Bool

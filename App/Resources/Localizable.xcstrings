@@ -7173,6 +7173,54 @@
           }
         }
       }
+    },
+    "Suggestion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschlag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestion"
+          }
+        }
+      }
+    },
+    "Use suggestion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschlag übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use suggestion"
+          }
+        }
+      }
+    },
+    "Logs the current set with its suggested weight and reps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokolliert den aktuellen Satz mit dem vorgeschlagenen Gewicht und den vorgeschlagenen Wiederholungen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logs the current set with its suggested weight and reps."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

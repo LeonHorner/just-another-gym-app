@@ -363,6 +363,7 @@ final class RestTimerController {
         let exerciseName = snapshot?.exerciseName ?? fallbackContext?.exerciseName ?? ""
         let setLabel = snapshot?.setLabel ?? fallbackContext?.setLabel ?? ""
         let targetSummary = snapshot?.targetSummary ?? fallbackContext?.targetSummary ?? ""
+        let suggestionSummary = snapshot?.suggestionSummary
         let completedSets = snapshot?.completedSets ?? 0
         let totalSets = snapshot?.totalSets ?? 0
         let canCheckOff = snapshot?.canCheckOff ?? false
@@ -376,6 +377,7 @@ final class RestTimerController {
                 variantName: snapshot?.variantName,
                 setLabel: setLabel,
                 targetSummary: targetSummary,
+                suggestionSummary: suggestionSummary,
                 completedSets: completedSets,
                 totalSets: totalSets,
                 canCheckOff: canCheckOff,
@@ -390,6 +392,7 @@ final class RestTimerController {
                 variantName: snapshot?.variantName,
                 setLabel: setLabel,
                 targetSummary: targetSummary,
+                suggestionSummary: suggestionSummary,
                 completedSets: completedSets,
                 totalSets: totalSets,
                 canCheckOff: canCheckOff,
@@ -404,6 +407,7 @@ final class RestTimerController {
                 variantName: snapshot?.variantName,
                 setLabel: setLabel,
                 targetSummary: targetSummary,
+                suggestionSummary: suggestionSummary,
                 completedSets: completedSets,
                 totalSets: totalSets,
                 canCheckOff: canCheckOff,
