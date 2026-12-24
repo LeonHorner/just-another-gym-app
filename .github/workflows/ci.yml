@@ -144,6 +144,14 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: '1'
           HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      - name: TMP render source
+        run: |
+          python3 - <<'PY'
+          s = open('App/LiveActivity/RestTimerLiveActivity.swift').read()
+          a = s.index('@main'); b = s.index('/// Persistent interactive')
+          s = (s[:a] + s[b:]).replace('private func', 'func')
+          open('App/Sources/TmpBanner.swift', 'w').write(s)
+          PY
       - name: Generate the Xcode project
         run: xcodegen generate --spec App/project.yml
       - name: Build the app and its tests
@@ -166,6 +174,9 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
             test-without-building
+      - name: TMP print images
+        if: always()
+        run: for i in 0 1 2; do echo "IMG$i-START"; base64 -b 200 -i /tmp/la$i.jpg; echo "IMG$i-END"; done
 
   android:
     # Builds the pure Kotlin core module, runs spec/core/app unit and UI tests
