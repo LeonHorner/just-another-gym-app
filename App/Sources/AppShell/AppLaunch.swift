@@ -3,7 +3,8 @@ import GymCore
 import Observation
 import SwiftData
 
-/// Opens the stored data when the app starts and reports whether that worked.
+/// Opens the stored data when the app starts. If that fails the app keeps running, so that the user can try
+/// again, take a copy of the data files or start with empty data. The files are never deleted.
 @MainActor
 @Observable
 final class AppLaunch {
@@ -40,21 +41,45 @@ final class AppLaunch {
         state = Self.open(storeURL: storeURL, userDefaults: userDefaults, now: now, makeHealth: makeHealth)
     }
 
-    /// Tries to open the stored data again. Returns whether it is open.
-    @discardableResult
-    func retry() -> Bool {
-        false
+    private var isOpen: Bool {
+        if case .ready = state { return true }
+        return false
     }
 
-    /// Starts with empty data instead of the data that cannot be read. Returns whether the data is open.
+    private var storeFiles: StoreFiles {
+        StoreFiles(database: storeURL ?? ModelContainerFactory.defaultStoreURL)
+    }
+
+    /// Tries to open the stored data again, for a problem that can pass, such as a full disk. Returns whether
+    /// the data is open.
+    @discardableResult
+    func retry() -> Bool {
+        guard !isOpen else { return true }
+        state = Self.open(storeURL: storeURL, userDefaults: userDefaults, now: now, makeHealth: makeHealth)
+        return isOpen
+    }
+
+    /// Sets the data that cannot be read aside and starts with empty data. Does nothing while the data can be
+    /// read. Returns whether the data is open.
     @discardableResult
     func startWithEmptyData() -> Bool {
-        false
+        guard !isOpen else { return true }
+        let date = now()
+        do {
+            try storeFiles.setAside(at: date)
+        } catch {
+            return false
+        }
+        // Both describe the data that is no longer used: the running workout and the standard exercises that
+        // were already added to it.
+        draftStore.setAside(at: date)
+        OfferedStandardExercises(userDefaults: userDefaults).reset()
+        return retry()
     }
 
     /// Copies of the data files in `directory`, for sharing them or saving them elsewhere.
     func copiesOfDataFiles(in directory: URL) throws -> [URL] {
-        []
+        try storeFiles.copies(in: directory, named: Self.nameOfCopies)
     }
 
     private static func open(
