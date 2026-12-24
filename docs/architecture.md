@@ -287,6 +287,10 @@ Dated entries; newest last. Each states the decision and its rationale.
   setting that hides the entries instead of removing them; deleting is a separate
   answer. Records in the health store are only deleted on request, also when
   writing is turned off by then, so the outbox still works off open deletions.
+- **2026-12-24 — The app states what is not in a backup and does not remind.** A
+  reminder that comes back is a repeated prompt, which the ux-design skill rules
+  out. The settings therefore show next to the export how many workouts ended
+  after the last backup, and no banner, badge or dialog asks for one.
 - **2026-12-24 — The outbox never forgets what is in the health store.** Every switch
   offers to delete its own records, and the switch for the body weight asks again
   after records were kept. The ids therefore stay known when a switch is turned off
