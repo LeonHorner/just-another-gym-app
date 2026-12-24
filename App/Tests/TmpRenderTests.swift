@@ -21,7 +21,8 @@ struct TmpRenderTests {
             print("TMP button \(button.accessibilityLabel ?? "-") menu: \(button.menu != nil) \(button.convert(button.bounds, to: nil))")
             if button.convert(button.bounds, to: nil).minX > 300 { return button }
         }
-        return view.subviews.lazy.compactMap { menuButton(in: $0) }.first
+        for child in view.subviews { if let found = menuButton(in: child) { return found } }
+        return nil
     }
 
     @Test func render() async throws {
@@ -58,7 +59,9 @@ struct TmpRenderTests {
         window.rootViewController = UIHostingController(rootView: PlanEditorView(existingPlan: store.activePlan).environment(store).tint(Color.accentColor))
         try await Task.sleep(for: .seconds(2))
         func scrollView(_ view: UIView) -> UIScrollView? {
-            (view as? UICollectionView) ?? view.subviews.lazy.compactMap { scrollView($0) }.first
+            if let list = view as? UICollectionView { return list }
+            for child in view.subviews { if let found = scrollView(child) { return found } }
+            return nil
         }
         scrollView(window)?.setContentOffset(CGPoint(x: 0, y: 330), animated: false)
         try await Task.sleep(for: .seconds(1))
