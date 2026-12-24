@@ -1977,6 +1977,26 @@
         }
       }
     },
+    "Not in a backup yet: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht im Backup: %@"
+          }
+        }
+      }
+    },
+    "Photos and videos of your variants are not part of this backup.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos und Videos deiner Varianten sind nicht Teil dieses Backups."
+          }
+        }
+      }
+    },
     "Plan updated": {
       "localizations": {
         "de": {

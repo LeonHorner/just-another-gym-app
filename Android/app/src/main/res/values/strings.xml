@@ -173,6 +173,7 @@
     <string name="settings_backup_error">Backup error</string>
     <string name="settings_backup_exported">JSON backup exported.</string>
     <string name="settings_backup_imported">JSON backup imported.</string>
+    <string name="settings_backup_media_hint">Photos and videos of your variants are not part of this backup.</string>
     <string name="settings_dark">Dark</string>
     <string name="settings_delete_all">Delete all data</string>
     <string name="settings_delete_all_confirm_msg">This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again.</string>
@@ -192,6 +193,10 @@
     <string name="settings_language">Language</string>
     <string name="settings_last_backup">Last backup: %1$s</string>
     <string name="settings_last_backup_none">No backup yet</string>
+    <plurals name="settings_not_in_backup">
+        <item quantity="one">Not in a backup yet: %1$d workout</item>
+        <item quantity="other">Not in a backup yet: %1$d workouts</item>
+    </plurals>
     <string name="settings_light">Light</string>
     <string name="settings_manage_workouts">Manage workouts</string>
     <string name="settings_privacy_body">All training data stays strictly on your device. No account, no analytics, and no automatic cloud sync.</string>
