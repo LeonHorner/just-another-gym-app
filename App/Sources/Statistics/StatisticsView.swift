@@ -22,6 +22,7 @@ struct StatisticsView: View {
     @State private var showDataTable = false
     @State private var selectedDate: Date?
     @State private var showVariantPicker = false
+    @Environment(\.tracksBodyWeight) private var tracksBodyWeight
     @State private var showsBodyWeights = false
     @State private var isAddingBodyWeight = false
 
@@ -128,8 +129,11 @@ struct StatisticsView: View {
         }
     }
 
+    @ViewBuilder
     private var bodyWeightCard: some View {
-        BodyWeightCard(onShowHistory: { showsBodyWeights = true }, onAdd: { isAddingBodyWeight = true })
+        if tracksBodyWeight {
+            BodyWeightCard(onShowHistory: { showsBodyWeights = true }, onAdd: { isAddingBodyWeight = true })
+        }
     }
 
     private var frequencyCard: some View {

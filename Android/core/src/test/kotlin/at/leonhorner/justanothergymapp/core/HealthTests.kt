@@ -136,4 +136,15 @@ class HealthTests {
         val outbox = HealthOutbox(HealthOutbox.Queue().saved(UUID.randomUUID(), isNew = true), ignoredBodyWeightIds = setOf(UUID.randomUUID()))
         assertEquals(outbox, Json.decodeFromString<HealthOutbox>(Json.encodeToString(HealthOutbox.serializer(), outbox)))
     }
+
+    @Test
+    fun everythingWrittenOrFoundBeforeCanBeDeletedAtOnce() {
+        val written = UUID.randomUUID()
+        val found = UUID.randomUUID()
+        val queue = HealthOutbox.Queue().saved(written, isNew = true).finishedWriting(written).found(found)
+            .saved(UUID.randomUUID(), isNew = true)
+            .deletingAll()
+        assertEquals(emptySet<UUID>(), queue.toWrite)
+        assertEquals(setOf(written, found), queue.toDelete)
+    }
 }

@@ -146,4 +146,18 @@ struct HealthTests {
         #expect(queue.toWrite.isEmpty)
         #expect(queue.written == [id])
     }
+
+    @Test("Everything written or found before can be deleted at once")
+    func outboxDeleteAll() {
+        var queue = HealthOutbox.Queue()
+        let written = UUID()
+        let found = UUID()
+        queue.didSave(written, isNew: true)
+        queue.finishWriting(written)
+        queue.find(found)
+        queue.didSave(UUID(), isNew: true)
+        queue.deleteAll()
+        #expect(queue.toWrite.isEmpty)
+        #expect(queue.toDelete == [written, found])
+    }
 }

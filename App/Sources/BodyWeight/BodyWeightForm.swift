@@ -10,15 +10,25 @@ struct BodyWeightForm: Equatable {
     /// Keeps the exact value when the shown number is not changed.
     private let startWeight: Double?
 
-    /// Starts with `entry`, or for a new one with the weight of `latest`.
-    init(entry: BodyWeightEntry?, latest: BodyWeightEntry?, unit: WeightUnit, now: Date) {
+    /// Starts with `entry`, or for a new one with the weight of `latest` on `day`, today by default.
+    init(entry: BodyWeightEntry?, latest: BodyWeightEntry?, unit: WeightUnit, day: Date? = nil, now: Date, calendar: Calendar = .current) {
         let weight = (entry ?? latest)?.weight
         weightText = weight.map { AppFormatting.formatWeightNumber($0, unit: unit) } ?? ""
-        measuredAt = entry?.measuredAt ?? now
+        measuredAt = entry?.measuredAt ?? day.map { Self.moment(on: $0, now: now, calendar: calendar) } ?? now
         self.unit = unit
         // Only the app that wrote a record of Apple Health can change it, so a changed one is a new entry.
         id = entry.flatMap { $0.source == nil ? $0.id : nil } ?? UUID()
         startWeight = weight
+    }
+
+    /// The time of day of `now` on `day`, but never in the future.
+    private static func moment(on day: Date, now: Date, calendar: Calendar) -> Date {
+        let time = calendar.dateComponents([.hour, .minute, .second], from: now)
+        let start = calendar.startOfDay(for: day)
+        let moment = calendar.date(
+            bySettingHour: time.hour ?? 0, minute: time.minute ?? 0, second: time.second ?? 0, of: start
+        )
+        return min(moment ?? start, now)
     }
 
     /// The entry to save, or nil while the weight is missing or implausible.

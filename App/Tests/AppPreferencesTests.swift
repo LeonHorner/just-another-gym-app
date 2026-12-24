@@ -182,4 +182,15 @@ struct AppLocalizationTests {
         #expect(german.dateLocale.language.languageCode?.identifier == "de")
         #expect(german.dateLocale.region?.identifier == "AT")
     }
+
+    @Test("tracks the body weight until it is turned off")
+    func tracksBodyWeight() {
+        let (defaults, suiteName) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let prefs = makePreferences(defaults, suiteName)
+        #expect(prefs.tracksBodyWeight)
+        prefs.tracksBodyWeight = false
+        #expect(!makePreferences(defaults, suiteName).tracksBodyWeight)
+    }
 }

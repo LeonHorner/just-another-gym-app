@@ -1,7 +1,8 @@
 import GymCore
 import SwiftUI
 
-/// Logs a body weight, or changes or deletes an existing entry. A new one starts with the latest weight.
+/// Logs a body weight, or changes or deletes an existing entry. A new one starts with the latest weight, on
+/// `day` or now.
 struct BodyWeightEditorSheet: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -13,13 +14,14 @@ struct BodyWeightEditorSheet: View {
     @State private var showsError = false
     @State private var asksToDelete = false
 
-    init(entry: BodyWeightEntry?, store: GymStore) {
+    init(entry: BodyWeightEntry?, store: GymStore, day: Date? = nil) {
         editedEntry = entry
         now = store.now()
         let form = BodyWeightForm(
             entry: entry,
             latest: BodyWeightLog.latest(in: store.snapshot.bodyWeights),
             unit: store.weightUnit,
+            day: day,
             now: now
         )
         _form = State(initialValue: form)

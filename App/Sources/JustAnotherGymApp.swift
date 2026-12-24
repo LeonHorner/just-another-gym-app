@@ -88,6 +88,7 @@ struct JustAnotherGymApp: App {
                 .environment(store)
                 .environment(preferences)
                 .environment(health)
+                .environment(\.tracksBodyWeight, preferences.tracksBodyWeight)
                 .overlay {
                     if ProcessInfo.processInfo.arguments.contains("-healthCheck") {
                         Text(checkResult).font(.caption2).accessibilityIdentifier("checkResult")

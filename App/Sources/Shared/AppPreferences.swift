@@ -60,12 +60,13 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Persisted UI preferences (appearance and language) stored locally in `UserDefaults`.
+/// Persisted UI preferences stored locally in `UserDefaults`.
 @MainActor
 @Observable
 final class AppPreferences {
     nonisolated static let appearanceKey = "app.appearance"
     nonisolated static let lastBackupKey = "backup.last"
+    nonisolated static let bodyWeightKey = "app.bodyWeight"
     nonisolated static let languageKey = "app.language"
     nonisolated static let appleLanguagesKey = "AppleLanguages"
 
@@ -98,6 +99,13 @@ final class AppPreferences {
         }
     }
 
+    /// Without it the app shows nothing about body weight; logged entries can still exist.
+    var tracksBodyWeight: Bool {
+        didSet {
+            userDefaults.set(tracksBodyWeight, forKey: Self.bodyWeightKey)
+        }
+    }
+
     /// `defaultsDomain` is the domain that `userDefaults` writes to.
     init(
         userDefaults: UserDefaults = .standard,
@@ -115,6 +123,7 @@ final class AppPreferences {
 
         self.appearance = storedAppearance
         self.language = storedLanguage
+        self.tracksBodyWeight = userDefaults.object(forKey: Self.bodyWeightKey) as? Bool ?? true
         self.lastBackupAt = userDefaults.object(forKey: Self.lastBackupKey) as? Date
     }
 
@@ -137,4 +146,9 @@ final class AppPreferences {
             userDefaults.removeObject(forKey: Self.appleLanguagesKey)
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Whether the user wants to see body weights at all. Turned off in the settings.
+    @Entry var tracksBodyWeight = true
 }

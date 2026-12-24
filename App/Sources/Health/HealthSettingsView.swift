@@ -5,6 +5,7 @@ import SwiftUI
 struct HealthSettingsView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.openURL) private var openURL
+    @Environment(\.tracksBodyWeight) private var tracksBodyWeight
     let health: HealthSync
 
     var body: some View {
@@ -21,7 +22,7 @@ struct HealthSettingsView: View {
                     title: String(appLocalized: "Write workouts"),
                     hint: String(appLocalized: "Strength training with start, duration and title")
                 )
-                if health.enabled.contains(.workouts) {
+                if tracksBodyWeight && health.enabled.contains(.workouts) {
                     featureToggle(
                         .calories,
                         title: String(appLocalized: "Include estimated calories"),
@@ -36,14 +37,16 @@ struct HealthSettingsView: View {
                 Text(String(appLocalized: "Everything stays on your device. New workouts and weights are written, older ones are not added."))
             }
 
-            Section {
-                featureToggle(.readBodyWeight, title: String(appLocalized: "Read from Apple Health"))
-                featureToggle(.writeBodyWeight, title: String(appLocalized: "Write to Apple Health"))
-            } header: {
-                Text(String(appLocalized: "Body weight"))
-            } footer: {
-                if health.enabled.contains(.readBodyWeight) {
-                    Text(String(appLocalized: "Apple Health does not tell apps whether reading is allowed. If no weights appear, check the access in the Health app."))
+            if tracksBodyWeight {
+                Section {
+                    featureToggle(.readBodyWeight, title: String(appLocalized: "Read from Apple Health"))
+                    featureToggle(.writeBodyWeight, title: String(appLocalized: "Write to Apple Health"))
+                } header: {
+                    Text(String(appLocalized: "Body weight"))
+                } footer: {
+                    if health.enabled.contains(.readBodyWeight) {
+                        Text(String(appLocalized: "Apple Health does not tell apps whether reading is allowed. If no weights appear, check the access in the Health app."))
+                    }
                 }
             }
         }

@@ -68,6 +68,24 @@ final class HealthSync {
         problem = nil
     }
 
+    /// Whether the app keeps its body weights in Apple Health right now.
+    var hasWrittenBodyWeights: Bool {
+        enabled.contains(.writeBodyWeight) && !outbox.bodyWeights.written.isEmpty
+    }
+
+    /// Stops everything that uses the body weight. With `deletingRecords` the ones written by this app are removed.
+    func turnOffBodyWeight(deletingRecords: Bool) {
+        var queue = outbox.bodyWeights
+        for feature in [HealthFeature.calories, .readBodyWeight, .writeBodyWeight] {
+            turnOff(feature)
+        }
+        if deletingRecords {
+            queue.deleteAll()
+            outbox.bodyWeights = queue
+            sync()
+        }
+    }
+
     /// Repeats failed writes and reads new body weights.
     @discardableResult
     func sync() -> Task<Void, Never> {
@@ -81,7 +99,7 @@ final class HealthSync {
     }
 
     private func exchange() async {
-        guard !enabled.isEmpty else { return }
+        guard !enabled.isEmpty || !outbox.bodyWeights.toDelete.isEmpty else { return }
         guard client.isAvailable else {
             problem = .unavailable
             return
@@ -99,13 +117,14 @@ final class HealthSync {
                 await write(id, in: \.workouts, current: { healthWorkout(id) }, using: client.write)
             }
         }
-        if enabled.contains(.writeBodyWeight) {
-            for id in outbox.bodyWeights.toDelete {
-                await attempt {
-                    try await client.deleteBodyWeight(entryId: id)
-                    outbox.bodyWeights.finishDeleting(id)
-                }
+        // The user can ask for these while turning the feature off.
+        for id in outbox.bodyWeights.toDelete {
+            await attempt {
+                try await client.deleteBodyWeight(entryId: id)
+                outbox.bodyWeights.finishDeleting(id)
             }
+        }
+        if enabled.contains(.writeBodyWeight) {
             for id in outbox.bodyWeights.toWrite {
                 await write(id, in: \.bodyWeights, current: { bodyWeight(id) }, using: client.write)
             }
@@ -138,6 +157,10 @@ final class HealthSync {
 
     private func readBodyWeights() async throws {
         let records = try await client.bodyWeights(since: store.now().addingTimeInterval(-Self.readPeriod))
+        // Lets later changes and deletions reach records from an earlier installation of the app.
+        for id in records.compactMap({ HealthRecordId.bodyWeightEntryId(from: $0.recordId) }) {
+            outbox.bodyWeights.find(id)
+        }
         store.importBodyWeights(
             HealthBodyWeightImport.changes(
                 from: records,

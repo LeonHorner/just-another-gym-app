@@ -165,4 +165,23 @@ struct TrainingCalendarTests {
         #expect(monSymbols[0] == sunSymbols[1])
         #expect(monSymbols[6] == sunSymbols[0])
     }
+
+    @Test("body weights mark their day and extend the months")
+    func bodyWeights() {
+        let cal = makeCalendar(firstWeekday: 2)
+        let old = BodyWeightEntry(measuredAt: date(2025, 3, 4, calendar: cal), weight: 80)
+        let evening = BodyWeightEntry(measuredAt: date(2026, 12, 8, hour: 20, calendar: cal), weight: 79)
+        let morning = BodyWeightEntry(measuredAt: date(2026, 12, 8, hour: 7, calendar: cal), weight: 79.5)
+        let entries = [old, evening, morning]
+        let day = date(2026, 12, 8, hour: 0, calendar: cal)
+
+        let months = TrainingCalendarModel.months(
+            now: date(2026, 12, 22, calendar: cal), sessions: [], bodyWeights: entries, calendar: cal
+        )
+        #expect(months.first == date(2025, 3, 1, hour: 0, calendar: cal))
+        #expect(
+            TrainingCalendarModel.weighedDays(from: entries, calendar: cal) == [date(2025, 3, 4, hour: 0, calendar: cal), day]
+        )
+        #expect(TrainingCalendarModel.bodyWeights(on: day, from: entries, calendar: cal) == [morning, evening])
+    }
 }

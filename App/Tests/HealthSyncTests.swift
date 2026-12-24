@@ -229,4 +229,57 @@ struct HealthSyncTests {
         #expect(client.workouts.count == 1)
         #expect(health.enabled.isEmpty)
     }
+
+    @Test("Turning off the body weight can also remove it from Apple Health", arguments: [true, false])
+    func turnsOffBodyWeight(deletesRecords: Bool) async {
+        let client = FakeHealthClient()
+        let health = makeSync(client)
+        for feature in [HealthFeature.workouts, .calories, .writeBodyWeight] { await health.turnOn(feature) }
+        #expect(!health.hasWrittenBodyWeights)
+        store.saveBodyWeight(BodyWeightEntry(measuredAt: now, weight: 80))
+        await health.sync().value
+        #expect(health.hasWrittenBodyWeights)
+
+        health.turnOffBodyWeight(deletingRecords: deletesRecords)
+        store.deleteAllBodyWeights()
+        await health.sync().value
+        #expect(health.enabled == [.workouts])
+        #expect(store.snapshot.bodyWeights.isEmpty)
+        #expect(client.weights.isEmpty == deletesRecords)
+    }
+
+    @Test("A failed deletion is repeated even when everything is turned off")
+    func repeatsFailedDeletion() async {
+        let client = FakeHealthClient()
+        let health = makeSync(client)
+        await health.turnOn(.writeBodyWeight)
+        store.saveBodyWeight(BodyWeightEntry(measuredAt: now, weight: 80))
+        await health.sync().value
+        client.problem = .failed
+        health.turnOffBodyWeight(deletingRecords: true)
+        await health.sync().value
+        #expect(client.weights.count == 1)
+
+        client.problem = nil
+        await makeSync(client).sync().value
+        #expect(client.weights.isEmpty)
+    }
+
+    @Test("Own records found in Apple Health can be deleted again")
+    func deletesFoundRecords() async throws {
+        let client = FakeHealthClient()
+        let entry = BodyWeightEntry(measuredAt: now, weight: 80)
+        try await client.write(entry)
+        client.records = [
+            HealthBodyWeight(id: UUID(), recordId: HealthRecordId.bodyWeight(entry.id), measuredAt: now, weight: 80)
+        ]
+        let health = makeSync(client)
+        await health.turnOn(.writeBodyWeight)
+        await health.turnOn(.readBodyWeight)
+        #expect(store.snapshot.bodyWeights == [entry])
+
+        store.deleteBodyWeight(id: entry.id)
+        await health.sync().value
+        #expect(client.weights.isEmpty)
+    }
 }

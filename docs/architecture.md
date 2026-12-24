@@ -277,6 +277,10 @@ Dated entries; newest last. Each states the decision and its rationale.
   export is hard to undo. Missing records never delete an entry, because Apple
   Health returns nothing when reading is not allowed. The state is a device
   setting and not part of the backup.
+- **2026-12-24 — Body weight can be turned off as a whole.** The switch is a device
+  setting that hides the entries instead of removing them; deleting is a separate
+  answer. Records in the health store are only deleted on request, also when
+  writing is turned off by then, so the outbox still works off open deletions.
 - **2026-12-24 — The IPA names its HealthKit entitlement in an ad-hoc signature.**
   A sideloading tool signs the app again and decides which entitlements it
   requests. Without HealthKit the switches stay off and the settings explain it.

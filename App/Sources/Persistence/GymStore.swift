@@ -587,6 +587,16 @@ final class GymStore {
         }
     }
 
+    /// Not reported as a change, because the health store is only changed when the user asks for it.
+    func deleteAllBodyWeights() {
+        perform { context in
+            for entry in try context.fetch(FetchDescriptor<SchemaV7.SDBodyWeightEntry>()) {
+                context.delete(entry)
+            }
+            try context.save()
+        }
+    }
+
     /// Permanently removes all user data (sessions, plans, variants, exercises, gyms, body weights, and local media).
     func deleteAllData() {
         perform(.allDataDeleted) { context in

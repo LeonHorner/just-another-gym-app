@@ -1637,12 +1637,32 @@
         }
       }
     },
+    "Delete entries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einträge löschen"
+          }
+        }
+      }
+    },
     "Delete entry": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Eintrag löschen"
+          }
+        }
+      }
+    },
+    "Delete, also in Apple Health": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen, auch in Apple Health"
           }
         }
       }
@@ -1707,12 +1727,32 @@
         }
       }
     },
+    "In Apple Health only entries written by this app are deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Apple Health werden nur Einträge gelöscht, die diese App geschrieben hat."
+          }
+        }
+      }
+    },
     "Include estimated calories": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Geschätzte Kalorien mitschreiben"
+          }
+        }
+      }
+    },
+    "Keep entries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einträge behalten"
           }
         }
       }
@@ -1827,6 +1867,16 @@
         }
       }
     },
+    "Shown in the statistics, the calendar and while logging sets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erscheint in der Statistik, im Kalender und beim Eintragen von Sätzen"
+          }
+        }
+      }
+    },
     "Strength training with start, duration and title": {
       "localizations": {
         "de": {
@@ -1853,6 +1903,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Körpergewicht vom %@ wird entfernt."
+          }
+        }
+      }
+    },
+    "Track body weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körpergewicht erfassen"
+          }
+        }
+      }
+    },
+    "Turn off body weight?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körpergewicht ausschalten?"
+          }
+        }
+      }
+    },
+    "What should happen to your logged weights? If you keep them, they are back as soon as you turn it on again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was soll mit deinen eingetragenen Gewichten passieren? Behältst du sie, sind sie wieder da, sobald du es einschaltest."
           }
         }
       }

@@ -39,6 +39,17 @@ public struct HealthOutbox: Codable, Sendable, Equatable {
             written.remove(id)
         }
 
+        /// Remembers an item that is known to be in the health store, for example after a new installation.
+        public mutating func find(_ id: UUID) {
+            written.insert(id)
+        }
+
+        /// Removes everything that was written before.
+        public mutating func deleteAll() {
+            toWrite = []
+            toDelete = written
+        }
+
         /// Forgets open work after the user turned writing off.
         public mutating func cancelOpenWork() {
             toWrite = []

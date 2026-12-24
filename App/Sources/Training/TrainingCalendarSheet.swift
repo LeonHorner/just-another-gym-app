@@ -22,17 +22,19 @@ struct TrainingCalendarModel: Sendable {
     private static let futureMonths = 1
 
     /// Returns the first day of every month the calendar scrolls through, oldest first. Covers
-    /// every session, the current month, the next one and at least the eleven months before.
-    static func months(now: Date, sessions: [WorkoutSession], calendar: Calendar) -> [Date] {
+    /// every session and body weight, the current month, the next one and at least the eleven months before.
+    static func months(
+        now: Date, sessions: [WorkoutSession], bodyWeights: [BodyWeightEntry] = [], calendar: Calendar
+    ) -> [Date] {
         guard
             let currentMonth = startOfMonth(for: now, calendar: calendar),
             let minimumStart = calendar.date(byAdding: .month, value: -minimumPastMonths, to: currentMonth),
             let futureMonth = calendar.date(byAdding: .month, value: futureMonths, to: currentMonth)
         else { return [] }
 
-        let startDates = sessions.map(\.startedAt)
-        let firstDate = min(startDates.min() ?? minimumStart, minimumStart)
-        let lastDate = max(startDates.max() ?? futureMonth, futureMonth)
+        let usedDates = sessions.map(\.startedAt) + bodyWeights.map(\.measuredAt)
+        let firstDate = min(usedDates.min() ?? minimumStart, minimumStart)
+        let lastDate = max(usedDates.max() ?? futureMonth, futureMonth)
         guard
             let firstMonth = startOfMonth(for: firstDate, calendar: calendar),
             let monthCount = calendar.dateComponents([.month], from: firstMonth, to: lastDate).month
@@ -106,10 +108,22 @@ struct TrainingCalendarModel: Sendable {
             .filter { calendar.startOfDay(for: $0.startedAt) == targetDay }
             .sorted { $0.startedAt > $1.startedAt }
     }
+
+    /// Returns the start of every day with a body weight.
+    static func weighedDays(from entries: [BodyWeightEntry], calendar: Calendar) -> Set<Date> {
+        Set(entries.map { calendar.startOfDay(for: $0.measuredAt) })
+    }
+
+    /// Returns the body weights of `day`, oldest first.
+    static func bodyWeights(on day: Date, from entries: [BodyWeightEntry], calendar: Calendar) -> [BodyWeightEntry] {
+        entries
+            .filter { calendar.isDate($0.measuredAt, inSameDayAs: day) }
+            .sorted { $0.measuredAt < $1.measuredAt }
+    }
 }
 
-/// Vertically scrolling calendar highlighting training days with green dots. Tapping a day lists
-/// its workouts below, tapping it again hides them. Workouts open inside the same sheet.
+/// Vertically scrolling calendar highlighting training days with green dots and days with a body weight
+/// with blue ones. Tapping a day lists its workouts and weights below, tapping it again hides them. Workouts open inside the same sheet.
 struct TrainingCalendarSheet: View {
     /// Workouts of a day that are visible at once; more scroll.
     private static let maxVisibleSessions = 2
@@ -117,6 +131,7 @@ struct TrainingCalendarSheet: View {
 
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.tracksBodyWeight) private var tracksBodyWeight
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -124,6 +139,9 @@ struct TrainingCalendarSheet: View {
     @State private var selectedDate: Date?
     @State private var openedSession: WorkoutSession?
     @State private var sessionToDelete: WorkoutSession?
+    @State private var editedWeight: BodyWeightEntry?
+    @State private var weightToDelete: BodyWeightEntry?
+    @State private var isAddingWeight = false
     @State private var contentHeight: CGFloat = 0
     /// The calendar appears again after a workout was viewed and must keep its position then.
     @State private var didShowToday = false
@@ -143,16 +161,20 @@ struct TrainingCalendarSheet: View {
 
     var body: some View {
         let sessions = store.snapshot.sessions
-        let months = TrainingCalendarModel.months(now: today, sessions: sessions, calendar: calendar)
+        let bodyWeights = tracksBodyWeight ? store.snapshot.bodyWeights : []
+        let months = TrainingCalendarModel.months(
+            now: today, sessions: sessions, bodyWeights: bodyWeights, calendar: calendar
+        )
         let rows = TrainingCalendarModel.rows(for: months, calendar: calendar)
         let sessionCounts = TrainingCalendarModel.sessionCounts(from: sessions, calendar: calendar)
+        let weighedDays = TrainingCalendarModel.weighedDays(from: bodyWeights, calendar: calendar)
 
         NavigationStack {
             ScrollViewReader { proxy in
                 VStack(spacing: 0) {
                     weekdayRow
                     Divider()
-                    calendarList(rows: rows, sessionCounts: sessionCounts)
+                    calendarList(rows: rows, sessionCounts: sessionCounts, weighedDays: weighedDays)
                         .onAppear {
                             guard !didShowToday else { return }
                             didShowToday = true
@@ -167,7 +189,7 @@ struct TrainingCalendarSheet: View {
                         }
                     if let selectedDate {
                         Divider()
-                        selectedDayPanel(day: selectedDate, sessions: sessions)
+                        selectedDayPanel(day: selectedDate, sessions: sessions, bodyWeights: bodyWeights)
                     }
                 }
                 .onGeometryChange(for: CGFloat.self) {
@@ -195,6 +217,12 @@ struct TrainingCalendarSheet: View {
                 }
                 .navigationDestination(item: $openedSession) { session in
                     SessionEditorView(session: session, isPushed: true)
+                }
+                .sheet(isPresented: $isAddingWeight) {
+                    BodyWeightEditorSheet(entry: nil, store: store, day: selectedDate)
+                }
+                .sheet(item: $editedWeight) { entry in
+                    BodyWeightEditorSheet(entry: entry, store: store)
                 }
             }
         }
@@ -225,7 +253,7 @@ struct TrainingCalendarSheet: View {
         .accessibilityHidden(true)
     }
 
-    private func calendarList(rows: [CalendarRow], sessionCounts: [Date: Int]) -> some View {
+    private func calendarList(rows: [CalendarRow], sessionCounts: [Date: Int], weighedDays: Set<Date>) -> some View {
         ScrollView {
             LazyVStack(spacing: 6) {
                 ForEach(rows, id: \.self) { row in
@@ -233,7 +261,7 @@ struct TrainingCalendarSheet: View {
                     case .title(let month):
                         monthTitle(month: month, sessionCounts: sessionCounts)
                     case .week(let days):
-                        weekRow(days: days, sessionCounts: sessionCounts)
+                        weekRow(days: days, sessionCounts: sessionCounts, weighedDays: weighedDays)
                     }
                 }
             }
@@ -269,11 +297,15 @@ struct TrainingCalendarSheet: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private func weekRow(days: [Date?], sessionCounts: [Date: Int]) -> some View {
+    private func weekRow(days: [Date?], sessionCounts: [Date: Int], weighedDays: Set<Date>) -> some View {
         HStack(spacing: Self.columnSpacing) {
             ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                 if let day {
-                    dayCell(date: day, sessionCount: sessionCounts[day, default: 0])
+                    dayCell(
+                        date: day,
+                        sessionCount: sessionCounts[day, default: 0],
+                        hasBodyWeight: weighedDays.contains(day)
+                    )
                 } else {
                     Color.clear
                         .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
@@ -283,7 +315,7 @@ struct TrainingCalendarSheet: View {
         }
     }
 
-    private func dayCell(date: Date, sessionCount: Int) -> some View {
+    private func dayCell(date: Date, sessionCount: Int, hasBodyWeight: Bool) -> some View {
         let isToday = date == today
         let isSelected = date == selectedDate
         let dayNumber = calendar.component(.day, from: date)
@@ -311,20 +343,32 @@ struct TrainingCalendarSheet: View {
                         }
                     }
 
-                Circle()
-                    .fill(sessionCount > 0 ? Color.green : Color.clear)
-                    .frame(width: 7, height: 7)
+                HStack(spacing: 3) {
+                    // An invisible dot keeps the height of days without anything logged.
+                    if sessionCount > 0 || !hasBodyWeight {
+                        Circle()
+                            .fill(sessionCount > 0 ? Color.green : Color.clear)
+                            .frame(width: 7, height: 7)
+                    }
+                    if hasBodyWeight {
+                        Circle()
+                            .fill(Color.accentColor)
+                            .frame(width: 7, height: 7)
+                    }
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(dayAccessibilityLabel(date: date, sessionCount: sessionCount))
+        .accessibilityLabel(dayAccessibilityLabel(date: date, sessionCount: sessionCount, hasBodyWeight: hasBodyWeight))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// Workouts of the selected day: as high as needed, but at most half of the sheet.
-    private func selectedDayPanel(day: Date, sessions allSessions: [WorkoutSession]) -> some View {
+    /// Workouts and body weights of the selected day: as high as needed, but at most half of the sheet.
+    private func selectedDayPanel(
+        day: Date, sessions allSessions: [WorkoutSession], bodyWeights: [BodyWeightEntry]
+    ) -> some View {
         let sessions = TrainingCalendarModel.sessions(on: day, from: allSessions, calendar: calendar)
 
         return ScrollView {
@@ -344,6 +388,21 @@ struct TrainingCalendarSheet: View {
                             .scrollIndicatorsFlash(onAppear: true)
                             .id(day)
                         }
+                }
+                if tracksBodyWeight {
+                    ForEach(TrainingCalendarModel.bodyWeights(on: day, from: bodyWeights, calendar: calendar)) { entry in
+                        bodyWeightRow(entry)
+                    }
+                    if day <= today {
+                        Button {
+                            isAddingWeight = true
+                        } label: {
+                            Label(String(appLocalized: "Log weight"), systemImage: "plus")
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .padding(.horizontal, 12)
+                    }
                 }
             }
             .padding(.horizontal)
@@ -372,6 +431,60 @@ struct TrainingCalendarSheet: View {
             }
         } message: {
             Text(String(appLocalized: "This workout will be permanently removed."))
+        }
+        .alert(
+            String(appLocalized: "Delete entry"),
+            isPresented: Binding(
+                get: { weightToDelete != nil },
+                set: { if !$0 { weightToDelete = nil } }
+            ),
+            presenting: weightToDelete
+        ) { entry in
+            Button(String(appLocalized: "Delete"), role: .destructive) {
+                store.deleteBodyWeight(id: entry.id)
+            }
+            Button(String(appLocalized: "Cancel"), role: .cancel) {}
+        } message: { entry in
+            let day = AppFormatting.formatDate(entry.measuredAt, date: .abbreviated, time: .omitted)
+            Text(String(appLocalized: "The body weight of \(day) is removed."))
+        }
+    }
+
+    private func bodyWeightRow(_ entry: BodyWeightEntry) -> some View {
+        Button {
+            editedWeight = entry
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(appLocalized: "Body weight"))
+                        .font(.body.weight(.semibold))
+                    Text(AppFormatting.formatDate(entry.measuredAt, date: .omitted, time: .shortened))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(AppFormatting.formatWeight(entry.weight, unit: store.weightUnit))
+                    .font(.body.weight(.semibold))
+                    .monospacedDigit()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .frame(minHeight: 44)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color(.tertiarySystemGroupedBackground))
+            )
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(role: .destructive) {
+                weightToDelete = entry
+            } label: {
+                Label(String(appLocalized: "Delete entry"), systemImage: "trash")
+            }
         }
     }
 
@@ -473,7 +586,12 @@ struct TrainingCalendarSheet: View {
         return parts.joined(separator: " · ")
     }
 
-    private func dayAccessibilityLabel(date: Date, sessionCount: Int) -> String {
+    private func dayAccessibilityLabel(date: Date, sessionCount: Int, hasBodyWeight: Bool) -> String {
+        let label = trainingAccessibilityLabel(date: date, sessionCount: sessionCount)
+        return hasBodyWeight ? "\(label), \(String(appLocalized: "Body weight"))" : label
+    }
+
+    private func trainingAccessibilityLabel(date: Date, sessionCount: Int) -> String {
         let formatted = AppFormatting.formatDate(date, date: .complete, time: .omitted)
         if sessionCount > 0 {
             return "\(formatted), \(AppFormatting.formatSessionCount(sessionCount))"

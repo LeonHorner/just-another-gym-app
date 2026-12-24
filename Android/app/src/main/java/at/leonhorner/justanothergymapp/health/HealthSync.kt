@@ -205,6 +205,7 @@ class HealthSync(
     private suspend fun readBodyWeights() {
         if (HealthFeature.READ_BODY_WEIGHT !in _state.value.enabled) return
         val records = client.bodyWeights(since = store.now().minus(READ_PERIOD))
+        // Lets later changes and deletions reach records from an earlier installation of the app.
         val ownIds = records.mapNotNull { HealthRecordId.bodyWeightEntryId(it.recordId) }
         outbox = outbox.copy(bodyWeights = ownIds.fold(outbox.bodyWeights) { queue, id -> queue.found(id) })
         store.importBodyWeights(

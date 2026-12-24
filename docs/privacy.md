@@ -45,6 +45,7 @@ local app storage.
   and not passed on. What happens to it in the health store, for example a sync
   through iCloud, is up to the settings there. You can turn each part off at any
   time; records already written stay in the health store until you delete them.
+  When you turn off body weight tracking, the app can delete the weights it wrote.
 
 ### User-Initiated Exports and Backups
 
@@ -109,7 +110,8 @@ iPhone gespeichert (SwiftData und lokaler App-Speicher).
   weitergegeben. Was dort mit ihnen geschieht, etwa ein Abgleich über iCloud,
   bestimmen die Einstellungen des Gesundheitsspeichers. Du kannst jeden Teil
   jederzeit ausschalten; bereits geschriebene Einträge bleiben dort, bis du sie
-  löschst.
+  löschst. Wenn du das Körpergewicht ausschaltest, kann die App ihre geschriebenen
+  Gewichte löschen.
 
 ### Von dir ausgelöste Exporte und Backups
 

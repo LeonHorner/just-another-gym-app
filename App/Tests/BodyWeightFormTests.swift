@@ -58,4 +58,17 @@ struct BodyWeightFormTests {
         for _ in 1...10 { form.move(by: -1) }
         #expect(value(form) == 77.2)
     }
+
+    @Test("A chosen day keeps the time of day but never lies in the future")
+    func chosenDay() throws {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: now)
+        let earlier = try #require(calendar.date(byAdding: .day, value: -3, to: start))
+        let form = BodyWeightForm(entry: nil, latest: latest, unit: .kg, day: earlier, now: now, calendar: calendar)
+        #expect(form.measuredAt == calendar.date(byAdding: .day, value: -3, to: now))
+
+        let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: start))
+        #expect(BodyWeightForm(entry: nil, latest: latest, unit: .kg, day: start, now: now).measuredAt <= now)
+        #expect(BodyWeightForm(entry: nil, latest: latest, unit: .kg, day: tomorrow, now: now).measuredAt == now)
+    }
 }
