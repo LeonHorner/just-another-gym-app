@@ -46,6 +46,24 @@ class GymStoreTests {
     )
 
     @Test
+    fun anIdThatAnImportedSnapshotContainsTwiceIsStoredOnceWithItsFirstEntry(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val exercise = Exercise(name = "First exercise")
+        val session = WorkoutSession(startedAt = fixedNow)
+
+        store.mergeImportedSnapshot(
+            GymDataSnapshot(
+                exercises = listOf(exercise, exercise.copy(name = "Second exercise")),
+                sessions = listOf(session, session.copy(durationSeconds = 60)),
+            ),
+        )
+
+        val saved = makeStore(tempDir).state.value.snapshot
+        assertEquals(listOf("First exercise"), saved.exercises.map { it.name })
+        assertEquals(listOf<Int?>(null), saved.sessions.map { it.durationSeconds })
+    }
+
+    @Test
     fun plateSetsPersistAreRestoredFromABackupAndFollowTheirVariant(@TempDir tempDir: File, @TempDir otherDir: File) {
         val store = makeStore(tempDir)
         val gym = store.addGym("North")!!
