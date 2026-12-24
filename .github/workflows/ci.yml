@@ -165,7 +165,23 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
+            -only-testing:JustAnotherGymAppTests/HealthSyncTests \
             test-without-building
+      - name: Print screenshots
+        if: always()
+        run: |
+          xcodebuild -project App/JustAnotherGymApp.xcodeproj -scheme JustAnotherGymApp \
+            -destination "id=$SIM_UDID" -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY=- COMPILER_INDEX_STORE_ENABLE=NO \
+            -resultBundlePath build/check.xcresult -only-testing:CheckUITests/Check/testHealth test | grep -v "^ *t = " | tail -150 || true
+          xcrun xcresulttool export attachments --path build/check.xcresult --output-path build/shots
+          cd build/shots
+          cat manifest.json
+          for f in *.jpg *.jpeg *.png *.heic; do
+            [ -f "$f" ] || continue
+            sips -s format jpeg -s formatOptions 60 -Z 1000 "$f" --out "$f.out.jpg" > /dev/null
+            echo "SHOT $f $(base64 < "$f.out.jpg" | tr -d '\n')"
+          done
 
   android:
     # Builds the pure Kotlin core module, runs spec/core/app unit and UI tests
