@@ -1,4 +1,5 @@
 import Foundation
+import GymCore
 
 /// Stores and loads user-selected exercise photos/videos strictly on-device under Application Support.
 enum LocalMediaStorage {
@@ -22,6 +23,24 @@ enum LocalMediaStorage {
         let url = try mediaDirectory().appendingPathComponent(filename)
         try data.write(to: url, options: .atomic)
         return filename
+    }
+
+    /// Name of an imported file. It keeps the id, so that another import recognizes the file.
+    static func filename(for file: MediaBackupFile) -> String {
+        "\(file.id.uuidString).\(file.fileExtension)"
+    }
+
+    /// Moves an imported file from `directory` to the other media. Returns its name, or nil when that failed.
+    static func adopt(_ file: MediaBackupFile, from directory: URL) -> String? {
+        let filename = filename(for: file)
+        guard let target = try? mediaDirectory().appendingPathComponent(filename) else { return nil }
+        if FileManager.default.fileExists(atPath: target.path) { return filename }
+        do {
+            try FileManager.default.moveItem(at: directory.appendingPathComponent(filename), to: target)
+            return filename
+        } catch {
+            return nil
+        }
     }
 
     static func url(for filename: String) -> URL? {

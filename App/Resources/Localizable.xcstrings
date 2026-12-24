@@ -1977,16 +1977,6 @@
         }
       }
     },
-    "Photos and videos of your variants are not part of this backup.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fotos und Videos deiner Varianten sind nicht Teil dieses Backups."
-          }
-        }
-      }
-    },
     "Plan updated": {
       "localizations": {
         "de": {
@@ -3423,16 +3413,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importieren"
-          }
-        }
-      }
-    },
-    "Import JSON backup": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "JSON-Backup importieren"
           }
         }
       }
@@ -7780,6 +7760,56 @@
         }
       }
     },
+    "Backup with photos and videos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup mit Fotos und Videos"
+          }
+        }
+      }
+    },
+    "Convert for other devices": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für andere Geräte umwandeln"
+          }
+        }
+      }
+    },
+    "Create backup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup erstellen"
+          }
+        }
+      }
+    },
+    "Creating backup…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup wird erstellt …"
+          }
+        }
+      }
+    },
+    "Import backup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup importieren"
+          }
+        }
+      }
+    },
     "Suggestion": {
       "localizations": {
         "de": {
@@ -7824,6 +7854,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "Logs the current set with its suggested weight and reps."
+          }
+        }
+      }
+    },
+    "Photos and videos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos und Videos"
+          }
+        }
+      }
+    },
+    "Photos become JPEG and videos H.264, because some Android devices cannot show the formats of the iPhone. The files in the app stay as they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos werden zu JPEG und Videos zu H.264, weil manche Android-Geräte die Formate des iPhones nicht anzeigen können. Die Dateien in der App bleiben, wie sie sind."
+          }
+        }
+      }
+    },
+    "Reduce videos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos verkleinern"
+          }
+        }
+      }
+    },
+    "Size of the originals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe der Originale"
+          }
+        }
+      }
+    },
+    "The backup also holds your workouts, plans, exercises, gyms and body weights.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Backup enthält auch deine Trainings, Pläne, Übungen, Gyms und Körpergewichte."
+          }
+        }
+      }
+    },
+    "The backup is damaged or incomplete. Nothing was imported.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Backup ist beschädigt oder unvollständig. Es wurde nichts importiert."
+          }
+        }
+      }
+    },
+    "The backup was made by a newer version of the app. Update the app and try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Backup stammt von einer neueren Version der App. Aktualisiere die App und versuche es erneut."
+          }
+        }
+      }
+    },
+    "The backup would be larger than 4 GB. Reduce the videos and try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Backup wäre größer als 4 GB. Verkleinere die Videos und versuche es erneut."
+          }
+        }
+      }
+    },
+    "The JSON backup has no photos and videos. The backup with photos and videos holds everything and can be much larger.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das JSON-Backup enthält keine Fotos und Videos. Das Backup mit Fotos und Videos enthält alles und kann viel größer sein."
+          }
+        }
+      }
+    },
+    "This ZIP file is compressed or uses another variant of the format. Import the file as the app created it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese ZIP-Datei ist komprimiert oder verwendet eine andere Variante des Formats. Importiere die Datei so, wie die App sie erstellt hat."
+          }
+        }
+      }
+    },
+    "Videos are saved with up to 1280 × 720 pixels. The backup gets smaller, creating it takes longer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos werden mit höchstens 1280 × 720 Pixeln gespeichert. Das Backup wird kleiner, das Erstellen dauert länger."
           }
         }
       }
