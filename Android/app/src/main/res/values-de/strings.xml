@@ -164,6 +164,8 @@
     <string name="variants_step_mode">Gewichtsschritt</string>
     <string name="variants_unassigned">Kein Gym zugewiesen</string>
     <string name="variants_unassigned_hint">Ohne Gym wird diese Variante im Training in einem Gym erst angeboten, wenn du sie dort zuweist.</string>
+    <string name="variants_video_host">Referenzvideo: %1$s</string>
+    <string name="variants_video_url_error">Gib eine Webadresse ein, zum Beispiel https://example.com/video. Andere Links lassen sich nicht öffnen.</string>
     <string name="variants_video_url_label">Externer Videolink (optional)</string>
     <string name="variants_weight_header">Gewicht &amp; Progression</string>
 
@@ -171,6 +173,7 @@
     <string name="settings_backup_error">Backup-Fehler</string>
     <string name="settings_backup_exported">JSON-Backup exportiert.</string>
     <string name="settings_backup_imported">JSON-Backup importiert.</string>
+    <string name="settings_backup_media_hint">Fotos und Videos deiner Varianten sind nicht Teil dieses Backups.</string>
     <string name="settings_dark">Dunkel</string>
     <string name="settings_delete_all">Alle Daten löschen</string>
     <string name="settings_delete_all_confirm_msg">Löscht dauerhaft alle Trainings, Pläne, Übungen, Varianten, Gyms, Körpergewichte und lokalen Medien auf diesem Gerät. Die Standardübungen werden neu angelegt.</string>
@@ -190,6 +193,10 @@
     <string name="settings_language">Sprache</string>
     <string name="settings_last_backup">Letztes Backup: %1$s</string>
     <string name="settings_last_backup_none">Noch kein Backup</string>
+    <plurals name="settings_not_in_backup">
+        <item quantity="one">Noch nicht im Backup: %1$d Training</item>
+        <item quantity="other">Noch nicht im Backup: %1$d Trainings</item>
+    </plurals>
     <string name="settings_light">Hell</string>
     <string name="settings_manage_workouts">Trainings verwalten</string>
     <string name="settings_privacy_body">Alle Trainingsdaten bleiben ausschließlich auf deinem Gerät. Kein Konto, keine Analyse-Tools und keine automatische Cloud-Synchronisation.</string>
