@@ -137,7 +137,11 @@ fun BodyWeightEditorSheet(store: GymStore, entry: BodyWeightEntry?, onDismiss: (
                     if (saved == null) {
                         showsError = true
                     } else {
-                        store.saveBodyWeight(saved)
+                        if (entry == null || saved.weight != entry.weight || saved.measuredAt != entry.measuredAt) {
+                            store.saveBodyWeight(saved)
+                            // A changed entry from Health Connect becomes a new one of this app.
+                            if (entry != null && entry.id != saved.id) store.deleteBodyWeight(entry.id)
+                        }
                         onDismiss()
                     }
                 },

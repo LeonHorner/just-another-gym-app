@@ -129,7 +129,13 @@ struct BodyWeightEditorSheet: View {
             showsError = true
             return
         }
-        store.saveBodyWeight(entry)
+        if form != originalForm || editedEntry == nil {
+            store.saveBodyWeight(entry)
+            // A changed entry from Apple Health becomes a new one of this app.
+            if let editedEntry, editedEntry.id != entry.id {
+                store.deleteBodyWeight(id: editedEntry.id)
+            }
+        }
         dismiss()
     }
 }

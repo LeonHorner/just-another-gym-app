@@ -37,6 +37,14 @@ local app storage.
   in-app explanation. Local notifications are scheduled solely on your device
   to alert you when a rest period ends. The app works without notifications if
   declined.
+- **Apple Health (iOS) and Health Connect (Android):** Off by default. Each part
+  is turned on separately in the settings and asks only for its own permission:
+  writing workouts (title, start, end), adding estimated active calories, writing
+  your body weight and reading your body weight. The data is exchanged between
+  the app and the health store on your device. It is not used for anything else
+  and not passed on. What happens to it in the health store, for example a sync
+  through iCloud, is up to the settings there. You can turn each part off at any
+  time; records already written stay in the health store until you delete them.
 
 ### User-Initiated Exports and Backups
 
@@ -92,6 +100,16 @@ iPhone gespeichert (SwiftData und lokaler App-Speicher).
   einer kurzen Erklärung in der App angefragt. Lokale Mitteilungen werden
   ausschließlich auf deinem Gerät geplant, um das Ende der Pause anzuzeigen.
   Die App funktioniert auch ohne Mitteilungen.
+- **Apple Health (iOS) und Health Connect (Android):** Standardmäßig aus. Jeder
+  Teil wird in den Einstellungen einzeln eingeschaltet und fragt nur nach seiner
+  eigenen Berechtigung: Trainings schreiben (Titel, Beginn, Ende), geschätzte
+  aktive Kalorien ergänzen, dein Körpergewicht schreiben und dein Körpergewicht
+  übernehmen. Die Daten werden auf deinem Gerät zwischen der App und dem
+  Gesundheitsspeicher ausgetauscht, für nichts anderes verwendet und nicht
+  weitergegeben. Was dort mit ihnen geschieht, etwa ein Abgleich über iCloud,
+  bestimmen die Einstellungen des Gesundheitsspeichers. Du kannst jeden Teil
+  jederzeit ausschalten; bereits geschriebene Einträge bleiben dort, bis du sie
+  löschst.
 
 ### Von dir ausgelöste Exporte und Backups
 

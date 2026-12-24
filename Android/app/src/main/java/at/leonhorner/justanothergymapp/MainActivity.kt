@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity() {
                     store = app.store,
                     preferences = app.preferences,
                     sessionManager = app.sessionManager,
+                    health = app.health,
                 )
             }
         }
@@ -48,7 +49,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        (application as GymApplication).sessionManager.onAppResumed()
+        val app = application as GymApplication
+        app.sessionManager.onAppResumed()
+        app.health.sync()
     }
 
     override fun onPause() {

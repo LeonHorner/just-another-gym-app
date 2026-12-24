@@ -16,7 +16,8 @@ struct BodyWeightForm: Equatable {
         weightText = weight.map { AppFormatting.formatWeightNumber($0, unit: unit) } ?? ""
         measuredAt = entry?.measuredAt ?? now
         self.unit = unit
-        id = entry?.id ?? UUID()
+        // Only the app that wrote a record of Apple Health can change it, so a changed one is a new entry.
+        id = entry.flatMap { $0.source == nil ? $0.id : nil } ?? UUID()
         startWeight = weight
     }
 

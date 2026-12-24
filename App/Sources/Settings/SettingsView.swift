@@ -36,6 +36,7 @@ struct SettingsView: View {
     @State private var showDeleteWorkoutsDialog = false
     @State private var showDeletePlansDialog = false
     @State private var showDeleteAllAlert = false
+    @Environment(HealthSync.self) private var health: HealthSync?
     @State private var doneMessage: String?
     @State private var importMessage: String?
 
@@ -73,6 +74,14 @@ struct SettingsView: View {
                             String(appLocalized: "Gyms"),
                             value: "\(store.snapshot.gyms.count)"
                         )
+                    }
+                }
+
+                if let health {
+                    Section {
+                        NavigationLink(String(appLocalized: "Apple Health")) {
+                            HealthSettingsView(health: health)
+                        }
                     }
                 }
 

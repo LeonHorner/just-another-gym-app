@@ -62,14 +62,22 @@ import at.leonhorner.justanothergymapp.core.statistics.ExerciseSummary
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutSummary
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.health.HealthSync
 import at.leonhorner.justanothergymapp.training.CompletedWorkout
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
+import at.leonhorner.justanothergymapp.ui.health.HealthExportNotice
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import kotlinx.coroutines.launch
 
 /** Celebrates a finished workout and shows its key figures and improvements. */
 @Composable
-fun WorkoutCompleteScreen(workout: CompletedWorkout, store: GymStore, darkTheme: Boolean, onDone: () -> Unit) {
+fun WorkoutCompleteScreen(
+    workout: CompletedWorkout,
+    store: GymStore,
+    health: HealthSync?,
+    darkTheme: Boolean,
+    onDone: () -> Unit,
+) {
     val state by store.state.collectAsState()
     val haptics = LocalHapticFeedback.current
     val improvedColor = if (darkTheme) GymThemeTokens.CompletedTextDark else GymThemeTokens.CompletedTextLight
@@ -131,6 +139,9 @@ fun WorkoutCompleteScreen(workout: CompletedWorkout, store: GymStore, darkTheme:
                 }
             }
             item { KeyFigures(summary, workout.weightUnit) }
+            if (health != null) {
+                item { HealthExportNotice(health) }
+            }
             item {
                 Text(
                     text = stringResource(R.string.tab_exercises),

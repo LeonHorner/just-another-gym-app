@@ -482,4 +482,25 @@
     <string name="body_weight_period_all">All</string>
     <string name="body_weight_period_empty">No entries in this period.</string>
     <string name="body_weight_weight">Weight</string>
+
+    <!-- Health Connect -->
+    <string name="health_title">Health Connect</string>
+    <string name="health_section_workouts">Workouts</string>
+    <string name="health_workouts">Write workouts</string>
+    <string name="health_workouts_hint">Strength training with start, duration and title</string>
+    <string name="health_calories">Include estimated calories</string>
+    <string name="health_calories_hint">Estimated from duration and body weight, not measured</string>
+    <string name="health_calories_no_weight">Log your body weight first. Without it nothing can be estimated.</string>
+    <string name="health_read_weight">Read body weight</string>
+    <string name="health_write_weight">Write body weight</string>
+    <string name="health_footer">Everything stays on your device. New workouts and weights are written, older ones are not added.</string>
+    <string name="health_problem_unsupported">Health Connect is not available on this device. Workouts and body weights still work.</string>
+    <string name="health_problem_install">Install or update Health Connect to use this.</string>
+    <string name="health_problem_denied">Access is missing. Allow it for this app in Health Connect.</string>
+    <string name="health_problem_failed">Health Connect did not respond as expected. The app tries again the next time you open it.</string>
+    <string name="health_open_settings">Open Health Connect</string>
+    <string name="health_install">Install Health Connect</string>
+    <string name="health_notice_saved_only">Saved in the app, but not written to Health Connect yet. See Settings.</string>
+    <string name="health_privacy_title">Health data and privacy</string>
+    <string name="health_privacy_body">The app uses Health Connect only for what you turn on in its settings: writing your workouts with an optional calorie estimate, and writing or reading your body weight. The data is exchanged on this device only. The app has no server, no account and no analytics, and never passes health data on. You can turn each part off in the app or in Health Connect at any time.</string>
 </resources>

@@ -6,6 +6,8 @@ import SwiftUI
 struct JustAnotherGymApp: App {
     @State private var store: GymStore
     @State private var preferences = AppPreferences()
+    @State private var health: HealthSync
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         if ProcessInfo.processInfo.arguments.contains("-uiCheck") {
@@ -31,6 +33,7 @@ struct JustAnotherGymApp: App {
         // Follows a change of the iPhone language, which restarts the app.
         store.localizeStandardExercises(useGerman: useGerman)
         _store = State(initialValue: store)
+        _health = State(initialValue: HealthSync(store: store))
     }
 
     var body: some Scene {
@@ -39,6 +42,10 @@ struct JustAnotherGymApp: App {
                 .dismissesKeyboardOnOutsideTap()
                 .environment(store)
                 .environment(preferences)
+                .environment(health)
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    if phase == .active { health.sync() }
+                }
                 .preferredColorScheme(preferences.appearance.colorScheme)
                 .environment(\.locale, preferences.effectiveLocale)
                 .modelContainer(store.modelContainer)

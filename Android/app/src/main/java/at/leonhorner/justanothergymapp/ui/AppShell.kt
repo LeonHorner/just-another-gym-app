@@ -71,6 +71,7 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.AppPreferences
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
+import at.leonhorner.justanothergymapp.health.HealthSync
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
 import at.leonhorner.justanothergymapp.training.PendingWorkoutStart
 import at.leonhorner.justanothergymapp.training.RestTimerState
@@ -110,8 +111,9 @@ fun AppShell(
     store: GymStore,
     preferences: AppPreferences,
     sessionManager: ActiveWorkoutSessionManager,
+    health: HealthSync? = null,
 ) {
-    FullScreenHost { AppContent(store, preferences, sessionManager) }
+    FullScreenHost { AppContent(store, preferences, sessionManager, health) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -120,6 +122,7 @@ private fun AppContent(
     store: GymStore,
     preferences: AppPreferences,
     sessionManager: ActiveWorkoutSessionManager,
+    health: HealthSync?,
 ) {
     val state by store.state.collectAsState()
     val prefState by preferences.state.collectAsState()
@@ -249,6 +252,7 @@ private fun AppContent(
                 AppTab.SETTINGS -> SettingsScreen(
                     store = store,
                     preferences = preferences,
+                    health = health,
                     openBackupImportTrigger = openBackupImport,
                     onConsumeBackupImportTrigger = { openBackupImport = false },
                 )
@@ -282,7 +286,13 @@ private fun AppContent(
             sessionManager.dismissCompletedWorkout()
         }
         GymFullScreen(onBack = closeSummary) {
-            WorkoutCompleteScreen(workout = completed, store = store, darkTheme = darkTheme, onDone = closeSummary)
+            WorkoutCompleteScreen(
+                workout = completed,
+                store = store,
+                health = health,
+                darkTheme = darkTheme,
+                onDone = closeSummary,
+            )
         }
     }
 

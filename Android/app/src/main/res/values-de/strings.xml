@@ -482,4 +482,25 @@
     <string name="body_weight_period_all">Alle</string>
     <string name="body_weight_period_empty">Keine Einträge in diesem Zeitraum.</string>
     <string name="body_weight_weight">Gewicht</string>
+
+    <!-- Health Connect -->
+    <string name="health_title">Health Connect</string>
+    <string name="health_section_workouts">Trainings</string>
+    <string name="health_workouts">Trainings schreiben</string>
+    <string name="health_workouts_hint">Krafttraining mit Beginn, Dauer und Titel</string>
+    <string name="health_calories">Geschätzte Kalorien mitschreiben</string>
+    <string name="health_calories_hint">Schätzung aus Dauer und Körpergewicht, nicht gemessen</string>
+    <string name="health_calories_no_weight">Trage zuerst dein Körpergewicht ein. Ohne es ist keine Schätzung möglich.</string>
+    <string name="health_read_weight">Körpergewicht übernehmen</string>
+    <string name="health_write_weight">Körpergewicht schreiben</string>
+    <string name="health_footer">Alles bleibt auf deinem Gerät. Geschrieben werden neue Trainings und Gewichte, ältere werden nicht nachgetragen.</string>
+    <string name="health_problem_unsupported">Health Connect gibt es auf diesem Gerät nicht. Training und Körpergewicht funktionieren trotzdem.</string>
+    <string name="health_problem_install">Installiere oder aktualisiere dafür Health Connect.</string>
+    <string name="health_problem_denied">Der Zugriff fehlt. Erlaube ihn für diese App in Health Connect.</string>
+    <string name="health_problem_failed">Health Connect hat nicht wie erwartet geantwortet. Die App versucht es beim nächsten Öffnen erneut.</string>
+    <string name="health_open_settings">Health Connect öffnen</string>
+    <string name="health_install">Health Connect installieren</string>
+    <string name="health_notice_saved_only">In der App gespeichert, aber noch nicht in Health Connect. Mehr dazu in den Einstellungen.</string>
+    <string name="health_privacy_title">Gesundheitsdaten und Datenschutz</string>
+    <string name="health_privacy_body">Die App nutzt Health Connect nur für das, was du in ihren Einstellungen einschaltest: Trainings mit einer optionalen Kalorienschätzung schreiben und dein Körpergewicht schreiben oder übernehmen. Die Daten werden nur auf diesem Gerät ausgetauscht. Die App hat keinen Server, kein Konto und keine Analyse und gibt Gesundheitsdaten nie weiter. Du kannst jeden Teil jederzeit in der App oder in Health Connect ausschalten.</string>
 </resources>

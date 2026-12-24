@@ -269,3 +269,14 @@ Dated entries; newest last. Each states the decision and its rationale.
   kilocalories only from duration and body weight, with 3.5 MET for resistance
   training from the Compendium of Physical Activities minus 1 MET at rest. There
   is no measurement, so without a body weight there is no number.
+- **2026-12-24 — Health data is written from an outbox after saving.** The store
+  reports changes by the user, and `HealthOutbox` in the core remembers what is
+  still to be written or deleted. A workout is therefore saved the same way with
+  and without Apple Health or Health Connect. Records carry ids derived from the
+  app's own ids. Only things saved after the opt-in are written, because a bulk
+  export is hard to undo. Missing records never delete an entry, because Apple
+  Health returns nothing when reading is not allowed. The state is a device
+  setting and not part of the backup.
+- **2026-12-24 — The IPA names its HealthKit entitlement in an ad-hoc signature.**
+  A sideloading tool signs the app again and decides which entitlements it
+  requests. Without HealthKit the switches stay off and the settings explain it.

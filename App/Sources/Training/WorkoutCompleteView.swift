@@ -25,6 +25,7 @@ struct WorkoutCompleteView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(HealthSync.self) private var health: HealthSync?
     let workout: CompletedWorkout
     let onDone: () -> Void
 
@@ -37,6 +38,12 @@ struct WorkoutCompleteView: View {
             VStack(spacing: 20) {
                 header
                 keyFigures
+                if let health, health.problem != nil, health.enabled.contains(.workouts) {
+                    Text(String(appLocalized: "Saved in the app, but not written to Apple Health yet. See Settings."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 exerciseOverview
             }
             .padding(.horizontal)

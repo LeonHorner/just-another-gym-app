@@ -49,7 +49,8 @@ data class BodyWeightForm(
                 weightText = weight?.let { AppFormatting.formatNumber(unit.fromKilograms(it)) }.orEmpty(),
                 measuredAt = entry?.measuredAt ?: now,
                 unit = unit,
-                id = entry?.id ?: UUID.randomUUID(),
+                // Only the app that wrote a record of Health Connect can change it, so a changed one is a new entry.
+                id = entry?.takeIf { it.source == null }?.id ?: UUID.randomUUID(),
                 startWeight = weight,
             )
         }

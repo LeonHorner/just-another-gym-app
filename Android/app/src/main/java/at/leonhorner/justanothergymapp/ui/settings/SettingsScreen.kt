@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.History
@@ -57,6 +58,7 @@ import at.leonhorner.justanothergymapp.data.AppLanguage
 import at.leonhorner.justanothergymapp.data.AppPreferences
 import at.leonhorner.justanothergymapp.data.BackupSharing
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.health.HealthSync
 import at.leonhorner.justanothergymapp.ui.components.GymChevron
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymIconBadge
@@ -64,6 +66,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
+import at.leonhorner.justanothergymapp.ui.health.HealthSettingsSheet
 import at.leonhorner.justanothergymapp.ui.training.WorkoutHistorySheet
 import kotlinx.coroutines.launch
 import java.time.ZoneId
@@ -74,6 +77,7 @@ import java.time.format.FormatStyle
 fun SettingsScreen(
     store: GymStore,
     preferences: AppPreferences,
+    health: HealthSync? = null,
     openBackupImportTrigger: Boolean = false,
     onConsumeBackupImportTrigger: () -> Unit = {},
 ) {
@@ -84,6 +88,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
 
     var showGymsSheet by remember { mutableStateOf(false) }
+    var showHealthSheet by remember { mutableStateOf(false) }
     var showWorkoutsSheet by remember { mutableStateOf(false) }
     var backupPreview by remember { mutableStateOf<BackupMergePreview?>(null) }
     var backupError by remember { mutableStateOf<String?>(null) }
@@ -209,6 +214,18 @@ fun SettingsScreen(
                         trailing = "${state.snapshot.gyms.size}",
                         onClick = { showGymsSheet = true },
                     )
+                }
+            }
+
+            if (health != null) {
+                item {
+                    GymSectionCard(contentPadding = PaddingValues(0.dp)) {
+                        SettingsActionRow(
+                            icon = Icons.Filled.Favorite,
+                            label = stringResource(R.string.health_title),
+                            onClick = { showHealthSheet = true },
+                        )
+                    }
                 }
             }
 
@@ -361,6 +378,10 @@ fun SettingsScreen(
 
     if (showGymsSheet) {
         GymsManagementSheet(store = store, onDismiss = { showGymsSheet = false })
+    }
+
+    if (showHealthSheet && health != null) {
+        HealthSettingsSheet(health, state.snapshot.bodyWeights.isNotEmpty(), onDismiss = { showHealthSheet = false })
     }
 
     if (showWorkoutsSheet) {
