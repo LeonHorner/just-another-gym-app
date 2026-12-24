@@ -86,6 +86,19 @@ public struct BackupDocument: Codable, Sendable, Equatable {
         )
     }
 
+    /// The same document with the first entry of every id.
+    /// See `GymDataSnapshot.keepingFirstEntryOfEachId`.
+    func keepingFirstEntryOfEachId() -> BackupDocument {
+        var result = self
+        result.gyms = gyms.keepingFirstOfEachId()
+        result.exercises = exercises.keepingFirstOfEachId()
+        result.variants = variants.keepingFirstOfEachId()
+        result.plans = plans.keepingFirstOfEachId()
+        result.sessions = sessions.keepingFirstOfEachId()
+        result.bodyWeights = bodyWeights.keepingFirstOfEachId()
+        return result
+    }
+
     /// The same document with all weights in kilograms.
     func convertedToKilograms() -> BackupDocument {
         guard weightUnit != .kg else { return self }
@@ -170,7 +183,8 @@ public enum BackupCodec {
     }
 
     /// Decodes and validates a backup payload with all weights in kilograms.
-    /// Unknown properties are ignored by design.
+    /// Unknown properties are ignored by design, and an id that occurs more than once keeps its
+    /// first entry.
     public static func decode(_ data: Data) throws -> BackupDocument {
         let probe: VersionProbe
         do {
@@ -200,7 +214,9 @@ public enum BackupCodec {
         }
 
         do {
-            return try decoder.decode(BackupDocument.self, from: data).convertedToKilograms()
+            return try decoder.decode(BackupDocument.self, from: data)
+                .keepingFirstEntryOfEachId()
+                .convertedToKilograms()
         } catch {
             throw BackupError.invalidJSON(error.localizedDescription)
         }

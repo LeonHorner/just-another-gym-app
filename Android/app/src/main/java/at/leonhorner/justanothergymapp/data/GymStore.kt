@@ -503,9 +503,10 @@ class GymStore(
 
     /**
      * Merges incoming data strictly by UUID. Only standard exercises the user never touched give way
-     * to the incoming version.
+     * to the incoming version. An id that [imported] contains twice is stored once, with its first entry.
      */
-    fun mergeImportedSnapshot(incoming: GymDataSnapshot) {
+    fun mergeImportedSnapshot(imported: GymDataSnapshot) {
+        val incoming = imported.keepingFirstEntryOfEachId()
         updateState { current ->
             val existing = standardExercises.importBase(
                 existing = current.snapshot,
