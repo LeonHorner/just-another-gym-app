@@ -226,7 +226,18 @@ struct ActiveExerciseDetailSheet: View {
 
             if let externalURL = variant.externalVideoURL {
                 Link(destination: externalURL) {
-                    Label(String(appLocalized: "Open reference video"), systemImage: "arrow.up.right.square")
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(String(appLocalized: "Open reference video"))
+                            // Shows where the link leads before it is opened.
+                            if let host = externalURL.host(percentEncoded: false) {
+                                Text(verbatim: host)
+                                    .font(.caption)
+                            }
+                        }
+                    } icon: {
+                        Image(systemName: "arrow.up.right.square")
+                    }
                 }
             }
 

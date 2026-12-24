@@ -1747,6 +1747,16 @@
         }
       }
     },
+    "Enter a web address, for example https://example.com/video. Other links cannot be opened.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib eine Webadresse ein, zum Beispiel https://example.com/video. Andere Links lassen sich nicht öffnen."
+          }
+        }
+      }
+    },
     "Estimated with %@ from %@": {
       "localizations": {
         "de": {
@@ -1963,6 +1973,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neue Reihenfolge: %@"
+          }
+        }
+      }
+    },
+    "Not in a backup yet: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht im Backup: %@"
+          }
+        }
+      }
+    },
+    "Photos and videos of your variants are not part of this backup.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos und Videos deiner Varianten sind nicht Teil dieses Backups."
           }
         }
       }
