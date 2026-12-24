@@ -289,10 +289,10 @@ struct ActiveWorkoutView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: ExerciseReorderLayout.spacing) {
                     ForEach(grouped) { group in
-                        if group.indices.count > 1 {
-                            supersetPillGroup(indices: group.indices, scrollProxy: proxy)
-                        } else if let idx = group.indices.first {
-                            singleExercisePill(index: idx, insideGroup: false, scrollProxy: proxy)
+                        if group.members.count > 1 {
+                            supersetPillGroup(members: group.members, scrollProxy: proxy)
+                        } else if let member = group.members.first {
+                            singleExercisePill(member, insideGroup: false, scrollProxy: proxy)
                         }
                     }
 
@@ -329,31 +329,22 @@ struct ActiveWorkoutView: View {
 
     private func buildPagerGroups() -> [PagerGroup] {
         var groups: [PagerGroup] = []
-        var idx = 0
-        while idx < viewModel.exercises.count {
-            let currentGroup = viewModel.exercises[idx].supersetGroup
-            if let currentGroup {
-                var members = [idx]
-                var next = idx + 1
-                while next < viewModel.exercises.count && viewModel.exercises[next].supersetGroup == currentGroup {
-                    members.append(next)
-                    next += 1
-                }
-                groups.append(PagerGroup(id: viewModel.exercises[idx].id, indices: members))
-                idx = next
+        for (index, item) in viewModel.exercises.enumerated() {
+            let member = PagerMember(index: index, item: item)
+            if let group = item.supersetGroup, groups.last?.members.last?.item.supersetGroup == group {
+                groups[groups.count - 1].members.append(member)
             } else {
-                groups.append(PagerGroup(id: viewModel.exercises[idx].id, indices: [idx]))
-                idx += 1
+                groups.append(PagerGroup(id: item.id, members: [member]))
             }
         }
         return groups
     }
 
-    private func supersetPillGroup(indices: [Int], scrollProxy: ScrollViewProxy) -> some View {
+    private func supersetPillGroup(members: [PagerMember], scrollProxy: ScrollViewProxy) -> some View {
         // While a pill is dragged the pills move independently, so the shared capsule is hidden.
         let isReordering = reorderDrag != nil
         return HStack(spacing: 4) {
-            ForEach(Array(indices.enumerated()), id: \.element) { offset, exIdx in
+            ForEach(Array(members.enumerated()), id: \.element.index) { offset, member in
                 if offset > 0 {
                     Image(systemName: "link")
                         .font(.caption2.weight(.bold))
@@ -361,7 +352,7 @@ struct ActiveWorkoutView: View {
                         .opacity(isReordering ? 0 : 1)
                         .accessibilityHidden(true)
                 }
-                singleExercisePill(index: exIdx, insideGroup: true, scrollProxy: scrollProxy)
+                singleExercisePill(member, insideGroup: true, scrollProxy: scrollProxy)
             }
         }
         .padding(3)
@@ -372,11 +363,12 @@ struct ActiveWorkoutView: View {
                 .opacity(isReordering ? 0 : 1)
         )
         // A pill dragged out of the superset stays above the others.
-        .zIndex(indices.contains { viewModel.exercises[$0].id == reorderDrag?.exerciseId } ? 1 : 0)
+        .zIndex(members.contains { $0.item.id == reorderDrag?.exerciseId } ? 1 : 0)
     }
 
-    private func singleExercisePill(index idx: Int, insideGroup: Bool, scrollProxy: ScrollViewProxy) -> some View {
-        let item = viewModel.exercises[idx]
+    private func singleExercisePill(_ member: PagerMember, insideGroup: Bool, scrollProxy: ScrollViewProxy) -> some View {
+        let idx = member.index
+        let item = member.item
         let isSelected = idx == viewModel.selectedExerciseIndex
         let isDragged = reorderDrag?.exerciseId == item.id
         let isDone = allWorkingDone(item)
@@ -663,13 +655,13 @@ struct ActiveWorkoutView: View {
                 PlateLoadButton(
                     variant: variant,
                     gym: gym,
-                    weight: nextDisplayWeight(for: item, exerciseIndex: index),
+                    weight: item.nextDisplayWeight,
                     unit: weightUnit
                 ) {
                     showPlateSets = true
                 }
             } else if let variant,
-                let cueWeight = nextDisplayWeight(for: item, exerciseIndex: index),
+                let cueWeight = item.nextDisplayWeight,
                 let breakdown = variant.machineLoadBreakdown(forLoggedWeight: cueWeight)
             {
                 let baseFormatted = AppFormatting.formatWeightNumber(breakdown.baseWeight, unit: weightUnit)
@@ -933,7 +925,7 @@ struct ActiveWorkoutView: View {
     private func setTableCard(item: ActiveExerciseItem, exerciseIndex: Int) -> some View {
         let variant = item.variantId.flatMap { id in store.snapshot.variants.first { $0.id == id } }
         let kind = variant?.weightKind ?? .absolute
-        let nextIndex = viewModel.nextUnloggedSetIndex(for: exerciseIndex)
+        let nextIndex = item.nextUnloggedSetIndex
 
         return VStack(spacing: 8) {
             HStack {
@@ -1606,16 +1598,6 @@ struct ActiveWorkoutView: View {
         return name
     }
 
-    private func nextDisplayWeight(for item: ActiveExerciseItem, exerciseIndex: Int) -> Double? {
-        if let nextIdx = viewModel.nextUnloggedSetIndex(for: exerciseIndex),
-            let w = item.sets[nextIdx].weight
-        {
-            return w
-        }
-        return item.sets.last(where: { $0.type == .working && $0.weight != nil })?.weight
-            ?? item.sets.first(where: { $0.weight != nil })?.weight
-    }
-
     private func checkOffBadge(isCompleted: Bool, isNext: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
         return Group {
@@ -1647,10 +1629,10 @@ struct ActiveWorkoutView: View {
     private func bottomActionBar(item: ActiveExerciseItem, index: Int) -> some View {
         let variant = item.variantId.flatMap { id in store.snapshot.variants.first { $0.id == id } }
         let kind = variant?.weightKind ?? .absolute
-        let nextSetIndex = item.isSkipped ? nil : viewModel.nextUnloggedSetIndex(for: index)
+        let nextSetIndex = item.isSkipped ? nil : item.nextUnloggedSetIndex
 
         VStack(spacing: 6) {
-            if let setIdx = nextSetIndex, item.sets.indices.contains(setIdx) {
+            if let setIdx = nextSetIndex {
                 let row = item.sets[setIdx]
                 let workingOrd = workingSetOrdinal(in: item.sets, at: setIdx)
                 let setLabel = row.type == .warmUp ? "W" : String(workingOrd ?? (setIdx + 1))
@@ -1713,7 +1695,13 @@ struct ActiveWorkoutView: View {
 
 private struct PagerGroup: Identifiable {
     let id: UUID
-    let indices: [Int]
+    var members: [PagerMember]
+}
+
+/// Carries the exercise itself: SwiftUI can draw a pill once more after its exercise was removed.
+private struct PagerMember {
+    let index: Int
+    let item: ActiveExerciseItem
 }
 
 /// Where the values of the previous session appear in the set table.

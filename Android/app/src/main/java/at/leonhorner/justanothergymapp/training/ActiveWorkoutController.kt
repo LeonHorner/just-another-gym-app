@@ -85,6 +85,15 @@ data class ActiveWorkoutState(
                 working.isEmpty() || working.any { !it.isCompleted }
             }
         }
+
+    /** The next exercise after [exerciseIndex], wrapping around, that still has a working set to log. */
+    fun nextOpenExerciseIndex(exerciseIndex: Int): Int? =
+        (1 until exercises.size)
+            .map { (exerciseIndex + it) % exercises.size }
+            .firstOrNull { candidate ->
+                val item = exercises[candidate]
+                !item.isSkipped && item.sets.any { it.type == SetType.working && !it.isCompleted }
+            }
 }
 
 /**
@@ -110,21 +119,10 @@ class ActiveWorkoutController(
         _state.value = current.copy(selectedExerciseIndex = index, stateRevision = current.stateRevision + 1)
     }
 
-    fun nextUnloggedSetIndex(exerciseIndex: Int): Int? {
-        val ex = _state.value.exercises.getOrNull(exerciseIndex) ?: return null
-        return ex.sets.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }
-    }
+    fun nextUnloggedSetIndex(exerciseIndex: Int): Int? =
+        _state.value.exercises.getOrNull(exerciseIndex)?.nextUnloggedSetIndex
 
-    /** The next exercise after [exerciseIndex], wrapping around, that still has a working set to log. */
-    fun nextOpenExerciseIndex(exerciseIndex: Int): Int? {
-        val exercises = _state.value.exercises
-        return (1 until exercises.size)
-            .map { (exerciseIndex + it) % exercises.size }
-            .firstOrNull { candidate ->
-                val item = exercises[candidate]
-                !item.isSkipped && item.sets.any { it.type == SetType.working && !it.isCompleted }
-            }
-    }
+    fun nextOpenExerciseIndex(exerciseIndex: Int): Int? = _state.value.nextOpenExerciseIndex(exerciseIndex)
 
     /** A set belongs to a variant, so nothing can be logged before one is chosen. */
     fun isSetCheckOffEnabled(exerciseIndex: Int, setIndex: Int): Boolean {
