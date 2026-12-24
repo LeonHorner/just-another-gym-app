@@ -8,7 +8,7 @@ description: Structure and conventions for Android app and Kotlin core code in J
 ## Structure
 
 - `Android/core/`: Pure Kotlin JVM module (`at.leonhorner.justanothergymapp.core`). No Android framework imports. Mirrors `Core/Sources/GymCore/` 1:1 against `spec/progression/cases.json`, `spec/export.schema.json`, and `spec/ai-plan-proposal.schema.json`.
-- `Android/app/`: Native Android app (`at.leonhorner.justanothergymapp`), Jetpack Compose + Material 3, `minSdk 29`, `compileSdk 36`, `targetSdk 35`.
+- `Android/app/`: Native Android app (`at.leonhorner.justanothergymapp`), Jetpack Compose + Material 3, `minSdk 29`, `compileSdk 37`, `targetSdk 35`.
 - Domain logic (progression, statistics, JSON backup, AI exchange) lives in `Android/core`, never inside Composables.
 
 ## Design & UI Parity
