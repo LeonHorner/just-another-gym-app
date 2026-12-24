@@ -66,7 +66,7 @@ public struct MediaBackup {
 
     /// Whether a file that starts with `prefix` is an archive and not a JSON backup.
     public static func isArchive(startingWith prefix: Data) -> Bool {
-        false
+        prefix.starts(with: [0x50, 0x4B])
     }
 
     /// Writes a backup part by part. `open` starts reading a file and is called twice for each one.

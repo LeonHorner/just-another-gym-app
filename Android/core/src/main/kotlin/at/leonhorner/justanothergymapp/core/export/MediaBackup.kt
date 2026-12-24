@@ -56,7 +56,7 @@ data class MediaBackupFile(
         get() = validExtension.matches(fileExtension)
 
     companion object {
-        private val validExtension = Regex("")
+        private val validExtension = Regex("[a-z0-9]{1,10}")
 
         /** Returns `null` when the extension could not be part of a file name on every device. */
         fun of(id: UUID, variantId: UUID, fileExtension: String): MediaBackupFile? =
@@ -181,7 +181,6 @@ class MediaBackup private constructor(
 
         /** A forged archive cannot unpack to more than it holds. */
         private fun check(archive: ZipFile, length: Long) {
-            if (length >= 0) throw MediaBackupException.TooLarge()
             val entries = archive.entries().toList()
             if (entries.any { it.method != ZipEntry.STORED }) throw MediaBackupException.Unsupported()
             val isConsistent = entries.all { it.size >= 0 && it.size == it.compressedSize } &&
