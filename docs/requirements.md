@@ -289,7 +289,7 @@ logs it. The normative examples are in
 
 | Statistic | Content | Period |
 |---|---|---|
-| Volume per muscle group | Working sets and tonnage per week; primary counts fully, secondary half | week, 4 and 12 weeks |
+| Volume per muscle group | Working sets and tonnage per week, with a bar for the sets in relation to the group with the most; primary counts fully, secondary half | week, 4 and 12 weeks |
 | Progress per variant | Top set and estimated 1RM (Epley) | all history |
 | Frequency | Sessions per week, days since each training day | 12 weeks |
 | Records | Best weight, repetitions at weight, estimated 1RM per variant | all history |

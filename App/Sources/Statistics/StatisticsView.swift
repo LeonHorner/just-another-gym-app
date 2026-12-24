@@ -246,6 +246,9 @@ struct StatisticsView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                    // Belongs to the numbers above it, so it is closer to them than to the next muscle group.
+                    MuscleVolumeBar(share: MuscleVolumeBar.share(of: entry, in: muscleVolumes))
+                        .padding(.top, -6)
                 }
             }
         }
