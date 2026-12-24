@@ -359,8 +359,12 @@ object AIPlanProposalValidator {
         exercises: List<Exercise>,
     ): AIPlanDiff {
         val exerciseNameById = exercises.associate { it.id to it.name }
-        val currentDaysByKey = (currentVersion?.days ?: emptyList()).associateBy { normalize(it.name) }
-        val matchedCurrentDayKeys = mutableSetOf<String>()
+        val currentDays = currentVersion?.days ?: emptyList()
+        // Several days can have the same name, so each proposed day is compared with the next one of
+        // its name that is still unmatched.
+        val unmatchedDayIndices = currentDays.indices
+            .groupByTo(mutableMapOf<String, MutableList<Int>>()) { normalize(currentDays[it].name) }
+        val matchedDayIndices = mutableSetOf<Int>()
         val dayDiffs = mutableListOf<AIPlanDayDiff>()
 
         data class OldEntry(
@@ -377,8 +381,8 @@ object AIPlanProposalValidator {
 
         for (proposedDay in proposal.days) {
             val dayKey = normalize(proposedDay.name)
-            val oldDay = currentDaysByKey[dayKey]
-            if (oldDay == null) {
+            val oldDayIndex = unmatchedDayIndices[dayKey]?.removeFirstOrNull()
+            if (oldDayIndex == null) {
                 val addedChanges = proposedDay.exercises.mapIndexed { idx, ex ->
                     AIPlanExerciseChange(
                         dayName = proposedDay.name,
@@ -393,7 +397,8 @@ object AIPlanProposalValidator {
                 continue
             }
 
-            matchedCurrentDayKeys.add(dayKey)
+            matchedDayIndices.add(oldDayIndex)
+            val oldDay = currentDays[oldDayIndex]
 
             val oldEntries = oldDay.exercises.mapIndexed { idx, ex ->
                 val name = exerciseNameById[ex.exerciseId] ?: "Unknown"
@@ -478,8 +483,8 @@ object AIPlanProposalValidator {
             dayDiffs.add(AIPlanDayDiff(name = proposedDay.name, changes = changes))
         }
 
-        for (oldDay in currentVersion?.days ?: emptyList()) {
-            if (normalize(oldDay.name) in matchedCurrentDayKeys) continue
+        for ((index, oldDay) in currentDays.withIndex()) {
+            if (index in matchedDayIndices) continue
             val removedChanges = oldDay.exercises.mapIndexed { idx, ex ->
                 AIPlanExerciseChange(
                     dayName = oldDay.name,
