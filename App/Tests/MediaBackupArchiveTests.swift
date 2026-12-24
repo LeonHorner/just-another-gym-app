@@ -30,7 +30,10 @@ struct MediaBackupArchiveTests {
 
     private func writeImage(pathExtension: String) throws -> URL {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 10)).image { context in
+        // One pixel for each point, whatever the simulator uses.
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 10), format: format).image { context in
             UIColor.red.setFill()
             context.fill(CGRect(x: 0, y: 0, width: 20, height: 10))
         }
