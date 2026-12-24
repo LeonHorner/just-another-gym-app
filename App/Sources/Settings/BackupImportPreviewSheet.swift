@@ -5,6 +5,8 @@ import SwiftUI
 struct BackupImportPreviewSheet: View {
     @Environment(\.dismiss) private var dismiss
     let preview: BackupMergePreview
+    /// The photos and videos of the backup, or nil for a backup without them.
+    var media: UnpackedMediaBackup?
     let onConfirm: () -> Void
 
     var body: some View {
@@ -17,10 +19,13 @@ struct BackupImportPreviewSheet: View {
                     LabeledContent(String(appLocalized: "Plans"), value: "\(preview.addedPlans.count)")
                     LabeledContent(String(appLocalized: "Sessions"), value: "\(preview.addedSessions.count)")
                     LabeledContent(String(appLocalized: "Body weight"), value: "\(preview.addedBodyWeights.count)")
+                    if let media {
+                        LabeledContent(String(appLocalized: "Photos and videos"), value: "\(media.files.count)")
+                    }
                 }
 
                 Section(String(appLocalized: "Already present (skipped)")) {
-                    LabeledContent(String(appLocalized: "Total skipped"), value: "\(preview.totalSkipped)")
+                    LabeledContent(String(appLocalized: "Total skipped"), value: "\(preview.totalSkipped + (media?.skippedCount ?? 0))")
                 }
 
                 if !preview.warnings.isEmpty {
@@ -43,7 +48,7 @@ struct BackupImportPreviewSheet: View {
                         onConfirm()
                         dismiss()
                     }
-                    .disabled(preview.totalAdditions == 0)
+                    .disabled(preview.totalAdditions == 0 && media?.files.isEmpty != false)
                 }
             }
         }
