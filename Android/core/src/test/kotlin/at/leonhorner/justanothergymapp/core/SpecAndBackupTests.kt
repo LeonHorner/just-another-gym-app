@@ -36,6 +36,21 @@ class SpecAndBackupTests {
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
+    fun aBackupThatHoldsOnlyTheFieldsTheSchemaRequiresIsImported() {
+        val raw = RepoPaths.file("Core/Tests/GymCoreTests/Fixtures/required-fields-only.json").readText()
+
+        val document = BackupCodec.decode(raw)
+
+        val exercise = document.exercises.single()
+        assertEquals(Exercise(id = exercise.id, name = "Chest Press"), exercise)
+        assertEquals(1, document.gyms.size)
+        assertEquals(1, document.variants.size)
+        assertEquals(1, document.plans.single().versions.single().days.single().exercises.size)
+        assertEquals(1, document.sessions.single().exercises.single().sets.size)
+        assertEquals(1, document.bodyWeights.size)
+    }
+
+    @Test
     fun exportAndProposalSchemaVersionsMatchConstants() {
         val exportSchema = json.parseToJsonElement(RepoPaths.file("spec/export.schema.json").readText()).jsonObject
         val exportConst = exportSchema["properties"]!!.jsonObject["formatVersion"]!!.jsonObject["const"]!!.jsonPrimitive.int

@@ -60,6 +60,16 @@ public struct Exercise: Codable, Sendable, Equatable, Identifiable, Hashable {
         self.secondaryMuscles = secondaryMuscles
         self.description = description
     }
+
+    /// Only the id and the name are required by `spec/export.schema.json`.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        primaryMuscles = try container.decodeIfPresent([String].self, forKey: .primaryMuscles) ?? []
+        secondaryMuscles = try container.decodeIfPresent([String].self, forKey: .secondaryMuscles) ?? []
+        description = try container.decodeIfPresent(String.self, forKey: .description) ?? ""
+    }
 }
 
 /// Whether a variant applies automatically to every gym or only to explicitly selected gyms.

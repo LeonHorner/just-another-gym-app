@@ -9,6 +9,21 @@ private let fixturesDirectory = URL(fileURLWithPath: #filePath)
 
 @Suite("BackupCodec")
 struct BackupCodecTests {
+    @Test("a backup that holds only the fields the schema requires is imported")
+    func decodesRequiredFieldsOnly() throws {
+        let data = try Data(contentsOf: fixturesDirectory.appendingPathComponent("required-fields-only.json"))
+
+        let document = try BackupCodec.decode(data)
+
+        let exercise = try #require(document.exercises.first)
+        #expect(exercise == Exercise(id: exercise.id, name: "Chest Press"))
+        #expect(document.gyms.count == 1)
+        #expect(document.variants.count == 1)
+        #expect(document.plans.first?.versions.first?.days.first?.exercises.count == 1)
+        #expect(document.sessions.first?.exercises.first?.sets.count == 1)
+        #expect(document.bodyWeights.count == 1)
+    }
+
     @Test("round-trips full snapshot including allGyms, free workout, and session supersetGroup")
     func roundTripSnapshot() throws {
         let fixedNow = Date(timeIntervalSince1970: 1_797_791_400)  // exact whole second
