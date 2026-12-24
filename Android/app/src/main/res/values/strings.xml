@@ -81,6 +81,7 @@
     <string name="plans_rest_seconds">Rest (s)</string>
     <string name="plans_fewer_sets">Fewer sets</string>
     <string name="plans_more_sets">More sets</string>
+    <string name="plans_switch_active">Switch active plan</string>
     <string name="plans_use_as_active">Use as active plan</string>
     <plurals name="plans_sets_count">
         <item quantity="one">%1$d set</item>

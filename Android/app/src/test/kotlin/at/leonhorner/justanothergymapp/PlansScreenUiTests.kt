@@ -7,7 +7,9 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -103,5 +105,34 @@ class PlansScreenUiTests {
         assertEquals(listOf(summer.id), state.snapshot.plans.map { it.id })
         assertEquals(summer.id, state.activePlanId)
         compose.onAllNodesWithText("Snow day").assertCountEquals(0)
+    }
+
+    @Test
+    fun theArrowsInTheCardSwitchTheActivePlan() {
+        closeAllPlans()
+
+        compose.onNodeWithContentDescription("Switch active plan").performClick()
+        compose.onNodeWithText("Winter").performClick()
+
+        assertEquals(winter.id, state.activePlanId)
+        compose.onNodeWithText("Snow day").assertExists()
+        compose.onAllNodesWithText("Beach day").assertCountEquals(0)
+    }
+
+    @Test
+    fun aSinglePlanHasNothingToSwitchTo() {
+        store.deletePlan(winter.id)
+        closeAllPlans()
+
+        compose.onNodeWithText("Beach day").assertExists()
+        compose.onAllNodesWithContentDescription("Switch active plan").assertCountEquals(0)
+    }
+
+    /** Back to the plans tab, where the card of the active plan is. */
+    private fun closeAllPlans() {
+        while (compose.onAllNodesWithContentDescription("Close").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onAllNodesWithContentDescription("Close").onLast().performClick()
+            compose.waitForIdle()
+        }
     }
 }

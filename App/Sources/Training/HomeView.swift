@@ -331,7 +331,7 @@ struct HomeView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(AppFormatting.formatExerciseCount(day.exercises.count))
-                Label(AppFormatting.formatCycle(cycle), systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
+                Text(AppFormatting.formatCycle(cycle))
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
