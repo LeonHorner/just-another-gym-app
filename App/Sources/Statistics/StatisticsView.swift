@@ -207,7 +207,9 @@ struct StatisticsView: View {
     }
 
     private var muscleVolumeCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        // Calculated once, because every bar needs the whole list.
+        let volumes = muscleVolumes
+        return VStack(alignment: .leading, spacing: 10) {
             Text(String(appLocalized: "Weekly muscle volume"))
                 .font(.headline)
             Picker(String(appLocalized: "Period"), selection: $period) {
@@ -216,12 +218,12 @@ struct StatisticsView: View {
                 Text(String(appLocalized: "12 Weeks")).tag(StatisticsPeriod.twelveWeeks)
             }
             .pickerStyle(.segmented)
-            if muscleVolumes.isEmpty {
+            if volumes.isEmpty {
                 Text(String(appLocalized: "No working sets recorded in this window."))
                     .font(.subheadline)
                     .foregroundStyle(.secondaryText)
             } else {
-                ForEach(muscleVolumes) { entry in
+                ForEach(volumes) { entry in
                     if dynamicTypeSize.isAccessibilitySize {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(AppFormatting.localizedMuscle(entry.muscle))
@@ -246,6 +248,9 @@ struct StatisticsView: View {
                                 .foregroundStyle(.secondaryText)
                         }
                     }
+                    // Belongs to the numbers above it, so it is closer to them than to the next muscle group.
+                    MuscleVolumeBar(share: MuscleVolumeBar.share(of: entry, in: volumes))
+                        .padding(.top, -6)
                 }
             }
         }
