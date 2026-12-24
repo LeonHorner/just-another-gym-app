@@ -295,6 +295,13 @@ Dated entries; newest last. Each states the decision and its rationale.
 - **2026-12-24 — The IPA names its HealthKit entitlement in an ad-hoc signature.**
   A sideloading tool signs the app again and decides which entitlements it
   requests. Without HealthKit the switches stay off and the settings explain it.
+- **2026-12-24 — Gradle, the Android Gradle plugin and Kotlin are updated together.**
+  Each needs a minimum version of the others, so single updates fail to build.
+  Android Gradle plugin 9 compiles Kotlin itself, so the separate Kotlin Android
+  plugin is gone. The updated AndroidX libraries need `compileSdk 37`;
+  `targetSdk` stays 35, so the app's behavior is unchanged. The Compose BOM
+  follows the Compose version these libraries bring in, so that all parts of
+  Compose match.
 - **2026-12-24 — Android never saves over data it could not read.** After a failed
   load the state is empty, and every change saved that empty state over the stored
   data. The store now refuses to save until the data was read, and the app shows a
