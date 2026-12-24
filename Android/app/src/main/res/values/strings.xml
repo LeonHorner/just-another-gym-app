@@ -9,6 +9,18 @@
     <string name="tab_exercises">Exercises</string>
     <string name="tab_settings">Settings</string>
 
+    <string name="recovery_body">The app found your saved data but cannot read it. Nothing was changed or deleted, and nothing is saved until this is solved. Keep a copy of the data file outside the app. An update of the app may be able to read the data again.</string>
+    <string name="recovery_copy_failed">The copy could not be created.</string>
+    <string name="recovery_details">Details: %1$s</string>
+    <string name="recovery_retry">Try again</string>
+    <string name="recovery_save_copy">Save a copy of the data file</string>
+    <string name="recovery_share_copy">Share a copy of the data file</string>
+    <string name="recovery_start_empty">Start with empty data</string>
+    <string name="recovery_start_empty_confirm">Start empty</string>
+    <string name="recovery_start_empty_message">The app starts without your workouts, plans, exercises and gyms. The unreadable data file stays on this device, but the app no longer uses it. Save a copy first if you want to keep it outside the app.</string>
+    <string name="recovery_start_empty_title">Start with empty data?</string>
+    <string name="recovery_title">Your data could not be read</string>
+
     <string name="common_add">Add</string>
     <string name="common_all">All</string>
     <string name="common_cancel">Cancel</string>

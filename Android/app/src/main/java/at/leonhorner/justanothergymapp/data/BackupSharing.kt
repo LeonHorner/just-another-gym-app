@@ -22,6 +22,25 @@ object BackupSharing {
         return File(directory, name).apply { writeText(json) }
     }
 
+    /** Name of the copy of stored data that cannot be read. It is not a backup the app can import. */
+    const val UNREADABLE_DATA_FILE_NAME = "just-another-gym-app-unreadable-data.json"
+
+    /** Shares a copy of stored data that cannot be read, so that it can be kept outside the app. */
+    fun unreadableDataChooser(context: Context, data: File): Intent {
+        val directory = File(context.cacheDir, "backup")
+        directory.deleteRecursively()
+        directory.mkdirs()
+        val copy = data.copyTo(File(directory, UNREADABLE_DATA_FILE_NAME), overwrite = true)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", copy)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "application/json"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, copy.name)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        return Intent.createChooser(send, null)
+    }
+
     fun chooser(context: Context, json: String, now: Instant): Intent {
         val file = writeFile(File(context.cacheDir, "backup"), fileName(now), json)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)

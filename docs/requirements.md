@@ -338,6 +338,10 @@ logs it. The normative examples are in
   [`spec/export.schema.json`](../spec/export.schema.json), as a file through the
   Files app and the share sheet. Settings show when a backup was last saved or
   shared.
+- Android: if the stored data cannot be read, the app says so instead of
+  showing an empty app, and saves nothing until this is solved, so the data is
+  never replaced. A copy of the data file can be saved or shared. Starting
+  empty moves the unreadable file aside instead of deleting it.
 - An import takes over the default weight unit only while no workout is logged.
   Otherwise the imported gyms keep the unit of the backup as their own.
 - Later: optional iCloud sync.
