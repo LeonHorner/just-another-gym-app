@@ -482,6 +482,14 @@
     <string name="body_weight_period_all">Alle</string>
     <string name="body_weight_period_empty">Keine Einträge in diesem Zeitraum.</string>
     <string name="body_weight_weight">Gewicht</string>
+    <string name="body_weight_setting">Körpergewicht erfassen</string>
+    <string name="body_weight_setting_hint">Erscheint in der Statistik, im Kalender und beim Eintragen von Sätzen</string>
+    <string name="body_weight_off_title">Körpergewicht ausschalten?</string>
+    <string name="body_weight_off_message">Was soll mit deinen eingetragenen Gewichten passieren? Behältst du sie, sind sie wieder da, sobald du es einschaltest.</string>
+    <string name="body_weight_off_health">In Health Connect werden nur Einträge gelöscht, die diese App geschrieben hat.</string>
+    <string name="body_weight_off_keep">Einträge behalten</string>
+    <string name="body_weight_off_delete">Einträge löschen</string>
+    <string name="body_weight_off_delete_health">Löschen, auch in Health Connect</string>
 
     <!-- Health Connect -->
     <string name="health_title">Health Connect</string>

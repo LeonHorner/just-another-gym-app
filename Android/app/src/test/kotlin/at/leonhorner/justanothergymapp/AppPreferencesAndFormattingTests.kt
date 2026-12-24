@@ -12,7 +12,9 @@ import at.leonhorner.justanothergymapp.data.AppPreferences
 import at.leonhorner.justanothergymapp.data.BackupSharing
 import at.leonhorner.justanothergymapp.data.InMemoryPreferenceBackend
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -54,6 +56,15 @@ class AppPreferencesAndFormattingTests {
 
         assertEquals(savedAt, prefs.state.value.lastBackupAt)
         assertEquals(savedAt, AppPreferences(backend).state.value.lastBackupAt)
+    }
+
+    @Test
+    fun bodyWeightIsTrackedUntilItIsTurnedOff() {
+        val backend = InMemoryPreferenceBackend()
+        assertTrue(AppPreferences(backend).state.value.tracksBodyWeight)
+
+        AppPreferences(backend).setTracksBodyWeight(false)
+        assertFalse(AppPreferences(backend).state.value.tracksBodyWeight)
     }
 
     @Test

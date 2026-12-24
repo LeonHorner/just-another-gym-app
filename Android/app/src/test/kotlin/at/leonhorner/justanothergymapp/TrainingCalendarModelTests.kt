@@ -1,5 +1,6 @@
 package at.leonhorner.justanothergymapp
 
+import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.training.CalendarRow
 import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
@@ -123,5 +124,27 @@ class TrainingCalendarModelTests {
 
         assertEquals(2, days.single { it.date == LocalDate.of(2026, 12, 10) }.sessionCount)
         assertEquals(2, days.sumOf { it.sessionCount })
+    }
+
+    @Test
+    fun bodyWeightsMarkTheirDayAndExtendTheMonths() {
+        val old = BodyWeightEntry(measuredAt = noon(2025, 3, 4), weight = 80.0)
+        val evening = BodyWeightEntry(measuredAt = noon(2026, 12, 8).plusSeconds(3600), weight = 79.0)
+        val morning = BodyWeightEntry(measuredAt = noon(2026, 12, 8).minusSeconds(3600), weight = 79.5)
+        val entries = listOf(old, evening, morning)
+
+        val months = TrainingCalendarModel.months(now, emptyList(), zone, entries)
+        val marked = TrainingCalendarModel.rows(months, now, emptyList(), zone, bodyWeights = entries)
+            .filterIsInstance<CalendarRow.Week>()
+            .flatMap { it.days }
+            .filter { it?.hasBodyWeight == true }
+
+        assertEquals(YearMonth.of(2025, 3), months.first())
+        assertEquals(listOf(LocalDate.of(2025, 3, 4), LocalDate.of(2026, 12, 8)), marked.map { it?.date })
+        assertEquals(listOf(0, 0), marked.map { it?.sessionCount })
+        assertEquals(
+            listOf(morning, evening),
+            TrainingCalendarModel.bodyWeightsOn(LocalDate.of(2026, 12, 8), entries, zone),
+        )
     }
 }

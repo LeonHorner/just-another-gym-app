@@ -42,6 +42,12 @@ data class HealthOutbox(
 
         fun finishedDeleting(id: UUID): Queue = copy(toDelete = toDelete - id, written = written - id)
 
+        /** Remembers an item that is known to be in the health store, for example after a new installation. */
+        fun found(id: UUID): Queue = copy(written = written + id)
+
+        /** Removes everything that was written before. */
+        fun deletingAll(): Queue = copy(toWrite = emptySet(), toDelete = written)
+
         /** Forgets open work after the user turned writing off. */
         fun withoutOpenWork(): Queue = copy(toWrite = emptySet(), toDelete = emptySet())
     }

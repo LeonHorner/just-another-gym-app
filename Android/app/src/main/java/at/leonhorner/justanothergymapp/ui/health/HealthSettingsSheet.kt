@@ -39,6 +39,7 @@ import at.leonhorner.justanothergymapp.health.HealthConnect
 import at.leonhorner.justanothergymapp.health.HealthFeature
 import at.leonhorner.justanothergymapp.health.HealthProblem
 import at.leonhorner.justanothergymapp.health.HealthSync
+import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
@@ -47,6 +48,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 @Composable
 fun HealthSettingsSheet(health: HealthSync, hasBodyWeight: Boolean, onDismiss: () -> Unit) {
     val state by health.state.collectAsState()
+    val tracksBodyWeight = LocalTracksBodyWeight.current
     var requested by rememberSaveable { mutableStateOf<HealthFeature?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(HealthConnect.permissionContract()) {
         requested?.let(health::turnOn)
@@ -79,7 +81,7 @@ fun HealthSettingsSheet(health: HealthSync, hasBodyWeight: Boolean, onDismiss: (
                     isOn = HealthFeature.WORKOUTS in state.enabled,
                     onToggle = { toggle(HealthFeature.WORKOUTS, it) },
                 )
-                if (HealthFeature.WORKOUTS in state.enabled) {
+                if (tracksBodyWeight && HealthFeature.WORKOUTS in state.enabled) {
                     GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
                     FeatureRow(
                         title = R.string.health_calories,
@@ -89,18 +91,20 @@ fun HealthSettingsSheet(health: HealthSync, hasBodyWeight: Boolean, onDismiss: (
                     )
                 }
             }
-            GymSectionCard(header = stringResource(R.string.body_weight_title), contentPadding = PaddingValues(0.dp)) {
-                FeatureRow(
-                    title = R.string.health_read_weight,
-                    isOn = HealthFeature.READ_BODY_WEIGHT in state.enabled,
-                    onToggle = { toggle(HealthFeature.READ_BODY_WEIGHT, it) },
-                )
-                GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
-                FeatureRow(
-                    title = R.string.health_write_weight,
-                    isOn = HealthFeature.WRITE_BODY_WEIGHT in state.enabled,
-                    onToggle = { toggle(HealthFeature.WRITE_BODY_WEIGHT, it) },
-                )
+            if (tracksBodyWeight) {
+                GymSectionCard(header = stringResource(R.string.body_weight_title), contentPadding = PaddingValues(0.dp)) {
+                    FeatureRow(
+                        title = R.string.health_read_weight,
+                        isOn = HealthFeature.READ_BODY_WEIGHT in state.enabled,
+                        onToggle = { toggle(HealthFeature.READ_BODY_WEIGHT, it) },
+                    )
+                    GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
+                    FeatureRow(
+                        title = R.string.health_write_weight,
+                        isOn = HealthFeature.WRITE_BODY_WEIGHT in state.enabled,
+                        onToggle = { toggle(HealthFeature.WRITE_BODY_WEIGHT, it) },
+                    )
+                }
             }
             Text(
                 text = stringResource(R.string.health_footer),

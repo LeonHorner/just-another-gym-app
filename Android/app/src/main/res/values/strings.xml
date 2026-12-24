@@ -482,6 +482,14 @@
     <string name="body_weight_period_all">All</string>
     <string name="body_weight_period_empty">No entries in this period.</string>
     <string name="body_weight_weight">Weight</string>
+    <string name="body_weight_setting">Track body weight</string>
+    <string name="body_weight_setting_hint">Shown in the statistics, the calendar and while logging sets</string>
+    <string name="body_weight_off_title">Turn off body weight?</string>
+    <string name="body_weight_off_message">What should happen to your logged weights? If you keep them, they are back as soon as you turn it on again.</string>
+    <string name="body_weight_off_health">In Health Connect only entries written by this app are deleted.</string>
+    <string name="body_weight_off_keep">Keep entries</string>
+    <string name="body_weight_off_delete">Delete entries</string>
+    <string name="body_weight_off_delete_health">Delete, also in Health Connect</string>
 
     <!-- Health Connect -->
     <string name="health_title">Health Connect</string>

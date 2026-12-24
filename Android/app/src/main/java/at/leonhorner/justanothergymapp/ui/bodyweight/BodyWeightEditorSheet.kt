@@ -54,14 +54,15 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/** Logs a body weight, or changes or deletes [entry]. A new one starts with the latest weight. */
+/** Logs a body weight, or changes or deletes [entry]. A new one starts with the latest weight, on [day] or now. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BodyWeightEditorSheet(store: GymStore, entry: BodyWeightEntry?, onDismiss: () -> Unit) {
+fun BodyWeightEditorSheet(store: GymStore, entry: BodyWeightEntry?, onDismiss: () -> Unit, day: LocalDate? = null) {
     val unit = remember { store.state.value.weightUnit }
     var form by remember {
         val latest = BodyWeightLog.latest(store.state.value.snapshot.bodyWeights)
-        mutableStateOf(BodyWeightForm.start(entry, latest, unit, now = store.now()))
+        val start = BodyWeightForm.start(entry, latest, unit, now = store.now())
+        mutableStateOf(if (day == null) start else start.on(day, now = store.now()))
     }
     var showsError by remember { mutableStateOf(false) }
     var showsDatePicker by remember { mutableStateOf(false) }

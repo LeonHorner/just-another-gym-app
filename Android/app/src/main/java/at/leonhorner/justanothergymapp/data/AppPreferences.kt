@@ -55,6 +55,8 @@ data class AppPreferencesState(
     val appearance: AppAppearance = AppAppearance.SYSTEM,
     val language: AppLanguage = AppLanguage.SYSTEM,
     val lastBackupAt: Instant? = null,
+    /** Without it the app shows nothing about body weight; logged entries can still exist. */
+    val tracksBodyWeight: Boolean = true,
 )
 
 /** Persists appearance, language and the time of the last backup locally. */
@@ -67,6 +69,7 @@ class AppPreferences(
             appearance = AppAppearance.fromRaw(backend.getString(APPEARANCE_KEY)),
             language = AppLanguage.fromRaw(backend.getString(LANGUAGE_KEY)),
             lastBackupAt = backend.getString(LAST_BACKUP_KEY)?.toLongOrNull()?.let(Instant::ofEpochSecond),
+            tracksBodyWeight = backend.getString(BODY_WEIGHT_KEY) != "off",
         ),
     )
     val state: StateFlow<AppPreferencesState> = _state.asStateFlow()
@@ -88,7 +91,13 @@ class AppPreferences(
         _state.value = _state.value.copy(lastBackupAt = Instant.ofEpochSecond(at.epochSecond))
     }
 
+    fun setTracksBodyWeight(isOn: Boolean) {
+        backend.putString(BODY_WEIGHT_KEY, if (isOn) null else "off")
+        _state.value = _state.value.copy(tracksBodyWeight = isOn)
+    }
+
     companion object {
+        const val BODY_WEIGHT_KEY = "app.bodyWeight"
         const val LAST_BACKUP_KEY = "backup.last"
         const val APPEARANCE_KEY = "app.appearance"
         const val LANGUAGE_KEY = "app.language"

@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -75,6 +76,7 @@ import at.leonhorner.justanothergymapp.health.HealthSync
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
 import at.leonhorner.justanothergymapp.training.PendingWorkoutStart
 import at.leonhorner.justanothergymapp.training.RestTimerState
+import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.FullScreenHost
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreen
 import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
@@ -113,7 +115,10 @@ fun AppShell(
     sessionManager: ActiveWorkoutSessionManager,
     health: HealthSync? = null,
 ) {
-    FullScreenHost { AppContent(store, preferences, sessionManager, health) }
+    val prefState by preferences.state.collectAsState()
+    CompositionLocalProvider(LocalTracksBodyWeight provides prefState.tracksBodyWeight) {
+        FullScreenHost { AppContent(store, preferences, sessionManager, health) }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

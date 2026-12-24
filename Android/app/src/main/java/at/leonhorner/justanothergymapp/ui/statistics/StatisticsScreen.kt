@@ -64,6 +64,7 @@ import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.lastTrainedVariantId
 import at.leonhorner.justanothergymapp.data.variantOptions
 import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightCard
+import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
@@ -89,6 +90,7 @@ fun StatisticsScreen(
     darkTheme: Boolean = isSystemInDarkTheme(),
 ) {
     val state by store.state.collectAsState()
+    val tracksBodyWeight = LocalTracksBodyWeight.current
     val context = LocalContext.current
     val isGerman = AppFormatting.isGermanLocale()
     val zoneId = remember { ZoneId.systemDefault() }
@@ -173,7 +175,9 @@ fun StatisticsScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { BodyWeightCard(store) }
+        if (tracksBodyWeight) {
+            item { BodyWeightCard(store) }
+        }
 
         // Frequency card (12 weeks)
         item {

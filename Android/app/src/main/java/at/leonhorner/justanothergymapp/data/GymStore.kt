@@ -462,6 +462,11 @@ class GymStore(
         }
     }
 
+    /** Not reported as a change, because the health store is only changed when the user asks for it. */
+    fun deleteAllBodyWeights() {
+        updateState { it.copy(snapshot = it.snapshot.copy(bodyWeights = emptyList())) }
+    }
+
     /** Permanently deletes all training data, body weights and local variant media on this device. */
     fun deleteAllData() {
         mediaStorage.deleteAll()

@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp.health
 
 import at.leonhorner.justanothergymapp.core.health.HealthBodyWeightImport
 import at.leonhorner.justanothergymapp.core.health.HealthOutbox
+import at.leonhorner.justanothergymapp.core.health.HealthRecordId
 import at.leonhorner.justanothergymapp.core.health.HealthWorkout
 import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
@@ -92,10 +93,25 @@ class HealthSync(
         _state.update { it.copy(problem = null) }
     }
 
+    /** Whether the app keeps its body weights in the health store right now. */
+    val hasWrittenBodyWeights: Boolean
+        get() = HealthFeature.WRITE_BODY_WEIGHT in _state.value.enabled && outbox.bodyWeights.written.isNotEmpty()
+
+    /** Stops everything that uses the body weight. With [deletesRecords] the ones written by this app are removed. */
+    fun turnOffBodyWeight(deletesRecords: Boolean) {
+        val queue = outbox.bodyWeights
+        listOf(HealthFeature.CALORIES, HealthFeature.READ_BODY_WEIGHT, HealthFeature.WRITE_BODY_WEIGHT).forEach(::turnOff)
+        if (deletesRecords) {
+            outbox = outbox.copy(bodyWeights = queue.deletingAll())
+            sync()
+        }
+    }
+
     /** Repeats failed writes and reads new body weights. */
     fun sync(): Job = scope.launch {
         mutex.withLock {
-            if (_state.value.enabled.isEmpty() || checkAvailability() != null) return@withLock
+            val hasDeletions = outbox.bodyWeights.toDelete.isNotEmpty()
+            if (_state.value.enabled.isEmpty() && !hasDeletions || checkAvailability() != null) return@withLock
             // One item that cannot be written does not hold up the others.
             writeOpenWork()
             attempt { readBodyWeights() }
@@ -147,13 +163,14 @@ class HealthSync(
                 )
             }
         }
-        if (HealthFeature.WRITE_BODY_WEIGHT in _state.value.enabled) {
-            for (id in outbox.bodyWeights.toDelete) {
-                attempt {
-                    client.deleteBodyWeight(id)
-                    outbox = outbox.copy(bodyWeights = outbox.bodyWeights.finishedDeleting(id))
-                }
+        // The user can ask for these while turning the feature off.
+        for (id in outbox.bodyWeights.toDelete) {
+            attempt {
+                client.deleteBodyWeight(id)
+                outbox = outbox.copy(bodyWeights = outbox.bodyWeights.finishedDeleting(id))
             }
+        }
+        if (HealthFeature.WRITE_BODY_WEIGHT in _state.value.enabled) {
             for (id in outbox.bodyWeights.toWrite) {
                 writeItem(
                     id,
@@ -188,6 +205,8 @@ class HealthSync(
     private suspend fun readBodyWeights() {
         if (HealthFeature.READ_BODY_WEIGHT !in _state.value.enabled) return
         val records = client.bodyWeights(since = store.now().minus(READ_PERIOD))
+        val ownIds = records.mapNotNull { HealthRecordId.bodyWeightEntryId(it.recordId) }
+        outbox = outbox.copy(bodyWeights = ownIds.fold(outbox.bodyWeights) { queue, id -> queue.found(id) })
         store.importBodyWeights(
             HealthBodyWeightImport.changes(
                 records,

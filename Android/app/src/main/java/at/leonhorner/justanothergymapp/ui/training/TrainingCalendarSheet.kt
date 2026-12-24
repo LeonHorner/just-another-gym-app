@@ -25,7 +25,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,13 +63,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.CalendarDayCell
 import at.leonhorner.justanothergymapp.training.CalendarRow
 import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
+import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightEditorSheet
+import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.GymChevron
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
@@ -91,9 +98,14 @@ fun TrainingCalendarSheet(
     val today = remember { store.now().atZone(ZoneId.systemDefault()).toLocalDate() }
     var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
 
-    val rows = remember(state.snapshot.sessions) {
-        val months = TrainingCalendarModel.months(store.now(), state.snapshot.sessions)
-        TrainingCalendarModel.rows(months, store.now(), state.snapshot.sessions)
+    val tracksBodyWeight = LocalTracksBodyWeight.current
+    val bodyWeights = if (tracksBodyWeight) state.snapshot.bodyWeights else emptyList()
+    var editedWeight by remember { mutableStateOf<BodyWeightEntry?>(null) }
+    var isAddingWeight by remember { mutableStateOf(false) }
+
+    val rows = remember(state.snapshot.sessions, bodyWeights) {
+        val months = TrainingCalendarModel.months(store.now(), state.snapshot.sessions, bodyWeights = bodyWeights)
+        TrainingCalendarModel.rows(months, store.now(), state.snapshot.sessions, bodyWeights = bodyWeights)
     }
     fun rowOf(date: LocalDate) = rows.indexOfFirst { it is CalendarRow.Week && it.contains(date) }
 
@@ -168,10 +180,27 @@ fun TrainingCalendarSheet(
                             .heightIn(max = maxDetailHeight)
                             .testTag(CALENDAR_DAY_TAG),
                         bottomInset = innerPadding.calculateBottomPadding(),
-                    )
+                    ) {
+                        if (tracksBodyWeight) {
+                            BodyWeightRows(
+                                entries = TrainingCalendarModel.bodyWeightsOn(date, bodyWeights),
+                                unit = state.weightUnit,
+                                canAdd = date <= today,
+                                onSelect = { editedWeight = it },
+                                onAdd = { isAddingWeight = true },
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+
+    if (isAddingWeight) {
+        BodyWeightEditorSheet(store, entry = null, onDismiss = { isAddingWeight = false }, day = selectedDate)
+    }
+    editedWeight?.let { entry ->
+        BodyWeightEditorSheet(store, entry = entry, onDismiss = { editedWeight = null })
     }
 }
 
@@ -209,6 +238,7 @@ private fun SelectedDay(
     onSelectSession: (WorkoutSession) -> Unit,
     bottomInset: Dp,
     modifier: Modifier = Modifier,
+    bodyWeights: @Composable () -> Unit,
 ) {
     val sessions = remember(date, snapshot.sessions) { TrainingCalendarModel.sessionsOn(date, snapshot.sessions) }
     Column(
@@ -252,6 +282,55 @@ private fun SelectedDay(
                     }
                 }
             }
+        }
+        bodyWeights()
+    }
+}
+
+/** Body weights of the selected day. Tapping one changes or deletes it. */
+@Composable
+private fun BodyWeightRows(
+    entries: List<BodyWeightEntry>,
+    unit: WeightUnit,
+    canAdd: Boolean,
+    onSelect: (BodyWeightEntry) -> Unit,
+    onAdd: () -> Unit,
+) {
+    val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+    entries.forEach { entry ->
+        Surface(
+            onClick = { onSelect(entry) },
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.body_weight_title),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                    Text(
+                        text = timeFormatter.format(entry.measuredAt),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = AppFormatting.formatWeight(entry.weight, unit = unit),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                )
+                GymChevron()
+            }
+        }
+    }
+    if (canAdd) {
+        TextButton(onClick = onAdd) {
+            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+            Text(stringResource(R.string.body_weight_add))
         }
     }
 }
@@ -379,7 +458,7 @@ private fun CalendarDay(
             "$fullDate, ${pluralStringResource(R.plurals.calendar_workout_count, cell.sessionCount, cell.sessionCount)}"
         cell.isFuture -> fullDate
         else -> stringResource(R.string.calendar_rest_day, fullDate)
-    }
+    } + if (cell.hasBodyWeight) ", ${stringResource(R.string.body_weight_title)}" else ""
 
     Column(
         modifier = modifier
@@ -406,7 +485,13 @@ private fun CalendarDay(
             },
         )
         Spacer(Modifier.height(2.dp))
-        TrainingDot(visible = cell.hasSession)
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            // An invisible dot keeps the height of days without anything logged.
+            if (cell.hasSession || !cell.hasBodyWeight) TrainingDot(visible = cell.hasSession)
+            if (cell.hasBodyWeight) {
+                Box(Modifier.size(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+            }
+        }
     }
 }
 

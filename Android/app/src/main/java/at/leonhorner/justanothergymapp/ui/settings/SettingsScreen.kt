@@ -59,6 +59,9 @@ import at.leonhorner.justanothergymapp.data.AppPreferences
 import at.leonhorner.justanothergymapp.data.BackupSharing
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.health.HealthSync
+import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightSwitchRow
+import at.leonhorner.justanothergymapp.ui.bodyweight.TurnOffBodyWeightDialog
+import at.leonhorner.justanothergymapp.ui.bodyweight.turnOffBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.GymChevron
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymIconBadge
@@ -88,6 +91,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
 
     var showGymsSheet by remember { mutableStateOf(false) }
+    var showBodyWeightDialog by remember { mutableStateOf(false) }
     var showHealthSheet by remember { mutableStateOf(false) }
     var showWorkoutsSheet by remember { mutableStateOf(false) }
     var backupPreview by remember { mutableStateOf<BackupMergePreview?>(null) }
@@ -207,6 +211,18 @@ fun SettingsScreen(
                         )
                         Switch(checked = state.showRIRColumn, onCheckedChange = null)
                     }
+                    SettingsDivider()
+                    BodyWeightSwitchRow(
+                        isOn = prefState.tracksBodyWeight,
+                        onToggle = { isOn ->
+                            when {
+                                isOn -> preferences.setTracksBodyWeight(true)
+                                state.snapshot.bodyWeights.isEmpty() && health?.hasWrittenBodyWeights != true ->
+                                    turnOffBodyWeight(preferences, health)
+                                else -> showBodyWeightDialog = true
+                            }
+                        },
+                    )
                     SettingsDivider()
                     SettingsActionRow(
                         icon = Icons.Filled.LocationOn,
@@ -378,6 +394,18 @@ fun SettingsScreen(
 
     if (showGymsSheet) {
         GymsManagementSheet(store = store, onDismiss = { showGymsSheet = false })
+    }
+
+    if (showBodyWeightDialog) {
+        TurnOffBodyWeightDialog(
+            canDeleteHealthRecords = health?.hasWrittenBodyWeights == true,
+            onConfirm = { deletesEntries, deletesHealthRecords ->
+                turnOffBodyWeight(preferences, health, deletesHealthRecords)
+                if (deletesEntries) store.deleteAllBodyWeights()
+                showBodyWeightDialog = false
+            },
+            onDismiss = { showBodyWeightDialog = false },
+        )
     }
 
     if (showHealthSheet && health != null) {

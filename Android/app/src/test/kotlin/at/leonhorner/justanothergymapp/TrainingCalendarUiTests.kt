@@ -56,7 +56,8 @@ class TrainingCalendarUiTests {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val inDay = hasAnyAncestor(hasTestTag(CALENDAR_DAY_TAG))
+    /** The day also offers to log a weight. */
+    private val inWorkouts = hasAnyAncestor(hasTestTag(CALENDAR_DAY_TAG)) and hasClickAction() and !hasText("Log weight")
 
     @Before
     fun openCalendar() {
@@ -114,7 +115,7 @@ class TrainingCalendarUiTests {
         val two = selectDay("December 8, 2026")
         val four = selectDay("December 9, 2026")
 
-        assertTrue("$none", none < 56.dp)
+        assertTrue("$none", none < 112.dp)
         assertTrue("$none $one $two", none < one && one < two)
         assertEquals(two.value, four.value, 1f)
     }
@@ -123,8 +124,8 @@ class TrainingCalendarUiTests {
     fun allWorkoutsOfABusyDayCanBeReachedByScrolling() {
         selectDay("December 9, 2026")
 
-        compose.onAllNodes(inDay and hasClickAction()).assertCountEquals(4)
-        compose.onNode(inDay and hasClickAction() and hasText("12:00", substring = true)).performScrollTo().assertIsDisplayed()
+        compose.onAllNodes(inWorkouts).assertCountEquals(4)
+        compose.onNode(inWorkouts and hasText("12:00", substring = true)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -151,7 +152,7 @@ class TrainingCalendarUiTests {
     fun closingAWorkoutReturnsToTheSameDayAndPosition() {
         selectDay("December 7, 2026")
         val position = day("December 7, 2026").getUnclippedBoundsInRoot().top
-        compose.onNode(inDay and hasClickAction()).performClick()
+        compose.onNode(inWorkouts).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Training calendar").assertDoesNotExist()
 

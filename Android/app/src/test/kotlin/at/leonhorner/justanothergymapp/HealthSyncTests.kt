@@ -1,6 +1,7 @@
 package at.leonhorner.justanothergymapp
 
 import at.leonhorner.justanothergymapp.core.health.HealthBodyWeight
+import at.leonhorner.justanothergymapp.core.health.HealthRecordId
 import at.leonhorner.justanothergymapp.core.health.HealthWorkout
 import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.BodyWeightSource
@@ -207,5 +208,49 @@ class HealthSyncTests {
         health.sync()
         assertEquals(1, client.workouts.size)
         assertEquals(emptySet<HealthFeature>(), health.state.value.enabled)
+    }
+
+    @Test
+    fun turningOffTheBodyWeightCanAlsoRemoveItFromHealthConnect() {
+        listOf(HealthFeature.WORKOUTS, HealthFeature.CALORIES, HealthFeature.WRITE_BODY_WEIGHT).forEach(health::turnOn)
+        store.saveBodyWeight(BodyWeightEntry(measuredAt = now, weight = 80.0))
+        assertEquals(true, health.hasWrittenBodyWeights)
+
+        health.turnOffBodyWeight(deletesRecords = false)
+        assertEquals(setOf(HealthFeature.WORKOUTS), health.state.value.enabled)
+        assertEquals(1, client.weights.size)
+        assertEquals(false, health.hasWrittenBodyWeights)
+
+        health.turnOn(HealthFeature.WRITE_BODY_WEIGHT)
+        health.turnOffBodyWeight(deletesRecords = true)
+        store.deleteAllBodyWeights()
+        assertEquals(0, client.weights.size)
+        assertEquals(0, bodyWeights().size)
+    }
+
+    @Test
+    fun aFailedDeletionIsRepeatedEvenWhenEverythingIsTurnedOff() {
+        health.turnOn(HealthFeature.WRITE_BODY_WEIGHT)
+        store.saveBodyWeight(BodyWeightEntry(measuredAt = now, weight = 80.0))
+        client.availability = HealthAvailability.entries.first { it != HealthAvailability.AVAILABLE }
+        health.turnOffBodyWeight(deletesRecords = true)
+        assertEquals(1, client.weights.size)
+
+        client.availability = HealthAvailability.AVAILABLE
+        makeSync().sync()
+        assertEquals(0, client.weights.size)
+    }
+
+    @Test
+    fun ownRecordsFoundInHealthConnectCanBeDeletedAgain() {
+        val entry = BodyWeightEntry(measuredAt = now, weight = 80.0)
+        client.weights[entry.id] = entry
+        client.records = listOf(HealthBodyWeight(UUID.randomUUID(), HealthRecordId.bodyWeight(entry.id), now, 80.0))
+        health.turnOn(HealthFeature.WRITE_BODY_WEIGHT)
+        health.turnOn(HealthFeature.READ_BODY_WEIGHT)
+        assertEquals(listOf(entry), bodyWeights())
+
+        store.deleteBodyWeight(entry.id)
+        assertEquals(0, client.weights.size)
     }
 }
