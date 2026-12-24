@@ -142,7 +142,8 @@ fun SettingsScreen(
         state.snapshot.plans.isNotEmpty() ||
         state.snapshot.exercises.isNotEmpty() ||
         state.snapshot.variants.isNotEmpty() ||
-        state.snapshot.gyms.isNotEmpty()
+        state.snapshot.gyms.isNotEmpty() ||
+        state.snapshot.bodyWeights.isNotEmpty()
 
     Scaffold(
         // The surrounding screen already keeps the content clear of the system bars.

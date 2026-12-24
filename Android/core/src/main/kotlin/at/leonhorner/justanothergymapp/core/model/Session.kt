@@ -60,4 +60,5 @@ data class GymDataSnapshot(
     val variants: List<Variant> = emptyList(),
     val plans: List<Plan> = emptyList(),
     val sessions: List<WorkoutSession> = emptyList(),
+    val bodyWeights: List<BodyWeightEntry> = emptyList(),
 )

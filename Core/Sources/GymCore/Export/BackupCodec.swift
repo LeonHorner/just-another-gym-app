@@ -20,6 +20,7 @@ public struct BackupDocument: Codable, Sendable, Equatable {
     public var variants: [Variant]
     public var plans: [Plan]
     public var sessions: [WorkoutSession]
+    public var bodyWeights: [BodyWeightEntry]
 
     public init(
         formatVersion: Int = ExportFormat.currentVersion,
@@ -30,7 +31,8 @@ public struct BackupDocument: Codable, Sendable, Equatable {
         exercises: [Exercise] = [],
         variants: [Variant] = [],
         plans: [Plan] = [],
-        sessions: [WorkoutSession] = []
+        sessions: [WorkoutSession] = [],
+        bodyWeights: [BodyWeightEntry] = []
     ) {
         self.formatVersion = formatVersion
         self.exportedAt = exportedAt
@@ -41,6 +43,7 @@ public struct BackupDocument: Codable, Sendable, Equatable {
         self.variants = variants
         self.plans = plans
         self.sessions = sessions
+        self.bodyWeights = bodyWeights
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -53,6 +56,7 @@ public struct BackupDocument: Codable, Sendable, Equatable {
         case variants
         case plans
         case sessions
+        case bodyWeights
     }
 
     public init(from decoder: Decoder) throws {
@@ -66,6 +70,7 @@ public struct BackupDocument: Codable, Sendable, Equatable {
         variants = try container.decodeIfPresent([Variant].self, forKey: .variants) ?? []
         plans = try container.decodeIfPresent([Plan].self, forKey: .plans) ?? []
         sessions = try container.decodeIfPresent([WorkoutSession].self, forKey: .sessions) ?? []
+        bodyWeights = try container.decodeIfPresent([BodyWeightEntry].self, forKey: .bodyWeights) ?? []
     }
 
     /// Converts this document into a `GymDataSnapshot`.
@@ -76,7 +81,8 @@ public struct BackupDocument: Codable, Sendable, Equatable {
             exercises: exercises,
             variants: variants,
             plans: plans,
-            sessions: sessions
+            sessions: sessions,
+            bodyWeights: bodyWeights
         )
     }
 
@@ -90,6 +96,7 @@ public struct BackupDocument: Codable, Sendable, Equatable {
         result.gyms = converted.gyms
         result.variants = converted.variants
         result.sessions = converted.sessions
+        result.bodyWeights = converted.bodyWeights
         return result
     }
 }
@@ -107,14 +114,18 @@ public struct BackupMergePreview: Sendable, Equatable {
     public var skippedPlanCount: Int
     public var addedSessions: [WorkoutSession]
     public var skippedSessionCount: Int
+    public var addedBodyWeights: [BodyWeightEntry]
+    public var skippedBodyWeightCount: Int
     public var warnings: [String]
 
     public var totalAdditions: Int {
         addedGyms.count + addedExercises.count + addedVariants.count + addedPlans.count + addedSessions.count
+            + addedBodyWeights.count
     }
 
     public var totalSkipped: Int {
         skippedGymCount + skippedExerciseCount + skippedVariantCount + skippedPlanCount + skippedSessionCount
+            + skippedBodyWeightCount
     }
 }
 
@@ -139,7 +150,8 @@ public enum BackupCodec {
             exercises: snapshot.exercises,
             variants: snapshot.variants,
             plans: snapshot.plans,
-            sessions: snapshot.sessions
+            sessions: snapshot.sessions,
+            bodyWeights: snapshot.bodyWeights
         )
         return try encode(document, prettyPrinted: prettyPrinted)
     }
@@ -215,12 +227,14 @@ public enum BackupCodec {
         let existingVariantIDs = Set(existing.variants.map(\.id))
         let existingPlanIDs = Set(existing.plans.map(\.id))
         let existingSessionIDs = Set(existing.sessions.map(\.id))
+        let existingBodyWeightIDs = Set(existing.bodyWeights.map(\.id))
 
         let addedGyms = document.gyms.filter { !existingGymIDs.contains($0.id) }
         let addedExercises = document.exercises.filter { !existingExerciseIDs.contains($0.id) }
         let addedVariants = document.variants.filter { !existingVariantIDs.contains($0.id) }
         let addedPlans = document.plans.filter { !existingPlanIDs.contains($0.id) }
         let addedSessions = document.sessions.filter { !existingSessionIDs.contains($0.id) }
+        let addedBodyWeights = document.bodyWeights.filter { !existingBodyWeightIDs.contains($0.id) }
 
         return BackupMergePreview(
             document: document,
@@ -234,6 +248,8 @@ public enum BackupCodec {
             skippedPlanCount: document.plans.count - addedPlans.count,
             addedSessions: addedSessions,
             skippedSessionCount: document.sessions.count - addedSessions.count,
+            addedBodyWeights: addedBodyWeights,
+            skippedBodyWeightCount: document.bodyWeights.count - addedBodyWeights.count,
             warnings: []
         )
     }
@@ -254,6 +270,7 @@ public enum BackupCodec {
         result.variants.append(contentsOf: preview.addedVariants)
         result.plans.append(contentsOf: preview.addedPlans)
         result.sessions.append(contentsOf: preview.addedSessions)
+        result.bodyWeights.append(contentsOf: preview.addedBodyWeights)
         return result
     }
 

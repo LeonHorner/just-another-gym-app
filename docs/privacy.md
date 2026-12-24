@@ -1,7 +1,7 @@
 # Privacy Policy / Datenschutzerklärung
 
 **App:** Just Another Gym App  
-**Last updated:** 2026-12-21  
+**Last updated:** 2026-12-24  
 **Source code (AGPL-3.0):** <https://github.com/LeonHorner/just-another-gym-app>
 
 ---
@@ -19,8 +19,9 @@ training data.
 ### Data Stored on Your Device
 
 All data you enter or import—training plans, plan versions, workouts, gyms,
-exercise variants, notes, settings, and optional exercise photos or short
-videos—is stored locally on your iPhone using SwiftData and local app storage.
+exercise variants, notes, settings, optional body weights, and optional exercise
+photos or short videos—is stored locally on your iPhone using SwiftData and
+local app storage.
 
 - **No account** is required.
 - **No servers** are operated by the app.
@@ -48,9 +49,9 @@ Data leaves your device only when **you** explicitly share or export it:
 
 ### Data Deletion
 
-You can delete individual gyms, exercises, variants, plans, or sessions inside
-the app, or remove all app data at any time by deleting the app from your
-iPhone.
+You can delete individual gyms, exercises, variants, plans, sessions, or body
+weights inside the app, or remove all app data at any time by deleting the app
+from your iPhone.
 
 ### Contact
 
@@ -72,9 +73,9 @@ verkauft oder teilt keinerlei personenbezogene Daten oder Trainingsdaten.
 ### Lokal gespeicherte Daten
 
 Alle Daten, die du eingibst oder importierst – Trainingspläne, Planversionen,
-Einheiten, Gyms, Gerätevarianten, Notizen, Einstellungen sowie optionale Fotos
-oder kurze Videos – werden lokal auf deinem iPhone gespeichert (SwiftData und
-lokaler App-Speicher).
+Einheiten, Gyms, Gerätevarianten, Notizen, Einstellungen, optional dein
+Körpergewicht sowie optionale Fotos oder kurze Videos – werden lokal auf deinem
+iPhone gespeichert (SwiftData und lokaler App-Speicher).
 
 - **Kein Konto** erforderlich.
 - **Keine eigenen Server** im Einsatz.
@@ -104,9 +105,9 @@ teilst:
 
 ### Löschung von Daten
 
-Du kannst einzelne Gyms, Übungen, Varianten, Pläne oder Einheiten direkt in der
-App löschen – oder alle App-Daten jederzeit durch Löschen der App vom iPhone
-entfernen.
+Du kannst einzelne Gyms, Übungen, Varianten, Pläne, Einheiten oder
+Körpergewichte direkt in der App löschen – oder alle App-Daten jederzeit durch
+Löschen der App vom iPhone entfernen.
 
 ### Kontakt
 

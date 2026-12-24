@@ -22,6 +22,8 @@ struct StatisticsView: View {
     @State private var showDataTable = false
     @State private var selectedDate: Date?
     @State private var showVariantPicker = false
+    @State private var showsBodyWeights = false
+    @State private var isAddingBodyWeight = false
 
     private var frequencySummary: FrequencySummary {
         StatisticsEngine.frequency(
@@ -77,14 +79,21 @@ struct StatisticsView: View {
         NavigationStack {
             Group {
                 if store.snapshot.sessions.isEmpty {
-                    ContentUnavailableView(
-                        String(appLocalized: "No statistics yet"),
-                        systemImage: "chart.xyaxis.line",
-                        description: Text(String(appLocalized: "Complete a workout or import your history to see volume, progress, and records."))
-                    )
+                    ScrollView {
+                        bodyWeightCard
+                            .padding(.horizontal)
+                        ContentUnavailableView(
+                            String(appLocalized: "No statistics yet"),
+                            systemImage: "chart.xyaxis.line",
+                            description: Text(String(appLocalized: "Complete a workout or import your history to see volume, progress, and records."))
+                        )
+                        .padding(.top, 60)
+                    }
+                    .background(Color(.systemGroupedBackground))
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
+                            bodyWeightCard
                             frequencyCard
                             muscleVolumeCard
                             progressChartCard
@@ -100,6 +109,12 @@ struct StatisticsView: View {
                 }
             }
             .navigationTitle(String(appLocalized: "Statistics"))
+            .navigationDestination(isPresented: $showsBodyWeights) {
+                BodyWeightHistoryView()
+            }
+            .sheet(isPresented: $isAddingBodyWeight) {
+                BodyWeightEditorSheet(entry: nil, store: store)
+            }
             .sheet(isPresented: $showVariantPicker) {
                 VariantPickerSheet(
                     title: String(appLocalized: "Choose exercise"),
@@ -111,6 +126,10 @@ struct StatisticsView: View {
                 }
             }
         }
+    }
+
+    private var bodyWeightCard: some View {
+        BodyWeightCard(onShowHistory: { showsBodyWeights = true }, onAdd: { isAddingBodyWeight = true })
     }
 
     private var frequencyCard: some View {

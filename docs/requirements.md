@@ -121,6 +121,12 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   [`spec/plates/cases.json`](../spec/plates/cases.json).
 - Tapping the plates during a workout switches, edits or creates a plate set. A
   new one is assigned to the variant in this gym right away.
+- **Body weight** is an optional log of dated weights in the default unit (20 to
+  500 kg). The statistics tab shows the latest one with its development and the
+  history, where entries are changed and deleted. Once a weight is logged, the
+  set input names the total load for added, assisted and body weight exercises
+  ("With body weight: 98.2 kg"). Logged sets, suggestions and records never use
+  the body weight, and nothing requires one.
 - Metric kinds: weight × repetitions; distance × time (stored, no UI in 1.0).
 
 ## Guided training

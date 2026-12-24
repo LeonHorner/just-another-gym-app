@@ -544,7 +544,26 @@ final class GymStore {
         }
     }
 
-    /// Permanently removes all user training data (sessions, plans, variants, exercises, gyms, and local media).
+    // MARK: - Body weight
+
+    /// Adds the entry or replaces the one with the same id.
+    func saveBodyWeight(_ entry: BodyWeightEntry) {
+        guard BodyWeightEntry.isValid(weight: entry.weight) else { return }
+        perform { context in
+            try GymCoreMapper.deleteBodyWeights([entry.id], from: context)
+            context.insert(GymCoreMapper.makeBodyWeightModel(entry))
+            try context.save()
+        }
+    }
+
+    func deleteBodyWeight(id: UUID) {
+        perform { context in
+            try GymCoreMapper.deleteBodyWeights([id], from: context)
+            try context.save()
+        }
+    }
+
+    /// Permanently removes all user data (sessions, plans, variants, exercises, gyms, body weights, and local media).
     func deleteAllData() {
         perform { context in
             for session in try context.fetch(FetchDescriptor<SchemaV1.SDSession>()) {
@@ -582,6 +601,9 @@ final class GymStore {
             }
             for loading in try context.fetch(FetchDescriptor<SchemaV6.SDVariantPlateLoading>()) {
                 context.delete(loading)
+            }
+            for entry in try context.fetch(FetchDescriptor<SchemaV7.SDBodyWeightEntry>()) {
+                context.delete(entry)
             }
             let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
             settings.activePlanId = nil

@@ -260,3 +260,12 @@ Dated entries; newest last. Each states the decision and its rationale.
   Pull requests record the parent commit and file tree they tested as the name of
   an artifact, and `main` skips its platform jobs only if both match. Pull
   requests therefore have to be up to date with `main` before they are merged.
+- **2026-12-24 — Body weights are a separate log.** Sets keep storing only the
+  added or assisting weight, so a changed body weight never rewrites history,
+  suggestions or records; the total load is only displayed. The export has the
+  optional field `bodyWeights` (format version unchanged), and `SchemaV7` adds an
+  independent model, so existing stores migrate with a lightweight stage.
+- **2026-12-24 — Workout energy is a labelled estimate.** The core derives active
+  kilocalories only from duration and body weight, with 3.5 MET for resistance
+  training from the Compendium of Physical Activities minus 1 MET at rest. There
+  is no measurement, so without a body weight there is no number.

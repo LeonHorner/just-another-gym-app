@@ -208,6 +208,7 @@ struct SettingsView: View {
                             && store.snapshot.exercises.isEmpty
                             && store.snapshot.variants.isEmpty
                             && store.snapshot.gyms.isEmpty
+                            && store.snapshot.bodyWeights.isEmpty
                     )
                 }
 
@@ -311,7 +312,7 @@ struct SettingsView: View {
                 }
                 Button(String(appLocalized: "Cancel"), role: .cancel) {}
             } message: {
-                Text(String(appLocalized: "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy."))
+                Text(String(appLocalized: "This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy."))
             }
             .alert(
                 String(appLocalized: "Done"),

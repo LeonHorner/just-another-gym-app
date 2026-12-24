@@ -80,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.BodyWeightLog
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
@@ -628,6 +629,7 @@ fun ActiveWorkoutScreen(
                 showRIR = storeState.showRIRColumn,
                 isNextUnlogged = isNextUnlogged,
                 referenceWeight = controller.referenceWeight(exIdx, setIdx),
+                bodyWeight = BodyWeightLog.latest(storeState.snapshot.bodyWeights)?.weight,
                 onSave = { w, r, rir, checkOff ->
                     controller.updateSet(exIdx, setIdx, w, r, rir, confirmCheckOff = checkOff, store = store)
                 },

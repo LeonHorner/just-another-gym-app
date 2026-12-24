@@ -1,5 +1,6 @@
 package at.leonhorner.justanothergymapp.data
 
+import at.leonhorner.justanothergymapp.core.model.KILOGRAMS_PER_POUND
 import at.leonhorner.justanothergymapp.core.model.PlateBreakdown
 import at.leonhorner.justanothergymapp.core.model.PlateLoading
 import at.leonhorner.justanothergymapp.core.model.PlateSet
@@ -118,6 +119,24 @@ object AppFormatting {
 
     fun formatPlateSummary(plateSet: PlateSet, unit: WeightUnit, locale: Locale = Locale.getDefault()): String =
         "${plateSet.usablePlates.joinToString(" · ") { formatWeightNumber(it.weight, unit, locale) }} ${unit.rawValue}"
+
+    /** A sum with the body weight, rounded to the decimal that a scale shows. */
+    fun formatTotalLoad(kilograms: Double, unit: WeightUnit, locale: Locale = Locale.getDefault()): String {
+        val value = if (unit == WeightUnit.kg) kilograms else kilograms / KILOGRAMS_PER_POUND
+        return "${formatNumber(round(value * 10) / 10, locale)} ${unit.rawValue}"
+    }
+
+    /** Difference between two body weights with its sign and one decimal, for example "−1.4 kg". */
+    fun formatWeightChange(kilograms: Double, unit: WeightUnit, locale: Locale = Locale.getDefault()): String {
+        val value = if (unit == WeightUnit.kg) kilograms else kilograms / KILOGRAMS_PER_POUND
+        val rounded = round(value * 10) / 10
+        val sign = when {
+            rounded > 0 -> "+"
+            rounded < 0 -> "−"
+            else -> "±"
+        }
+        return "$sign${formatNumber(abs(rounded), locale)} ${unit.rawValue}"
+    }
 
     fun formatNumber(value: Double, locale: Locale = Locale.getDefault()): String {
         val formatter = NumberFormat.getNumberInstance(locale).apply {

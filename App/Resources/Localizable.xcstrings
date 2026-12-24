@@ -11,6 +11,36 @@
         }
       }
     },
+    "%@ in 12 weeks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in 12 Wochen"
+          }
+        }
+      }
+    },
+    "%@ in 4 weeks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in 4 Wochen"
+          }
+        }
+      }
+    },
+    "%@ in total": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ insgesamt"
+          }
+        }
+      }
+    },
     "%@ less assistance than last time": {
       "localizations": {
         "de": {
@@ -705,6 +735,16 @@
         }
       }
     },
+    "All": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle"
+          }
+        }
+      }
+    },
     "All gym-specific variants are already assigned to this gym.": {
       "localizations": {
         "de": {
@@ -993,6 +1033,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Available automatically in every gym."
+          }
+        }
+      }
+    },
+    "Body weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körpergewicht"
+          }
+        }
+      }
+    },
+    "Body weight chart with %lld entries, from %@ to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagramm des Körpergewichts mit %1$lld Einträgen, von %2$@ bis %3$@"
+          }
+        }
+      }
+    },
+    "Body weight: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körpergewicht: %@"
           }
         }
       }
@@ -1517,12 +1587,142 @@
         }
       }
     },
+    "Delete entry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eintrag löschen"
+          }
+        }
+      }
+    },
+    "Edit weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht ändern"
+          }
+        }
+      }
+    },
+    "Enter a weight between %@ and %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib ein Gewicht zwischen %1$@ und %2$@ ein."
+          }
+        }
+      }
+    },
+    "Entries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einträge"
+          }
+        }
+      }
+    },
+    "from Apple Health": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aus Apple Health"
+          }
+        }
+      }
+    },
+    "Log weight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht eintragen"
+          }
+        }
+      }
+    },
+    "Log your weight to see how it develops.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trage dein Gewicht ein, um den Verlauf zu sehen."
+          }
+        }
+      }
+    },
     "Make up %@?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ nachholen?"
+          }
+        }
+      }
+    },
+    "No body weight yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Körpergewicht"
+          }
+        }
+      }
+    },
+    "No entries in this period.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Einträge in diesem Zeitraum."
+          }
+        }
+      }
+    },
+    "Optional. Helps with pull-ups, dips and other exercises that move your own body.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional. Hilft bei Klimmzügen, Dips und anderen Übungen, die deinen Körper bewegen."
+          }
+        }
+      }
+    },
+    "Tap to edit, swipe left to delete.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antippen zum Ändern, nach links wischen zum Löschen."
+          }
+        }
+      }
+    },
+    "The body weight of %@ is removed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Körpergewicht vom %@ wird entfernt."
+          }
+        }
+      }
+    },
+    "With body weight: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Körpergewicht: %@"
           }
         }
       }
@@ -5392,12 +5592,12 @@
         }
       }
     },
-    "This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy.": {
+    "This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch werden alle Trainings, Pläne, Übungen, Varianten, Gyms und lokalen Medien dauerhaft von diesem Gerät gelöscht. Exportiere vorher ein JSON-Backup, falls du eine Kopie behalten möchtest."
+            "value": "Dadurch werden alle Trainings, Pläne, Übungen, Varianten, Gyms, Körpergewichte und lokalen Medien dauerhaft von diesem Gerät gelöscht. Exportiere vorher ein JSON-Backup, falls du eine Kopie behalten möchtest."
           }
         }
       }

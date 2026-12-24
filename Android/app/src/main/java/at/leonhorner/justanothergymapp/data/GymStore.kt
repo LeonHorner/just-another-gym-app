@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp.data
 
 import at.leonhorner.justanothergymapp.core.export.BackupCodec
 import at.leonhorner.justanothergymapp.core.export.BackupMergePreview
+import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.ExerciseInstructions
 import at.leonhorner.justanothergymapp.core.model.Gym
@@ -416,7 +417,30 @@ class GymStore(
         }
     }
 
-    /** Permanently deletes all training data and local variant media on this device. */
+    // MARK: - Body weight
+
+    /** Adds the entry or replaces the one with the same id. */
+    fun saveBodyWeight(entry: BodyWeightEntry) {
+        if (!BodyWeightEntry.isValid(entry.weight)) return
+        updateState { current ->
+            val others = current.snapshot.bodyWeights.filterNot { it.id == entry.id }
+            current.copy(
+                snapshot = current.snapshot.copy(bodyWeights = (others + entry).sortedBy { it.measuredAt }),
+            )
+        }
+    }
+
+    fun deleteBodyWeight(id: UUID) {
+        updateState { current ->
+            current.copy(
+                snapshot = current.snapshot.copy(
+                    bodyWeights = current.snapshot.bodyWeights.filterNot { it.id == id },
+                ),
+            )
+        }
+    }
+
+    /** Permanently deletes all training data, body weights and local variant media on this device. */
     fun deleteAllData() {
         mediaStorage.deleteAll()
         updateState { current ->
@@ -459,6 +483,7 @@ class GymStore(
             val varIds = existing.variants.map { it.id }.toSet()
             val planIds = existing.plans.map { it.id }.toSet()
             val sessionIds = existing.sessions.map { it.id }.toSet()
+            val bodyWeightIds = existing.bodyWeights.map { it.id }.toSet()
 
             val mergedPlans = existing.plans + incoming.plans.filter { it.id !in planIds }
             val merged = existing.copy(
@@ -468,6 +493,8 @@ class GymStore(
                 variants = existing.variants + incoming.variants.filter { it.id !in varIds }.map { it.normalized() },
                 plans = mergedPlans,
                 sessions = existing.sessions + incoming.sessions.filter { it.id !in sessionIds },
+                bodyWeights = (existing.bodyWeights + incoming.bodyWeights.filter { it.id !in bodyWeightIds })
+                    .sortedBy { it.measuredAt },
             )
             current.copy(
                 snapshot = merged,

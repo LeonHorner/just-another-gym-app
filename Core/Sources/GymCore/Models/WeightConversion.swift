@@ -149,6 +149,11 @@ extension GymDataSnapshot {
                 }
             }
         }
+        result.bodyWeights = bodyWeights.map { entry in
+            var entry = entry
+            entry.weight = unit.kilograms(fromValue: entry.weight)
+            return entry
+        }
         return result
     }
 

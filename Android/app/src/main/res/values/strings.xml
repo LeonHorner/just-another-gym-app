@@ -171,7 +171,7 @@
     <string name="settings_backup_imported">JSON backup imported.</string>
     <string name="settings_dark">Dark</string>
     <string name="settings_delete_all">Delete all data</string>
-    <string name="settings_delete_all_confirm_msg">This permanently deletes all workouts, plans, exercises, variants, gyms, and local media on this device. The standard exercises are added again.</string>
+    <string name="settings_delete_all_confirm_msg">This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again.</string>
     <string name="settings_delete_all_confirm_title">Delete all data?</string>
     <string name="settings_delete_plans">Delete all plans</string>
     <string name="settings_delete_plans_confirm_msg">Logged workouts, exercises, and gyms stay intact.</string>
@@ -457,4 +457,28 @@
     <string name="plates_total">In total</string>
     <string name="plates_variant_hint">The workout shows the plates to load from the plate set of your gym.</string>
     <string name="plates_variant_hint_base">The workout shows the plates to load from the plate set of your gym. The base weight, such as the bar, is subtracted first.</string>
+
+    <!-- Body weight -->
+    <string name="body_weight_title">Body weight</string>
+    <string name="body_weight_add">Log weight</string>
+    <string name="body_weight_edit">Edit weight</string>
+    <string name="body_weight_hint">Optional. Helps with pull-ups, dips and other exercises that move your own body.</string>
+    <string name="body_weight_today">Today</string>
+    <string name="body_weight_entries">Entries</string>
+    <string name="body_weight_empty_title">No body weight yet</string>
+    <string name="body_weight_empty_subtitle">Log your weight to see how it develops.</string>
+    <string name="body_weight_from_health">from Health Connect</string>
+    <string name="body_weight_change_4">%1$s in 4 weeks</string>
+    <string name="body_weight_change_12">%1$s in 12 weeks</string>
+    <string name="body_weight_change_all">%1$s in total</string>
+    <string name="body_weight_date">Date</string>
+    <string name="body_weight_invalid">Enter a weight between %1$s and %2$s.</string>
+    <string name="body_weight_delete">Delete entry</string>
+    <string name="body_weight_delete_message">The body weight of %1$s is removed.</string>
+    <string name="body_weight_chart">Body weight chart with %1$d entries, from %2$s to %3$s</string>
+    <string name="body_weight_total">With body weight: %1$s</string>
+    <string name="body_weight_own">Body weight: %1$s</string>
+    <string name="body_weight_period_all">All</string>
+    <string name="body_weight_period_empty">No entries in this period.</string>
+    <string name="body_weight_weight">Weight</string>
 </resources>

@@ -171,7 +171,7 @@
     <string name="settings_backup_imported">JSON-Backup importiert.</string>
     <string name="settings_dark">Dunkel</string>
     <string name="settings_delete_all">Alle Daten löschen</string>
-    <string name="settings_delete_all_confirm_msg">Löscht dauerhaft alle Trainings, Pläne, Übungen, Varianten, Gyms und lokalen Medien auf diesem Gerät. Die Standardübungen werden neu angelegt.</string>
+    <string name="settings_delete_all_confirm_msg">Löscht dauerhaft alle Trainings, Pläne, Übungen, Varianten, Gyms, Körpergewichte und lokalen Medien auf diesem Gerät. Die Standardübungen werden neu angelegt.</string>
     <string name="settings_delete_all_confirm_title">Alle Daten löschen?</string>
     <string name="settings_delete_plans">Alle Pläne löschen</string>
     <string name="settings_delete_plans_confirm_msg">Gespeicherte Trainings, Übungen und Gyms bleiben erhalten.</string>
@@ -457,4 +457,28 @@
     <string name="plates_total">Gesamt</string>
     <string name="plates_variant_hint">Das Training zeigt, welche Scheiben aus dem Scheibensatz deines Gyms du auflegst.</string>
     <string name="plates_variant_hint_base">Das Training zeigt, welche Scheiben aus dem Scheibensatz deines Gyms du auflegst. Das Grundgewicht, zum Beispiel die Stange, wird vorher abgezogen.</string>
+
+    <!-- Body weight -->
+    <string name="body_weight_title">Körpergewicht</string>
+    <string name="body_weight_add">Gewicht eintragen</string>
+    <string name="body_weight_edit">Gewicht ändern</string>
+    <string name="body_weight_hint">Optional. Hilft bei Klimmzügen, Dips und anderen Übungen, die deinen Körper bewegen.</string>
+    <string name="body_weight_today">Heute</string>
+    <string name="body_weight_entries">Einträge</string>
+    <string name="body_weight_empty_title">Noch kein Körpergewicht</string>
+    <string name="body_weight_empty_subtitle">Trage dein Gewicht ein, um den Verlauf zu sehen.</string>
+    <string name="body_weight_from_health">aus Health Connect</string>
+    <string name="body_weight_change_4">%1$s in 4 Wochen</string>
+    <string name="body_weight_change_12">%1$s in 12 Wochen</string>
+    <string name="body_weight_change_all">%1$s insgesamt</string>
+    <string name="body_weight_date">Datum</string>
+    <string name="body_weight_invalid">Gib ein Gewicht zwischen %1$s und %2$s ein.</string>
+    <string name="body_weight_delete">Eintrag löschen</string>
+    <string name="body_weight_delete_message">Das Körpergewicht vom %1$s wird entfernt.</string>
+    <string name="body_weight_chart">Diagramm des Körpergewichts mit %1$d Einträgen, von %2$s bis %3$s</string>
+    <string name="body_weight_total">Mit Körpergewicht: %1$s</string>
+    <string name="body_weight_own">Körpergewicht: %1$s</string>
+    <string name="body_weight_period_all">Alle</string>
+    <string name="body_weight_period_empty">Keine Einträge in diesem Zeitraum.</string>
+    <string name="body_weight_weight">Gewicht</string>
 </resources>

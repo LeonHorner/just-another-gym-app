@@ -362,6 +362,53 @@ struct PersistenceTests {
         #expect(store.snapshot.gyms.first?.defaultPlateSet == rack)
     }
 
+    @Test("A store created with SchemaV6 keeps its data and accepts body weights after the migration")
+    func migratesFromSchemaV6() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let session = WorkoutSession(startedAt: fixedNow, durationSeconds: 3600)
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV6.self)
+            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            container.mainContext.insert(GymCoreMapper.makeSessionModel(session))
+            try container.mainContext.save()
+        }
+
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(storeURL: url), now: { fixedNow })
+        #expect(store.snapshot.sessions == [session])
+        #expect(store.snapshot.bodyWeights.isEmpty)
+
+        let entry = BodyWeightEntry(measuredAt: fixedNow, weight: 78.2)
+        store.saveBodyWeight(entry)
+        #expect(store.lastError == nil)
+        #expect(store.snapshot.bodyWeights == [entry])
+    }
+
+    @Test("Body weights are replaced by id, sorted by date, restored from a backup and deleted")
+    func bodyWeights() throws {
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let older = BodyWeightEntry(measuredAt: fixedNow.addingTimeInterval(-86_400), weight: 79.6, source: .health)
+        var newer = BodyWeightEntry(measuredAt: fixedNow, weight: 78.2)
+        store.saveBodyWeight(newer)
+        store.saveBodyWeight(older)
+        store.saveBodyWeight(BodyWeightEntry(measuredAt: fixedNow, weight: 5))
+        newer.weight = 78.4
+        store.saveBodyWeight(newer)
+        #expect(store.snapshot.bodyWeights == [older, newer])
+
+        let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
+        store.deleteAllData()
+        #expect(store.snapshot.bodyWeights.isEmpty)
+        store.mergeImportedSnapshot(backup)
+        #expect(store.snapshot.bodyWeights == [older, newer])
+
+        store.deleteBodyWeight(id: older.id)
+        #expect(store.snapshot.bodyWeights == [newer])
+    }
+
     @Test("Plate sets keep order, default and assignments, are restored from a backup and removed with gym and variant")
     func plateSetsFollowGymAndVariant() throws {
         let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
