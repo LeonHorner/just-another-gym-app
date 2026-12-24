@@ -54,7 +54,7 @@ struct PlateLoadButton: View {
                         }
                         Text(caption(plateSet))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                     } else {
                         Text(String(appLocalized: "Set up plates for this gym"))
                             .font(.body.weight(.semibold))
@@ -65,7 +65,7 @@ struct PlateLoadButton: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 10)

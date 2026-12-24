@@ -119,7 +119,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(String(appLocalized: "Appearance"))
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                             Picker(
                                 String(appLocalized: "Appearance"),
                                 selection: Binding(
@@ -137,7 +137,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(String(appLocalized: "Language"))
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                             Picker(
                                 String(appLocalized: "Language"),
                                 selection: Binding(
@@ -174,7 +174,7 @@ struct SettingsView: View {
                                 Text(String(appLocalized: "Export JSON backup"))
                                 Text(backupStatusText)
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                             }
                         } icon: {
                             Image(systemName: "square.and.arrow.up")
@@ -231,7 +231,7 @@ struct SettingsView: View {
                 Section(String(appLocalized: "Privacy")) {
                     Text(String(appLocalized: "All training data stays strictly on your device. No account, no analytics, and no automatic cloud sync."))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
 
                 Section(String(appLocalized: "About")) {
@@ -380,7 +380,7 @@ struct SettingsView: View {
                 Text(String(appLocalized: "Track body weight"))
                 Text(String(appLocalized: "Shown in the statistics, the calendar and while logging sets"))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
         }
         .alert(String(appLocalized: "Turn off body weight?"), isPresented: $asksAboutBodyWeights) {

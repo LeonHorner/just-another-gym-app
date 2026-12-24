@@ -17,7 +17,7 @@ struct PlanVersionHistoryView: View {
                     if let reason = version.reason, !reason.isEmpty {
                         Text(reason)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                     }
                     ForEach(version.days) { day in
                         VStack(alignment: .leading, spacing: 2) {
@@ -26,13 +26,13 @@ struct PlanVersionHistoryView: View {
                             if day.exercises.isEmpty {
                                 Text(String(appLocalized: "No exercises in this day."))
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                             }
                             let labels = day.exercises.supersetLabels
                             ForEach(Array(day.exercises.enumerated()), id: \.offset) { index, exercise in
                                 Text(exerciseLine(exercise, label: labels[index]))
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                             }
                         }
                     }

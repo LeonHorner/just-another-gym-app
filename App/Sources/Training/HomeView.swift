@@ -176,7 +176,7 @@ struct HomeView: View {
                         .foregroundStyle(.primary)
                     Text(subtitle)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
@@ -234,14 +234,14 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(String(appLocalized: "Last 7 days"))
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                         weeklyRhythmTrailing(recentCount: recentCount)
                     }
                 } else {
                     HStack {
                         Text(String(appLocalized: "Last 7 days"))
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                         Spacer()
                         weeklyRhythmTrailing(recentCount: recentCount)
                     }
@@ -254,7 +254,7 @@ struct HomeView: View {
                         VStack(spacing: 6) {
                             Text(date.formatted(.dateTime.weekday(.abbreviated).locale(AppFormatting.dateLocale)))
                                 .font(.caption2.weight(isToday ? .bold : .regular))
-                                .foregroundStyle(isToday ? .primary : .secondary)
+                                .foregroundStyle(isToday ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondaryText))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
                             Circle()
@@ -290,7 +290,7 @@ struct HomeView: View {
             if recentCount > 0 {
                 Text(AppFormatting.formatSessionCount(recentCount))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
             Image(systemName: "calendar")
                 .font(.caption.weight(.semibold))
@@ -309,7 +309,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(plan.name)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                         Text(day.name)
                             .font(.title2.bold())
                     }
@@ -320,7 +320,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(plan.name)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                         Text(day.name)
                             .font(.title2.bold())
                     }
@@ -334,7 +334,7 @@ struct HomeView: View {
                 Text(AppFormatting.formatCycle(cycle))
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondaryText)
             if cycle.isDurationCompleted {
                 PlanDurationCompletedText()
             }
@@ -382,7 +382,7 @@ struct HomeView: View {
         return HStack {
             Label(String(appLocalized: "\(name) skipped"), systemImage: "forward.end.fill")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
             Spacer(minLength: 8)
             Button(String(appLocalized: "Undo")) {
                 withAnimation { store.undoSkippedDay(id: skip.id) }
@@ -412,7 +412,7 @@ struct HomeView: View {
             }
             Text(String(appLocalized: "No active training plan yet. Start a free workout or create a plan anytime."))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
             if let activeWorkoutTitle {
                 resumeWorkoutButton(title: activeWorkoutTitle)
             } else {
@@ -534,7 +534,7 @@ struct HomeView: View {
                                     .foregroundStyle(.primary)
                                 Text(AppFormatting.formatExerciseCount(day.exercises.count))
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                                 if let cycle, dynamicTypeSize.isAccessibilitySize {
                                     otherDayState(day, cycle: cycle)
                                 }
@@ -559,7 +559,7 @@ struct HomeView: View {
     private func otherDayState(_ day: TrainingDay, cycle: PlanCycleStatus) -> some View {
         PlanDayStateLabel(state: cycle.state(ofDay: day.id))
             .font(.caption.weight(.medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondaryText)
     }
 
     private var recentSessionsSection: some View {
@@ -581,7 +581,7 @@ struct HomeView: View {
             if recent.isEmpty {
                 Text(String(appLocalized: "Your completed workouts will appear here."))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .solidCardStyle(cornerRadius: 12)
             } else {
@@ -597,18 +597,18 @@ struct HomeView: View {
                                         .foregroundStyle(.primary)
                                     Text(AppFormatting.formatDate(session.startedAt, date: .abbreviated, time: .shortened))
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.secondaryText)
                                     if dynamicTypeSize.isAccessibilitySize {
                                         Text(AppFormatting.formatDuration(seconds: session.durationSeconds))
                                             .font(.subheadline)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(.secondaryText)
                                     }
                                 }
                                 Spacer()
                                 if !dynamicTypeSize.isAccessibilitySize {
                                     Text(AppFormatting.formatDuration(seconds: session.durationSeconds))
                                         .font(.subheadline)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.secondaryText)
                                 }
                                 if onSelectSession != nil {
                                     Image(systemName: "chevron.right")

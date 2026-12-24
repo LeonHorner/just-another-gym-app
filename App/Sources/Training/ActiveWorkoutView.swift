@@ -143,7 +143,7 @@ struct ActiveWorkoutView: View {
                             )
                         }
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                     }
                 }
 
@@ -378,7 +378,7 @@ struct ActiveWorkoutView: View {
 
         let fgColor: Color = isSelected
             ? .white
-            : (isDone ? AppTheme.completedAccentText(for: colorScheme) : (item.isSkipped ? .secondary : .primary))
+            : (isDone ? AppTheme.completedAccentText(for: colorScheme) : (item.isSkipped ? .secondaryText : .primary))
         let bgColor: Color = isSelected
             ? Color.accentColor
             : (isDone ? AppTheme.completedRowBackground(for: colorScheme) : Color(.secondarySystemGroupedBackground))
@@ -588,7 +588,7 @@ struct ActiveWorkoutView: View {
             if item.isSkipped {
                 Label(String(appLocalized: "Skipped"), systemImage: "forward.end")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
 
             if !partnerNames.isEmpty {
@@ -645,7 +645,7 @@ struct ActiveWorkoutView: View {
                 } label: {
                     Label(settings, systemImage: "slider.horizontal.3")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                         .multilineTextAlignment(.leading)
                 }
                 .buttonStyle(.plain)
@@ -674,7 +674,7 @@ struct ActiveWorkoutView: View {
                             )
                             .fontWeight(.semibold)
                             Text(String(appLocalized: "(base \(baseFormatted) \(weightUnit.rawValue))"))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         }
                     } else {
                         HStack(spacing: 6) {
@@ -682,7 +682,7 @@ struct ActiveWorkoutView: View {
                             Text(AppFormatting.formatMachineLoadCue(breakdown, unit: weightUnit))
                                 .fontWeight(.semibold)
                             Text(String(appLocalized: "(base \(baseFormatted) \(weightUnit.rawValue))"))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         }
                     }
                 }
@@ -698,7 +698,7 @@ struct ActiveWorkoutView: View {
 
             Text(AppFormatting.rationaleText(item.rationale))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
 
             if let resetWeight = item.stagnationResetWeight, !item.stagnationHandled {
                 let formattedReset = AppFormatting.formatWeight(
@@ -827,7 +827,7 @@ struct ActiveWorkoutView: View {
                             Text(String(appLocalized: "No equipment chosen"))
                         }
                     }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     Image(systemName: "info.circle")
                         .foregroundStyle(.tint)
                 }
@@ -885,7 +885,7 @@ struct ActiveWorkoutView: View {
                     : String(appLocalized: "Pick an existing variant to share its history with this gym, or create a new one.")
             )
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
 
             ForEach(adoptable) { variant in
                 Button {
@@ -898,7 +898,7 @@ struct ActiveWorkoutView: View {
                                 .foregroundStyle(.primary)
                             Text(String(appLocalized: "Shares history with this gym"))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         }
                         Spacer()
                         Image(systemName: "plus.circle.fill")
@@ -931,7 +931,7 @@ struct ActiveWorkoutView: View {
             HStack {
                 Text(String(appLocalized: "Sets"))
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                 Spacer()
                 if !item.sets.isEmpty {
                     Button(isEditingSets ? String(appLocalized: "Done") : String(appLocalized: "Edit")) {
@@ -999,7 +999,7 @@ struct ActiveWorkoutView: View {
                 .frame(width: 44, alignment: .center)
         }
         .font(.caption2.weight(.semibold))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
         .padding(.horizontal, 6)
     }
 
@@ -1062,7 +1062,7 @@ struct ActiveWorkoutView: View {
             if row.type == .warmUp { return .orange }
             if row.isCompleted { return AppTheme.completedAccentText(for: colorScheme) }
             if isNext { return Color.accentColor }
-            return .secondary
+            return .secondaryText
         }()
         let setBadgeBG: Color = {
             if row.type == .warmUp { return Color.orange.opacity(0.16) }
@@ -1182,7 +1182,7 @@ struct ActiveWorkoutView: View {
             if layout == .previousBelow && row.type == .working {
                 Text("\(String(appLocalized: "PREV")): \(prevText)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .padding(.leading, 6)
             }
         }
@@ -1218,7 +1218,7 @@ struct ActiveWorkoutView: View {
             if let previousColumnText {
                 Text(previousColumnText)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .fixedSize()
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
@@ -1314,7 +1314,7 @@ struct ActiveWorkoutView: View {
 
                 Text("\(String(appLocalized: "PREV")): \(prevText)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
 
                 Spacer(minLength: 8)
 
@@ -1373,7 +1373,7 @@ struct ActiveWorkoutView: View {
             HStack {
                 Text(caption)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                 Spacer()
                 Text(value)
                     .font(.body.weight(.semibold))

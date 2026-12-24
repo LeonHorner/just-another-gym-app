@@ -213,7 +213,7 @@ struct ActiveExerciseDetailSheet: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Label(String(appLocalized: "Machine settings"), systemImage: "slider.horizontal.3")
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                     Text(variant.settings)
                         .font(.body)
                 }
@@ -304,7 +304,7 @@ struct ActiveExerciseDetailSheet: View {
                                 .foregroundStyle(.primary)
                             Text("\(AppFormatting.weightKindLabel(variant.weightKind)) · \(availabilitySummary(variant))")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         }
                         Spacer()
                         Image(systemName: "arrow.left.arrow.right")
@@ -340,12 +340,12 @@ struct ActiveExerciseDetailSheet: View {
             if !exercise.description.isEmpty {
                 Text(exercise.description)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
             if exercise.primaryMuscles.isEmpty && exercise.secondaryMuscles.isEmpty && exercise.description.isEmpty {
                 Text(String(appLocalized: "No extra notes recorded for this exercise."))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
         }
     }
@@ -377,13 +377,13 @@ struct ActiveExerciseDetailSheet: View {
             if recentSessions.isEmpty {
                 Text(String(appLocalized: "No previous sessions logged for this variant yet."))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             } else {
                 ForEach(Array(recentSessions.enumerated()), id: \.offset) { _, entry in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(AppFormatting.formatDate(entry.date, date: .abbreviated, time: .omitted))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                         Text(
                             entry.sets
                                 .map { AppFormatting.formatSetCompact($0, unit: weightUnit, kind: kind) }
