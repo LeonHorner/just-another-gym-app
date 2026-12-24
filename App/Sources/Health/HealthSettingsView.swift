@@ -8,6 +8,9 @@ struct HealthSettingsView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.tracksBodyWeight) private var tracksBodyWeight
     let health: HealthSync
+    /// Stays set while the question disappears, so that its texts do not change.
+    @State private var featureToTurnOff = HealthFeature.workouts
+    @State private var asksAboutRecords = false
 
     var body: some View {
         Form {
@@ -53,6 +56,34 @@ struct HealthSettingsView: View {
         }
         .navigationTitle(String(appLocalized: "Apple Health"))
         .navigationBarTitleDisplayMode(.inline)
+        .alert(questionTitle, isPresented: $asksAboutRecords) {
+            Button(String(appLocalized: "Keep in Apple Health")) { health.turnOff(featureToTurnOff) }
+            Button(String(appLocalized: "Delete from Apple Health"), role: .destructive) {
+                health.turnOff(featureToTurnOff, deletingRecords: true)
+            }
+            Button(String(appLocalized: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(question)
+        }
+    }
+
+    private var questionTitle: String {
+        switch featureToTurnOff {
+        case .calories: String(appLocalized: "Stop including calories?")
+        case .writeBodyWeight: String(appLocalized: "Stop writing body weight?")
+        case .workouts, .readBodyWeight: String(appLocalized: "Stop writing workouts?")
+        }
+    }
+
+    private var question: String {
+        switch featureToTurnOff {
+        case .calories:
+            String(appLocalized: "What should happen to the calories this app wrote to Apple Health? The workouts stay there.")
+        case .writeBodyWeight:
+            String(appLocalized: "What should happen to the weights this app wrote to Apple Health? Your entries in the app stay.")
+        case .workouts, .readBodyWeight:
+            String(appLocalized: "What should happen to the workouts this app wrote to Apple Health? Your workouts in the app stay.")
+        }
     }
 
     private func featureToggle(_ feature: HealthFeature, title: String, hint: String? = nil) -> some View {
@@ -62,6 +93,9 @@ struct HealthSettingsView: View {
                 set: { isOn in
                     if isOn {
                         Task { await health.turnOn(feature) }
+                    } else if health.hasRecords(of: feature) {
+                        featureToTurnOff = feature
+                        asksAboutRecords = true
                     } else {
                         health.turnOff(feature)
                     }

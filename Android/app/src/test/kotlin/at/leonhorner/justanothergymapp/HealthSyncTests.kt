@@ -208,24 +208,84 @@ class HealthSyncTests {
         health.sync()
         assertEquals(1, client.workouts.size)
         assertEquals(emptySet<HealthFeature>(), health.state.value.enabled)
+        assertEquals(true, health.hasRecords(HealthFeature.WORKOUTS))
     }
 
     @Test
     fun turningOffTheBodyWeightCanAlsoRemoveItFromHealthConnect() {
         listOf(HealthFeature.WORKOUTS, HealthFeature.CALORIES, HealthFeature.WRITE_BODY_WEIGHT).forEach(health::turnOn)
         store.saveBodyWeight(BodyWeightEntry(measuredAt = now, weight = 80.0))
-        assertEquals(true, health.hasWrittenBodyWeights)
+        assertEquals(true, health.hasRecords(HealthFeature.WRITE_BODY_WEIGHT))
 
         health.turnOffBodyWeight(deletesRecords = false)
         assertEquals(setOf(HealthFeature.WORKOUTS), health.state.value.enabled)
         assertEquals(1, client.weights.size)
-        assertEquals(false, health.hasWrittenBodyWeights)
+        assertEquals(true, health.hasRecords(HealthFeature.WRITE_BODY_WEIGHT))
 
-        health.turnOn(HealthFeature.WRITE_BODY_WEIGHT)
+        // Also works when writing is already turned off.
         health.turnOffBodyWeight(deletesRecords = true)
         store.deleteAllBodyWeights()
         assertEquals(0, client.weights.size)
         assertEquals(0, bodyWeights().size)
+        assertEquals(false, health.hasRecords(HealthFeature.WRITE_BODY_WEIGHT))
+    }
+
+    @Test
+    fun turningOffTheWorkoutsKeepsOrDeletesTheWrittenOnes() {
+        health.turnOn(HealthFeature.WORKOUTS)
+        assertEquals(false, health.hasRecords(HealthFeature.WORKOUTS))
+        store.saveSession(session())
+        health.turnOff(HealthFeature.WORKOUTS)
+        assertEquals(1, client.workouts.size)
+        assertEquals(true, health.hasRecords(HealthFeature.WORKOUTS))
+
+        health.turnOn(HealthFeature.WORKOUTS)
+        health.turnOff(HealthFeature.WORKOUTS, deletesRecords = true)
+        assertEquals(0, client.workouts.size)
+        assertEquals(false, health.hasRecords(HealthFeature.WORKOUTS))
+        assertEquals(1, store.state.value.snapshot.sessions.size)
+    }
+
+    @Test
+    fun turningOffTheCaloriesCanRemoveThemFromTheWrittenWorkouts() {
+        store.saveBodyWeight(BodyWeightEntry(measuredAt = now, weight = 80.0))
+        health.turnOn(HealthFeature.WORKOUTS)
+        health.turnOn(HealthFeature.CALORIES)
+        assertEquals(false, health.hasRecords(HealthFeature.CALORIES))
+        store.saveSession(session())
+        assertEquals(true, health.hasRecords(HealthFeature.CALORIES))
+
+        health.turnOff(HealthFeature.CALORIES, deletesRecords = true)
+        assertNull(client.workouts.values.single().activeKilocalories)
+        assertEquals(false, health.hasRecords(HealthFeature.CALORIES))
+        assertEquals(setOf(HealthFeature.WORKOUTS), health.state.value.enabled)
+    }
+
+    @Test
+    fun aWorkoutThatIsBeingWrittenIsDeletedToo() {
+        health.turnOn(HealthFeature.WORKOUTS)
+        health.turnOn(HealthFeature.CALORIES)
+        store.saveBodyWeight(BodyWeightEntry(measuredAt = now, weight = 80.0))
+        client.onWrite = {
+            client.onWrite = {}
+            health.turnOff(HealthFeature.WORKOUTS, deletesRecords = true)
+        }
+        store.saveSession(session())
+        assertEquals(0, client.workouts.size)
+    }
+
+    @Test
+    fun anEarlierAnswerToDeleteIsNotForgotten() {
+        health.turnOn(HealthFeature.WRITE_BODY_WEIGHT)
+        store.saveBodyWeight(BodyWeightEntry(measuredAt = now, weight = 80.0))
+        client.availability = HealthAvailability.NEEDS_INSTALL
+        health.turnOff(HealthFeature.WRITE_BODY_WEIGHT, deletesRecords = true)
+        assertEquals(false, health.hasRecords(HealthFeature.WRITE_BODY_WEIGHT))
+        health.turnOffBodyWeight(deletesRecords = false)
+
+        client.availability = HealthAvailability.AVAILABLE
+        health.sync()
+        assertEquals(0, client.weights.size)
     }
 
     @Test

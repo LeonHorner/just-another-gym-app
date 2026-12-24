@@ -17,6 +17,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -39,6 +40,7 @@ import at.leonhorner.justanothergymapp.health.HealthConnect
 import at.leonhorner.justanothergymapp.health.HealthFeature
 import at.leonhorner.justanothergymapp.health.HealthProblem
 import at.leonhorner.justanothergymapp.health.HealthSync
+import at.leonhorner.justanothergymapp.ui.bodyweight.DeleteButton
 import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
@@ -49,18 +51,32 @@ import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 fun HealthSettingsSheet(health: HealthSync, hasBodyWeight: Boolean, onDismiss: () -> Unit) {
     val state by health.state.collectAsState()
     val tracksBodyWeight = LocalTracksBodyWeight.current
+    var asksAboutRecordsOf by rememberSaveable { mutableStateOf<HealthFeature?>(null) }
     var requested by rememberSaveable { mutableStateOf<HealthFeature?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(HealthConnect.permissionContract()) {
         requested?.let(health::turnOn)
         requested = null
     }
     val toggle = { feature: HealthFeature, isOn: Boolean ->
-        if (!isOn) {
+        if (!isOn && health.hasRecords(feature)) {
+            asksAboutRecordsOf = feature
+        } else if (!isOn) {
             health.turnOff(feature)
         } else if (health.checkAvailability() == null) {
             requested = feature
             permissionLauncher.launch(setOf(HealthConnect.permission(feature)))
         }
+    }
+
+    asksAboutRecordsOf?.let { feature ->
+        TurnOffFeatureDialog(
+            feature = feature,
+            onConfirm = { deletesRecords ->
+                health.turnOff(feature, deletesRecords)
+                asksAboutRecordsOf = null
+            },
+            onDismiss = { asksAboutRecordsOf = null },
+        )
     }
 
     GymFullScreenSheet(title = stringResource(R.string.health_title), onDismiss = onDismiss) { innerPadding ->
@@ -114,6 +130,29 @@ fun HealthSettingsSheet(health: HealthSync, hasBodyWeight: Boolean, onDismiss: (
             )
         }
     }
+}
+
+/** Asks what happens to the records in Health Connect. [onConfirm] gets whether to delete them. */
+@Composable
+private fun TurnOffFeatureDialog(feature: HealthFeature, onConfirm: (Boolean) -> Unit, onDismiss: () -> Unit) {
+    val (title, message) = when (feature) {
+        HealthFeature.CALORIES -> R.string.health_calories_off_title to R.string.health_calories_off_message
+        HealthFeature.WRITE_BODY_WEIGHT -> R.string.health_write_weight_off_title to R.string.health_write_weight_off_message
+        HealthFeature.WORKOUTS, HealthFeature.READ_BODY_WEIGHT ->
+            R.string.health_workouts_off_title to R.string.health_workouts_off_message
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(message)) },
+        confirmButton = {
+            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                TextButton(onClick = { onConfirm(false) }) { Text(stringResource(R.string.health_off_keep)) }
+                DeleteButton(R.string.health_off_delete) { onConfirm(true) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+            }
+        },
+    )
 }
 
 /** Tells after a workout that only the copy in Health Connect is missing. */

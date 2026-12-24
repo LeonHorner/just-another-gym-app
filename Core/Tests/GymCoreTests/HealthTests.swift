@@ -155,9 +155,38 @@ struct HealthTests {
         queue.didSave(written, isNew: true)
         queue.finishWriting(written)
         queue.find(found)
-        queue.didSave(UUID(), isNew: true)
+        let running = UUID()
+        queue.didSave(running, isNew: true)
+        #expect(queue.hasRecords)
         queue.deleteAll()
         #expect(queue.toWrite.isEmpty)
-        #expect(queue.toDelete == [written, found])
+        #expect(queue.toDelete == [written, found, running])
+        #expect(!queue.hasRecords)
+    }
+
+    @Test("Only workouts with calories are written again to remove them")
+    func outboxRewritesCalories() {
+        var outbox = HealthOutbox()
+        let with = UUID()
+        outbox.finishWritingWorkout(with, withCalories: true)
+        outbox.finishWritingWorkout(UUID(), withCalories: false)
+        outbox.rewriteWorkoutsWithCalories()
+        #expect(outbox.workouts.toWrite == [with])
+        outbox.finishWritingWorkout(with, withCalories: false)
+        #expect(outbox.workoutsWithCalories.isEmpty)
+    }
+
+    @Test("Workouts stored by the beta may all have calories")
+    func outboxFromBeta() throws {
+        let id = UUID()
+        let queue = #"{"toWrite":[],"toDelete":[],"written":["\#(id)"]}"#
+        let empty = #"{"toWrite":[],"toDelete":[],"written":[]}"#
+        let stored = #"{"workouts":\#(queue),"bodyWeights":\#(empty),"ignoredBodyWeightIds":[]}"#
+        let old = try JSONDecoder().decode(HealthOutbox.self, from: Data(stored.utf8))
+        #expect(old.workoutsWithCalories == [id])
+
+        var outbox = HealthOutbox()
+        outbox.finishWritingWorkout(id, withCalories: false)
+        #expect(try JSONDecoder().decode(HealthOutbox.self, from: JSONEncoder().encode(outbox)) == outbox)
     }
 }
