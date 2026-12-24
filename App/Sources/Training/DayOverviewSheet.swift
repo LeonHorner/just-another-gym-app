@@ -33,13 +33,13 @@ struct DayOverviewSheet: View {
                                 Text(ex?.name ?? String(appLocalized: "Exercise"))
                                     .font(.body.weight(.medium))
                                     .strikethrough(item.isSkipped)
-                                    .foregroundStyle(item.isSkipped ? .secondary : .primary)
+                                    .foregroundStyle(item.isSkipped ? AnyShapeStyle(.secondaryText) : AnyShapeStyle(.primary))
                                 let done = item.sets.filter { $0.type == .working && $0.isCompleted }.count
                                 let total = item.sets.filter { $0.type == .working }.count
                                 let progress = String(appLocalized: "\(done)/\(total) sets")
                                 Text(store.variantLabel(id: item.variantId).map { "\($0) · \(progress)" } ?? progress)
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                             }
 
                             Spacer()

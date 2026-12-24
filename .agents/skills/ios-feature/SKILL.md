@@ -26,6 +26,9 @@ description: Structure and conventions for app code in Just Another Gym App - Ap
 - Use system components and SF Symbols before custom ones; follow the Human
   Interface Guidelines and the [ux-design skill](../ux-design/SKILL.md).
 - Every view that shows data has an empty, loading and error state.
+- Text that is less prominent than the text next to it uses `.secondaryText`,
+  not `.secondary`: the system style has a contrast of about 3.4:1 in the light
+  appearance, below the 4.5:1 of the ux-design skill.
 - Provide previews with synthetic data for every screen. Previews must not
   touch the real store.
 

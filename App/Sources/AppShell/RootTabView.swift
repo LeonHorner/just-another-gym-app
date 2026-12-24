@@ -505,7 +505,7 @@ private struct MinimizedWorkoutAccessoryView: View {
                 if !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                 }
@@ -535,7 +535,7 @@ private struct MinimizedWorkoutAccessoryView: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
         }
     }
 
