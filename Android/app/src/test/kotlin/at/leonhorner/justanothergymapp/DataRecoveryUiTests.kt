@@ -65,6 +65,14 @@ class DataRecoveryUiTests {
     }
 
     @Test
+    fun tryingAgainSaysThatTheDataStillCannotBeRead() {
+        tap("Try again")
+
+        compose.onNodeWithText("The data still cannot be read.").assertIsDisplayed()
+        compose.onNodeWithText("Your data could not be read").assertIsDisplayed()
+    }
+
+    @Test
     fun startingEmptyOpensTheAppAndKeepsTheUnreadableFile() {
         tap("Start with empty data")
         tap("Start empty")

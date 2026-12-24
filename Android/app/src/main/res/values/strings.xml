@@ -19,6 +19,7 @@
     <string name="recovery_start_empty_confirm">Start empty</string>
     <string name="recovery_start_empty_message">The app starts without your workouts, plans, exercises and gyms. The unreadable data file stays on this device, but the app no longer uses it. Save a copy first if you want to keep it outside the app.</string>
     <string name="recovery_start_empty_title">Start with empty data?</string>
+    <string name="recovery_still_unreadable">The data still cannot be read.</string>
     <string name="recovery_title">Your data could not be read</string>
 
     <string name="common_add">Add</string>

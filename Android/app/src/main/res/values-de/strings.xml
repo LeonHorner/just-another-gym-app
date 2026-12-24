@@ -19,6 +19,7 @@
     <string name="recovery_start_empty_confirm">Leer starten</string>
     <string name="recovery_start_empty_message">Die App startet ohne deine Trainings, Pläne, Übungen und Gyms. Die nicht lesbare Datendatei bleibt auf diesem Gerät, die App verwendet sie aber nicht mehr. Speichere vorher eine Kopie, wenn du sie außerhalb der App behalten willst.</string>
     <string name="recovery_start_empty_title">Mit leeren Daten starten?</string>
+    <string name="recovery_still_unreadable">Die Daten können weiterhin nicht gelesen werden.</string>
     <string name="recovery_title">Deine Daten konnten nicht gelesen werden</string>
 
     <string name="common_add">Hinzufügen</string>

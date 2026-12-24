@@ -43,14 +43,14 @@ import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 fun DataRecoveryScreen(store: GymStore, failure: String) {
     val context = LocalContext.current
     var showStartEmptyDialog by rememberSaveable { mutableStateOf(false) }
-    var copyProblem by rememberSaveable { mutableStateOf<String?>(null) }
+    var problem by rememberSaveable { mutableStateOf<String?>(null) }
 
     val saveCopyLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         val data = store.unreadableDataFile
         if (uri != null && data != null) {
-            copyProblem = runCatching {
+            problem = runCatching {
                 val output = context.contentResolver.openOutputStream(uri) ?: error("Could not write file.")
                 output.use { target -> data.inputStream().use { it.copyTo(target) } }
             }.exceptionOrNull()?.let { it.message ?: context.getString(R.string.recovery_copy_failed) }
@@ -76,9 +76,9 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            copyProblem?.let { problem ->
+            problem?.let { message ->
                 Text(
-                    text = problem,
+                    text = message,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -92,7 +92,7 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
             }
             OutlinedButton(
                 onClick = {
-                    copyProblem = runCatching {
+                    problem = runCatching {
                         val data = store.unreadableDataFile ?: error("The data file is missing.")
                         context.startActivity(BackupSharing.unreadableDataChooser(context, data))
                     }.exceptionOrNull()?.let { it.message ?: context.getString(R.string.recovery_copy_failed) }
@@ -101,7 +101,15 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
             ) {
                 Text(stringResource(R.string.recovery_share_copy))
             }
-            OutlinedButton(onClick = { store.reload() }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = {
+                    store.reload()
+                    // After a successful load the app replaces this screen.
+                    problem = context.getString(R.string.recovery_still_unreadable)
+                        .takeIf { store.state.value.loadFailure != null }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text(stringResource(R.string.recovery_retry))
             }
             TextButton(onClick = { showStartEmptyDialog = true }, modifier = Modifier.fillMaxWidth()) {
