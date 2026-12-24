@@ -148,6 +148,88 @@ struct WorkoutReviewTests {
         #expect(completed.summary.exercises.first?.improvements.first == .moreWeight(from: 60, to: 62.5))
     }
 
+    // MARK: - Plan update
+
+    /// A plan day with Squat and Row, three sets each, and a running workout of it.
+    private func startPlanWorkout() throws -> (GymStore, Plan, ActiveWorkoutViewModel) {
+        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let exercises = ["Squat", "Row"].map { store.saveExercise(Exercise(name: $0)) }
+        for exercise in exercises {
+            store.saveVariant(Variant(exerciseId: exercise.id, equipment: "Barbell"))
+        }
+        let day = TrainingDay(
+            name: "Legs",
+            exercises: exercises.map { PlanExercise(exerciseId: $0.id, sets: 3, repRange: .hypertrophy) }
+        )
+        let version = PlanVersion(createdAt: fixedNow.addingTimeInterval(-86_400), days: [day])
+        let plan = store.createPlan(name: "Plan", initialVersion: version)
+        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: version.id, gymId: nil, store: store)
+        return (store, plan, vm)
+    }
+
+    private func complete(_ vm: ActiveWorkoutViewModel, store: GymStore) throws -> CompletedWorkout {
+        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        let session = try #require(vm.saveSession(to: store))
+        return CompletedWorkout(session: session, title: vm.title, store: store, layout: vm.workoutLayout())
+    }
+
+    @Test("A workout that followed the plan offers no update")
+    func unchangedWorkoutOffersNoPlanUpdate() throws {
+        let (store, _, vm) = try startPlanWorkout()
+
+        #expect(try complete(vm, store: store).planUpdate == nil)
+    }
+
+    @Test("Only the selected changes of a workout become a new plan version")
+    func selectedChangesBecomePlanVersion() throws {
+        let (store, plan, vm) = try startPlanWorkout()
+        vm.addWorkingSet(exerciseIndex: 0)
+        vm.removeExercise(at: 1)
+        let update = try #require(try complete(vm, store: store).planUpdate)
+        let texts = update.changes.map { PlanChangeText($0, store: store).title }
+        #expect(
+            texts == [
+                String(appLocalized: "\("Squat"): \(4) instead of \(3) sets"),
+                String(appLocalized: "\("Row") removed"),
+            ])
+
+        store.applyPlanUpdate(update, selectedIds: [update.changes[0].id], reason: "Workout")
+
+        let stored = try #require(store.snapshot.plans.first { $0.id == plan.id })
+        #expect(stored.versions.count == 2)
+        #expect(stored.latestVersion?.reason == "Workout")
+        #expect(stored.latestVersion?.days.first?.exercises.map(\.sets) == [4, 3])
+        #expect(stored.versions.contains { $0.days == plan.versions[0].days })
+        #expect(!update.isOpen(in: stored))
+    }
+
+    @Test("Substituted, restored and added exercises keep their origin in the plan")
+    func workoutLayoutKeepsOrigin() throws {
+        let (store, _, vm) = try startPlanWorkout()
+        let other = store.saveExercise(Exercise(name: "Other"))
+        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+
+        vm.substituteExercise(at: 0, with: other.id, store: store)
+        vm.removeExercise(at: 2)
+        vm.restoreRemovedExercise()
+        vm.addExercise(exerciseId: other.id, store: store)
+
+        let layout = vm.workoutLayout()
+        #expect(layout.map(\.planIndex) == [0, 0, 1, nil])
+        #expect(layout.map(\.workingSets) == [1, 2, 3, 3])
+        #expect(layout.map(\.hasLoggedWorkingSet) == [true, false, false, false])
+    }
+
+    @Test("A draft of an older app version without plan positions is not compared")
+    func oldDraftHasNoLayout() throws {
+        let (_, _, vm) = try startPlanWorkout()
+        for index in vm.exercises.indices {
+            vm.exercises[index].planIndex = nil
+        }
+
+        #expect(vm.workoutLayout().isEmpty)
+    }
+
     @Test("A workout is titled after its plan day, also when a newer plan version exists")
     func workoutTitleUsesPlanDay() throws {
         let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })

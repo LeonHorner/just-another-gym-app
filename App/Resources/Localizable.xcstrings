@@ -11,6 +11,36 @@
         }
       }
     },
+    "%@ added": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hinzugefügt"
+          }
+        }
+      }
+    },
+    "%@ and %lld more changes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ und %2$lld weitere Änderungen"
+          }
+        }
+      }
+    },
+    "%@ and 1 more change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ und 1 weitere Änderung"
+          }
+        }
+      }
+    },
     "%@ less assistance than last time": {
       "localizations": {
         "de": {
@@ -27,6 +57,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ mehr als beim letzten Mal"
+          }
+        }
+      }
+    },
+    "%@ removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernt"
+          }
+        }
+      }
+    },
+    "%@ replaces %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ersetzt %2$@"
           }
         }
       }
@@ -121,6 +171,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, trained"
+          }
+        }
+      }
+    },
+    "%@: %lld instead of %lld sets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld statt %3$lld Sätze"
+          }
+        }
+      }
+    },
+    "%@: %lld instead of 1 set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld statt 1 Satz"
           }
         }
       }
@@ -223,6 +293,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld Sätze"
+          }
+        }
+      }
+    },
+    "%lld sets, %@ reps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Sätze, %2$@ Wdh."
           }
         }
       }
@@ -343,6 +423,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 set"
+          }
+        }
+      }
+    },
+    "1 set, %@ reps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Satz, %@ Wdh."
           }
         }
       }
@@ -899,6 +989,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gilt für diese Übungsvariante in diesem Gym, auch in späteren Trainings."
+          }
+        }
+      }
+    },
+    "Apply %lld changes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Änderungen übernehmen"
+          }
+        }
+      }
+    },
+    "Apply 1 change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Änderung übernehmen"
           }
         }
       }
@@ -1523,6 +1633,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ nachholen?"
+          }
+        }
+      }
+    },
+    "New order": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Reihenfolge"
+          }
+        }
+      }
+    },
+    "Plan updated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan aktualisiert"
+          }
+        }
+      }
+    },
+    "Reps and rest stay as planned": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholungen und Pause bleiben wie geplant"
+          }
+        }
+      }
+    },
+    "Supersets changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supersätze geändert"
+          }
+        }
+      }
+    },
+    "Supersets split": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supersätze aufgelöst"
+          }
+        }
+      }
+    },
+    "Update plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan aktualisieren"
+          }
+        }
+      }
+    },
+    "Updated after the workout on %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Training vom %@ aktualisiert"
+          }
+        }
+      }
+    },
+    "What should apply to “%@” from now on? Past workouts stay as they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was soll ab jetzt für „%@“ gelten? Frühere Trainings bleiben unverändert."
           }
         }
       }
@@ -6072,6 +6262,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your plans, exercises, and gyms stay intact."
+          }
+        }
+      }
+    },
+    "Your workout differs from the plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training weicht vom Plan ab"
           }
         }
       }

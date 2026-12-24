@@ -418,6 +418,35 @@
         <item quantity="other">In %1$d Übungen verbessert</item>
     </plurals>
 
+    <string name="plan_update_action">Plan aktualisieren</string>
+    <string name="plan_update_added">%1$s hinzugefügt</string>
+    <string name="plan_update_card_title">Training weicht vom Plan ab</string>
+    <string name="plan_update_done">Plan aktualisiert</string>
+    <string name="plan_update_intro">Was soll ab jetzt für „%1$s“ gelten? Frühere Trainings bleiben unverändert.</string>
+    <string name="plan_update_order">Neue Reihenfolge</string>
+    <string name="plan_update_reason">Nach dem Training vom %1$s aktualisiert</string>
+    <string name="plan_update_removed">%1$s entfernt</string>
+    <string name="plan_update_substituted">%1$s ersetzt %2$s</string>
+    <string name="plan_update_substituted_detail">Wiederholungen und Pause bleiben wie geplant</string>
+    <string name="plan_update_supersets">Supersätze geändert</string>
+    <string name="plan_update_supersets_split">Supersätze aufgelöst</string>
+    <plurals name="plan_update_added_detail">
+        <item quantity="one">%1$d Satz, %2$s Wdh.</item>
+        <item quantity="other">%1$d Sätze, %2$s Wdh.</item>
+    </plurals>
+    <plurals name="plan_update_apply">
+        <item quantity="one">%1$d Änderung übernehmen</item>
+        <item quantity="other">%1$d Änderungen übernehmen</item>
+    </plurals>
+    <plurals name="plan_update_more">
+        <item quantity="one">und %1$d weitere Änderung</item>
+        <item quantity="other">und %1$d weitere Änderungen</item>
+    </plurals>
+    <plurals name="plan_update_sets">
+        <item quantity="one">%1$s: %2$d statt %3$d Satz</item>
+        <item quantity="other">%1$s: %2$d statt %3$d Sätze</item>
+    </plurals>
+
     <plurals name="exercise_count">
         <item quantity="one">%1$d Übung</item>
         <item quantity="other">%1$d Übungen</item>

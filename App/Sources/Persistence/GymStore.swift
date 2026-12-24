@@ -429,6 +429,14 @@ final class GymStore {
         }
     }
 
+    /// Adds a plan version with the selected changes of a workout. Does nothing when the day was changed meanwhile.
+    func applyPlanUpdate(_ update: PlanUpdate, selectedIds: Set<Int>, reason: String) {
+        guard let plan = snapshot.plans.first(where: { $0.id == update.planId }),
+            let version = update.newVersion(of: plan, selectedIds: selectedIds, createdAt: now(), reason: reason)
+        else { return }
+        appendPlanVersion(version, toPlan: plan.id)
+    }
+
     /// Plans the number of cycles, or removes the end of the plan with nil.
     func setPlanDuration(_ cycles: Int?, ofPlan planId: UUID) {
         perform { context in

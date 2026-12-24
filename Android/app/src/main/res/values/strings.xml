@@ -418,6 +418,35 @@
         <item quantity="other">Improved in %1$d exercises</item>
     </plurals>
 
+    <string name="plan_update_action">Update plan</string>
+    <string name="plan_update_added">%1$s added</string>
+    <string name="plan_update_card_title">Your workout differs from the plan</string>
+    <string name="plan_update_done">Plan updated</string>
+    <string name="plan_update_intro">What should apply to \u201C%1$s\u201D from now on? Past workouts stay as they are.</string>
+    <string name="plan_update_order">New order</string>
+    <string name="plan_update_reason">Updated after the workout on %1$s</string>
+    <string name="plan_update_removed">%1$s removed</string>
+    <string name="plan_update_substituted">%1$s replaces %2$s</string>
+    <string name="plan_update_substituted_detail">Reps and rest stay as planned</string>
+    <string name="plan_update_supersets">Supersets changed</string>
+    <string name="plan_update_supersets_split">Supersets split</string>
+    <plurals name="plan_update_added_detail">
+        <item quantity="one">%1$d set, %2$s reps</item>
+        <item quantity="other">%1$d sets, %2$s reps</item>
+    </plurals>
+    <plurals name="plan_update_apply">
+        <item quantity="one">Apply %1$d change</item>
+        <item quantity="other">Apply %1$d changes</item>
+    </plurals>
+    <plurals name="plan_update_more">
+        <item quantity="one">and %1$d more change</item>
+        <item quantity="other">and %1$d more changes</item>
+    </plurals>
+    <plurals name="plan_update_sets">
+        <item quantity="one">%1$s: %2$d instead of %3$d set</item>
+        <item quantity="other">%1$s: %2$d instead of %3$d sets</item>
+    </plurals>
+
     <plurals name="exercise_count">
         <item quantity="one">%1$d exercise</item>
         <item quantity="other">%1$d exercises</item>

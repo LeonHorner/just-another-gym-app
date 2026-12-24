@@ -19,6 +19,7 @@ import at.leonhorner.justanothergymapp.data.LocalMediaStorage
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.ExerciseReorderLayout
 import at.leonhorner.justanothergymapp.training.PillBounds
+import at.leonhorner.justanothergymapp.training.RestTimerState
 import at.leonhorner.justanothergymapp.ui.training.SetTableLayout
 import java.util.Locale
 import java.util.UUID
@@ -376,6 +377,51 @@ class ActiveWorkoutEditingTests {
 
         assertEquals(listOf(0f, -108f, -108f, 0f), right)
         assertEquals(listOf(0f, 0f, 108f, 0f), left)
+    }
+
+    // Comparison with the plan
+
+    private fun ActiveWorkoutController.layout() = workoutLayout().map { Triple(it.planIndex, it.workingSets, it.hasLoggedWorkingSet) }
+
+    @Test
+    fun theLayoutKeepsTheOriginOfMovedSubstitutedAndAddedExercises() {
+        val controller = startWorkout(exerciseCount = 3, sets = 3)
+        val other = store.saveExercise(Exercise(name = "Other"))
+        controller.enter(set = 0, weight = 60.0, log = true)
+        controller.addWarmUpSet(2, store)
+
+        controller.substituteExercise(0, other.id, store)
+        controller.addExerciseToSession(other.id, store)
+        controller.moveExercise(3, 0)
+
+        val expected = listOf(
+            Triple(2, 3, false),
+            Triple(0, 1, true),
+            Triple(0, 2, false),
+            Triple(1, 3, false),
+            Triple(null, 3, false),
+        )
+        assertEquals(expected, controller.layout())
+    }
+
+    @Test
+    fun aRestoredExerciseKeepsItsPlaceInThePlan() {
+        val controller = startWorkout(exerciseCount = 2)
+
+        controller.removeExercise(0)
+        controller.restoreRemovedExercise()
+
+        assertEquals(listOf(0, 1), controller.workoutLayout().map { it.planIndex })
+    }
+
+    @Test
+    fun aDraftWithoutPlanPositionsIsNotCompared() {
+        val controller = startWorkout(exerciseCount = 2)
+        val draft = controller.makeDraft(RestTimerState.Idle)
+        val old = draft.copy(exercises = draft.exercises.map { it.copy(planIndex = null) })
+
+        assertEquals(2, ActiveWorkoutController.restore(draft) { fixedNow }.workoutLayout().size)
+        assertTrue(ActiveWorkoutController.restore(old) { fixedNow }.workoutLayout().isEmpty())
     }
 
     // Set table

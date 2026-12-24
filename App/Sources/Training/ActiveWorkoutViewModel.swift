@@ -60,6 +60,8 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
     var note: String?
     var isSkipped: Bool
     var isPlanned: Bool
+    /// Position in the plan day as the workout started; nil for added exercises and drafts of older app versions.
+    var planIndex: Int?
     var rationale: ProgressionRationale
     var reductionWeight: Double?
     var stagnationResetWeight: Double?
@@ -78,6 +80,7 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
         note: String? = nil,
         isSkipped: Bool = false,
         isPlanned: Bool = true,
+        planIndex: Int? = nil,
         rationale: ProgressionRationale = .noHistory,
         reductionWeight: Double? = nil,
         stagnationResetWeight: Double? = nil,
@@ -95,6 +98,7 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
         self.note = note
         self.isSkipped = isSkipped
         self.isPlanned = isPlanned
+        self.planIndex = planIndex
         self.rationale = rationale
         self.reductionWeight = reductionWeight
         self.stagnationResetWeight = stagnationResetWeight
@@ -275,8 +279,8 @@ final class ActiveWorkoutViewModel {
         gymId: UUID?,
         store: GymStore
     ) -> ActiveWorkoutViewModel {
-        var items = day.exercises.map { planEx in
-            buildExerciseItem(
+        let items = day.workoutExercises.enumerated().map { index, planEx in
+            var item = buildExerciseItem(
                 exerciseId: planEx.exerciseId,
                 repRange: planEx.repRange,
                 plannedSets: planEx.sets,
@@ -288,8 +292,9 @@ final class ActiveWorkoutViewModel {
                 trainingDayId: day.id,
                 store: store
             )
+            item.planIndex = index
+            return item
         }
-        items.gatherSupersets()
         return ActiveWorkoutViewModel(
             title: day.name,
             planVersionId: planVersionId,
@@ -840,6 +845,7 @@ final class ActiveWorkoutViewModel {
             gymId: gymId,
             store: store
         )
+        exercises[index].planIndex = current.planIndex
     }
 
     /// Whether switching the variant has to be clear about the sets that were already logged with the current one.
@@ -1016,6 +1022,8 @@ final class ActiveWorkoutViewModel {
 
     /// Without logged sets the new item takes the place of the exercise, otherwise it follows the logged ones.
     private func replaceOpenSets(ofExerciseAt index: Int, with newItem: ActiveExerciseItem) {
+        var newItem = newItem
+        newItem.planIndex = exercises[index].planIndex
         let logged = exercises[index].sets.filter(\.isCompleted)
         guard !logged.isEmpty else {
             exercises[index] = newItem
@@ -1193,6 +1201,24 @@ final class ActiveWorkoutViewModel {
             durationSeconds: elapsed,
             exercises: sessionExercises
         )
+    }
+
+    /// Exercises as the user left them, to compare them with the plan. Empty when a draft of an older app version does
+    /// not say where the exercises come from.
+    func workoutLayout() -> [WorkoutLayoutEntry] {
+        guard !exercises.contains(where: { $0.isPlanned && $0.planIndex == nil }) else { return [] }
+        return exercises.map { item in
+            let workingSets = item.sets.filter { $0.type == .working }
+            return WorkoutLayoutEntry(
+                planIndex: item.planIndex,
+                exerciseId: item.exerciseId,
+                workingSets: workingSets.count,
+                hasLoggedWorkingSet: workingSets.contains(where: \.isCompleted),
+                repRange: item.repRange,
+                restSeconds: item.restSeconds,
+                supersetGroup: item.supersetGroup
+            )
+        }
     }
 
     /// Returns the stored session, or nil when saving failed and the workout must stay active.
