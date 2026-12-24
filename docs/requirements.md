@@ -337,7 +337,9 @@ logs it. The normative examples are in
 
 - Full JSON export and import (backup), versioned by
   [`spec/export.schema.json`](../spec/export.schema.json), as a file through the
-  Files app and the share sheet. Settings show when a backup was last saved or
+  Files app and the share sheet. Photos and videos of variants are not part of
+  a backup, which the settings say. They also show how many workouts are not in
+  a backup yet, without reminding of it, and when a backup was last saved or
   shared.
 - An id that a backup file contains more than once is imported once, with its
   first entry.
