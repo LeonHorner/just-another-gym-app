@@ -348,6 +348,10 @@ logs it. The normative examples are in
   first entry.
 - An import takes over the default weight unit only while no workout is logged.
   Otherwise the imported gyms keep the unit of the backup as their own.
+- Android: if the stored data cannot be read, the app says so instead of
+  showing an empty app, and saves nothing until this is solved, so the data is
+  never replaced. A copy of the data file can be saved or shared. Starting
+  empty moves the unreadable file aside instead of deleting it.
 - Later: optional iCloud sync.
 - iOS: if the stored data cannot be opened when the app starts, the app says so
   instead of stopping. It offers to try again, to share a copy of the data
