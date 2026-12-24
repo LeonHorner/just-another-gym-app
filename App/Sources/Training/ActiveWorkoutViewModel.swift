@@ -106,6 +106,19 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
         self.sets = sets
         self.previousSets = previousSets
     }
+
+    /// Index of the first set that is not logged, or `nil` if all sets are logged.
+    var nextUnloggedSetIndex: Int? {
+        sets.firstIndex { !$0.isCompleted }
+    }
+
+    /// Weight to load next. Views read it from the item they show: SwiftUI can draw a page with an older item
+    /// than the view model already has, so an index from the view model may not exist in `sets`.
+    var nextDisplayWeight: Double? {
+        nextUnloggedSetIndex.flatMap { sets[$0].weight }
+            ?? sets.last { $0.type == .working && $0.weight != nil }?.weight
+            ?? sets.first { $0.weight != nil }?.weight
+    }
 }
 
 /// Snapshot kept for one-tap undo after deleting any set row.
@@ -448,7 +461,7 @@ final class ActiveWorkoutViewModel {
     /// Returns the index of the first unlogged set in `exerciseIndex`, or `nil` if all sets are logged.
     func nextUnloggedSetIndex(for exerciseIndex: Int) -> Int? {
         guard exercises.indices.contains(exerciseIndex) else { return nil }
-        return exercises[exerciseIndex].sets.firstIndex(where: { !$0.isCompleted })
+        return exercises[exerciseIndex].nextUnloggedSetIndex
     }
 
     /// A set belongs to a variant, so nothing can be logged before one is chosen.

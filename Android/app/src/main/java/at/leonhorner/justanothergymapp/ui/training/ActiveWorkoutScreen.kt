@@ -294,9 +294,9 @@ fun ActiveWorkoutScreen(
                     )
                 } else {
                     val exerciseIndex = workout.selectedExerciseIndex
-                    val setIndex = controller.nextUnloggedSetIndex(exerciseIndex)
-                        .takeUnless { workout.currentExercise?.isSkipped == true }
-                    val nextExerciseIndex = controller.nextOpenExerciseIndex(exerciseIndex)
+                    // Indices come from the drawn state, because the controller can already be one step ahead.
+                    val setIndex = workout.currentExercise?.takeUnless { it.isSkipped }?.nextUnloggedSetIndex
+                    val nextExerciseIndex = workout.nextOpenExerciseIndex(exerciseIndex)
                     if (setIndex == null && nextExerciseIndex != null) {
                         PrimaryWorkoutButton(
                             icon = Icons.AutoMirrored.Filled.ArrowForward,
@@ -504,7 +504,7 @@ fun ActiveWorkoutScreen(
                                 val nextWeight = item.sets.firstOrNull { it.type == SetType.working && !it.isCompleted }
                                     ?.let { it.weight ?: it.suggestedWeight }
                                 if (variant != null && gym != null && variant.usesPlateCalculator) {
-                                    val nextSet = controller.nextUnloggedSetIndex(pageIdx)?.let(item.sets::getOrNull)
+                                    val nextSet = item.nextUnloggedSetIndex?.let(item.sets::get)
                                         ?: item.sets.lastOrNull { it.type == SetType.working }
                                     Spacer(Modifier.height(8.dp))
                                     PlateLoadButton(

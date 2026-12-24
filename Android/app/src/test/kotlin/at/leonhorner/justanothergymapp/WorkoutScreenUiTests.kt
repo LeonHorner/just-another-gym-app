@@ -109,6 +109,18 @@ class WorkoutScreenUiTests {
     }
 
     @Test
+    fun aSetAddedAfterTheLastOneIsNext() {
+        val controller = manager.activeController.value!!
+        repeat(2) { controller.toggleCheckOff(0, it, store) }
+        compose.waitForIdle()
+
+        controller.addWorkingSet(0)
+        compose.waitForIdle()
+
+        compose.onNode(hasText("Check off set 3", substring = true)).assertExists()
+    }
+
+    @Test
     fun theOverviewMovesOnlyOneExercise() {
         compose.onNodeWithContentDescription("Exercise overview").performClick()
         compose.onAllNodesWithContentDescription("Move up")[1].performClick()
