@@ -81,6 +81,7 @@
     <string name="plans_rest_seconds">Pause (s)</string>
     <string name="plans_fewer_sets">Weniger Sätze</string>
     <string name="plans_more_sets">Mehr Sätze</string>
+    <string name="plans_switch_active">Aktiven Plan wechseln</string>
     <string name="plans_use_as_active">Als aktiven Plan verwenden</string>
     <plurals name="plans_sets_count">
         <item quantity="one">%1$d Satz</item>

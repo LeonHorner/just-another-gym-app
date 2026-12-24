@@ -16,7 +16,7 @@ struct PlansView: View {
         NavigationStack {
             Group {
                 if let plan = store.activePlan {
-                    PlanContentView(plan: plan)
+                    PlanContentView(plan: plan, canSwitchPlan: true)
                 } else {
                     ContentUnavailableView {
                         Label(String(appLocalized: "No training plans yet"), systemImage: "list.clipboard")
@@ -181,6 +181,7 @@ struct PlanDetailView: View {
 private struct PlanContentView: View {
     @Environment(GymStore.self) private var store
     let plan: Plan
+    var canSwitchPlan = false
     @State private var showEditPlan = false
     @State private var showAIExchange = false
 
@@ -195,6 +196,9 @@ private struct PlanContentView: View {
                             Text(plan.name)
                                 .font(.headline)
                             Spacer()
+                            if canSwitchPlan, store.snapshot.plans.count > 1 {
+                                switchPlanMenu
+                            }
                             Button {
                                 showEditPlan = true
                             } label: {
@@ -307,6 +311,27 @@ private struct PlanContentView: View {
         .sheet(isPresented: $showAIExchange) {
             AIExchangeSheet(plan: plan)
         }
+    }
+
+    /// Choose which plan is active without opening the list of all plans.
+    private var switchPlanMenu: some View {
+        Menu {
+            Picker(
+                String(appLocalized: "Switch active plan"),
+                selection: Binding(get: { plan.id }, set: { store.setActivePlan($0) })
+            ) {
+                ForEach(store.snapshot.plans) { plan in
+                    Text(plan.name).tag(plan.id)
+                }
+            }
+        } label: {
+            Label(String(appLocalized: "Switch active plan"), systemImage: "arrow.triangle.2.circlepath")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        // Without this the whole row of the list would act as the button.
+        .buttonStyle(.borderless)
     }
 
     private func dayHeader(_ day: TrainingDay, cycle: PlanCycleStatus?, isActive: Bool) -> some View {

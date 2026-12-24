@@ -18,12 +18,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -43,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -126,6 +129,44 @@ private fun PlanMenu(plan: Plan, screenState: PlansScreenState) {
     }
 }
 
+/** Arrows in the card of the active plan: choose which of [plans] is active. */
+@Composable
+private fun SwitchPlanMenu(plans: List<Plan>, activePlan: Plan, onActivate: (UUID) -> Unit) {
+    var isOpen by remember { mutableStateOf(false) }
+
+    Box {
+        IconButton(onClick = { isOpen = true }) {
+            Icon(
+                Icons.Filled.Sync,
+                contentDescription = stringResource(R.string.plans_switch_active),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+            plans.forEach { plan ->
+                val isActive = plan.id == activePlan.id
+                DropdownMenuItem(
+                    text = { Text(plan.name) },
+                    trailingIcon = {
+                        if (isActive) {
+                            Icon(
+                                Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    },
+                    onClick = {
+                        isOpen = false
+                        onActivate(plan.id)
+                    },
+                    modifier = Modifier.semantics { selected = isActive },
+                )
+            }
+        }
+    }
+}
+
 /** The active plan, structured like the iOS plans tab. All other plans are in their own list. */
 @Composable
 fun PlansScreen(store: GymStore, screenState: PlansScreenState) {
@@ -143,7 +184,7 @@ fun PlansScreen(store: GymStore, screenState: PlansScreenState) {
             modifier = Modifier.fillMaxSize(),
         )
     } else {
-        PlanContent(store, activePlan, screenState, onOpenExercise = { openedExerciseId = it })
+        PlanContent(store, activePlan, screenState, onOpenExercise = { openedExerciseId = it }, canSwitchPlan = true)
     }
 
     if (screenState.isListOpen) {
@@ -259,6 +300,7 @@ private fun PlanContent(
     screenState: PlansScreenState,
     onOpenExercise: (UUID) -> Unit,
     modifier: Modifier = Modifier,
+    canSwitchPlan: Boolean = false,
 ) {
     val state by store.state.collectAsState()
     val exerciseNames = remember(state.snapshot.exercises) { state.snapshot.exercises.associate { it.id to it.name } }
@@ -274,8 +316,9 @@ private fun PlanContent(
                 plan = plan,
                 cycle = cycle,
                 isActive = isActive,
+                switchablePlans = state.snapshot.plans.takeIf { canSwitchPlan && it.size > 1 }.orEmpty(),
                 onEdit = { screenState.editingPlan = plan },
-                onActivate = { store.setActivePlan(plan.id) },
+                onActivate = { store.setActivePlan(it) },
                 onHistory = { screenState.historyPlan = plan },
                 onAiExchange = { screenState.aiPlan = plan },
             )
@@ -292,8 +335,9 @@ private fun PlanCard(
     plan: Plan,
     cycle: PlanCycleStatus?,
     isActive: Boolean,
+    switchablePlans: List<Plan>,
     onEdit: () -> Unit,
-    onActivate: () -> Unit,
+    onActivate: (UUID) -> Unit,
     onHistory: () -> Unit,
     onAiExchange: () -> Unit,
 ) {
@@ -313,6 +357,7 @@ private fun PlanCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
+                if (switchablePlans.isNotEmpty()) SwitchPlanMenu(switchablePlans, plan, onActivate)
                 IconButton(onClick = onEdit) {
                     Icon(
                         Icons.Filled.Edit,
@@ -335,7 +380,7 @@ private fun PlanCard(
             }
         }
         if (!isActive) {
-            PlanAction(Icons.Outlined.CheckCircle, stringResource(R.string.plans_use_as_active), onActivate, opensScreen = false)
+            PlanAction(Icons.Outlined.CheckCircle, stringResource(R.string.plans_use_as_active), { onActivate(plan.id) }, opensScreen = false)
         }
         PlanAction(Icons.Filled.History, stringResource(R.string.plans_history_count, plan.versions.size), onHistory)
         PlanAction(Icons.Filled.AutoAwesome, stringResource(R.string.plans_ai_adapt), onAiExchange)

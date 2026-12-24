@@ -39,8 +39,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   show "Cycle 3 of 8". Once all planned cycles are complete, a short note says
   so; nothing is blocked and the plan can be continued.
 - One plan is active; the home screen offers its days and the plans tab shows
-  it. "All plans" lists every plan with the active one marked. Each plan has its
-  own page to view, edit and delete it without activating it; only "Use as
+  it. With more than one plan, the arrows in its card switch directly to another
+  one. "All plans" lists every plan with the active one marked. Each plan has its
+  own page to view, edit and delete it without activating it; there, only "Use as
   active plan" switches. A newly created plan becomes active.
 - Editing a plan keeps its cycle, because unchanged days keep their identity.
 - Each plan exercise has an order, a number of working sets, a repetition range
