@@ -1977,12 +1977,12 @@
         }
       }
     },
-    "Photos and videos of your variants are not part of a backup. They only exist on this device.": {
+    "Photos and videos of your variants are not part of this backup.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fotos und Videos deiner Varianten sind nicht Teil eines Backups. Sie liegen nur auf diesem Gerät."
+            "value": "Fotos und Videos deiner Varianten sind nicht Teil dieses Backups."
           }
         }
       }

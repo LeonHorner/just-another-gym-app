@@ -171,7 +171,7 @@
     <string name="settings_backup_error">Backup-Fehler</string>
     <string name="settings_backup_exported">JSON-Backup exportiert.</string>
     <string name="settings_backup_imported">JSON-Backup importiert.</string>
-    <string name="settings_backup_media_hint">Fotos und Videos deiner Varianten sind nicht Teil eines Backups. Sie liegen nur auf diesem Gerät.</string>
+    <string name="settings_backup_media_hint">Fotos und Videos deiner Varianten sind nicht Teil dieses Backups.</string>
     <string name="settings_dark">Dunkel</string>
     <string name="settings_delete_all">Alle Daten löschen</string>
     <string name="settings_delete_all_confirm_msg">Löscht dauerhaft alle Trainings, Pläne, Übungen, Varianten, Gyms, Körpergewichte und lokalen Medien auf diesem Gerät. Die Standardübungen werden neu angelegt.</string>

@@ -195,7 +195,7 @@ struct SettingsView: View {
                 } header: {
                     Text(String(appLocalized: "Backup & Data"))
                 } footer: {
-                    Text(String(appLocalized: "Photos and videos of your variants are not part of a backup. They only exist on this device."))
+                    Text(String(appLocalized: "Photos and videos of your variants are not part of this backup."))
                 }
 
                 Section(String(appLocalized: "Delete data")) {

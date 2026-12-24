@@ -171,7 +171,7 @@
     <string name="settings_backup_error">Backup error</string>
     <string name="settings_backup_exported">JSON backup exported.</string>
     <string name="settings_backup_imported">JSON backup imported.</string>
-    <string name="settings_backup_media_hint">Photos and videos of your variants are not part of a backup. They only exist on this device.</string>
+    <string name="settings_backup_media_hint">Photos and videos of your variants are not part of this backup.</string>
     <string name="settings_dark">Dark</string>
     <string name="settings_delete_all">Delete all data</string>
     <string name="settings_delete_all_confirm_msg">This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again.</string>
