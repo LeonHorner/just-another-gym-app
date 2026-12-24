@@ -20,6 +20,7 @@ struct JustAnotherGymApp: App {
                 }
             }
             _store = State(initialValue: store)
+            UserDefaults.standard.removeObject(forKey: AppPreferences.bodyWeightKey)
             UserDefaults.standard.removeObject(forKey: HealthSync.featuresKey)
             UserDefaults.standard.removeObject(forKey: HealthSync.outboxKey)
             _health = State(initialValue: HealthSync(store: store))

@@ -64,6 +64,45 @@ final class Check: XCTestCase {
         app.buttons["Apple Health"].firstMatch.tap()
         shot("s2-health")
     }
+    @MainActor func testCalendar() {
+        let app = start([])
+        app.tabBars.buttons["Training"].firstMatch.tap()
+        let strip = app.buttons.matching(NSPredicate(format: "label CONTAINS '7 Tage' OR label CONTAINS[c] 'Trainingskalender'")).firstMatch
+        if strip.waitForExistence(timeout: 5) { strip.tap() } else { print("CHECK tree \(app.debugDescription.prefix(6000))") }
+        shot("c1-calendar")
+        let day = app.buttons.matching(NSPredicate(format: "label CONTAINS '14. Dezember 2026'")).firstMatch
+        day.tap()
+        shot("c2-day")
+        app.buttons["Gewicht eintragen"].firstMatch.tap()
+        shot("c3-add")
+        app.buttons["Speichern"].firstMatch.tap()
+        shot("c4-added")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Körpergewicht'")).firstMatch.press(forDuration: 1.5)
+        shot("c5-menu")
+        app.buttons["Eintrag löschen"].firstMatch.tap()
+        shot("c6-ask")
+        app.alerts.buttons["Löschen"].tap()
+        shot("c7-deleted")
+    }
+    @MainActor func testSwitch() {
+        let app = start([])
+        app.tabBars.buttons["Einstellungen"].tap()
+        let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Körpergewicht erfassen'")).firstMatch
+        func flip() { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
+        flip()
+        shot("t1-ask")
+        app.alerts.buttons["Abbrechen"].tap()
+        shot("t2-cancelled")
+        flip()
+        app.alerts.buttons["Einträge behalten"].tap()
+        shot("t3-off")
+        app.tabBars.buttons["Statistik"].tap()
+        shot("t4-stats")
+        app.tabBars.buttons["Einstellungen"].tap()
+        flip()
+        app.tabBars.buttons["Statistik"].tap()
+        shot("t5-back")
+    }
     @MainActor func testEmpty() {
         let app = start(["-noWeights"])
         shot("e1-card")
