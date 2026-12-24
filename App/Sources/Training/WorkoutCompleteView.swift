@@ -198,7 +198,7 @@ private struct CompletionCheckmark: View {
             Image(systemName: "checkmark.circle.fill")
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(.white, AppTheme.restFinishedBackground)
+                .foregroundStyle(.white, AppTheme.solidGreen)
                 .frame(width: size, height: size)
                 .scaleEffect(isShown || reduceMotion ? 1 : 0.3)
                 .opacity(isShown || reduceMotion ? 1 : 0)

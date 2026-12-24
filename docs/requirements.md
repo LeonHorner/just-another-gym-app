@@ -180,8 +180,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   instead, and both buttons show their values. Without a suggestion, for
   bodyweight exercises and for unchanged values there is only one button, because
   it already logs the suggestion. Resting, rest finished and ready each have
-  their own icon, label and badge, never only a different color. Android offers
-  the same in the workout notification.
+  their own icon, label and badge, never only a different color. Only a running
+  rest and a finished workout have a green background. The rest timer in the app
+  is green while it runs, too. Android offers the same in the workout
+  notification.
 - On Android the workout notification takes the place of the Live Activity. From
   Android 16 on it is a Live Update: it stays at the top of the lock screen, and
   a chip in the status bar shows the countdown, `0:00` when the rest is over, or

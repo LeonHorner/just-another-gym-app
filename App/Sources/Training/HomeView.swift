@@ -457,7 +457,7 @@ struct HomeView: View {
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(AppTheme.restFinishedBackground)
+                    .fill(AppTheme.solidGreen)
             )
             .contentShape(Rectangle())
         }
