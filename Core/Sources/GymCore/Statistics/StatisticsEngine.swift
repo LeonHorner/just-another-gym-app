@@ -168,8 +168,16 @@ public enum StatisticsEngine {
         guard let windowStart = calendar.date(byAdding: .day, value: -period.dayCount, to: now) else {
             return []
         }
-        let variantByID = Dictionary(uniqueKeysWithValues: variants.map { ($0.id, $0) })
-        let exerciseByID = Dictionary(uniqueKeysWithValues: exercises.map { ($0.id, $0) })
+        // Stored data can repeat an id after an import by an earlier version. The first entry
+        // counts.
+        let variantByID = Dictionary(
+            variants.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let exerciseByID = Dictionary(
+            exercises.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
 
         var totalsByMuscle: [String: (sets: Double, tonnage: Double)] = [:]
 
