@@ -318,7 +318,10 @@ logs it. The normative examples are in
   to an imported own exercise with the same name.
 - Own photos and short videos per variant are recorded with the camera or
   picked from the photo library and stored locally. External videos are only
-  linked, never copied into the app.
+  linked, never copied into the app. A link is a web address (http or https);
+  an address without a scheme gets https. Any other link cannot be saved and is
+  dropped when a backup is imported, and the host of a link is shown before it
+  is opened.
 
 ## AI plan suggestions
 
@@ -346,6 +349,10 @@ logs it. The normative examples are in
 - An import takes over the default weight unit only while no workout is logged.
   Otherwise the imported gyms keep the unit of the backup as their own.
 - Later: optional iCloud sync.
+- iOS: if the stored data cannot be opened when the app starts, the app says so
+  instead of stopping. It offers to try again, to share a copy of the data
+  files and to start with empty data. Starting empty sets the unreadable files
+  aside instead of deleting them.
 
 ## Settings
 

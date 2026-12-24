@@ -110,7 +110,11 @@
         "baseWeight": { "type": "number", "minimum": 0 },
         "availableWeights": { "type": "array", "items": { "type": "number", "minimum": 0 } },
         "settings": { "type": "string" },
-        "externalVideoURL": { "type": "string", "format": "uri" },
+        "externalVideoURL": {
+          "description": "Web address (http or https) of a reference video. Importers add https to an address without a scheme and drop any other value.",
+          "type": "string",
+          "format": "uri"
+        },
         "setup": {
           "description": "The user's own setup text. Absent if the variant shows the text of the matching standard exercise or none. Absent in older exports.",
           "type": "string"

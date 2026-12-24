@@ -121,7 +121,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(String(appLocalized: "Appearance"))
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                             Picker(
                                 String(appLocalized: "Appearance"),
                                 selection: Binding(
@@ -139,7 +139,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(String(appLocalized: "Language"))
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                             Picker(
                                 String(appLocalized: "Language"),
                                 selection: Binding(
@@ -176,7 +176,7 @@ struct SettingsView: View {
                                 Text(String(appLocalized: "Export JSON backup"))
                                 Text(backupStatusText)
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondaryText)
                             }
                         } icon: {
                             Image(systemName: "square.and.arrow.up")
@@ -246,7 +246,7 @@ struct SettingsView: View {
                 Section(String(appLocalized: "Privacy")) {
                     Text(String(appLocalized: "All training data stays strictly on your device. No account, no analytics, and no automatic cloud sync."))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
 
                 Section(String(appLocalized: "About")) {
@@ -344,7 +344,7 @@ struct SettingsView: View {
                 }
                 Button(String(appLocalized: "Cancel"), role: .cancel) {}
             } message: {
-                Text(String(appLocalized: "This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again. Export a JSON backup first if you want to keep a copy."))
+                Text(String(appLocalized: "This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again. Create a backup with photos and videos first if you want to keep a copy."))
             }
             .alert(
                 String(appLocalized: "Done"),
@@ -396,7 +396,7 @@ struct SettingsView: View {
                 Text(String(appLocalized: "Track body weight"))
                 Text(String(appLocalized: "Shown in the statistics, the calendar and while logging sets"))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
         }
         .alert(String(appLocalized: "Turn off body weight?"), isPresented: $asksAboutBodyWeights) {

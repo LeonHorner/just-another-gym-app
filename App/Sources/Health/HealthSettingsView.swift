@@ -107,7 +107,7 @@ struct HealthSettingsView: View {
                 if let hint {
                     Text(hint)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
             }
         }

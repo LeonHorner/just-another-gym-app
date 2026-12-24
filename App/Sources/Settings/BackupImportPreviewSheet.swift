@@ -33,7 +33,7 @@ struct BackupImportPreviewSheet: View {
                         ForEach(preview.warnings, id: \.self) { warning in
                             Text(warning)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         }
                     }
                 }

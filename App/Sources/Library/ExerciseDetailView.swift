@@ -37,7 +37,7 @@ struct ExerciseDetailView: View {
                         if !exercise.description.isEmpty {
                             Text(exercise.description)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         }
                     }
 
@@ -45,7 +45,7 @@ struct ExerciseDetailView: View {
                         if variants.isEmpty {
                             Text(String(appLocalized: "No exercise variants yet. Add one to log sets and track progress."))
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                         } else {
                             ForEach(variants) { variant in
                                 NavigationLink {
@@ -130,13 +130,13 @@ struct ExerciseDetailView: View {
             HStack(spacing: 8) {
                 Text(AppFormatting.weightKindLabel(variant.weightKind))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                 Text("·")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
                 Text(availabilitySummary(variant))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
             if let base = variant.baseWeight {
                 Label(
@@ -144,12 +144,12 @@ struct ExerciseDetailView: View {
                     systemImage: "scalemass"
                 )
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
             }
             if !variant.settings.isEmpty {
                 Label(variant.settings, systemImage: "slider.horizontal.3")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
         }
         .padding(.vertical, 2)

@@ -45,7 +45,7 @@ struct BodyWeightEditorSheet: View {
                                 .accessibilityValue("\(form.weightText) \(form.unit.rawValue)")
                             Text(form.unit.rawValue)
                                 .font(.title3.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondaryText)
                                 .accessibilityHidden(true)
                         }
                         stepButton(steps: 1, systemImage: "plus", label: String(appLocalized: "Increase"))

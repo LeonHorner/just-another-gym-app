@@ -85,7 +85,7 @@ struct PlateSetEditorView: View {
                 .focused($focusedEntry, equals: id)
                 .accessibilityLabel(String(appLocalized: "Weight"))
             Text(unit.rawValue)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
             Divider()
             TextField(String(appLocalized: "Count"), text: entry.countText)
                 .keyboardType(.numberPad)

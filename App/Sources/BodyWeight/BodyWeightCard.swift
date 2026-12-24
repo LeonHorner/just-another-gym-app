@@ -31,7 +31,7 @@ struct BodyWeightCard: View {
                         .foregroundStyle(Color.primary)
                     Text(String(appLocalized: "Optional. Helps with pull-ups, dips and other exercises that move your own body."))
                         .font(.caption)
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(Color.secondaryText)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
@@ -70,7 +70,7 @@ struct BodyWeightCard: View {
                             .font(.title.bold())
                         Text(caption(latest))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                             .multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 0)
