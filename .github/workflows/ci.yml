@@ -172,8 +172,8 @@ jobs:
         run: |
           xcodebuild -project App/JustAnotherGymApp.xcodeproj -scheme JustAnotherGymApp \
             -destination "id=$SIM_UDID" -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
-            -resultBundlePath build/check.xcresult -only-testing:CheckUITests test-without-building || true
+            CODE_SIGN_IDENTITY=- COMPILER_INDEX_STORE_ENABLE=NO \
+            -resultBundlePath build/check.xcresult -only-testing:CheckUITests test | grep -v "^ *t = " | tail -150 || true
           xcrun xcresulttool export attachments --path build/check.xcresult --output-path build/shots
           cd build/shots
           cat manifest.json

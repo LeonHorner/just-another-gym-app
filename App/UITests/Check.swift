@@ -35,6 +35,35 @@ final class Check: XCTestCase {
 
     @MainActor func testNormal() { run("n", []) }
     @MainActor func testLarge() { run("x", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]) }
+    @MainActor func testHealth() {
+        continueAfterFailure = true
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiCheck", "-healthCheck", "-noWeights", "-AppleLanguages", "(de)", "-AppleLocale", "de_AT"]
+        app.launch()
+        let result = app.staticTexts["checkResult"]
+        for round in 0..<30 {
+            Thread.sleep(forTimeInterval: 2)
+            if result.exists, result.label.hasPrefix("finished") { break }
+            for host in [app, XCUIApplication(bundleIdentifier: "com.apple.HealthPrivacyService")] {
+                let all = host.tables.cells.matching(NSPredicate(format: "label CONTAINS[c] 'aktivieren' OR label CONTAINS[c] 'turn on all'")).firstMatch
+                if all.exists { shot("h-permission\(round)"); all.tap(); Thread.sleep(forTimeInterval: 1) }
+                for name in ["Erlauben", "Allow"] where host.buttons[name].exists && host.buttons[name].isEnabled {
+                    host.buttons[name].tap()
+                }
+            }
+            if round == 8 { print("CHECK tree \(app.debugDescription.prefix(6000))") }
+        }
+        print("CHECK result \(result.label)")
+        shot("h9-result")
+    }
+
+    @MainActor func testHealthSettings() {
+        let app = start([])
+        app.tabBars.buttons["Einstellungen"].tap()
+        shot("s1-settings")
+        app.buttons["Apple Health"].firstMatch.tap()
+        shot("s2-health")
+    }
     @MainActor func testEmpty() {
         let app = start(["-noWeights"])
         shot("e1-card")
