@@ -24,6 +24,7 @@ import at.leonhorner.justanothergymapp.ui.training.SetTableLayout
 import java.util.Locale
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -95,6 +96,39 @@ class ActiveWorkoutEditingTests {
         assertEquals(listOf("175 lb", "175 lb"), shown)
         assertEquals(80.0, store.state.value.snapshot.sessions.single().exercises.single().sets.first().weight)
         assertEquals(listOf(80.0, 80.0), startWorkout(exerciseCount = 1, lastWeight = 80.0).weights())
+    }
+
+    // Discarding from the finish dialog
+
+    @Test
+    fun aCompletedPlanWorkoutCanBeDiscardedAgainAfterSomethingWasAdded() {
+        fun completedWorkout() = startWorkout(exerciseCount = 1, sets = 1, lastWeight = 60.0).apply {
+            enter(set = 0, weight = 60.0, log = true)
+        }
+        val added = store.saveExercise(Exercise(name = "Added"))
+
+        val withSet = completedWorkout()
+        assertFalse(withSet.state.value.canDiscard)
+        withSet.addWorkingSet(0)
+        assertTrue(withSet.state.value.canDiscard)
+
+        val withExercise = completedWorkout()
+        withExercise.addExerciseToSession(added.id, store)
+        assertTrue(withExercise.state.value.canDiscard)
+        withExercise.toggleSkipExercise(1)
+        assertFalse(withExercise.state.value.canDiscard)
+    }
+
+    @Test
+    fun aFreeWorkoutCanAlwaysBeDiscarded() {
+        val exercise = store.saveExercise(Exercise(name = "Added"))
+        store.saveVariant(Variant(exerciseId = exercise.id, gymAvailability = GymAvailability.allGyms, equipment = "Barbell", weightStep = 2.5))
+        val controller = ActiveWorkoutController.startFreeWorkout("Free", gymId = null, store = store)
+        controller.addExerciseToSession(exercise.id, store)
+        controller.exercises[0].sets.indices.forEach { controller.enter(set = it, weight = 60.0, log = true) }
+
+        assertTrue(controller.state.value.allPlannedSetsCompleted)
+        assertTrue(controller.state.value.canDiscard)
     }
 
     // Target of the running workout

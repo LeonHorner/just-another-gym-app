@@ -457,7 +457,6 @@ fun FinishWorkoutSheet(
 ) {
     val workout by controller.state.collectAsState()
     val elapsedSecs = Duration.between(workout.startedAt, controller.now()).seconds.toInt().coerceAtLeast(0)
-    val allDone = workout.allPlannedSetsCompleted
     var isConfirmingDiscard by remember { mutableStateOf(false) }
 
     if (isConfirmingDiscard) {
@@ -499,8 +498,7 @@ fun FinishWorkoutSheet(
                 TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.workout_continue_button))
                 }
-                // Match iOS decision: hide Discard once all planned working sets are completed.
-                if (!allDone) {
+                if (workout.canDiscard) {
                     TextButton(
                         onClick = { if (workout.hasLoggedSet) isConfirmingDiscard = true else onDiscard() },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),

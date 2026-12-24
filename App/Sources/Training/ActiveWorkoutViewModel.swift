@@ -243,14 +243,14 @@ final class ActiveWorkoutViewModel {
         }
     }
 
-    /// True once every planned, non-skipped exercise has all of its working sets completed.
-    /// Per UX decision, "Discard workout" is omitted from the finish dialog when this is true.
-    var allPlannedWorkingSetsCompleted: Bool {
-        let plannedActive = exercises.filter { $0.isPlanned && !$0.isSkipped }
-        guard !plannedActive.isEmpty else { return false }
-        return plannedActive.allSatisfy { item in
+    /// Per UX decision, a completed plan workout cannot be discarded from the finish dialog.
+    /// Sets and exercises added during the workout make it incomplete again until they are logged.
+    var canDiscard: Bool {
+        let active = exercises.filter { !$0.isSkipped }
+        guard active.contains(where: \.isPlanned) else { return true }
+        return active.contains { item in
             let working = item.sets.filter { $0.type == .working }
-            return !working.isEmpty && working.allSatisfy(\.isCompleted)
+            return working.isEmpty || !working.allSatisfy(\.isCompleted)
         }
     }
 

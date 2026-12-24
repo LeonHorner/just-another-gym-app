@@ -237,8 +237,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   names how many sets are lost.
   While a session is in progress, the primary button on the Training tab resumes
   it instead of starting a new one.
-  Once all planned non-skipped working sets are completed, the finish dialog
-  offers saving or returning to the session without a discard option.
+  Once all non-skipped working sets of a plan workout are completed, the finish
+  dialog offers saving or returning to the session without a discard option.
+  Adding a set or an exercise afterwards brings the option back until the
+  addition is logged. A free workout can always be discarded.
 - After saving, a "Workout complete" screen shows duration, working sets, volume
   (weight × repetitions, without assistance) and each exercise, and names what
   improved compared with the previous session of the same variant: more weight,
