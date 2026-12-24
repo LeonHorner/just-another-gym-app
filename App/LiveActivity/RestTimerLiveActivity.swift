@@ -88,6 +88,8 @@ struct RestTimerLiveActivity: Widget {
                 statusBadge(state: state)
                 Spacer(minLength: 8)
                 statusValue(state: state, countdownFont: .title.bold())
+                    // The digits need less than the line height; the Lock Screen cuts off everything above 160 pt.
+                    .padding(.vertical, state.phase == .resting ? -8 : 0)
             }
 
             if state.suggestionSummary == nil {
@@ -153,7 +155,7 @@ struct RestTimerLiveActivity: Widget {
             .background {
                 switch state.phase {
                 case .ready: Capsule().strokeBorder(Color.blue, lineWidth: 1.5)
-                case .resting: Capsule().fill(Self.restingBadge)
+                case .resting: Capsule().fill(Self.actionBlue)
                 case .restFinished, .workoutComplete: Capsule().fill(Color.white)
                 }
             }
@@ -221,7 +223,7 @@ struct RestTimerLiveActivity: Widget {
                     .foregroundStyle(isFinished ? Self.finishedBackground : Color.white)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(isFinished ? Color.white : Color.blue)
+                .tint(isFinished ? Color.white : Self.actionBlue)
                 .accessibilityLabel(Text("\(text("Check off", state)), \(state.targetSummary)"))
             }
         }
@@ -265,10 +267,11 @@ struct RestTimerLiveActivity: Widget {
                     Button(intent: CheckOffCurrentSetIntent()) {
                         Label(text("Check off", state), systemImage: "checkmark")
                             .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(.blue)
+                    .tint(Self.actionBlue)
                 }
             }
         case .restFinished:
@@ -305,10 +308,11 @@ struct RestTimerLiveActivity: Widget {
                 Button(intent: CheckOffCurrentSetIntent()) {
                     Label(text("Check off set", state), systemImage: "checkmark")
                         .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.blue)
+                .tint(Self.actionBlue)
             } else {
                 Text(text("Open app to enter weight", state))
                     .font(.caption)
@@ -363,7 +367,7 @@ struct RestTimerLiveActivity: Widget {
     /// Solid green that keeps white text at 6:1 or better in Light and Dark Mode.
     private static let finishedBackground = Color(red: 0.07, green: 0.42, blue: 0.18)
     /// Dark blue that keeps white text at 6:1 in Light and Dark Mode.
-    private static let restingBadge = Color(red: 0, green: 0.34, blue: 0.85)
+    private static let actionBlue = Color(red: 0, green: 0.34, blue: 0.85)
     /// Light green for text on the always black Dynamic Island.
     private static let finishedIslandAccent = Color(red: 0.54, green: 0.91, blue: 0.63)
 
