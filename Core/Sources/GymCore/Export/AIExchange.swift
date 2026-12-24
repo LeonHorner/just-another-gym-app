@@ -228,8 +228,16 @@ public enum AIExporter {
         let isoDate = ISO8601DateFormatter()
         isoDate.formatOptions = [.withFullDate]
 
-        let exerciseById = Dictionary(uniqueKeysWithValues: snapshot.exercises.map { ($0.id, $0) })
-        let variantById = Dictionary(uniqueKeysWithValues: snapshot.variants.map { ($0.id, $0) })
+        // Stored data can repeat an id after an import by an earlier version. The first entry
+        // counts.
+        let exerciseById = Dictionary(
+            snapshot.exercises.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let variantById = Dictionary(
+            snapshot.variants.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
 
         let recentSessions = snapshot.sessions
             .filter { $0.startedAt >= cutoff && $0.startedAt <= now }
