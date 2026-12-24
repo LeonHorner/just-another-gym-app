@@ -27,7 +27,7 @@ struct CRC32 {
 
     private var state: UInt32 = 0xFFFF_FFFF
 
-    var value: UInt32 { 0 }
+    var value: UInt32 { ~state }
 
     mutating func update(_ data: Data) {
         var current = state
@@ -240,7 +240,10 @@ public struct ZipArchiveReader {
 
     /// The position of the end record: the last one whose comment ends with the file.
     private static func endRecord(in tail: [UInt8]) -> Int? {
-        nil
+        stride(from: tail.count - endLength, through: 0, by: -1).first { position in
+            tail.uint32(at: position) == ZipSignature.end
+                && position + endLength + Int(tail.uint16(at: position + 20)) == tail.count
+        }
     }
 
     private static func parse(_ directory: [UInt8], count: Int, directoryOffset: Int) throws -> [Entry] {
