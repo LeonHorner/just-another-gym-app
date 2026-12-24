@@ -9,6 +9,6 @@ object BackupStatus {
     fun workoutsNotInBackup(sessions: List<WorkoutSession>, lastBackupAt: Instant?): Int {
         if (lastBackupAt == null) return sessions.size
         // A workout that was still running during the backup is not in it either.
-        return sessions.count { it.startedAt.plusSeconds((it.durationSeconds ?? 0).toLong()).isAfter(lastBackupAt) }
+        return sessions.count { it.startedAt.plusSeconds((it.durationSeconds ?: 0).toLong()).isAfter(lastBackupAt) }
     }
 }
