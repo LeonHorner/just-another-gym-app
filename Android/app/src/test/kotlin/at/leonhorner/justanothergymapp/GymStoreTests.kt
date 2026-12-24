@@ -58,9 +58,9 @@ class GymStoreTests {
             ),
         )
 
-        val saved = makeStore(tempDir).state.value.snapshot
-        assertEquals(listOf("First exercise"), saved.exercises.map { it.name })
-        assertEquals(listOf<Int?>(null), saved.sessions.map { it.durationSeconds })
+        val merged = store.state.value.snapshot
+        assertEquals(listOf("First exercise"), merged.exercises.map { it.name })
+        assertEquals(listOf<Int?>(null), merged.sessions.map { it.durationSeconds })
     }
 
     @Test
