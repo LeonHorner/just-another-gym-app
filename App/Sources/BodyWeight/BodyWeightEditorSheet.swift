@@ -104,6 +104,8 @@ struct BodyWeightEditorSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // The default of the smaller size is see-through and hard to read over the screen behind it.
+        .presentationBackground(Color(.systemGroupedBackground))
     }
 
     private var rangeHint: String {

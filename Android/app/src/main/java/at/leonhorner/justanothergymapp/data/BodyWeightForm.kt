@@ -28,9 +28,10 @@ data class BodyWeightForm(
         return BodyWeightEntry(id = id, measuredAt = measuredAt, weight = kilograms)
     }
 
-    /** Changes the weight by [steps] of 0.1 kg or 0.2 lb. */
+    /** Changes the weight by [steps] of 0.1 kg or 0.2 lb. Without a weight the first step shows a usual one to go on from. */
     fun moved(steps: Int): BodyWeightForm {
-        val current = AppFormatting.parseDecimalInput(weightText) ?: 0.0
+        val current = AppFormatting.parseDecimalInput(weightText)
+            ?: return copy(weightText = AppFormatting.formatNumber(if (unit == WeightUnit.kg) 70.0 else 150.0))
         val next = max(0.0, current + steps * if (unit == WeightUnit.kg) 0.1 else 0.2)
         return copy(weightText = AppFormatting.formatNumber(round(next * 10) / 10))
     }
