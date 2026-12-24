@@ -1,3 +1,4 @@
+import GymCore
 import SwiftData
 import SwiftUI
 
@@ -7,6 +8,17 @@ struct JustAnotherGymApp: App {
     @State private var preferences = AppPreferences()
 
     init() {
+        if ProcessInfo.processInfo.arguments.contains("-uiCheck") {
+            let store = GymStore.makePreviewStore()
+            if !ProcessInfo.processInfo.arguments.contains("-noWeights") {
+                for (index, weight) in [79.6, 79.2, 79.4, 78.9, 78.8, 79.0, 78.5, 78.3, 78.5, 78.1, 78.0, 78.2].enumerated() {
+                    store.saveBodyWeight(
+                        BodyWeightEntry(measuredAt: store.now().addingTimeInterval(Double(index - 11) * 7 * 86_400), weight: weight))
+                }
+            }
+            _store = State(initialValue: store)
+            return
+        }
         let container: ModelContainer
         do {
             container = try ModelContainerFactory.makeContainer(inMemory: false)
