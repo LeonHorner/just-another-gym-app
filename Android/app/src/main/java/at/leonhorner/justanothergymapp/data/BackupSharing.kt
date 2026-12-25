@@ -43,9 +43,16 @@ object BackupSharing {
 
     fun chooser(context: Context, json: String, now: Instant): Intent {
         val file = writeFile(File(context.cacheDir, "backup"), fileName(now), json)
+        return chooser(context, file, "application/json")
+    }
+
+    /** Directory for a backup with photos and videos, which other apps can read when it is shared. */
+    fun mediaDirectory(context: Context): File = File(context.cacheDir, "backup/media")
+
+    fun chooser(context: Context, file: File, mimeType: String): Intent {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val send = Intent(Intent.ACTION_SEND).apply {
-            type = "application/json"
+            type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_SUBJECT, file.name)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

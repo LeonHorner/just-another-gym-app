@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp.data
 
 import at.leonhorner.justanothergymapp.core.export.BackupCodec
 import at.leonhorner.justanothergymapp.core.export.BackupMergePreview
+import at.leonhorner.justanothergymapp.core.export.MediaBackupFile
 import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.ExerciseInstructions
@@ -515,6 +516,43 @@ class GymStore(
     }
 
     // MARK: - Backup & Import
+
+    /** All photos and videos that exist on the device, in the order of the variants. */
+    val storedMediaFiles: List<StoredMediaFile>
+        get() = _state.value.snapshot.variants.flatMap { variant ->
+            _state.value.localMediaByVariant[variant.id].orEmpty().mapNotNull { filename ->
+                mediaStorage.fileFor(filename)?.let { StoredMediaFile(variant.id, it) }
+            }
+        }
+
+    val storedMediaIds: Set<UUID>
+        get() = storedMediaFiles.mapNotNull { MediaBackupFile.idOfStoredFile(it.file.name) }.toSet()
+
+    /**
+     * Imports a backup and the media that was unpacked from it. Media whose variant does not exist afterwards is
+     * left out. Returns the number of added media files, or `null` when the import failed.
+     */
+    fun importBackup(imported: GymDataSnapshot, media: UnpackedMediaBackup?): Int? {
+        mergeImportedSnapshot(imported)
+        if (_state.value.lastError != null) return null
+        if (media == null) return 0
+        val variantIds = _state.value.snapshot.variants.map { it.id }.toSet()
+        val adopted = media.files.filter { it.variantId in variantIds }
+            .mapNotNull { file -> mediaStorage.adopt(file, media.directory)?.let { file.variantId to it } }
+        if (adopted.isEmpty()) return 0
+        updateState { current ->
+            val merged = current.localMediaByVariant.toMutableMap()
+            for ((variantId, filename) in adopted) {
+                merged[variantId] = (merged[variantId].orEmpty() + filename).distinct()
+            }
+            current.copy(localMediaByVariant = merged)
+        }
+        if (_state.value.lastError != null) {
+            adopted.forEach { (_, filename) -> mediaStorage.delete(filename) }
+            return null
+        }
+        return adopted.size
+    }
 
     fun exportBackupJson(): String = BackupCodec.export(_state.value.snapshot, exportedAt = now(), prettyPrinted = true)
 

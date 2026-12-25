@@ -19,10 +19,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.export.BackupMergePreview
+import at.leonhorner.justanothergymapp.data.UnpackedMediaBackup
 
 @Composable
 fun BackupImportPreviewSheet(
     preview: BackupMergePreview,
+    /** The photos and videos of the backup, or `null` for a backup without them. */
+    media: UnpackedMediaBackup?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -42,6 +45,8 @@ fun BackupImportPreviewSheet(
                     preview.skippedBodyWeightCount,
                 )
 
+                media?.let { PreviewRow(stringResource(R.string.backup_media), it.files.size, it.skippedCount) }
+
                 if (preview.warnings.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
                     preview.warnings.forEach { warning ->
@@ -55,8 +60,9 @@ fun BackupImportPreviewSheet(
             }
         },
         confirmButton = {
-            Button(onClick = onConfirm, enabled = preview.totalAdditions > 0) {
-                Text(pluralStringResource(R.plurals.backup_import_confirm, preview.totalAdditions, preview.totalAdditions))
+            val additions = preview.totalAdditions + (media?.files?.size ?: 0)
+            Button(onClick = onConfirm, enabled = additions > 0) {
+                Text(pluralStringResource(R.plurals.backup_import_confirm, additions, additions))
             }
         },
         dismissButton = {

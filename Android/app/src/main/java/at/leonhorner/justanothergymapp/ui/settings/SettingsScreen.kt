@@ -1,5 +1,7 @@
 package at.leonhorner.justanothergymapp.ui.settings
 
+import android.content.Context
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Warning
@@ -53,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.export.BackupMergePreview
 import at.leonhorner.justanothergymapp.core.export.BackupStatus
+import at.leonhorner.justanothergymapp.core.export.MediaBackup
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.data.AppAppearance
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -60,6 +64,8 @@ import at.leonhorner.justanothergymapp.data.AppLanguage
 import at.leonhorner.justanothergymapp.data.AppPreferences
 import at.leonhorner.justanothergymapp.data.BackupSharing
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.data.MediaBackupArchive
+import at.leonhorner.justanothergymapp.data.UnpackedMediaBackup
 import at.leonhorner.justanothergymapp.health.HealthFeature
 import at.leonhorner.justanothergymapp.health.HealthSync
 import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightSwitchRow
@@ -74,7 +80,12 @@ import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import at.leonhorner.justanothergymapp.ui.health.HealthSettingsSheet
 import at.leonhorner.justanothergymapp.ui.training.WorkoutHistorySheet
+import java.io.File
+import java.io.InputStream
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -97,7 +108,9 @@ fun SettingsScreen(
     var showBodyWeightDialog by remember { mutableStateOf(false) }
     var showHealthSheet by remember { mutableStateOf(false) }
     var showWorkoutsSheet by remember { mutableStateOf(false) }
-    var backupPreview by remember { mutableStateOf<BackupMergePreview?>(null) }
+    var backupPreview by remember { mutableStateOf<PendingBackupImport?>(null) }
+    var showMediaBackupSheet by remember { mutableStateOf(false) }
+    var isReadingBackup by remember { mutableStateOf(false) }
     var backupError by remember { mutableStateOf<String?>(null) }
     var showDeleteWorkoutsDialog by remember { mutableStateOf(false) }
     var showDeletePlansDialog by remember { mutableStateOf(false) }
@@ -131,14 +144,17 @@ fun SettingsScreen(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            runCatching {
-                val raw = context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-                    ?: error("Could not read file.")
-                store.previewBackup(raw)
-            }.onSuccess { preview ->
-                backupPreview = preview
-            }.onFailure { err ->
-                backupError = err.message ?: context.getString(R.string.settings_backup_error)
+            scope.launch {
+                isReadingBackup = true
+                try {
+                    backupPreview = readBackup(context, store, uri)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    importDirectory(context).deleteRecursively()
+                    backupError = mediaBackupProblem(context, e)
+                }
+                isReadingBackup = false
             }
         }
     }
@@ -336,8 +352,16 @@ fun SettingsScreen(
                     )
                     SettingsDivider()
                     SettingsActionRow(
+                        icon = Icons.Filled.PhotoLibrary,
+                        label = stringResource(R.string.media_backup_title),
+                        onClick = { showMediaBackupSheet = true },
+                    )
+                    SettingsDivider()
+                    SettingsActionRow(
                         icon = Icons.Filled.FileDownload,
                         label = stringResource(R.string.settings_import_backup),
+                        subtitle = if (isReadingBackup) stringResource(R.string.settings_reading_backup) else null,
+                        enabled = !isReadingBackup,
                         onClick = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
                     )
                 }
@@ -432,16 +456,27 @@ fun SettingsScreen(
         WorkoutHistorySheet(store = store, onDismiss = { showWorkoutsSheet = false })
     }
 
-    backupPreview?.let { preview ->
+    if (showMediaBackupSheet) {
+        MediaBackupSheet(store = store, preferences = preferences, onDismiss = { showMediaBackupSheet = false })
+    }
+
+    backupPreview?.let { pending ->
         BackupImportPreviewSheet(
-            preview = preview,
+            preview = pending.preview,
+            media = pending.media,
             onConfirm = {
-                store.mergeImportedSnapshot(preview.document.snapshot)
-                store.localizeStandardExercises(useGerman = AppFormatting.isGermanLocale())
+                // A failed import is reported by the store.
+                if (store.importBackup(pending.preview.document.snapshot, pending.media) != null) {
+                    store.localizeStandardExercises(useGerman = AppFormatting.isGermanLocale())
+                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_backup_imported)) }
+                }
+                importDirectory(context).deleteRecursively()
                 backupPreview = null
-                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_backup_imported)) }
             },
-            onDismiss = { backupPreview = null },
+            onDismiss = {
+                importDirectory(context).deleteRecursively()
+                backupPreview = null
+            },
         )
     }
 
@@ -507,6 +542,33 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsDivider() = GymSectionDivider(inset = 64.dp, verticalPadding = 0.dp)
+
+/** A backup that was read and waits for the confirmation of the user. */
+private class PendingBackupImport(val preview: BackupMergePreview, val media: UnpackedMediaBackup?)
+
+private fun importDirectory(context: Context): File = File(context.cacheDir, "media-import")
+
+/** Reads both kinds of backup. An archive is copied first, because reading it needs a file. */
+private suspend fun readBackup(context: Context, store: GymStore, uri: Uri): PendingBackupImport {
+    fun open(): InputStream = context.contentResolver.openInputStream(uri) ?: error("Could not read file.")
+    val isArchive = withContext(Dispatchers.IO) {
+        open().use { MediaBackup.isArchive(byteArrayOf(it.read().toByte(), it.read().toByte())) }
+    }
+    if (!isArchive) {
+        val raw = withContext(Dispatchers.IO) { open().use { it.readBytes().toString(Charsets.UTF_8) } }
+        return PendingBackupImport(store.previewBackup(raw), null)
+    }
+    val directory = importDirectory(context)
+    val archive = File(directory, "archive.zip")
+    withContext(Dispatchers.IO) {
+        directory.deleteRecursively()
+        directory.mkdirs()
+        open().use { input -> archive.outputStream().use { input.copyTo(it) } }
+    }
+    val media = MediaBackupArchive.unpack(archive, store.storedMediaIds, File(directory, "files"))
+    archive.delete()
+    return PendingBackupImport(store.previewBackup(media.document), media)
+}
 
 @Composable
 private fun SettingsActionRow(

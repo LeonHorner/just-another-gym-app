@@ -1,5 +1,6 @@
 package at.leonhorner.justanothergymapp.data
 
+import at.leonhorner.justanothergymapp.core.export.MediaBackupFile
 import java.io.File
 import java.util.UUID
 
@@ -23,6 +24,13 @@ class LocalMediaStorage(private val baseDir: File) {
         return filename
     }
 
+    /** Moves an imported file from [directory] to the other media. Returns its name, or `null` when that failed. */
+    fun adopt(file: MediaBackupFile, directory: File): String? {
+        val filename = filename(file)
+        val target = File(mediaDir, filename)
+        return filename.takeIf { target.exists() || File(directory, filename).renameTo(target) }
+    }
+
     fun fileFor(filename: String): File? {
         if (filename.isBlank() || filename.contains('/') || filename.contains('\\')) return null
         val file = File(mediaDir, filename)
@@ -37,5 +45,10 @@ class LocalMediaStorage(private val baseDir: File) {
         val dir = File(baseDir, "VariantMedia")
         if (!dir.exists()) return
         dir.listFiles()?.forEach { it.delete() }
+    }
+
+    companion object {
+        /** Name of an imported file. It keeps the id, so that another import recognizes the file. */
+        fun filename(file: MediaBackupFile): String = "${file.id}.${file.fileExtension}"
     }
 }
