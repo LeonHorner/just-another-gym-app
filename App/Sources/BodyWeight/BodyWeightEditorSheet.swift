@@ -6,6 +6,7 @@ import SwiftUI
 struct BodyWeightEditorSheet: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let editedEntry: BodyWeightEntry?
     private let now: Date
@@ -13,6 +14,9 @@ struct BodyWeightEditorSheet: View {
     @State private var originalForm: BodyWeightForm
     @State private var showsError = false
     @State private var asksToDelete = false
+    /// Leaves room for the buttons, which `.medium` cuts off on small iPhones.
+    @ScaledMetric(relativeTo: .body) private var newEntryHeight: CGFloat = 430
+    @ScaledMetric(relativeTo: .body) private var editedEntryHeight: CGFloat = 510
 
     init(entry: BodyWeightEntry?, store: GymStore, day: Date? = nil) {
         editedEntry = entry
@@ -122,7 +126,11 @@ struct BodyWeightEditorSheet: View {
                 Text(String(appLocalized: "The body weight of \(day) is removed."))
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents(
+            dynamicTypeSize.isAccessibilitySize
+                ? [.large]
+                : [.height(editedEntry == nil ? newEntryHeight : editedEntryHeight), .large]
+        )
         // The default of the smaller size is see-through and hard to read over the screen behind it.
         .presentationBackground(Color(.systemGroupedBackground))
     }

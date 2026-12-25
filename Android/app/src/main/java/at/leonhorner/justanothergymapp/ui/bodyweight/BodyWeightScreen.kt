@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +39,7 @@ import at.leonhorner.justanothergymapp.core.model.BodyWeightSource
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.ui.components.ChartDateAxis
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymListRow
@@ -168,17 +168,20 @@ private fun DevelopmentCard(store: GymStore, entries: List<BodyWeightEntry>, uni
                 stringResource(R.string.body_weight_chart, shown.size, lowest, highest)
             Row(
                 modifier =
-                    Modifier.fillMaxWidth().height(180.dp).clearAndSetSemantics {
+                    Modifier.fillMaxWidth().clearAndSetSemantics {
                         contentDescription = description
                     }
             ) {
-                BodyWeightLine(
-                    shown,
-                    showsPoints = true,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    BodyWeightLine(
+                        shown,
+                        showsPoints = true,
+                        modifier = Modifier.fillMaxWidth().height(180.dp),
+                    )
+                    ChartDateAxis(shown.first().measuredAt, shown.last().measuredAt)
+                }
                 Column(
-                    modifier = Modifier.fillMaxHeight().padding(start = 8.dp),
+                    modifier = Modifier.height(180.dp).padding(start = 8.dp),
                     verticalArrangement =
                         if (lowest == highest) Arrangement.Center else Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.End,

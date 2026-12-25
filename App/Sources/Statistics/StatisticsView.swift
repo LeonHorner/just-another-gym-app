@@ -241,7 +241,7 @@ struct StatisticsView: View {
                             Text(AppFormatting.localizedMuscle(entry.muscle))
                                 .font(.subheadline.weight(.medium))
                             Text(
-                                "\(String(appLocalized: "\(AppFormatting.formatNumber(entry.workingSets)) sets")) · \(AppFormatting.formatVolume(entry.tonnage, unit: store.weightUnit))"
+                                "\(AppFormatting.formatSetCount(entry.workingSets)) · \(AppFormatting.formatVolume(entry.tonnage, unit: store.weightUnit))"
                             )
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondaryText)
@@ -251,13 +251,8 @@ struct StatisticsView: View {
                             Text(AppFormatting.localizedMuscle(entry.muscle))
                                 .font(.subheadline.weight(.medium))
                             Spacer()
-                            Text(
-                                String(
-                                    appLocalized:
-                                        "\(AppFormatting.formatNumber(entry.workingSets)) sets"
-                                )
-                            )
-                            .font(.subheadline.monospacedDigit())
+                            Text(AppFormatting.formatSetCount(entry.workingSets))
+                                .font(.subheadline.monospacedDigit())
                             Text("·")
                                 .foregroundStyle(.tertiary)
                             Text(AppFormatting.formatVolume(entry.tonnage, unit: store.weightUnit))

@@ -80,8 +80,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - The active workout, its overview, the mini-bar and the Live Activity show the
   used variant next to the exercise name.
 - Deleting a plan, exercise, variant or gym asks for confirmation.
-- Closing an editor (plan, exercise, variant, logged workout) with unsaved
-  changes asks whether to discard them. Attachments are only deleted once the
+- Closing an editor (plan, exercise, variant, logged workout, body weight on
+  Android) with unsaved changes asks whether to discard them. Attachments are only deleted once the
   edit is saved or discarded.
 - Muscle groups are selected from a fixed list. Imported groups stay selectable.
 - The exercise search also finds muscle groups in the app language. When adding
