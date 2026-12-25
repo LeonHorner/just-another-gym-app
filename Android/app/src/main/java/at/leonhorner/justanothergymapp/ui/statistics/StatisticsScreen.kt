@@ -50,7 +50,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Variant
@@ -306,10 +305,11 @@ fun StatisticsScreen(
                         muscleVolumes.forEach { entry ->
                             val fraction = (entry.workingSets / maxSets).toFloat().coerceIn(0f, 1f)
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                Row(
+                                // The numbers move below the muscle when both do not fit.
+                                FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
+                                    itemVerticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
                                         text =
@@ -318,9 +318,8 @@ fun StatisticsScreen(
                                             MaterialTheme.typography.bodyMedium.copy(
                                                 fontWeight = FontWeight.Medium
                                             ),
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.padding(end = 8.dp),
                                     )
-                                    Spacer(Modifier.width(8.dp))
                                     Text(
                                         text =
                                             "${setCountText(entry.workingSets)} · ${
@@ -383,8 +382,6 @@ fun StatisticsScreen(
                     ) {
                         Text(
                             text = variantDisplayName(activeVariant),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                         Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
