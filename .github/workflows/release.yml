@@ -34,7 +34,7 @@ jobs:
     # Only the repository owner releases, and only from main.
     name: Plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 40 # waits up to 30 minutes for a running CI
     permissions:
       contents: read
       checks: read # read the CI result of the commit
@@ -58,7 +58,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: plan
-        uses: LeonHorner/gantryline/release-plan@c09bb3afcaf085665121ae843f5202d96030bf74 # replaced with v1.0.0 before the merge
+        uses: LeonHorner/gantryline/release-plan@4f62ab6dfdfdad38db217cc81ee4a8e27a1bd664 # replaced with v1.0.0 before the merge
         with:
           channel: ${{ inputs.channel }}
           allow-minor: ${{ inputs.allow_minor }}
@@ -91,7 +91,7 @@ jobs:
       contents: write # create the tag and the GitHub Release
       actions: read # download the notes and files of this run
     steps:
-      - uses: LeonHorner/gantryline/release-publish@c09bb3afcaf085665121ae843f5202d96030bf74 # replaced with v1.0.0 before the merge
+      - uses: LeonHorner/gantryline/release-publish@4f62ab6dfdfdad38db217cc81ee4a8e27a1bd664 # replaced with v1.0.0 before the merge
         with:
           version: ${{ needs.plan.outputs.version }}
           files: |

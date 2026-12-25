@@ -61,7 +61,10 @@ must have succeeded too. In every other case, also when GitHub does not answer,
 This works only for pull requests that were up to date with `main` when they were
 tested. `ci` succeeds on the `main` commit in both cases, so a release can start.
 
-A change to `ci.yml` or `tools/ci/` runs every job. The App job builds
+The comparison is the shared action `reuse-checks` of
+[Gantryline](https://github.com/LeonHorner/gantryline).
+
+A change to `ci.yml` runs every job. The App job builds
 only for the Simulator it tests on. Do not boot the Simulator during the build:
 on the runners that slows the build down by more than the boot takes.
 

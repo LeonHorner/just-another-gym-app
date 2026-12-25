@@ -42,7 +42,7 @@ makes it a major one, while the version stays `1.0.0`.
 
 Only the repository owner can run it. The workflow
 
-1. checks that CI succeeded for the commit and that the Android release key is
+1. checks that CI succeeded for the commit (waiting up to 30 minutes if it is still running) and that the Android release key is
    available, determines the next version and checks its approval,
 2. builds the unsigned iOS IPA and the signed Android APK with that version
    (iOS uses the numeric base `X.Y.Z` as `CFBundleShortVersionString` because
