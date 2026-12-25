@@ -40,6 +40,9 @@ updates:
     commit-message:
       prefix: ci
       include: scope
+    ignore:
+      # Gantryline opens its own update pull requests.
+      - dependency-name: "LeonHorner/gantryline*"
     groups:
       actions:
         patterns: ["*"]
