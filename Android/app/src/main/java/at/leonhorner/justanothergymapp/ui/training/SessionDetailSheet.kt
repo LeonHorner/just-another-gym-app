@@ -83,6 +83,8 @@ fun SessionDetailSheet(
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var showAddExercise by remember { mutableStateOf(false) }
     var showDiscardConfirmation by remember { mutableStateOf(false) }
+    // Kept while the workout is open, so that the card can confirm the updated plan.
+    var planUpdate by remember(session.id) { mutableStateOf(store.planUpdate(session)) }
     val variantById = state.snapshot.variants.associateBy { it.id }
     val exerciseById = state.snapshot.exercises.associateBy { it.id }
     val weightUnit = state.snapshot.weightUnitForGym(session.gymId)
@@ -110,7 +112,10 @@ fun SessionDetailSheet(
                     onClick = {
                         val hasChanges = editing.hasChanges
                         editing = editing.commit()
-                        if (hasChanges) store.saveSession(editing.session)
+                        if (hasChanges) {
+                            store.saveSession(editing.session)
+                            planUpdate = null
+                        }
                     }
                 ) {
                     Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold)
@@ -128,6 +133,11 @@ fun SessionDetailSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { SessionDetails(editing.session, state.snapshot) }
+            planUpdate
+                ?.takeUnless { editing.isEditing }
+                ?.let { update ->
+                    item { PlanUpdateCard(update, editing.session.startedAt, store) }
+                }
             itemsIndexed(editing.session.exercises) { index, entry ->
                 val variant = variantById[entry.variantId]
                 GymSectionCard(header = variant?.let { exerciseById[it.exerciseId]?.name } ?: "—") {

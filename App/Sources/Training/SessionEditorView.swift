@@ -12,6 +12,8 @@ struct SessionEditorView: View {
     @State private var confirmDelete = false
     @State private var confirmDiscard = false
     @State private var showAddExercise = false
+    /// Kept while the workout is open, so that the card can confirm the updated plan.
+    @State private var planUpdate: PlanUpdate?
 
     /// A pushed workout is left with the back button instead of "Done".
     private let isPushed: Bool
@@ -28,6 +30,14 @@ struct SessionEditorView: View {
     var body: some View {
         List {
             detailsSection
+
+            if let planUpdate, !editing.isEditing {
+                Section {
+                    PlanUpdateCard(update: planUpdate, workoutDate: editing.session.startedAt)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
 
             ForEach(editing.session.exercises.indices, id: \.self) { exIdx in
                 exerciseSection(exIdx)
@@ -51,6 +61,9 @@ struct SessionEditorView: View {
             }
         }
         .dismissibleKeyboard()
+        .onAppear {
+            if planUpdate == nil { planUpdate = store.planUpdate(for: editing.session) }
+        }
         .navigationTitle(
             editing.isEditing
                 ? String(appLocalized: "Edit workout") : store.workoutTitle(for: editing.session)
@@ -110,6 +123,7 @@ struct SessionEditorView: View {
                     Keyboard.dismiss()
                     if let changed = editing.commit() {
                         store.saveSession(changed)
+                        planUpdate = nil
                     }
                 }
             }
