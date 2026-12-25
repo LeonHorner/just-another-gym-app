@@ -49,7 +49,6 @@ below:
 | Spec files | `ubuntu-24.04` | every JSON file in `spec/` parses | all |
 | Agent skill pointers | `ubuntu-24.04` | `.claude/skills` is in sync | all |
 | Release tools | `ubuntu-24.04` | tests of the version of builds without a release | all |
-| Secret scan | `ubuntu-24.04` | no credentials in the Git history (gitleaks) | all |
 | Dependency review | `ubuntu-24.04` | pull requests only: no vulnerable or AGPL-incompatible runtime dependencies | all |
 | `ci` | `ubuntu-24.04` | aggregates all jobs; required status check | all |
 

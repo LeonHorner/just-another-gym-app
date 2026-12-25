@@ -43,10 +43,6 @@ pull request that the app was not built locally.
 
 ## Security findings
 
-**Secret scan** fails when a commit contains credentials. Revoke a real one
-first and tell the maintainer; list a false positive by its fingerprint from the
-log in `.gitleaksignore`.
-
 **Dependency review** fails when a pull request adds a dependency with a high
 or critical vulnerability or an AGPL-incompatible license: choose a patched
 version or another dependency. Never add the package to an allow list without
