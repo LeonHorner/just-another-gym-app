@@ -61,7 +61,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   confirmation lists the changes; confirming takes over all of them as a new
   version of the plan, cancelling leaves the plan as it is.
   Nothing is offered for free workouts or when the day was edited during the
-  workout.
+  workout. The details of the last 20 workouts offer the same, so that the update
+  can be made up for later. Editing the workout or a change of the day ends the
+  offer.
 
 ## Gyms and exercise variants
 
@@ -78,8 +80,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - The active workout, its overview, the mini-bar and the Live Activity show the
   used variant next to the exercise name.
 - Deleting a plan, exercise, variant or gym asks for confirmation.
-- Closing an editor (plan, exercise, variant, logged workout) with unsaved
-  changes asks whether to discard them. Attachments are only deleted once the
+- Closing an editor (plan, exercise, variant, logged workout, body weight on
+  Android) with unsaved changes asks whether to discard them. Attachments are only deleted once the
   edit is saved or discarded.
 - Muscle groups are selected from a fixed list. Imported groups stay selectable.
 - The exercise search also finds muscle groups in the app language. When adding

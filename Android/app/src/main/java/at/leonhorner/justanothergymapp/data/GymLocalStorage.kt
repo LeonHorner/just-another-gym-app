@@ -2,10 +2,25 @@ package at.leonhorner.justanothergymapp.data
 
 import at.leonhorner.justanothergymapp.core.export.BackupCodec
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
+import at.leonhorner.justanothergymapp.core.model.WorkoutLayoutEntry
 import java.io.File
 import java.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+
+/**
+ * How the exercises of a workout were arranged, which a saved workout does not say. With it the
+ * workout can be compared with its plan later. Not part of a backup.
+ */
+@Serializable
+data class RecentWorkoutLayout(
+    val sessionId: String,
+    val layout: List<WorkoutLayoutEntry>,
+) {
+    companion object {
+        const val LIMIT = 20
+    }
+}
 
 @Serializable
 data class GymLocalMeta(
@@ -16,6 +31,7 @@ data class GymLocalMeta(
     val hasRequestedNotificationPermission: Boolean = false,
     val localMediaByVariant: Map<String, List<String>> = emptyMap(),
     val offeredStandardExerciseIds: List<String> = emptyList(),
+    val recentWorkoutLayouts: List<RecentWorkoutLayout> = emptyList(),
 ) {
     companion object {
         const val CURRENT_VERSION = 1

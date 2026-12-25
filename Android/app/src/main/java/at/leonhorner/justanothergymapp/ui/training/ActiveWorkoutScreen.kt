@@ -98,6 +98,7 @@ import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.RestTimerController
 import at.leonhorner.justanothergymapp.training.SetInputRules
 import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
+import at.leonhorner.justanothergymapp.ui.components.BarFontScale
 import at.leonhorner.justanothergymapp.ui.components.ExercisePickerSheet
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
 import at.leonhorner.justanothergymapp.ui.components.GymListRow
@@ -263,21 +264,23 @@ fun ActiveWorkoutScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(
-                            text = workout.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text =
-                                "${AppFormatting.formatCountdown(elapsedSeconds)} · ${
+                    BarFontScale {
+                        Column {
+                            Text(
+                                text = workout.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text =
+                                    "${AppFormatting.formatCountdown(elapsedSeconds)} · ${
                                 stringResource(R.string.notif_sets_progress, workout.completedWorkingSetCount, workout.totalWorkingSetCount)
                             }",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 },
                 navigationIcon = {

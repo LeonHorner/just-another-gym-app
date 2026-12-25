@@ -134,14 +134,17 @@ fun <T> GymSegmentedSelector(
                         )
                         .padding(horizontal = 6.dp, vertical = 8.dp),
             ) {
-                Text(
-                    text = labelFor(option),
-                    style = MaterialTheme.typography.labelLarge,
-                    color =
-                        if (isSelected) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+                // The segments share one line, so the largest fonts would break the words.
+                BarFontScale {
+                    Text(
+                        text = labelFor(option),
+                        style = MaterialTheme.typography.labelLarge,
+                        color =
+                            if (isSelected) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
     }

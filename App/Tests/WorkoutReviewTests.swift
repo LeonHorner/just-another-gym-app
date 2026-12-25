@@ -213,8 +213,7 @@ struct WorkoutReviewTests {
         return CompletedWorkout(
             session: session,
             title: vm.title,
-            store: store,
-            layout: vm.workoutLayout()
+            store: store
         )
     }
 
@@ -249,6 +248,51 @@ struct WorkoutReviewTests {
         #expect(stored.latestVersion?.days.first?.exercises.map(\.sets) == [4])
         #expect(stored.versions.contains { $0.days == plan.versions[0].days })
         #expect(!update.isOpen(in: stored))
+    }
+
+    @Test("The saved workout offers the update until it is edited")
+    func savedWorkoutOffersPlanUpdateUntilEdited() throws {
+        let (store, _, vm) = try startPlanWorkout()
+        vm.removeExercise(at: 1)
+        let completed = try complete(vm, store: store)
+        var session = try #require(store.snapshot.sessions.first)
+
+        #expect(store.planUpdate(for: session) != nil)
+        #expect(store.planUpdate(for: session) == completed.planUpdate)
+
+        session.durationSeconds = 60
+        store.saveSession(session)
+
+        #expect(store.planUpdate(for: session) == nil)
+    }
+
+    @Test("Only the last workouts keep their arrangement, and deleting removes it")
+    func arrangementsAreLimitedAndRemoved() throws {
+        let userDefaults = try #require(UserDefaults(suiteName: "layouts-\(UUID().uuidString)"))
+        let layouts = RecentWorkoutLayouts(userDefaults: userDefaults)
+        let entry = WorkoutLayoutEntry(
+            planIndex: 0,
+            exerciseId: UUID(),
+            workingSets: 3,
+            hasLoggedWorkingSet: true,
+            repRange: .hypertrophy,
+            restSeconds: 90,
+            supersetGroup: 1
+        )
+        let sessionIds = (0...RecentWorkoutLayouts.limit).map { _ in UUID() }
+        for id in sessionIds {
+            layouts.set([entry], of: id)
+        }
+
+        #expect(layouts.layout(of: sessionIds[0]).isEmpty)
+        #expect(layouts.layout(of: sessionIds[1]) == [entry])
+
+        layouts.set([], of: sessionIds[1])
+        #expect(layouts.layout(of: sessionIds[1]).isEmpty)
+        #expect(layouts.layout(of: sessionIds[2]) == [entry])
+
+        layouts.removeAll()
+        #expect(layouts.layout(of: sessionIds[2]).isEmpty)
     }
 
     @Test("Substituted, restored and added exercises keep their origin in the plan")

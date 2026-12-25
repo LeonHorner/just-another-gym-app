@@ -6,12 +6,15 @@ import SwiftUI
 struct SessionEditorView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var editing: SessionEditing
     @State private var confirmDelete = false
     @State private var confirmDiscard = false
     @State private var showAddExercise = false
+    /// Kept while the workout is open, so that the card can confirm the updated plan.
+    @State private var planUpdate: PlanUpdate?
 
     /// A pushed workout is left with the back button instead of "Done".
     private let isPushed: Bool
@@ -28,6 +31,14 @@ struct SessionEditorView: View {
     var body: some View {
         List {
             detailsSection
+
+            if let planUpdate, !editing.isEditing {
+                Section {
+                    PlanUpdateCard(update: planUpdate, workoutDate: editing.session.startedAt)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
 
             ForEach(editing.session.exercises.indices, id: \.self) { exIdx in
                 exerciseSection(exIdx)
@@ -51,6 +62,9 @@ struct SessionEditorView: View {
             }
         }
         .dismissibleKeyboard()
+        .onAppear {
+            if planUpdate == nil { planUpdate = store.planUpdate(for: editing.session) }
+        }
         .navigationTitle(
             editing.isEditing
                 ? String(appLocalized: "Edit workout") : store.workoutTitle(for: editing.session)
@@ -110,6 +124,7 @@ struct SessionEditorView: View {
                     Keyboard.dismiss()
                     if let changed = editing.commit() {
                         store.saveSession(changed)
+                        planUpdate = nil
                     }
                 }
             }
@@ -215,7 +230,9 @@ struct SessionEditorView: View {
         return layout {
             Text(title)
                 .font(.subheadline)
-                .foregroundStyle(set.type == .warmUp ? .orange : .secondaryText)
+                .foregroundStyle(
+                    set.type == .warmUp ? AppTheme.warningText(for: colorScheme) : .secondaryText
+                )
             if !dynamicTypeSize.isAccessibilitySize {
                 Spacer(minLength: 8)
             }
@@ -253,7 +270,9 @@ struct SessionEditorView: View {
             setTypeMenu(exIdx: exIdx, setIdx: setIdx) {
                 Text(isWarmUp ? "W" : "\(workingSetNumber(exIdx: exIdx, setIdx: setIdx))")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(isWarmUp ? Color.orange : Color.secondaryText)
+                    .foregroundStyle(
+                        isWarmUp ? AppTheme.warningText(for: colorScheme) : Color.secondaryText
+                    )
                     .frame(width: 28, alignment: .leading)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -271,7 +290,10 @@ struct SessionEditorView: View {
             setTypeMenu(exIdx: exIdx, setIdx: setIdx) {
                 Text(setTitle(exIdx: exIdx, setIdx: setIdx))
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(set.type == .warmUp ? Color.orange : Color.secondaryText)
+                    .foregroundStyle(
+                        set.type == .warmUp
+                            ? AppTheme.warningText(for: colorScheme) : Color.secondaryText
+                    )
                     .frame(minHeight: 44)
             }
 

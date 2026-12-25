@@ -7,6 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,7 +50,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Variant
@@ -64,6 +64,7 @@ import at.leonhorner.justanothergymapp.data.lastTrainedVariantId
 import at.leonhorner.justanothergymapp.data.variantOptions
 import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightCard
 import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
+import at.leonhorner.justanothergymapp.ui.components.ChartDateAxis
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
@@ -202,12 +203,13 @@ fun StatisticsScreen(
                         MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 )
                 Spacer(Modifier.height(10.dp))
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    itemVerticalAlignment = Alignment.Bottom,
                 ) {
-                    Column {
+                    Column(modifier = Modifier.padding(end = 16.dp)) {
                         Text(
                             text = AppFormatting.formatNumber(frequencySummary.sessionsPerWeek),
                             style =
@@ -222,7 +224,7 @@ fun StatisticsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Column(horizontalAlignment = Alignment.End) {
+                    Column {
                         Text(
                             text = "${frequencySummary.totalSessionsInWindow}",
                             style =
@@ -254,8 +256,6 @@ fun StatisticsScreen(
                                 text = recency.dayName,
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
@@ -305,10 +305,11 @@ fun StatisticsScreen(
                         muscleVolumes.forEach { entry ->
                             val fraction = (entry.workingSets / maxSets).toFloat().coerceIn(0f, 1f)
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                Row(
+                                // The numbers move below the muscle when both do not fit.
+                                FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
+                                    itemVerticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
                                         text =
@@ -317,14 +318,11 @@ fun StatisticsScreen(
                                             MaterialTheme.typography.bodyMedium.copy(
                                                 fontWeight = FontWeight.Medium
                                             ),
-                                        modifier = Modifier.weight(1f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(end = 8.dp),
                                     )
-                                    Spacer(Modifier.width(8.dp))
                                     Text(
                                         text =
-                                            "${stringResource(R.string.stats_sets_format, AppFormatting.formatNumber(entry.workingSets))} · ${
+                                            "${setCountText(entry.workingSets)} · ${
                                             AppFormatting.formatVolume(entry.tonnage, state.weightUnit)
                                         }",
                                         style = MaterialTheme.typography.labelMedium,
@@ -381,11 +379,11 @@ fun StatisticsScreen(
                     OutlinedButton(
                         onClick = { showVariantPicker = true },
                         modifier = Modifier.fillMaxWidth(),
+                        // Less than the default, so that long exercise names fit with large fonts.
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Text(
                             text = variantDisplayName(activeVariant),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                         Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
@@ -453,7 +451,7 @@ fun StatisticsScreen(
                             selectedIndex = selectedPointIndex,
                             onSelectIndex = { selectedPointIndex = it },
                             modifier =
-                                Modifier.fillMaxWidth().height(190.dp).semantics {
+                                Modifier.fillMaxWidth().semantics {
                                     contentDescription = chartDesc
                                 },
                         )
@@ -633,11 +631,22 @@ fun StatisticsScreen(
 }
 
 @Composable
+private fun setCountText(sets: Double): String {
+    val shown = AppFormatting.roundSetCount(sets)
+    return if (shown == 1.0) {
+        stringResource(R.string.stats_one_set)
+    } else {
+        stringResource(R.string.stats_sets_format, AppFormatting.formatNumber(shown))
+    }
+}
+
+@Composable
 private fun RecordRow(
     label: String,
     value: String,
 ) {
-    Row(
+    // The value moves below the label when both do not fit side by side.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -645,6 +654,7 @@ private fun RecordRow(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(end = 16.dp),
         )
         Text(
             text = value,
@@ -674,7 +684,7 @@ private fun ProgressLineChart(
 
     Row(modifier = modifier) {
         Column(
-            modifier = Modifier.fillMaxHeight().padding(end = 6.dp, top = 4.dp, bottom = 4.dp),
+            modifier = Modifier.height(190.dp).padding(end = 6.dp, top = 4.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.End,
         ) {
@@ -689,80 +699,88 @@ private fun ProgressLineChart(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Canvas(
-            modifier =
-                Modifier.weight(1f).fillMaxHeight().pointerInput(points) {
-                    detectTapGestures { offset ->
-                        if (points.isEmpty()) return@detectTapGestures
-                        val pad = 16f
-                        val usableWidth = (size.width - pad * 2f).coerceAtLeast(1f)
-                        val idx =
-                            if (points.size == 1) {
-                                0
-                            } else {
-                                points.indices.minByOrNull { i ->
-                                    val x = pad + (i.toFloat() / (points.size - 1)) * usableWidth
-                                    abs(offset.x - x)
-                                } ?: 0
-                            }
-                        onSelectIndex(idx)
-                    }
-                }
-        ) {
-            val padX = 16f
-            val padY = 16f
-            val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
-            val usableH = (size.height - padY * 2f).coerceAtLeast(1f)
-
-            // Horizontal reference lines
-            listOf(0f, 0.5f, 1f).forEach { frac ->
-                val y = padY + frac * usableH
-                drawLine(
-                    color = gridColor,
-                    start = Offset(padX, y),
-                    end = Offset(size.width - padX, y),
-                    strokeWidth = 1.5f,
-                )
-            }
-
-            val coords = values.mapIndexed { idx, v ->
-                val x =
-                    if (values.size == 1) {
-                        size.width / 2f
-                    } else {
-                        padX + (idx.toFloat() / (values.size - 1)) * usableW
-                    }
-                val normY = ((v - minVal) / (maxVal - minVal)).toFloat().coerceIn(0f, 1f)
-                val y = padY + (1f - normY) * usableH
-                Offset(x, y)
-            }
-
-            if (coords.size >= 2) {
-                val path =
-                    Path().apply {
-                        moveTo(coords.first().x, coords.first().y)
-                        for (i in 1 until coords.size) {
-                            lineTo(coords[i].x, coords[i].y)
+        Column(modifier = Modifier.weight(1f)) {
+            Canvas(
+                modifier =
+                    Modifier.fillMaxWidth().height(190.dp).pointerInput(points) {
+                        detectTapGestures { offset ->
+                            if (points.isEmpty()) return@detectTapGestures
+                            val pad = 16f
+                            val usableWidth = (size.width - pad * 2f).coerceAtLeast(1f)
+                            val idx =
+                                if (points.size == 1) {
+                                    0
+                                } else {
+                                    points.indices.minByOrNull { i ->
+                                        val x =
+                                            pad + (i.toFloat() / (points.size - 1)) * usableWidth
+                                        abs(offset.x - x)
+                                    } ?: 0
+                                }
+                            onSelectIndex(idx)
                         }
                     }
-                drawPath(
-                    path = path,
-                    color = primaryColor,
-                    style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
-                )
-            }
+            ) {
+                val padX = 16f
+                val padY = 16f
+                val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
+                val usableH = (size.height - padY * 2f).coerceAtLeast(1f)
 
-            coords.forEachIndexed { idx, pt ->
-                val isSelected =
-                    selectedIndex == idx || (selectedIndex == null && idx == coords.lastIndex)
-                if (isSelected) {
-                    drawCircle(color = primaryColor.copy(alpha = 0.22f), radius = 14f, center = pt)
-                    drawCircle(color = primaryColor, radius = 7.5f, center = pt)
-                } else {
-                    drawCircle(color = primaryColor, radius = 5.5f, center = pt)
-                    drawCircle(color = surfaceColor, radius = 2.5f, center = pt)
+                // Horizontal reference lines
+                listOf(0f, 0.5f, 1f).forEach { frac ->
+                    val y = padY + frac * usableH
+                    drawLine(
+                        color = gridColor,
+                        start = Offset(padX, y),
+                        end = Offset(size.width - padX, y),
+                        strokeWidth = 1.5f,
+                    )
+                }
+
+                val coords = values.mapIndexed { idx, v ->
+                    val x =
+                        if (values.size == 1) {
+                            size.width / 2f
+                        } else {
+                            padX + (idx.toFloat() / (values.size - 1)) * usableW
+                        }
+                    val normY = ((v - minVal) / (maxVal - minVal)).toFloat().coerceIn(0f, 1f)
+                    val y = padY + (1f - normY) * usableH
+                    Offset(x, y)
+                }
+
+                if (coords.size >= 2) {
+                    val path =
+                        Path().apply {
+                            moveTo(coords.first().x, coords.first().y)
+                            for (i in 1 until coords.size) {
+                                lineTo(coords[i].x, coords[i].y)
+                            }
+                        }
+                    drawPath(
+                        path = path,
+                        color = primaryColor,
+                        style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    )
+                }
+
+                coords.forEachIndexed { idx, pt ->
+                    val isSelected =
+                        selectedIndex == idx || (selectedIndex == null && idx == coords.lastIndex)
+                    if (isSelected) {
+                        drawCircle(
+                            color = primaryColor.copy(alpha = 0.22f),
+                            radius = 14f,
+                            center = pt,
+                        )
+                        drawCircle(color = primaryColor, radius = 7.5f, center = pt)
+                    } else {
+                        drawCircle(color = primaryColor, radius = 5.5f, center = pt)
+                        drawCircle(color = surfaceColor, radius = 2.5f, center = pt)
+                    }
                 }
             }
+            if (points.isNotEmpty()) ChartDateAxis(points.first().date, points.last().date)
         }
     }
 }

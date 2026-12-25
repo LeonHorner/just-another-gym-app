@@ -2,11 +2,13 @@ package at.leonhorner.justanothergymapp.ui.bodyweight
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -24,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
@@ -67,20 +71,26 @@ fun BodyWeightCard(store: GymStore) {
         val recent = BodyWeightLog.entries(entries, BodyWeightPeriod.TWELVE_WEEKS, now)
         val change = BodyWeightLog.change(entries, BodyWeightPeriod.TWELVE_WEEKS, now)
         GymSectionCard(onClick = { showsHistory = true }) {
-            Row(
+            val addLabel = stringResource(R.string.body_weight_add)
+            // The button moves below the title when both do not fit side by side.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stringResource(R.string.body_weight_title),
                     style =
                         MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.padding(end = 12.dp),
                 )
-                FilledTonalButton(onClick = { showsEditor = true }) {
+                FilledTonalButton(
+                    onClick = { showsEditor = true },
+                    modifier = Modifier.semantics { contentDescription = addLabel },
+                ) {
                     Icon(Icons.Filled.Add, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.body_weight_add))
+                    Text(stringResource(R.string.body_weight_add_short))
                 }
             }
             Row(

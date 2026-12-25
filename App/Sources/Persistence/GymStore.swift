@@ -20,6 +20,7 @@ final class GymStore {
     let modelContainer: ModelContainer
     let now: @Sendable () -> Date
     private let offeredStandardExercises: OfferedStandardExercises
+    private let recentWorkoutLayouts: RecentWorkoutLayouts
     /// Called on every change by the user, after it was saved.
     @ObservationIgnored var onChange: ((GymStoreChange) -> Void)?
 
@@ -40,6 +41,7 @@ final class GymStore {
         self.modelContainer = modelContainer
         self.now = now
         offeredStandardExercises = OfferedStandardExercises(userDefaults: userDefaults)
+        recentWorkoutLayouts = RecentWorkoutLayouts(userDefaults: userDefaults)
         reload()
     }
 
@@ -537,7 +539,9 @@ final class GymStore {
 
     // MARK: - Sessions
 
-    func saveSession(_ session: WorkoutSession) {
+    /// `layout` is only known right after the workout. Without it, as after editing, the workout is no longer compared
+    /// with its plan.
+    func saveSession(_ session: WorkoutSession, layout: [WorkoutLayoutEntry] = []) {
         let isNew = !snapshot.sessions.contains { $0.id == session.id }
         perform(.sessionSaved(session.id, isNew: isNew)) { context in
             let existing = try context.fetch(FetchDescriptor<SchemaV1.SDSession>())
@@ -548,6 +552,20 @@ final class GymStore {
             context.insert(GymCoreMapper.makeSessionModel(session))
             try context.save()
         }
+        if lastError == nil, !session.isFreeWorkout {
+            recentWorkoutLayouts.set(layout, of: session.id)
+        }
+    }
+
+    /// Changes of a recent workout that its plan can take over. Nil when it followed the plan, was edited, or when the
+    /// plan day changed since.
+    func planUpdate(for session: WorkoutSession) -> PlanUpdate? {
+        PlanUpdate.detect(
+            planVersionId: session.planVersionId,
+            trainingDayId: session.trainingDayId,
+            workout: recentWorkoutLayouts.layout(of: session.id),
+            plans: snapshot.plans
+        )
     }
 
     /// Name of the trained plan day, looked up in all plan versions, or a neutral title.
@@ -921,6 +939,19 @@ final class GymStore {
             lastError = error.localizedDescription
             return
         }
-        if let change { onChange?(change) }
+        guard let change else { return }
+        forgetLayouts(after: change)
+        onChange?(change)
+    }
+
+    private func forgetLayouts(after change: GymStoreChange) {
+        switch change {
+        case .sessionSaved(let id, _), .sessionDeleted(let id):
+            recentWorkoutLayouts.set([], of: id)
+        case .allSessionsDeleted, .allDataDeleted:
+            recentWorkoutLayouts.removeAll()
+        case .bodyWeightSaved, .bodyWeightDeleted:
+            break
+        }
     }
 }

@@ -150,8 +150,7 @@ struct RootTabView: View {
                         completedWorkout = CompletedWorkout(
                             session: session,
                             title: vm.title,
-                            store: store,
-                            layout: vm.workoutLayout()
+                            store: store
                         )
                         activeWorkout = nil
                     },

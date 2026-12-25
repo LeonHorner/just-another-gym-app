@@ -1,9 +1,14 @@
+@file:UseSerializers(UuidSerializer::class)
+
 package at.leonhorner.justanothergymapp.core.model
 
 import java.time.Instant
 import java.util.UUID
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 
 /** One exercise of a finished workout, in the order and grouping the user left it. */
+@Serializable
 data class WorkoutLayoutEntry(
     /**
      * Position in [TrainingDay.workoutExercises] this entry comes from; null for an exercise added

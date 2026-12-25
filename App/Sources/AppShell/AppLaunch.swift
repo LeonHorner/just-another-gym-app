@@ -84,6 +84,7 @@ final class AppLaunch {
         // were already added to it.
         draftStore.setAside(at: date)
         OfferedStandardExercises(userDefaults: userDefaults).reset()
+        RecentWorkoutLayouts(userDefaults: userDefaults).removeAll()
         return retry()
     }
 
