@@ -16,6 +16,7 @@ import at.leonhorner.justanothergymapp.core.model.SkippedTrainingDay
 import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.WorkoutLayoutEntry
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.adaptingWeightUnitTo
 import at.leonhorner.justanothergymapp.core.model.newest
@@ -36,6 +37,8 @@ data class GymStoreState(
     val dataResetCount: Int = 0,
     val offeredStandardExerciseIds: Set<UUID> = emptySet(),
     val lastError: String? = null,
+    /** Arrangements of the last workouts, oldest first. */
+    val recentWorkoutLayouts: List<RecentWorkoutLayout> = emptyList(),
     /**
      * Why the stored data could not be read, or `null`. While it is set, the state is empty and
      * nothing is saved, because saving would replace the stored data.
@@ -125,6 +128,7 @@ class GymStore(
                     hasRequestedNotificationPermission = meta.hasRequestedNotificationPermission,
                     offeredStandardExerciseIds =
                         meta.offeredStandardExerciseIds.mapNotNull(::parseUuidOrNull).toSet(),
+                    recentWorkoutLayouts = meta.recentWorkoutLayouts,
                     lastError = null,
                     loadFailure = null,
                 )
@@ -151,6 +155,7 @@ class GymStore(
                 lastSelectedGymId = null,
                 activePlanId = null,
                 offeredStandardExerciseIds = emptySet(),
+                recentWorkoutLayouts = emptyList(),
                 dataResetCount = current.dataResetCount + 1,
             )
         }
@@ -505,7 +510,11 @@ class GymStore(
 
     // MARK: - Sessions
 
-    fun saveSession(session: WorkoutSession) {
+    /**
+     * [layout] is only known right after the workout. Without it, as after editing, the workout is
+     * no longer compared with its plan.
+     */
+    fun saveSession(session: WorkoutSession, layout: List<WorkoutLayoutEntry> = emptyList()) {
         val isNew = _state.value.snapshot.sessions.none { it.id == session.id }
         updateState(GymStoreChange.SessionSaved(session.id, isNew)) { current ->
             val existing = current.snapshot.sessions
@@ -515,8 +524,38 @@ class GymStore(
                 } else {
                     existing + session
                 }
-            current.copy(snapshot = current.snapshot.copy(sessions = updated))
+            val layouts = current.recentWorkoutLayouts.without(session.id)
+            current.copy(
+                snapshot = current.snapshot.copy(sessions = updated),
+                recentWorkoutLayouts =
+                    if (session.isFreeWorkout || layout.isEmpty()) {
+                        layouts
+                    } else {
+                        (layouts + RecentWorkoutLayout(session.id.toString(), layout)).takeLast(
+                            RecentWorkoutLayout.LIMIT
+                        )
+                    },
+            )
         }
+    }
+
+    /**
+     * Changes of a recent workout that its plan can take over. `null` when it followed the plan,
+     * was edited, or when the plan day changed since.
+     */
+    fun planUpdate(session: WorkoutSession): PlanUpdate? {
+        val id = session.id.toString()
+        val recent = _state.value.recentWorkoutLayouts.firstOrNull { it.sessionId == id }
+        return PlanUpdate.detect(
+            session.planVersionId,
+            session.trainingDayId,
+            recent?.layout.orEmpty(),
+            _state.value.snapshot.plans,
+        )
+    }
+
+    private fun List<RecentWorkoutLayout>.without(sessionId: UUID) = filterNot {
+        it.sessionId == sessionId.toString()
     }
 
     fun deleteSession(id: UUID) {
@@ -525,14 +564,18 @@ class GymStore(
                 snapshot =
                     current.snapshot.copy(
                         sessions = current.snapshot.sessions.filterNot { it.id == id }
-                    )
+                    ),
+                recentWorkoutLayouts = current.recentWorkoutLayouts.without(id),
             )
         }
     }
 
     fun deleteAllSessions() {
         updateState(GymStoreChange.AllSessionsDeleted) { current ->
-            current.copy(snapshot = current.snapshot.copy(sessions = emptyList()))
+            current.copy(
+                snapshot = current.snapshot.copy(sessions = emptyList()),
+                recentWorkoutLayouts = emptyList(),
+            )
         }
     }
 
@@ -726,6 +769,7 @@ class GymStore(
                     localMediaByVariant = next.localMediaByVariant.mapKeys { it.key.toString() },
                     offeredStandardExerciseIds =
                         next.offeredStandardExerciseIds.map { it.toString() },
+                    recentWorkoutLayouts = next.recentWorkoutLayouts,
                 )
             )
             _state.value = next.copy(lastError = null)

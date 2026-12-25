@@ -7,11 +7,13 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import at.leonhorner.justanothergymapp.core.health.HealthBodyWeight
@@ -32,6 +34,7 @@ import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
 import at.leonhorner.justanothergymapp.ui.AppShell
 import at.leonhorner.justanothergymapp.ui.theme.JustAnotherGymAppTheme
 import at.leonhorner.justanothergymapp.ui.training.CALENDAR_DAY_TAG
+import at.leonhorner.justanothergymapp.ui.training.CALENDAR_LEGEND_TAG
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -154,6 +157,20 @@ class BodyWeightSettingUiTests {
 
         day("December 23, 2026").tap()
         compose.onNodeWithText("Log weight").assertDoesNotExist()
+    }
+
+    @Test
+    fun theCalendarExplainsItsDotsOnlyWhileBodyWeightsAreShown() {
+        tap("This week")
+        compose.onNodeWithTag(CALENDAR_LEGEND_TAG).assertExists()
+        compose.onNodeWithContentDescription("Close").tap()
+
+        tap("More")
+        switch.tap()
+        // The settings also have a section with this name.
+        compose.onNode(hasText("Training") and hasClickAction()).tap()
+        tap("This week")
+        compose.onNodeWithTag(CALENDAR_LEGEND_TAG).assertDoesNotExist()
     }
 
     @Test

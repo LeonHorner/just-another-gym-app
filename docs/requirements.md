@@ -61,7 +61,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   confirmation lists the changes; confirming takes over all of them as a new
   version of the plan, cancelling leaves the plan as it is.
   Nothing is offered for free workouts or when the day was edited during the
-  workout.
+  workout. The details of the last 20 workouts offer the same, so that the update
+  can be made up for later. Editing the workout or a change of the day ends the
+  offer.
 
 ## Gyms and exercise variants
 
@@ -141,6 +143,7 @@ cardio tracking UI, Apple Watch, sync between devices, web.
     more than 30 days away from the workout, a small line names it.
   - The training calendar marks days with a weight and lists them below the
     workouts of the selected day, where weights are added, changed and deleted.
+    A legend above the calendar explains the dots for workouts and weights.
   - A switch in the settings, on by default, hides all of this and turns off the
     parts of the health store that need the body weight. If weights exist, the
     app asks whether to keep them, delete them, or also delete the ones it wrote

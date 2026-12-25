@@ -185,6 +185,9 @@ struct TrainingCalendarSheet: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 VStack(spacing: 0) {
+                    if tracksBodyWeight {
+                        legend
+                    }
                     weekdayRow
                     Divider()
                     calendarList(rows: rows, sessionCounts: sessionCounts, weighedDays: weighedDays)
@@ -255,6 +258,34 @@ struct TrainingCalendarSheet: View {
     ) {
         guard let row = rows.first(where: { $0.contains(day) }) else { return }
         proxy.scrollTo(row, anchor: anchor)
+    }
+
+    /// Explains the dots, side by side or below each other with large text. VoiceOver reads the meaning with each day.
+    private var legend: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 20) { legendEntries }
+            VStack(alignment: .leading, spacing: 4) { legendEntries }
+        }
+        .padding(.horizontal)
+        .padding(.top, 8)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var legendEntries: some View {
+        legendEntry(String(appLocalized: "Workout"), color: .green)
+        legendEntry(String(appLocalized: "Body weight"), color: .accentColor)
+    }
+
+    private func legendEntry(_ text: String, color: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(color)
+                .frame(width: 7, height: 7)
+            Text(text)
+                .font(.caption)
+                .foregroundStyle(.secondaryText)
+        }
     }
 
     private var weekdayRow: some View {

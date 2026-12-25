@@ -1,7 +1,7 @@
 import Foundation
 
 /// One exercise of a finished workout, in the order and grouping the user left it.
-public struct WorkoutLayoutEntry: Sendable, Equatable {
+public struct WorkoutLayoutEntry: Codable, Sendable, Equatable {
     /// Position in `TrainingDay.workoutExercises` this entry comes from; nil for an exercise added during the workout.
     public var planIndex: Int?
     public var exerciseId: UUID

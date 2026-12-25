@@ -3,7 +3,6 @@ package at.leonhorner.justanothergymapp.training
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.PlanUpdate
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
-import at.leonhorner.justanothergymapp.core.model.WorkoutLayoutEntry
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutSummary
@@ -24,7 +23,7 @@ data class CompletedWorkout(
             session: WorkoutSession,
             title: String,
             snapshot: GymDataSnapshot,
-            layout: List<WorkoutLayoutEntry> = emptyList(),
+            planUpdate: PlanUpdate? = null,
         ): CompletedWorkout {
             val unit = snapshot.weightUnitForGym(session.gymId)
             return CompletedWorkout(
@@ -38,13 +37,7 @@ data class CompletedWorkout(
                         unit,
                     ),
                 weightUnit = unit,
-                planUpdate =
-                    PlanUpdate.detect(
-                        session.planVersionId,
-                        session.trainingDayId,
-                        layout,
-                        snapshot.plans,
-                    ),
+                planUpdate = planUpdate,
             )
         }
     }
