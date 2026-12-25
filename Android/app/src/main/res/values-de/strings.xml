@@ -184,12 +184,12 @@
 
     <string name="settings_appearance">Erscheinungsbild</string>
     <string name="settings_backup_error">Backup-Fehler</string>
-    <string name="settings_backup_exported">JSON-Backup exportiert.</string>
     <string name="settings_backup_imported">Backup importiert.</string>
-    <string name="settings_backup_media_hint">Das JSON-Backup enthält keine Fotos und Videos. Das Backup mit Fotos und Videos enthält alles und kann viel größer sein.</string>
+    <string name="backup_content_data">Nur Daten</string>
+    <string name="backup_content_media">Mit Fotos und Videos</string>
+    <string name="backup_content_data_hint">Trainings, Pläne, Übungen, Gyms und Körpergewichte. Fotos und Videos sind nicht enthalten.</string>
     <string name="backup_media">Fotos und Videos</string>
     <string name="settings_reading_backup">Backup wird gelesen …</string>
-    <string name="media_backup_title">Backup mit Fotos und Videos</string>
     <string name="media_backup_count">Fotos und Videos: %1$d</string>
     <string name="media_backup_size">Größe der Originale: %1$s</string>
     <string name="media_backup_content">Das Backup enthält auch deine Trainings, Pläne, Übungen, Gyms und Körpergewichte.</string>
@@ -219,7 +219,6 @@
     <string name="settings_deleted_all">Alle lokalen App-Daten wurden gelöscht.</string>
     <string name="settings_deleted_plans">Alle Pläne wurden gelöscht.</string>
     <string name="settings_deleted_workouts">Alle Trainings wurden gelöscht.</string>
-    <string name="settings_export_backup">JSON-Backup exportieren</string>
     <string name="settings_gyms">Gyms</string>
     <string name="settings_import_backup">Backup importieren</string>
     <string name="settings_language">Sprache</string>
@@ -239,7 +238,6 @@
     <string name="settings_section_delete">Daten löschen</string>
     <string name="settings_section_privacy">Datenschutz</string>
     <string name="settings_section_training">Training</string>
-    <string name="settings_share_backup">JSON-Backup teilen</string>
     <string name="settings_show_rir">RIR-Spalte im Training anzeigen</string>
     <string name="settings_system">System</string>
     <string name="settings_weight_unit">Gewichtseinheit</string>

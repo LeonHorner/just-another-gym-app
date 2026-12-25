@@ -184,12 +184,12 @@
 
     <string name="settings_appearance">Appearance</string>
     <string name="settings_backup_error">Backup error</string>
-    <string name="settings_backup_exported">JSON backup exported.</string>
     <string name="settings_backup_imported">Backup imported.</string>
-    <string name="settings_backup_media_hint">The JSON backup has no photos and videos. The backup with photos and videos holds everything and can be much larger.</string>
+    <string name="backup_content_data">Data only</string>
+    <string name="backup_content_media">With photos and videos</string>
+    <string name="backup_content_data_hint">Workouts, plans, exercises, gyms and body weights. Photos and videos are not included.</string>
     <string name="backup_media">Photos and videos</string>
     <string name="settings_reading_backup">Reading backup…</string>
-    <string name="media_backup_title">Backup with photos and videos</string>
     <string name="media_backup_count">Photos and videos: %1$d</string>
     <string name="media_backup_size">Size of the originals: %1$s</string>
     <string name="media_backup_content">The backup also holds your workouts, plans, exercises, gyms and body weights.</string>
@@ -219,7 +219,6 @@
     <string name="settings_deleted_all">All local app data has been deleted.</string>
     <string name="settings_deleted_plans">All plans have been deleted.</string>
     <string name="settings_deleted_workouts">All workouts have been deleted.</string>
-    <string name="settings_export_backup">Export JSON backup</string>
     <string name="settings_gyms">Gyms</string>
     <string name="settings_import_backup">Import backup</string>
     <string name="settings_language">Language</string>
@@ -239,7 +238,6 @@
     <string name="settings_section_delete">Delete data</string>
     <string name="settings_section_privacy">Privacy</string>
     <string name="settings_section_training">Training</string>
-    <string name="settings_share_backup">Share JSON backup</string>
     <string name="settings_show_rir">Show RIR column in workout</string>
     <string name="settings_system">System</string>
     <string name="settings_weight_unit">Weight unit</string>

@@ -24,8 +24,6 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -109,7 +107,7 @@ fun SettingsScreen(
     var showHealthSheet by remember { mutableStateOf(false) }
     var showWorkoutsSheet by remember { mutableStateOf(false) }
     var backupPreview by remember { mutableStateOf<PendingBackupImport?>(null) }
-    var showMediaBackupSheet by remember { mutableStateOf(false) }
+    var showBackupSheet by remember { mutableStateOf(false) }
     var isReadingBackup by remember { mutableStateOf(false) }
     var backupError by remember { mutableStateOf<String?>(null) }
     var showDeleteWorkoutsDialog by remember { mutableStateOf(false) }
@@ -123,33 +121,6 @@ fun SettingsScreen(
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
         "${info.versionName} (${info.longVersionCode})"
     }
-
-    val exportBackupLauncher =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("application/json")
-        ) { uri ->
-            if (uri != null) {
-                runCatching {
-                    val json = store.exportBackupJson()
-                    val output =
-                        context.contentResolver.openOutputStream(uri)
-                            ?: error("Could not write file.")
-                    output.use { it.write(json.toByteArray(Charsets.UTF_8)) }
-                }
-                    .onSuccess {
-                        preferences.setLastBackup(store.now())
-                        scope.launch {
-                            snackbarHostState.showSnackbar(
-                                context.getString(R.string.settings_backup_exported)
-                            )
-                        }
-                    }
-                    .onFailure { err ->
-                        backupError =
-                            err.message ?: context.getString(R.string.settings_backup_error)
-                    }
-            }
-        }
 
     val importBackupLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -332,7 +303,6 @@ fun SettingsScreen(
                     )
                 GymSectionCard(
                     header = stringResource(R.string.settings_section_backup),
-                    footer = stringResource(R.string.settings_backup_media_hint),
                     contentPadding = PaddingValues(0.dp),
                 ) {
                     SettingsActionRow(
@@ -344,7 +314,7 @@ fun SettingsScreen(
                     SettingsDivider()
                     SettingsActionRow(
                         icon = Icons.Filled.FileUpload,
-                        label = stringResource(R.string.settings_export_backup),
+                        label = stringResource(R.string.media_backup_create),
                         subtitle =
                             listOfNotNull(
                                     prefState.lastBackupAt?.let {
@@ -364,36 +334,7 @@ fun SettingsScreen(
                                     },
                                 )
                                 .joinToString("\n"),
-                        onClick = {
-                            exportBackupLauncher.launch(BackupSharing.fileName(store.now()))
-                        },
-                    )
-                    SettingsDivider()
-                    SettingsActionRow(
-                        icon = Icons.Filled.Share,
-                        label = stringResource(R.string.settings_share_backup),
-                        onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    BackupSharing.chooser(
-                                        context,
-                                        store.exportBackupJson(),
-                                        store.now(),
-                                    )
-                                )
-                            }
-                                .onFailure { err ->
-                                    backupError =
-                                        err.message
-                                            ?: context.getString(R.string.settings_backup_error)
-                                }
-                        },
-                    )
-                    SettingsDivider()
-                    SettingsActionRow(
-                        icon = Icons.Filled.PhotoLibrary,
-                        label = stringResource(R.string.media_backup_title),
-                        onClick = { showMediaBackupSheet = true },
+                        onClick = { showBackupSheet = true },
                     )
                     SettingsDivider()
                     SettingsActionRow(
@@ -503,11 +444,11 @@ fun SettingsScreen(
         WorkoutHistorySheet(store = store, onDismiss = { showWorkoutsSheet = false })
     }
 
-    if (showMediaBackupSheet) {
-        MediaBackupSheet(
+    if (showBackupSheet) {
+        BackupSheet(
             store = store,
             preferences = preferences,
-            onDismiss = { showMediaBackupSheet = false },
+            onDismiss = { showBackupSheet = false },
         )
     }
 

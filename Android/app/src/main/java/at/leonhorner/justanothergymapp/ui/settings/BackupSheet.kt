@@ -47,18 +47,28 @@ import at.leonhorner.justanothergymapp.data.MediaBackupOptions
 import at.leonhorner.justanothergymapp.data.MediaConverter
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
+import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Creates a backup with photos and videos, which can then be saved to a file or shared. */
+private enum class BackupContent(val label: Int, val mimeType: String) {
+    DATA(R.string.backup_content_data, "application/json"),
+    WITH_MEDIA(R.string.backup_content_media, "application/zip"),
+}
+
+/**
+ * Creates a backup of the data, with or without photos and videos, which can then be saved to a
+ * file or shared.
+ */
 @Composable
-fun MediaBackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: () -> Unit) {
+fun BackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val media = remember { store.storedMediaFiles }
+    var content by remember { mutableStateOf(BackupContent.DATA) }
     var options by remember { mutableStateOf(MediaBackupOptions()) }
     var isCreating by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
@@ -68,12 +78,12 @@ fun MediaBackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: ()
 
     // A shared file is still read by the other app. The next backup replaces it.
     DisposableEffect(Unit) {
-        onDispose { if (!isShared) BackupSharing.mediaDirectory(context).deleteRecursively() }
+        onDispose { if (!isShared) BackupSharing.createdDirectory(context).deleteRecursively() }
     }
 
     val saveLauncher =
         rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("application/zip")
+            remember(content) { ActivityResultContracts.CreateDocument(content.mimeType) }
         ) { uri ->
             val source = archive
             if (uri != null && source != null) {
@@ -107,33 +117,59 @@ fun MediaBackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: ()
                 Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            GymSectionCard(footer = stringResource(R.string.media_backup_content)) {
+            GymSegmentedSelector(
+                options = BackupContent.entries,
+                selected = content,
+                labelFor = { context.getString(it.label) },
+                onSelect = {
+                    if (!isCreating && it != content) {
+                        content = it
+                        archive = null
+                        problem = null
+                    }
+                },
+            )
+            if (content == BackupContent.DATA) {
                 Text(
-                    stringResource(R.string.media_backup_count, media.size),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    stringResource(
-                        R.string.media_backup_size,
-                        Formatter.formatShortFileSize(context, media.sumOf { it.file.length() }),
-                    ),
+                    stringResource(R.string.backup_content_data_hint),
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                GymSectionCard(footer = stringResource(R.string.media_backup_content)) {
+                    Text(
+                        stringResource(R.string.media_backup_count, media.size),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        stringResource(
+                            R.string.media_backup_size,
+                            Formatter.formatShortFileSize(context, media.sumOf { it.file.length() }),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                OptionRow(
+                    label = stringResource(R.string.media_backup_reduce),
+                    hint = stringResource(R.string.media_backup_reduce_hint),
+                    isOn = options.reducesVideos,
+                    isEnabled = !isCreating,
+                    onChange = {
+                        options = options.copy(reducesVideos = it)
+                        archive = null
+                    },
+                )
+                OptionRow(
+                    label = stringResource(R.string.media_backup_convert),
+                    hint = stringResource(R.string.media_backup_convert_hint),
+                    isOn = options.convertsFormats,
+                    isEnabled = !isCreating,
+                    onChange = {
+                        options = options.copy(convertsFormats = it)
+                        archive = null
+                    },
                 )
             }
-            OptionRow(
-                label = stringResource(R.string.media_backup_reduce),
-                hint = stringResource(R.string.media_backup_reduce_hint),
-                isOn = options.reducesVideos,
-                isEnabled = !isCreating && archive == null,
-                onChange = { options = options.copy(reducesVideos = it) },
-            )
-            OptionRow(
-                label = stringResource(R.string.media_backup_convert),
-                hint = stringResource(R.string.media_backup_convert_hint),
-                isOn = options.convertsFormats,
-                isEnabled = !isCreating && archive == null,
-                onChange = { options = options.copy(convertsFormats = it) },
-            )
             problem?.let {
                 Text(
                     text = it,
@@ -156,16 +192,20 @@ fun MediaBackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: ()
                             val converter = MediaConverter(context.applicationContext)
                             try {
                                 archive =
-                                    MediaBackupArchive.create(
-                                        document = store.exportBackupJson(),
-                                        media = media,
-                                        directory = BackupSharing.mediaDirectory(context),
-                                        name = MediaBackupArchive.fileName(store.now()),
-                                        convert = { file, directory ->
-                                            converter.copy(file, options, directory)
-                                        },
-                                        onProgress = { progress = it },
-                                    )
+                                    if (content == BackupContent.DATA) {
+                                        createDataBackup(context, store)
+                                    } else {
+                                        MediaBackupArchive.create(
+                                            document = store.exportBackupJson(),
+                                            media = media,
+                                            directory = BackupSharing.createdDirectory(context),
+                                            name = MediaBackupArchive.fileName(store.now()),
+                                            convert = { file, directory ->
+                                                converter.copy(file, options, directory)
+                                            },
+                                            onProgress = { progress = it },
+                                        )
+                                    }
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -197,7 +237,7 @@ fun MediaBackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: ()
                     onClick = {
                         runCatching {
                             context.startActivity(
-                                BackupSharing.chooser(context, created, "application/zip")
+                                BackupSharing.chooser(context, created, content.mimeType)
                             )
                         }
                             .onSuccess { isShared = true }
@@ -210,6 +250,15 @@ fun MediaBackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: ()
         }
     }
 }
+
+private suspend fun createDataBackup(context: Context, store: GymStore): File =
+    withContext(Dispatchers.IO) {
+        BackupSharing.writeFile(
+            BackupSharing.createdDirectory(context),
+            BackupSharing.fileName(store.now()),
+            store.exportBackupJson(),
+        )
+    }
 
 @Composable
 private fun OptionRow(
@@ -240,7 +289,7 @@ private fun OptionRow(
     }
 }
 
-/** What went wrong with a backup with photos and videos, in the language of the app. */
+/** What went wrong with a backup, in the language of the app. */
 fun mediaBackupProblem(context: Context, error: Throwable): String =
     when (error) {
         is MediaBackupException.TooLarge -> context.getString(R.string.media_backup_too_large)
