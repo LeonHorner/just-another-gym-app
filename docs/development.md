@@ -48,8 +48,8 @@ below:
 | Android build & tests | `ubuntu-24.04` | runs `:core:test`, `:app:testDebugUnitTest` (with the Robolectric UI tests), `:app:lintDebug` and `:app:assembleDebug` in `Android/` | `Android/`, `spec/`, `Core/Tests/` |
 | Spec files | `ubuntu-24.04` | every JSON file in `spec/` parses | all |
 | Agent skill pointers | `ubuntu-24.04` | `.claude/skills` is in sync | all |
-| Release tools | `ubuntu-24.04` | the pinned release tools install; tests of the release approval and the version of builds without a release | all |
-| Dependency review | `ubuntu-24.04` | pull requests only: no vulnerable or AGPL-incompatible runtime dependencies (release tooling excluded, see the config) | all |
+| Release tools | `ubuntu-24.04` | tests of the version of builds without a release | all |
+| Dependency review | `ubuntu-24.04` | pull requests only: no vulnerable or AGPL-incompatible runtime dependencies | all |
 | `ci` | `ubuntu-24.04` | aggregates all jobs; required status check | all |
 
 After a merge, `main` does not repeat the platform jobs if the squash commit has
@@ -61,7 +61,10 @@ must have succeeded too. In every other case, also when GitHub does not answer,
 This works only for pull requests that were up to date with `main` when they were
 tested. `ci` succeeds on the `main` commit in both cases, so a release can start.
 
-A change to `ci.yml` or `tools/ci/` runs every job. The App job builds
+The comparison is the shared action `reuse-checks` of
+[Gantryline](https://github.com/LeonHorner/gantryline).
+
+A change to `ci.yml` runs every job. The App job builds
 only for the Simulator it tests on. Do not boot the Simulator during the build:
 on the runners that slows the build down by more than the boot takes.
 
