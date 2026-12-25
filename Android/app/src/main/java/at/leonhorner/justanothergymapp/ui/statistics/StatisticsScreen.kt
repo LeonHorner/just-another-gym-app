@@ -379,6 +379,8 @@ fun StatisticsScreen(
                     OutlinedButton(
                         onClick = { showVariantPicker = true },
                         modifier = Modifier.fillMaxWidth(),
+                        // Less than the default, so that long exercise names fit with large fonts.
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Text(
                             text = variantDisplayName(activeVariant),
