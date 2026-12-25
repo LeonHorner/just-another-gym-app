@@ -29,31 +29,20 @@ concurrency:
   group: release
 
 jobs:
-  prepare:
-    # Checks everything that can be checked before anything is published and
-    # determines the next version.
-    name: Prepare
-    # Only the repository owner releases.
-    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+  plan:
+    # Everything that can stop a release is checked here, before anything is built or published.
+    # Only the repository owner releases, and only from main.
+    name: Plan
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
-      contents: write # semantic-release verifies push access, also in a dry run
+      contents: read
       checks: read # read the CI result of the commit
     outputs:
-      version: ${{ steps.version.outputs.version }}
-      ios_version: ${{ steps.version.outputs.ios_version }}
-      channel: ${{ inputs.channel }}
+      version: ${{ steps.plan.outputs.version }}
+      # Apple only accepts X.Y.Z.
+      base_version: ${{ steps.plan.outputs.base-version }}
     steps:
-      - name: Require successful CI for this commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          conclusion=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=ci&filter=latest" \
-            --jq '.check_runs[0].conclusion // "pending"')
-          if [ "$conclusion" != "success" ]; then
-            echo "::error::CI for $GITHUB_SHA is '$conclusion'. Release again once CI on main has succeeded."
-            exit 1
-          fi
       - name: Require the Android release key
         # Android only installs an update that is signed with the same key.
         env:
@@ -68,176 +57,43 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - id: plan
+        uses: LeonHorner/gantryline/release-plan@c09bb3afcaf085665121ae843f5202d96030bf74 # replaced with v1.0.0 before the merge
         with:
-          node-version: '26'
-          cache: npm
-          cache-dependency-path: tools/release/package-lock.json
-      - run: npm ci --ignore-scripts --prefix tools/release
-      - name: Determine the next base version
-        # Fails here, before the builds, if a minor or major release is not approved.
-        id: analyze
-        run: npm run release --prefix tools/release -- --dry-run
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ALLOW_MINOR: ${{ inputs.allow_minor }}
-          ALLOW_MAJOR: ${{ inputs.allow_major }}
-      - name: Resolve release version
-        id: version
-        env:
-          BASE_VERSION: ${{ steps.analyze.outputs.version }}
-          CHANNEL: ${{ inputs.channel }}
-        run: |
-          if [ -z "$BASE_VERSION" ]; then
-            echo "::error::Nothing to release: no feat or fix since the last release, or main has moved on."
-            exit 1
-          fi
-          case "$CHANNEL" in
-            stable)
-              VERSION="$BASE_VERSION"
-              ;;
-            beta)
-              existing_on_head=$(git tag --points-at "$GITHUB_SHA" --list "v${BASE_VERSION}-beta.*" | head -n 1)
-              if [ -n "$existing_on_head" ]; then
-                echo "::error::Nothing to release: this commit is already published as $existing_on_head."
-                exit 1
-              fi
-              escaped_base=${BASE_VERSION//./\\.}
-              last_num=$(git tag --list "v${BASE_VERSION}-beta.*" \
-                | sed -n "s/^v${escaped_base}-beta\.\([0-9][0-9]*\)$/\1/p" \
-                | sort -n | tail -n 1)
-              next_num=$(( ${last_num:-0} + 1 ))
-              VERSION="${BASE_VERSION}-beta.${next_num}"
-              ;;
-            *)
-              echo "::error::Unsupported release channel: $CHANNEL"
-              exit 1
-              ;;
-          esac
-          # Apple CFBundleShortVersionString only accepts numeric X.Y.Z; the build number stays unique via commit count.
-          IOS_VERSION="$BASE_VERSION"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "ios_version=$IOS_VERSION" >> "$GITHUB_OUTPUT"
-          echo "Channel: $CHANNEL | Release version: $VERSION | iOS marketing version: $IOS_VERSION"
+          channel: ${{ inputs.channel }}
+          allow-minor: ${{ inputs.allow_minor }}
+          allow-major: ${{ inputs.allow_major }}
 
   ipa:
     name: iOS
-    needs: prepare
+    needs: plan
     uses: ./.github/workflows/build-ipa.yml
     with:
-      version: ${{ needs.prepare.outputs.ios_version }}
-      display_version: ${{ needs.prepare.outputs.version }}
+      version: ${{ needs.plan.outputs.base_version }}
+      display_version: ${{ needs.plan.outputs.version }}
 
   apk:
     name: Android
-    needs: prepare
+    needs: plan
     uses: ./.github/workflows/build-apk.yml
     with:
-      version: ${{ needs.prepare.outputs.version }}
+      version: ${{ needs.plan.outputs.version }}
     secrets:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
 
-  release:
+  publish:
     name: Publish
-    needs: [prepare, ipa, apk]
+    needs: [plan, ipa, apk]
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write # create the tag and the GitHub Release
-      actions: read # download the builds of this run
+      actions: read # download the notes and files of this run
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: LeonHorner/gantryline/release-publish@c09bb3afcaf085665121ae843f5202d96030bf74 # replaced with v1.0.0 before the merge
         with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Download the builds
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download "$GITHUB_RUN_ID" --dir build \
-            --name JustAnotherGymApp-unsigned-ipa --name JustAnotherGymApp-apk
-          find build -type f -exec mv {} build/ \;
-          test -s build/JustAnotherGymApp.ipa
-          test -s build/JustAnotherGymApp.apk
-          (cd build && sha256sum JustAnotherGymApp.ipa JustAnotherGymApp.apk)
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '26'
-          cache: npm
-          cache-dependency-path: tools/release/package-lock.json
-      - run: npm ci --ignore-scripts --prefix tools/release
-      - name: Publish stable release
-        id: publish_stable
-        if: needs.prepare.outputs.channel == 'stable'
-        run: npm run release --prefix tools/release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ALLOW_MINOR: ${{ inputs.allow_minor }}
-          ALLOW_MAJOR: ${{ inputs.allow_major }}
-          EXPECTED_VERSION: ${{ needs.prepare.outputs.ios_version }}
-      - name: Generate release notes for beta
-        if: needs.prepare.outputs.channel == 'beta'
-        run: npm run release --prefix tools/release -- --dry-run
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ALLOW_MINOR: ${{ inputs.allow_minor }}
-          ALLOW_MAJOR: ${{ inputs.allow_major }}
-          EXPECTED_VERSION: ${{ needs.prepare.outputs.ios_version }}
-          RELEASE_NOTES_FILE: ${{ runner.temp }}/release-notes.md
-      - name: Publish beta pre-release
-        id: publish_beta
-        if: needs.prepare.outputs.channel == 'beta'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BUILT: ${{ needs.prepare.outputs.version }}
-          NOTES_FILE: ${{ runner.temp }}/release-notes.md
-        run: |
-          git fetch origin main
-          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
-            echo "::error::main has moved on since this run started. Start the release again."
-            exit 1
-          fi
-          notes_args=(--generate-notes)
-          if [ -s "$NOTES_FILE" ]; then
-            sed -i "1s/^#\{1,2\} .*/## v${BUILT}/" "$NOTES_FILE"
-            notes_args=(--notes-file "$NOTES_FILE")
-          fi
-          gh release create "v$BUILT" \
-            "build/JustAnotherGymApp.ipa#iOS app (IPA, unsigned)" \
-            "build/JustAnotherGymApp.apk#Android app (APK)" \
-            --target "$GITHUB_SHA" \
-            --title "v$BUILT" \
-            --prerelease \
-            --latest=false \
-            "${notes_args[@]}"
-          echo "version=$BUILT" >> "$GITHUB_OUTPUT"
-      - name: Verify the published release
-        # semantic-release ends without an error when main has moved on.
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BUILT: ${{ needs.prepare.outputs.version }}
-          CHANNEL: ${{ needs.prepare.outputs.channel }}
-          PUBLISHED_STABLE: ${{ steps.publish_stable.outputs.version }}
-          PUBLISHED_BETA: ${{ steps.publish_beta.outputs.version }}
-        run: |
-          if [ "$CHANNEL" = "beta" ]; then
-            PUBLISHED="$PUBLISHED_BETA"
-            EXPECTED_PRERELEASE="true"
-          else
-            PUBLISHED="$PUBLISHED_STABLE"
-            EXPECTED_PRERELEASE="false"
-          fi
-          if [ "$PUBLISHED" != "$BUILT" ]; then
-            echo "::error::Built version $BUILT, but published '${PUBLISHED:-nothing}'. If main has moved on, start the release again."
-            exit 1
-          fi
-          meta=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$BUILT")
-          actual_prerelease=$(jq -r '.prerelease' <<< "$meta")
-          if [ "$actual_prerelease" != "$EXPECTED_PRERELEASE" ]; then
-            echo "::error::Expected prerelease=$EXPECTED_PRERELEASE for v$BUILT, got $actual_prerelease."
-            exit 1
-          fi
-          assets=$(jq -r '.assets[].name' <<< "$meta")
-          echo "$assets"
-          grep -qx JustAnotherGymApp.ipa <<< "$assets"
-          grep -qx JustAnotherGymApp.apk <<< "$assets"
+          version: ${{ needs.plan.outputs.version }}
+          files: |
+            JustAnotherGymApp-unsigned-ipa/JustAnotherGymApp.ipa#iOS app (IPA, unsigned)
+            JustAnotherGymApp-apk/JustAnotherGymApp.apk#Android app (APK)

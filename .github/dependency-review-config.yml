@@ -3,13 +3,8 @@
 # of high or critical severity, or with a license that is incompatible with
 # AGPL-3.0.
 #
-# Only the runtime scope is checked (maintainer decision, 2026-12-20). The only
-# development dependencies are the release tooling in tools/release
-# (semantic-release), which bundles npm and with it tar 7.5.22 with known
-# advisories and no patched npm release yet. That tooling runs only in the
-# manually started Release workflow on main and never extracts untrusted
-# archives. Everything that ships in the app is a runtime dependency and stays
-# fully checked.
+# Only the runtime scope is checked (maintainer decision, 2026-12-20). Everything
+# that ships in the app is a runtime dependency.
 fail-on-severity: high
 fail-on-scopes:
   - runtime

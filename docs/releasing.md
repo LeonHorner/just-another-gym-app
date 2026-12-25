@@ -43,8 +43,7 @@ makes it a major one, while the version stays `1.0.0`.
 Only the repository owner can run it. The workflow
 
 1. checks that CI succeeded for the commit and that the Android release key is
-   available, determines the next version (using `semantic-release` for the base
-   `X.Y.Z`) and checks its approval,
+   available, determines the next version and checks its approval,
 2. builds the unsigned iOS IPA and the signed Android APK with that version
    (iOS uses the numeric base `X.Y.Z` as `CFBundleShortVersionString` because
    Apple rejects pre-release suffixes there, while the commit-count build number
@@ -52,8 +51,12 @@ Only the repository owner can run it. The workflow
 3. creates the tag and a GitHub Release with generated notes and both files.
 
 If a check or build fails, nothing is published. The workflow never commits to
-`main`. Do not merge pull requests while it runs: if `main` moves on, it stops
-before publishing and has to be started again.
+`main`. Pull requests may be merged while it runs: the release belongs to the
+commit it was started for.
+
+The first and the last step are the shared actions of
+[Gantryline](https://github.com/LeonHorner/gantryline), which arrive
+as pull requests when they change.
 
 The version comes from the release, not from the source: the values in
 `App/project.yml` and `Android/app/build.gradle.kts` apply to other
