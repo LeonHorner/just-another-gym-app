@@ -192,7 +192,7 @@ jobs:
         with:
           node-version: '26'
       - name: Check Claude Code skill pointers
-        run: node tools/sync-claude-skills.mjs --check
+        run: node .agents/sync-skills.mjs --check
 
   release-tools:
     name: Release tools

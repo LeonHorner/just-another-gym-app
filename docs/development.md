@@ -30,8 +30,8 @@ cd Android
 ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 
 # Agent skill pointers
-node tools/sync-claude-skills.mjs          # after changing .agents/skills
-node tools/sync-claude-skills.mjs --check  # what CI runs
+node .agents/sync-skills.mjs          # after changing .agents/skills
+node .agents/sync-skills.mjs --check  # what CI runs
 ```
 
 ## Continuous integration
