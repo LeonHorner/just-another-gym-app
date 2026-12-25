@@ -712,6 +712,7 @@ struct ActiveWorkoutView: View {
                         Text(String(appLocalized: "Reset to \(formattedReset) is optional and applies only after you confirm."))
                             .font(.footnote.weight(.medium))
                     }
+                    .foregroundStyle(AppTheme.warningText(for: colorScheme))
                     if dynamicTypeSize.isAccessibilitySize {
                         VStack(spacing: 8) {
                             stagnationButtons(formattedReset: formattedReset, index: index)
@@ -722,7 +723,6 @@ struct ActiveWorkoutView: View {
                         }
                     }
                 }
-                .foregroundStyle(AppTheme.warningText(for: colorScheme))
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
@@ -859,6 +859,7 @@ struct ActiveWorkoutView: View {
         } label: {
             Text(String(appLocalized: "Keep current"))
                 .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.warningText(for: colorScheme))
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.bordered)
