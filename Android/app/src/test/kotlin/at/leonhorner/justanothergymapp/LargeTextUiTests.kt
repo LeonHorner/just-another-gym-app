@@ -121,12 +121,10 @@ class LargeTextUiTests {
             )
             .fetchSemanticsNodes()
             .flatMap { node ->
-                buildList {
-                    node.config
-                        .getOrNull(SemanticsActions.GetTextLayoutResult)
-                        ?.action
-                        ?.let { read -> read(this) }
-                }
+                val results = mutableListOf<TextLayoutResult>()
+                val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)
+                read?.action?.let { it(results) }
+                results
             }
 
     /** A line that ends between two letters breaks a word. */
