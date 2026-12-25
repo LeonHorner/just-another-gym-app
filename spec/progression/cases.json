@@ -174,6 +174,121 @@
       "expected": { "action": "hold", "workingWeight": 60, "stagnation": true, "resetWeight": 55 }
     },
     {
+      "id": "stagnation-reset-at-least-one-step",
+      "rule": 6,
+      "description": "A reset that would round back to the working weight goes one step lower instead.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 7.5, "reps": 10 },
+          { "type": "working", "weight": 7.5, "reps": 9 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 7.5, "reps": 10 },
+          { "type": "working", "weight": 7.5, "reps": 9 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 7.5, "reps": 10 },
+          { "type": "working", "weight": 7.5, "reps": 9 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 7.5, "stagnation": true, "resetWeight": 5 }
+    },
+    {
+      "id": "stagnation-reset-one-available-weight-lower",
+      "rule": 6,
+      "description": "With a list of available weights the reset goes to the next lower entry when 90 % rounds back to the working weight.",
+      "variant": { "weightKind": "absolute", "availableWeights": [10, 20, 30] },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 20, "reps": 10 },
+          { "type": "working", "weight": 20, "reps": 9 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 20, "reps": 10 },
+          { "type": "working", "weight": 20, "reps": 9 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 20, "reps": 10 },
+          { "type": "working", "weight": 20, "reps": 9 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 20, "stagnation": true, "resetWeight": 10 }
+    },
+    {
+      "id": "stagnation-reset-assisted-adds-assistance",
+      "rule": 6,
+      "description": "For assisted exercises the reset adds at least one step of assistance.",
+      "variant": { "weightKind": "assisted", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 10, "reps": 10 },
+          { "type": "working", "weight": 10, "reps": 9 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 10, "reps": 10 },
+          { "type": "working", "weight": 10, "reps": 9 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 10, "reps": 10 },
+          { "type": "working", "weight": 10, "reps": 9 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 10, "stagnation": true, "resetWeight": 12.5 }
+    },
+    {
+      "id": "stagnation-reset-none-below-lowest-weight",
+      "rule": 6,
+      "description": "Without a lower available weight stagnation is flagged but no reset is suggested.",
+      "variant": { "weightKind": "absolute", "availableWeights": [10, 20, 30] },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 10, "reps": 10 },
+          { "type": "working", "weight": 10, "reps": 9 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 10, "reps": 10 },
+          { "type": "working", "weight": 10, "reps": 9 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 10, "reps": 10 },
+          { "type": "working", "weight": 10, "reps": 9 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 10, "stagnation": true, "resetWeight": null }
+    },
+    {
+      "id": "stagnation-reset-never-to-zero",
+      "rule": 6,
+      "description": "At the first step an absolute weight cannot go lower, so stagnation is flagged without a reset.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 2.5, "reps": 10 },
+          { "type": "working", "weight": 2.5, "reps": 9 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 2.5, "reps": 10 },
+          { "type": "working", "weight": 2.5, "reps": 9 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 2.5, "reps": 10 },
+          { "type": "working", "weight": 2.5, "reps": 9 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 2.5, "stagnation": true, "resetWeight": null }
+    },
+    {
       "id": "no-stagnation-after-two-sessions",
       "rule": 6,
       "description": "Two sessions without progress are not yet stagnation.",

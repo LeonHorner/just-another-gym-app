@@ -281,7 +281,8 @@ logs it. The normative examples are in
 6. Stagnation: three sessions of the same variant without progress (neither
    more repetitions nor more weight) → the variant is flagged and a reset to
    about 90 % of the working weight, rounded to the nearest step or available
-   weight, is suggested. It applies only after confirmation.
+   weight, but at least one step lower, is suggested. It applies only after
+   confirmation. Without a lower weight only the stagnation is shown.
 7. No history → no suggestion; the user enters the starting weight. Each
    logged working set then pre-fills its weight in the remaining open sets.
 

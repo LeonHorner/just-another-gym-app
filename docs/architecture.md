@@ -324,3 +324,7 @@ Dated entries; newest last. Each states the decision and its rationale.
   data. The store now refuses to save until the data was read, and the app shows a
   recovery screen instead of its tabs. Starting empty moves the unreadable file
   aside instead of deleting it, because a later version may be able to read it.
+- **2026-12-25 — A stagnation reset is always lighter.** Rounding 90 % to the
+  nearest step returned the working weight itself for light loads, for example
+  7.5 kg with steps of 2.5 kg. The reset now goes at least one step lower, and
+  none is suggested if there is no lighter load.

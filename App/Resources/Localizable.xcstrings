@@ -4418,12 +4418,12 @@
         }
       }
     },
-    "No progress for %lld sessions — consider a manual reset.": {
+    "No progress for %lld sessions.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Fortschritt seit %lld Trainings — manueller Reset möglich."
+            "value": "Kein Fortschritt seit %lld Trainings."
           }
         }
       }

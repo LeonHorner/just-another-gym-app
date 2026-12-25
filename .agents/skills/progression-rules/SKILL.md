@@ -23,7 +23,7 @@ normative. If the description and the cases disagree, stop and ask.
 | Next weight / previous weight | One step up or down, or the neighboring entry in the list of available weights. |
 | Weight kind | `absolute`, `added` (body weight plus load), `assisted` (body weight minus assistance), `bodyweight`. For `assisted`, more assistance means less load: "increase" moves to less assistance. |
 | Stagnation | The last three sessions of a variant have the same working weight and no working set in the second or third session has more repetitions than the same set in the first of the three. |
-| Reset weight | 90 % of the working weight, rounded to the nearest step or available weight; exact ties round down. |
+| Reset weight | 90 % of the working weight, rounded to the nearest step or available weight; exact ties round down. At least one step lighter than the working weight; none if there is no lighter load. |
 
 ## Rules (summary)
 
@@ -36,7 +36,8 @@ normative. If the description and the cases disagree, stop and ask.
    remaining sets; the next session starts at the old working weight.
 5. First working set below `min` → next session starts at the previous weight.
 6. Stagnation → flag and suggest a reset to about 90 %, rounded to the nearest
-   step or available weight; applied only after confirmation.
+   step or available weight, at least one step lighter; applied only after
+   confirmation.
 7. No history → no suggestion.
 
 ## Working on the rules

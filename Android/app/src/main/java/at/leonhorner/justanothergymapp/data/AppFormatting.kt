@@ -305,9 +305,9 @@ object AppFormatting {
                 else "First working set was below target — step down one increment."
             is ProgressionRationale.StagnationDetected ->
                 if (isGerman) {
-                    "Seit ${rationale.sessionsWithoutProgress} Trainings kein Fortschritt — manueller Reset möglich."
+                    "Seit ${rationale.sessionsWithoutProgress} Trainings kein Fortschritt."
                 } else {
-                    "No progress for ${rationale.sessionsWithoutProgress} sessions — consider a manual reset."
+                    "No progress for ${rationale.sessionsWithoutProgress} sessions."
                 }
             is ProgressionRationale.InSessionReduction ->
                 if (isGerman) {

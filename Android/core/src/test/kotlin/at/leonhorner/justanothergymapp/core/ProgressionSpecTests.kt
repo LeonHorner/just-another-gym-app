@@ -169,14 +169,12 @@ class ProgressionSpecTests {
                     "Case '${testCase.id}' stagnation mismatch",
                 )
             }
-            testCase.expected.resetWeight?.let { expected ->
-                assertNotNull(
+            // Stagnating cases always state the reset; null means that none is suggested.
+            if (testCase.expected.stagnation == true) {
+                assertEquals(
+                    testCase.expected.resetWeight,
                     suggestion.resetWeight,
-                    "Case '${testCase.id}' expected resetWeight $expected",
-                )
-                assertTrue(
-                    WeightMath.areEqual(suggestion.resetWeight!!, expected),
-                    "Case '${testCase.id}' expected resetWeight $expected, got ${suggestion.resetWeight}",
+                    "Case '${testCase.id}' resetWeight mismatch",
                 )
             }
         }
