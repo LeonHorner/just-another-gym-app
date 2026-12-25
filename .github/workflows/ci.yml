@@ -237,6 +237,17 @@ jobs:
       - name: Check that app texts follow the app language
         run: node tools/app-texts/check-app-texts.mjs
 
+  secrets:
+    # Scans the full history with gitleaks. False positives go into .gitleaksignore.
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: LeonHorner/gantryline/secret-scan@f6e1ee6ca02198ec7a6889657668b6debef10f02 # v1.2.0
+
   dependency-review:
     # Blocks new vulnerable or AGPL-incompatible dependencies. Pull requests only.
     name: Dependency review
@@ -264,6 +275,7 @@ jobs:
       - agent-skills
       - release-tools
       - app-texts
+      - secrets
       - dependency-review
     runs-on: ubuntu-24.04
     steps:
