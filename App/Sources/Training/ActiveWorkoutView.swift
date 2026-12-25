@@ -1092,6 +1092,8 @@ struct ActiveWorkoutView: View {
     private func setTableHeader(layout: SetRowLayout) -> some View {
         HStack(spacing: 6) {
             Text(String(appLocalized: "SET"))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .frame(width: 36, alignment: .center)
             if layout == .previousInColumn {
                 Text(String(appLocalized: "PREV"))
