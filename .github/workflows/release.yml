@@ -58,7 +58,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: plan
-        uses: LeonHorner/gantryline/release-plan@d7ef617a712e2f81de6468e6e137098bac4af1f7 # v1.3.0
+        uses: LeonHorner/gantryline/release-plan@dda6a6f1895a22e96645e37e778a8e0b0024459e # v1.4.0
         with:
           channel: ${{ inputs.channel }}
           allow-minor: ${{ inputs.allow_minor }}
@@ -91,7 +91,7 @@ jobs:
       contents: write # create the tag and the GitHub Release
       actions: read # download the notes and files of this run
     steps:
-      - uses: LeonHorner/gantryline/release-publish@d7ef617a712e2f81de6468e6e137098bac4af1f7 # v1.3.0
+      - uses: LeonHorner/gantryline/release-publish@dda6a6f1895a22e96645e37e778a8e0b0024459e # v1.4.0
         with:
           version: ${{ needs.plan.outputs.version }}
           files: |

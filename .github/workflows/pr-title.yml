@@ -12,4 +12,4 @@ jobs:
     name: pr-title
     runs-on: ubuntu-24.04
     steps:
-      - uses: LeonHorner/gantryline/pr-title@d7ef617a712e2f81de6468e6e137098bac4af1f7 # v1.3.0
+      - uses: LeonHorner/gantryline/pr-title@dda6a6f1895a22e96645e37e778a8e0b0024459e # v1.4.0
