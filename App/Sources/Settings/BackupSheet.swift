@@ -55,7 +55,8 @@ struct BackupSheet: View {
                 Section {
                     Picker(String(appLocalized: "Content"), selection: $content) {
                         Text(String(appLocalized: "Data only")).tag(BackupContent.data)
-                        Text(String(appLocalized: "With photos and videos")).tag(BackupContent.withMedia)
+                        Text(String(appLocalized: "With photos and videos"))
+                            .tag(BackupContent.withMedia)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()

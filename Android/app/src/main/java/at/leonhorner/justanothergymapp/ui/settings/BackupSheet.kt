@@ -144,7 +144,10 @@ fun BackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: () -> U
                     Text(
                         stringResource(
                             R.string.media_backup_size,
-                            Formatter.formatShortFileSize(context, media.sumOf { it.file.length() }),
+                            Formatter.formatShortFileSize(
+                                context,
+                                media.sumOf { it.file.length() },
+                            ),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
