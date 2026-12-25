@@ -7,6 +7,7 @@ struct BodyWeightHistoryView: View {
 
     @State private var period: BodyWeightPeriod = .twelveWeeks
     @State private var editedEntry: BodyWeightEntry?
+    @State private var entryToDelete: BodyWeightEntry?
     @State private var isAdding = false
 
     private var entries: [BodyWeightEntry] {
@@ -57,6 +58,22 @@ struct BodyWeightHistoryView: View {
         }
         .sheet(item: $editedEntry) { entry in
             BodyWeightEditorSheet(entry: entry, store: store)
+        }
+        .alert(
+            String(appLocalized: "Delete entry"),
+            isPresented: Binding(
+                get: { entryToDelete != nil },
+                set: { if !$0 { entryToDelete = nil } }
+            ),
+            presenting: entryToDelete
+        ) { entry in
+            Button(String(appLocalized: "Delete"), role: .destructive) {
+                store.deleteBodyWeight(id: entry.id)
+            }
+            Button(String(appLocalized: "Cancel"), role: .cancel) {}
+        } message: { entry in
+            let day = AppFormatting.formatDate(entry.measuredAt, date: .abbreviated, time: .omitted)
+            Text(String(appLocalized: "The body weight of \(day) is removed."))
         }
     }
 
@@ -121,9 +138,11 @@ struct BodyWeightHistoryView: View {
         }
         .buttonStyle(.plain)
         .swipeActions(edge: .trailing) {
-            Button(String(appLocalized: "Delete"), role: .destructive) {
-                store.deleteBodyWeight(id: entry.id)
+            // Without the destructive role, which removes the row before the question is answered.
+            Button(String(appLocalized: "Delete")) {
+                entryToDelete = entry
             }
+            .tint(.red)
         }
     }
 

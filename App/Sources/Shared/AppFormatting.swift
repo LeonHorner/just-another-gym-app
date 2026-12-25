@@ -155,6 +155,14 @@ enum AppFormatting {
         return formatter.string(from: NSNumber(value: value)) ?? String(format: "%g", value)
     }
 
+    /// Weekly sets with one decimal, because secondary muscles count half. The singular follows the shown number.
+    static func formatSetCount(_ value: Double) -> String {
+        let rounded = (value * 10).rounded() / 10
+        return rounded == 1
+            ? String(appLocalized: "1 set")
+            : String(appLocalized: "\(formatNumber(rounded)) sets")
+    }
+
     static func formatDuration(seconds: Int?) -> String {
         guard let seconds, seconds > 0 else { return "—" }
         let hours = seconds / 3600

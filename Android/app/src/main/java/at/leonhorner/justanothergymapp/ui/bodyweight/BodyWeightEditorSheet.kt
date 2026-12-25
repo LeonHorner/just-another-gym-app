@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -47,6 +48,7 @@ import at.leonhorner.justanothergymapp.core.model.BodyWeightLog
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.BodyWeightForm
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.ui.components.DiscardChangesDialog
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import java.time.Instant
@@ -67,14 +69,21 @@ fun BodyWeightEditorSheet(
     day: LocalDate? = null,
 ) {
     val unit = remember { store.state.value.weightUnit }
-    var form by remember {
+    val initialForm = remember {
         val latest = BodyWeightLog.latest(store.state.value.snapshot.bodyWeights)
         val start = BodyWeightForm.start(entry, latest, unit, now = store.now())
-        mutableStateOf(if (day == null) start else start.on(day, now = store.now()))
+        if (day == null) start else start.on(day, now = store.now())
     }
+    var form by remember { mutableStateOf(initialForm) }
     var showsError by remember { mutableStateOf(false) }
     var showsDatePicker by remember { mutableStateOf(false) }
     var asksToDelete by remember { mutableStateOf(false) }
+    var asksToDiscard by remember { mutableStateOf(false) }
+    // Also asked when the sheet is swiped down, so that changes are not lost by accident.
+    val mayClose = {
+        if (form != initialForm) asksToDiscard = true
+        form == initialForm
+    }
     val change = { next: BodyWeightForm ->
         form = next
         showsError = false
@@ -82,7 +91,11 @@ fun BodyWeightEditorSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState =
+            rememberModalBottomSheetState(
+                skipPartiallyExpanded = true,
+                confirmValueChange = { it != SheetValue.Hidden || mayClose() },
+            ),
     ) {
         Column(
             modifier =
@@ -218,6 +231,9 @@ fun BodyWeightEditorSheet(
             },
             onDismiss = { showsDatePicker = false },
         )
+    }
+    if (asksToDiscard) {
+        DiscardChangesDialog(onDiscard = onDismiss, onKeep = { asksToDiscard = false })
     }
     if (asksToDelete && entry != null) {
         GymConfirmDialog(

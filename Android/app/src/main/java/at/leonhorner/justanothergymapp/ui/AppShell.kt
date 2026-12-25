@@ -77,6 +77,7 @@ import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
 import at.leonhorner.justanothergymapp.training.PendingWorkoutStart
 import at.leonhorner.justanothergymapp.training.RestTimerState
 import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
+import at.leonhorner.justanothergymapp.ui.components.BarFontScale
 import at.leonhorner.justanothergymapp.ui.components.FullScreenHost
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreen
 import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
@@ -213,17 +214,19 @@ private fun AppContent(
                                     selectedTextColor = MaterialTheme.colorScheme.primary,
                                 ),
                             label = {
-                                Text(
-                                    text = label,
-                                    // Without letter spacing the longest German label fits on
-                                    // narrow phones.
-                                    style =
-                                        MaterialTheme.typography.labelSmall.copy(
-                                            letterSpacing = 0.sp
-                                        ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                BarFontScale {
+                                    Text(
+                                        text = label,
+                                        // Without letter spacing the longest German label fits on
+                                        // narrow phones.
+                                        style =
+                                            MaterialTheme.typography.labelSmall.copy(
+                                                letterSpacing = 0.sp
+                                            ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             },
                         )
                     }

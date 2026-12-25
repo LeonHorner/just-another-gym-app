@@ -120,7 +120,7 @@ struct HomeView: View {
                         action: onOpenPlans
                     )
                     emptyChoiceRow(
-                        title: String(appLocalized: "Load JSON backup"),
+                        title: String(appLocalized: "Load backup"),
                         subtitle: String(appLocalized: "Restore a previous backup file"),
                         systemImage: "doc.badge.arrow.up",
                         action: onOpenBackupImport

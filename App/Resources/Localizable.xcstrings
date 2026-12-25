@@ -3756,12 +3756,12 @@
         }
       }
     },
-    "Load JSON backup": {
+    "Load backup": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "JSON-Backup laden"
+            "value": "Backup laden"
           }
         }
       }
@@ -5904,6 +5904,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "JSON-Backup teilen"
+          }
+        }
+      }
+    },
+    "Share or save backup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup teilen oder sichern"
           }
         }
       }

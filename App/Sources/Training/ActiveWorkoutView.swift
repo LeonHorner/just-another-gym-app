@@ -703,6 +703,10 @@ struct ActiveWorkoutView: View {
                         .font(.caption)
                         .foregroundStyle(.secondaryText)
                         .multilineTextAlignment(.leading)
+                        // A larger tap area without more space between the lines.
+                        .padding(.vertical, 10)
+                        .contentShape(Rectangle())
+                        .padding(.vertical, -10)
                 }
                 .buttonStyle(.plain)
             }
@@ -1025,13 +1029,17 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(.secondaryText)
                 Spacer()
                 if !item.sets.isEmpty {
-                    Button(
-                        isEditingSets ? String(appLocalized: "Done") : String(appLocalized: "Edit")
-                    ) {
+                    Button {
                         isEditingSets.toggle()
+                    } label: {
+                        Text(
+                            isEditingSets
+                                ? String(appLocalized: "Done") : String(appLocalized: "Edit")
+                        )
+                        .font(.caption.weight(.semibold))
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                        .contentShape(Rectangle())
                     }
-                    .font(.caption.weight(.semibold))
-                    .frame(minHeight: 44)
                 }
             }
             .padding(.horizontal, 6)
@@ -1163,7 +1171,7 @@ struct ActiveWorkoutView: View {
         let workingOrdinal = workingSetOrdinal(in: item.sets, at: setIndex)
         let setLabel: String = row.type == .warmUp ? "W" : String(workingOrdinal ?? (setIndex + 1))
         let setBadgeFG: Color = {
-            if row.type == .warmUp { return .orange }
+            if row.type == .warmUp { return AppTheme.warningText(for: colorScheme) }
             if row.isCompleted { return AppTheme.completedAccentText(for: colorScheme) }
             if isNext { return Color.accentColor }
             return .secondaryText

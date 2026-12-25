@@ -17,7 +17,7 @@
     <string name="recovery_share_copy">Share a copy of the data file</string>
     <string name="recovery_start_empty">Start with empty data</string>
     <string name="recovery_start_empty_confirm">Start empty</string>
-    <string name="recovery_start_empty_message">The app starts without your workouts, plans, exercises and gyms. The unreadable data file stays on this device, but the app no longer uses it. Save a copy first if you want to keep it outside the app.</string>
+    <string name="recovery_start_empty_message">The app starts without your workouts, plans, exercises, gyms and body weights. The unreadable data file stays on this device, but the app no longer uses it. Save a copy first if you want to keep it outside the app.</string>
     <string name="recovery_start_empty_title">Start with empty data?</string>
     <string name="recovery_still_unreadable">The data still cannot be read.</string>
     <string name="recovery_title">Your data could not be read</string>
@@ -208,7 +208,7 @@
     <string name="media_backup_damaged">The backup is damaged or incomplete. Nothing was imported.</string>
     <string name="settings_dark">Dark</string>
     <string name="settings_delete_all">Delete all data</string>
-    <string name="settings_delete_all_confirm_msg">This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again.</string>
+    <string name="settings_delete_all_confirm_msg">This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again. Create a backup with photos and videos first if you want to keep a copy.</string>
     <string name="settings_delete_all_confirm_title">Delete all data?</string>
     <string name="settings_delete_plans">Delete all plans</string>
     <string name="settings_delete_plans_confirm_msg">Logged workouts, exercises, and gyms stay intact.</string>
@@ -280,7 +280,7 @@
     <string name="home_create_plan_sub">Build your training days, exercises, and rep ranges.</string>
     <string name="home_day_skipped">%1$s skipped</string>
     <string name="home_free_short">Free workout</string>
-    <string name="home_import_backup_sub">Restore from a Just Another Gym App JSON backup.</string>
+    <string name="home_import_backup_sub">Restore a previous backup file.</string>
     <string name="home_in_progress">In progress: %1$s</string>
     <string name="home_make_up_day_message">You skipped this day. Training it now makes it up.</string>
     <string name="home_make_up_day_title">Make up %1$s?</string>
@@ -444,6 +444,7 @@
     <string name="stats_records_empty">Log working sets to compute records.</string>
     <string name="stats_records_title">Personal records</string>
     <string name="stats_sessions_per_week">sessions / week</string>
+    <string name="stats_one_set">1 set</string>
     <string name="stats_sets_format">%1$s sets</string>
     <string name="stats_stagnation_hint">In the next workout you can apply the suggested weight with one tap.</string>
     <string name="stats_stagnation_title">Stagnation detected</string>
@@ -529,6 +530,7 @@
     <!-- Body weight -->
     <string name="body_weight_title">Body weight</string>
     <string name="body_weight_add">Log weight</string>
+    <string name="body_weight_add_short">Log</string>
     <string name="body_weight_edit">Edit weight</string>
     <string name="body_weight_hint">Optional. Helps with pull-ups, dips and other exercises that move your own body.</string>
     <string name="body_weight_today">Today</string>

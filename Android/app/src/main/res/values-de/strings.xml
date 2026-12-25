@@ -17,7 +17,7 @@
     <string name="recovery_share_copy">Kopie der Datendatei teilen</string>
     <string name="recovery_start_empty">Mit leeren Daten starten</string>
     <string name="recovery_start_empty_confirm">Leer starten</string>
-    <string name="recovery_start_empty_message">Die App startet ohne deine Trainings, Pläne, Übungen und Gyms. Die nicht lesbare Datendatei bleibt auf diesem Gerät, die App verwendet sie aber nicht mehr. Speichere vorher eine Kopie, wenn du sie außerhalb der App behalten willst.</string>
+    <string name="recovery_start_empty_message">Die App startet ohne deine Trainings, Pläne, Übungen, Gyms und Körpergewichte. Die nicht lesbare Datendatei bleibt auf diesem Gerät, die App verwendet sie aber nicht mehr. Speichere vorher eine Kopie, wenn du sie außerhalb der App behalten willst.</string>
     <string name="recovery_start_empty_title">Mit leeren Daten starten?</string>
     <string name="recovery_still_unreadable">Die Daten können weiterhin nicht gelesen werden.</string>
     <string name="recovery_title">Deine Daten konnten nicht gelesen werden</string>
@@ -208,7 +208,7 @@
     <string name="media_backup_damaged">Das Backup ist beschädigt oder unvollständig. Es wurde nichts importiert.</string>
     <string name="settings_dark">Dunkel</string>
     <string name="settings_delete_all">Alle Daten löschen</string>
-    <string name="settings_delete_all_confirm_msg">Löscht dauerhaft alle Trainings, Pläne, Übungen, Varianten, Gyms, Körpergewichte und lokalen Medien auf diesem Gerät. Die Standardübungen werden neu angelegt.</string>
+    <string name="settings_delete_all_confirm_msg">Löscht dauerhaft alle Trainings, Pläne, Übungen, Varianten, Gyms, Körpergewichte und lokalen Medien auf diesem Gerät. Die Standardübungen werden neu angelegt. Erstelle vorher ein Backup mit Fotos und Videos, falls du eine Kopie behalten möchtest.</string>
     <string name="settings_delete_all_confirm_title">Alle Daten löschen?</string>
     <string name="settings_delete_plans">Alle Pläne löschen</string>
     <string name="settings_delete_plans_confirm_msg">Gespeicherte Trainings, Übungen und Gyms bleiben erhalten.</string>
@@ -280,7 +280,7 @@
     <string name="home_create_plan_sub">Erstelle Trainingstage, Übungen und Wiederholungsbereiche.</string>
     <string name="home_day_skipped">%1$s übersprungen</string>
     <string name="home_free_short">Freies Training</string>
-    <string name="home_import_backup_sub">Aus einem Just-Another-Gym-App-JSON-Backup wiederherstellen.</string>
+    <string name="home_import_backup_sub">Frühere Backup-Datei wiederherstellen.</string>
     <string name="home_in_progress">Läuft gerade: %1$s</string>
     <string name="home_make_up_day_message">Du hast diesen Tag übersprungen. Wenn du ihn jetzt trainierst, gilt er als nachgeholt.</string>
     <string name="home_make_up_day_title">%1$s nachholen?</string>
@@ -444,6 +444,7 @@
     <string name="stats_records_empty">Arbeitssätze loggen, um Rekorde zu berechnen.</string>
     <string name="stats_records_title">Persönliche Rekorde</string>
     <string name="stats_sessions_per_week">Trainings / Woche</string>
+    <string name="stats_one_set">1 Satz</string>
     <string name="stats_sets_format">%1$s Sätze</string>
     <string name="stats_stagnation_hint">Im nächsten Training kannst du das empfohlene Gewicht mit einem Tipp übernehmen.</string>
     <string name="stats_stagnation_title">Stagnation erkannt</string>
@@ -529,6 +530,7 @@
     <!-- Body weight -->
     <string name="body_weight_title">Körpergewicht</string>
     <string name="body_weight_add">Gewicht eintragen</string>
+    <string name="body_weight_add_short">Eintragen</string>
     <string name="body_weight_edit">Gewicht ändern</string>
     <string name="body_weight_hint">Optional. Hilft bei Klimmzügen, Dips und anderen Übungen, die deinen Körper bewegen.</string>
     <string name="body_weight_today">Heute</string>
