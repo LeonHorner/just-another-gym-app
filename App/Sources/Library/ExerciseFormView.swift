@@ -19,7 +19,8 @@ struct ExerciseFormView: View {
 
     private var hasChanges: Bool {
         draft.name != original.name || draft.description != original.description
-            || draft.primaryMuscles != original.primaryMuscles || draft.secondaryMuscles != original.secondaryMuscles
+            || draft.primaryMuscles != original.primaryMuscles
+            || draft.secondaryMuscles != original.secondaryMuscles
     }
 
     var body: some View {
@@ -31,7 +32,11 @@ struct ExerciseFormView: View {
                         placeholder: String(appLocalized: "e.g., Incline Chest Press"),
                         text: $draft.name
                     )
-                    muscleRow(String(appLocalized: "Primary muscles"), selection: primaryMuscles, excluded: [])
+                    muscleRow(
+                        String(appLocalized: "Primary muscles"),
+                        selection: primaryMuscles,
+                        excluded: []
+                    )
                     muscleRow(
                         String(appLocalized: "Secondary muscles (optional)"),
                         selection: $draft.secondaryMuscles,
@@ -49,13 +54,17 @@ struct ExerciseFormView: View {
                 }
             }
             .dismissibleKeyboard()
-            .navigationTitle(isNew ? String(appLocalized: "New exercise") : String(appLocalized: "Edit exercise"))
+            .navigationTitle(
+                isNew ? String(appLocalized: "New exercise") : String(appLocalized: "Edit exercise")
+            )
             .navigationBarTitleDisplayMode(.inline)
             .confirmsDiscardingChanges(hasChanges) { dismiss() }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(appLocalized: "Save")) { save() }
-                        .disabled(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(
+                            draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        )
                 }
             }
         }
@@ -72,12 +81,16 @@ struct ExerciseFormView: View {
         )
     }
 
-    private func muscleRow(_ title: String, selection: Binding<[String]>, excluded: [String]) -> some View {
+    private func muscleRow(_ title: String, selection: Binding<[String]>, excluded: [String])
+        -> some View
+    {
         NavigationLink {
             MuscleSelectionView(
                 title: title,
-                muscles: MuscleCatalog.including(original.primaryMuscles + original.secondaryMuscles)
-                    .filter { !excluded.contains($0) },
+                muscles: MuscleCatalog.including(
+                    original.primaryMuscles + original.secondaryMuscles
+                )
+                .filter { !excluded.contains($0) },
                 selection: selection
             )
         } label: {

@@ -1,9 +1,11 @@
 package at.leonhorner.justanothergymapp.training
 
-import kotlinx.serialization.json.Json
 import java.io.File
+import kotlinx.serialization.json.Json
 
-/** Atomic on-device JSON store preserving an in-progress workout draft across process termination. */
+/**
+ * Atomic on-device JSON store preserving an in-progress workout draft across process termination.
+ */
 class ActiveWorkoutDraftStore(private val file: File) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -25,7 +27,11 @@ class ActiveWorkoutDraftStore(private val file: File) {
     fun load(): ActiveWorkoutDraft? {
         if (!file.exists()) return null
         return try {
-            val draft = json.decodeFromString(ActiveWorkoutDraft.serializer(), file.readText(Charsets.UTF_8))
+            val draft =
+                json.decodeFromString(
+                    ActiveWorkoutDraft.serializer(),
+                    file.readText(Charsets.UTF_8),
+                )
             if (draft.version == ActiveWorkoutDraft.CURRENT_VERSION) draft else null
         } catch (_: Exception) {
             null

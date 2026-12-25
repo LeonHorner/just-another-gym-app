@@ -9,13 +9,16 @@ enum ExerciseSearch {
         localizedMuscle: (String) -> String = AppFormatting.localizedMuscle
     ) -> [Exercise] {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let sorted = exercises.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        let sorted = exercises.sorted {
+            $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
         guard !term.isEmpty else { return sorted }
         // Ignores case and accents, so that "rucken" finds "Rücken".
         return sorted.filter { exercise in
             exercise.name.localizedStandardContains(term)
                 || (exercise.primaryMuscles + exercise.secondaryMuscles).contains { muscle in
-                    muscle.localizedStandardContains(term) || localizedMuscle(muscle).localizedStandardContains(term)
+                    muscle.localizedStandardContains(term)
+                        || localizedMuscle(muscle).localizedStandardContains(term)
                 }
         }
     }
@@ -24,7 +27,9 @@ enum ExerciseSearch {
     static func newExerciseName(for query: String, in exercises: [Exercise]) -> String? {
         let name = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return nil }
-        let exists = exercises.contains { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }
+        let exists = exercises.contains {
+            $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame
+        }
         return exists ? nil : name
     }
 }

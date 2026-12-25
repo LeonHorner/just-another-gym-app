@@ -6,13 +6,22 @@ enum MediaBackupProblem {
     static func message(for error: any Error) -> String {
         switch error {
         case ZipArchiveError.tooLarge:
-            String(appLocalized: "The backup would be larger than 4 GB. Reduce the videos and try again.")
+            String(
+                appLocalized:
+                    "The backup would be larger than 4 GB. Reduce the videos and try again."
+            )
         case ZipArchiveError.unsupported:
-            String(appLocalized: "This ZIP file is compressed or uses another variant of the format. Import the file as the app created it.")
+            String(
+                appLocalized:
+                    "This ZIP file is compressed or uses another variant of the format. Import the file as the app created it."
+            )
         case ZipArchiveError.notAnArchive, ZipArchiveError.damaged, MediaBackupError.incomplete:
             String(appLocalized: "The backup is damaged or incomplete. Nothing was imported.")
         case MediaBackupError.unsupportedVersion:
-            String(appLocalized: "The backup was made by a newer version of the app. Update the app and try again.")
+            String(
+                appLocalized:
+                    "The backup was made by a newer version of the app. Update the app and try again."
+            )
         default:
             error.localizedDescription
         }
@@ -31,11 +40,17 @@ enum MediaBackupArchive {
     private static let chunkSize = 1 << 20
 
     static var exportDirectory: URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("media-backup", isDirectory: true)
+        FileManager.default.temporaryDirectory.appendingPathComponent(
+            "media-backup",
+            isDirectory: true
+        )
     }
 
     static var unpackDirectory: URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("media-import", isDirectory: true)
+        FileManager.default.temporaryDirectory.appendingPathComponent(
+            "media-import",
+            isDirectory: true
+        )
     }
 
     static func discardUnpackedFiles() {
@@ -70,7 +85,11 @@ enum MediaBackupArchive {
                 let copy = try await MediaConverter.copy(of: item.url, options: options, in: copies)
                 let source = copy ?? item.url
                 let id = MediaBackupFile.id(ofStoredFile: item.url.lastPathComponent) ?? UUID()
-                if let file = MediaBackupFile(id: id, variantId: item.variantId, fileExtension: source.pathExtension) {
+                if let file = MediaBackupFile(
+                    id: id,
+                    variantId: item.variantId,
+                    fileExtension: source.pathExtension
+                ) {
                     sources[id] = source
                     files.append(file)
                 }
@@ -113,7 +132,9 @@ enum MediaBackupArchive {
 
     /// Unpacks the media that is not on the device yet into `directory` and checks every file. Nothing in the app
     /// changes until the result is imported.
-    static func unpack(_ url: URL, existingIds: Set<UUID>, into directory: URL) async throws -> UnpackedMediaBackup {
+    static func unpack(_ url: URL, existingIds: Set<UUID>, into directory: URL) async throws
+        -> UnpackedMediaBackup
+    {
         let fileManager = FileManager.default
         let input = try FileHandle(forReadingFrom: url)
         defer { try? input.close() }
@@ -145,7 +166,10 @@ enum MediaBackupArchive {
             throw error
         }
         return UnpackedMediaBackup(
-            document: backup.document, files: files, skippedCount: backup.files.count - files.count, directory: directory
+            document: backup.document,
+            files: files,
+            skippedCount: backup.files.count - files.count,
+            directory: directory
         )
     }
 }

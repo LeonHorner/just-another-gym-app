@@ -6,14 +6,18 @@ import Testing
 @Suite("Files of the store")
 struct StoreFilesTests {
     private let date = Date(timeIntervalSince1970: 1_800_000_000)
-    private let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    private let directory = FileManager.default.temporaryDirectory.appending(
+        path: UUID().uuidString
+    )
     private let database = Data("database".utf8)
     private let writeAheadLog = Data("changes that are not in the database yet".utf8)
 
     private var databaseURL: URL { directory.appending(path: "test.store") }
     private var writeAheadLogURL: URL { directory.appending(path: "test.store-wal") }
     private var asideURL: URL { directory.appending(path: "test.unreadable-1800000000.store") }
-    private var asideWriteAheadLogURL: URL { directory.appending(path: "test.unreadable-1800000000.store-wal") }
+    private var asideWriteAheadLogURL: URL {
+        directory.appending(path: "test.unreadable-1800000000.store-wal")
+    }
 
     /// A database with a write-ahead log and without the third file, which SQLite only keeps while it is open.
     private func makeFiles() throws -> StoreFiles {
@@ -92,6 +96,10 @@ struct StoreFilesTests {
         let copies = try files.copies(in: copyDirectory, named: "copy.store")
 
         #expect(copies.map(\.lastPathComponent) == ["copy.store"])
-        #expect(try FileManager.default.contentsOfDirectory(atPath: copyDirectory.path) == ["copy.store"])
+        #expect(
+            try FileManager.default.contentsOfDirectory(atPath: copyDirectory.path) == [
+                "copy.store"
+            ]
+        )
     }
 }

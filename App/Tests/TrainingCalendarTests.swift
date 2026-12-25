@@ -13,7 +13,9 @@ struct TrainingCalendarTests {
         return cal
     }
 
-    private func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12, calendar: Calendar) -> Date {
+    private func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12, calendar: Calendar)
+        -> Date
+    {
         calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
     }
 
@@ -23,20 +25,23 @@ struct TrainingCalendarTests {
         let monCal = makeCalendar(firstWeekday: 2)
         let dec2026 = date(2026, 12, 15, calendar: monCal)
         let monSlots = TrainingCalendarModel.monthDays(for: dec2026, calendar: monCal)
-        #expect(monSlots.count == 32) // 1 leading nil (Mon) + 31 days
+        #expect(monSlots.count == 32)  // 1 leading nil (Mon) + 31 days
         #expect(monSlots[0] == nil)
         #expect(monSlots[1] == date(2026, 12, 1, hour: 0, calendar: monCal))
         #expect(monSlots.last == date(2026, 12, 31, hour: 0, calendar: monCal))
 
         let sunCal = makeCalendar(firstWeekday: 1)
         let sunSlots = TrainingCalendarModel.monthDays(for: dec2026, calendar: sunCal)
-        #expect(sunSlots.count == 33) // 2 leading nils (Sun, Mon) + 31 days
+        #expect(sunSlots.count == 33)  // 2 leading nils (Sun, Mon) + 31 days
         #expect(sunSlots[0] == nil)
         #expect(sunSlots[1] == nil)
         #expect(sunSlots[2] == date(2026, 12, 1, hour: 0, calendar: sunCal))
     }
 
-    @Test("months cover at least the previous eleven months and the next one", arguments: [nil, 11])
+    @Test(
+        "months cover at least the previous eleven months and the next one",
+        arguments: [nil, 11]
+    )
     func monthsMinimumRange(firstSessionMonth: Int?) {
         let cal = makeCalendar(firstWeekday: 2)
         let sessions = firstSessionMonth.map {
@@ -105,7 +110,9 @@ struct TrainingCalendarTests {
     @Test("each day is in exactly one full week of its own month")
     func rowsContainEachDayOnce() {
         let cal = makeCalendar(firstWeekday: 2)
-        let months = [date(2026, 12, 1, hour: 0, calendar: cal), date(2027, 1, 1, hour: 0, calendar: cal)]
+        let months = [
+            date(2026, 12, 1, hour: 0, calendar: cal), date(2027, 1, 1, hour: 0, calendar: cal),
+        ]
 
         let rows = TrainingCalendarModel.rows(for: months, calendar: cal)
 
@@ -142,9 +149,18 @@ struct TrainingCalendarTests {
     @Test("sessions(on:) returns matching day sessions sorted newest first")
     func sessionsForSelectedDay() {
         let cal = makeCalendar(firstWeekday: 2)
-        let earlier = WorkoutSession(startedAt: date(2026, 12, 21, hour: 9, calendar: cal), exercises: [])
-        let later = WorkoutSession(startedAt: date(2026, 12, 21, hour: 18, calendar: cal), exercises: [])
-        let otherDay = WorkoutSession(startedAt: date(2026, 12, 20, hour: 18, calendar: cal), exercises: [])
+        let earlier = WorkoutSession(
+            startedAt: date(2026, 12, 21, hour: 9, calendar: cal),
+            exercises: []
+        )
+        let later = WorkoutSession(
+            startedAt: date(2026, 12, 21, hour: 18, calendar: cal),
+            exercises: []
+        )
+        let otherDay = WorkoutSession(
+            startedAt: date(2026, 12, 20, hour: 18, calendar: cal),
+            exercises: []
+        )
 
         let result = TrainingCalendarModel.sessions(
             on: date(2026, 12, 21, hour: 12, calendar: cal),
@@ -170,18 +186,33 @@ struct TrainingCalendarTests {
     func bodyWeights() {
         let cal = makeCalendar(firstWeekday: 2)
         let old = BodyWeightEntry(measuredAt: date(2025, 3, 4, calendar: cal), weight: 80)
-        let evening = BodyWeightEntry(measuredAt: date(2026, 12, 8, hour: 20, calendar: cal), weight: 79)
-        let morning = BodyWeightEntry(measuredAt: date(2026, 12, 8, hour: 7, calendar: cal), weight: 79.5)
+        let evening = BodyWeightEntry(
+            measuredAt: date(2026, 12, 8, hour: 20, calendar: cal),
+            weight: 79
+        )
+        let morning = BodyWeightEntry(
+            measuredAt: date(2026, 12, 8, hour: 7, calendar: cal),
+            weight: 79.5
+        )
         let entries = [old, evening, morning]
         let day = date(2026, 12, 8, hour: 0, calendar: cal)
 
         let months = TrainingCalendarModel.months(
-            now: date(2026, 12, 22, calendar: cal), sessions: [], bodyWeights: entries, calendar: cal
+            now: date(2026, 12, 22, calendar: cal),
+            sessions: [],
+            bodyWeights: entries,
+            calendar: cal
         )
         #expect(months.first == date(2025, 3, 1, hour: 0, calendar: cal))
         #expect(
-            TrainingCalendarModel.weighedDays(from: entries, calendar: cal) == [date(2025, 3, 4, hour: 0, calendar: cal), day]
+            TrainingCalendarModel.weighedDays(from: entries, calendar: cal) == [
+                date(2025, 3, 4, hour: 0, calendar: cal), day,
+            ]
         )
-        #expect(TrainingCalendarModel.bodyWeights(on: day, from: entries, calendar: cal) == [morning, evening])
+        #expect(
+            TrainingCalendarModel.bodyWeights(on: day, from: entries, calendar: cal) == [
+                morning, evening,
+            ]
+        )
     }
 }

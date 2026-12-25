@@ -57,10 +57,13 @@ struct RestTimerLiveActivity: Widget {
             } compactTrailing: {
                 switch context.state.phase {
                 case .resting:
-                    Text(timerInterval: Date()...max(Date(), context.state.endDate), countsDown: true)
-                        .font(.caption2.bold())
-                        .monospacedDigit()
-                        .frame(maxWidth: 44)
+                    Text(
+                        timerInterval: Date()...max(Date(), context.state.endDate),
+                        countsDown: true
+                    )
+                    .font(.caption2.bold())
+                    .monospacedDigit()
+                    .frame(maxWidth: 44)
                 case .restFinished:
                     Text("0:00")
                         .font(.caption2.bold())
@@ -71,7 +74,8 @@ struct RestTimerLiveActivity: Widget {
                         .font(.caption2.bold())
                         .monospacedDigit()
                         .foregroundStyle(
-                            context.state.phase == .workoutComplete ? islandAccent(for: .workoutComplete) : .primary
+                            context.state.phase == .workoutComplete
+                                ? islandAccent(for: .workoutComplete) : .primary
                         )
                 }
             } minimal: {
@@ -122,7 +126,9 @@ struct RestTimerLiveActivity: Widget {
             }
 
             if state.phase == .resting {
-                let start = state.endDate.addingTimeInterval(-TimeInterval(max(1, state.totalSeconds)))
+                let start = state.endDate.addingTimeInterval(
+                    -TimeInterval(max(1, state.totalSeconds))
+                )
                 ProgressView(
                     timerInterval: start...max(start.addingTimeInterval(1), state.endDate),
                     countsDown: true,
@@ -147,7 +153,9 @@ struct RestTimerLiveActivity: Widget {
             .font(.footnote.weight(.bold))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            .foregroundStyle(background ?? (state.phase == .restFinished ? Color.white : Color.primary))
+            .foregroundStyle(
+                background ?? (state.phase == .restFinished ? Color.white : Color.primary)
+            )
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background {
@@ -191,7 +199,9 @@ struct RestTimerLiveActivity: Widget {
     }
 
     /// Two ways to log the set, each with the values it logs. Logging also ends the rest, so one rest button is enough.
-    private func suggestionButtons(suggestion: String, state: RestTimerAttributes.ContentState) -> some View {
+    private func suggestionButtons(suggestion: String, state: RestTimerAttributes.ContentState)
+        -> some View
+    {
         let background = solidBackground(for: state.phase)
         return HStack(spacing: 8) {
             if state.phase != .ready {
@@ -337,7 +347,9 @@ struct RestTimerLiveActivity: Widget {
         return "\(state.setLabel) · \(state.targetSummary)"
     }
 
-    private func text(_ key: String.LocalizationValue, _ state: RestTimerAttributes.ContentState) -> String {
+    private func text(_ key: String.LocalizationValue, _ state: RestTimerAttributes.ContentState)
+        -> String
+    {
         LocalizedText.string(
             key,
             languageCode: state.languageCode ?? Bundle.main.preferredLocalizations.first ?? "en"

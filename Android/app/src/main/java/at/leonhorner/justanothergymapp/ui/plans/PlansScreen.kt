@@ -1,6 +1,5 @@
 package at.leonhorner.justanothergymapp.ui.plans
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -105,14 +104,20 @@ private fun NewPlanButton(screenState: PlansScreenState) {
     }
 }
 
-/** Menu on the page of [plan]: edit or delete it. Everything else to do with the plan is in its card. */
+/**
+ * Menu on the page of [plan]: edit or delete it. Everything else to do with the plan is in its
+ * card.
+ */
 @Composable
 private fun PlanMenu(plan: Plan, screenState: PlansScreenState) {
     var isOpen by remember { mutableStateOf(false) }
 
     Box {
         IconButton(onClick = { isOpen = true }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.plans_more_actions))
+            Icon(
+                Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.plans_more_actions),
+            )
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             DropdownMenuItem(
@@ -124,9 +129,18 @@ private fun PlanMenu(plan: Plan, screenState: PlansScreenState) {
                 },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.plans_delete), color = MaterialTheme.colorScheme.error) },
+                text = {
+                    Text(
+                        stringResource(R.string.plans_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                },
                 leadingIcon = {
-                    Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                    )
                 },
                 onClick = {
                     isOpen = false
@@ -192,28 +206,36 @@ fun PlansScreen(store: GymStore, screenState: PlansScreenState) {
             modifier = Modifier.fillMaxSize(),
         )
     } else {
-        PlanContent(store, activePlan, screenState, onOpenExercise = { openedExerciseId = it }, isInPlansTab = true)
+        PlanContent(
+            store,
+            activePlan,
+            screenState,
+            onOpenExercise = { openedExerciseId = it },
+            isInPlansTab = true,
+        )
     }
 
     if (screenState.isListOpen) {
         AllPlansPage(state, screenState)
     }
 
-    state.snapshot.plans.firstOrNull { it.id == screenState.openedPlanId }?.let { plan ->
-        GymFullScreenSheet(
-            title = plan.name,
-            onDismiss = { screenState.openedPlanId = null },
-            actions = { PlanMenu(plan, screenState) },
-        ) { innerPadding ->
-            PlanContent(
-                store = store,
-                plan = plan,
-                screenState = screenState,
-                onOpenExercise = { openedExerciseId = it },
-                modifier = Modifier.padding(innerPadding),
-            )
+    state.snapshot.plans
+        .firstOrNull { it.id == screenState.openedPlanId }
+        ?.let { plan ->
+            GymFullScreenSheet(
+                title = plan.name,
+                onDismiss = { screenState.openedPlanId = null },
+                actions = { PlanMenu(plan, screenState) },
+            ) { innerPadding ->
+                PlanContent(
+                    store = store,
+                    plan = plan,
+                    screenState = screenState,
+                    onOpenExercise = { openedExerciseId = it },
+                    modifier = Modifier.padding(innerPadding),
+                )
+            }
         }
-    }
 
     if (screenState.isCreating) {
         PlanEditorSheet(
@@ -247,9 +269,15 @@ fun PlansScreen(store: GymStore, screenState: PlansScreenState) {
         )
     }
 
-    state.snapshot.exercises.firstOrNull { it.id == openedExerciseId }?.let { exercise ->
-        ExerciseDetailSheet(store = store, exercise = exercise, onDismiss = { openedExerciseId = null })
-    }
+    state.snapshot.exercises
+        .firstOrNull { it.id == openedExerciseId }
+        ?.let { exercise ->
+            ExerciseDetailSheet(
+                store = store,
+                exercise = exercise,
+                onDismiss = { openedExerciseId = null },
+            )
+        }
 
     screenState.planToDelete?.let { plan ->
         GymConfirmDialog(
@@ -281,7 +309,8 @@ private fun AllPlansPage(state: GymStoreState, screenState: PlansScreenState) {
         ) {
             item {
                 GymSectionCard(contentPadding = PaddingValues(0.dp)) {
-                    val plans = state.snapshot.plans.sortedByDescending { it.id == state.activePlanId }
+                    val plans =
+                        state.snapshot.plans.sortedByDescending { it.id == state.activePlanId }
                     plans.forEachIndexed { index, plan ->
                         if (index > 0) GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
                         GymListRow(
@@ -289,7 +318,8 @@ private fun AllPlansPage(state: GymStoreState, screenState: PlansScreenState) {
                             subtitle = plan.latestVersion?.days?.joinToString(" · ") { it.name },
                             onClick = { screenState.openedPlanId = plan.id },
                             trailing = {
-                                if (plan.id == state.activePlanId) GymTagPill(text = stringResource(R.string.plans_active))
+                                if (plan.id == state.activePlanId)
+                                    GymTagPill(text = stringResource(R.string.plans_active))
                                 GymChevron()
                             },
                         )
@@ -301,8 +331,8 @@ private fun AllPlansPage(state: GymStoreState, screenState: PlansScreenState) {
 }
 
 /**
- * Card and days of a plan, the same for the active plan and for every other one. Only the card in the plans tab has
- * buttons to switch and edit the plan; the page of a plan has a menu instead.
+ * Card and days of a plan, the same for the active plan and for every other one. Only the card in
+ * the plans tab has buttons to switch and edit the plan; the page of a plan has a menu instead.
  */
 @Composable
 private fun PlanContent(
@@ -314,8 +344,12 @@ private fun PlanContent(
     isInPlansTab: Boolean = false,
 ) {
     val state by store.state.collectAsState()
-    val exerciseNames = remember(state.snapshot.exercises) { state.snapshot.exercises.associate { it.id to it.name } }
-    val cycle = remember(plan, state.snapshot.sessions) { PlanCycle.status(plan, state.snapshot.sessions) }
+    val exerciseNames =
+        remember(state.snapshot.exercises) {
+            state.snapshot.exercises.associate { it.id to it.name }
+        }
+    val cycle =
+        remember(plan, state.snapshot.sessions) { PlanCycle.status(plan, state.snapshot.sessions) }
     val isActive = plan.id == state.activePlanId
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -327,7 +361,8 @@ private fun PlanContent(
                 plan = plan,
                 cycle = cycle,
                 isActive = isActive,
-                switchablePlans = state.snapshot.plans.takeIf { isInPlansTab && it.size > 1 }.orEmpty(),
+                switchablePlans =
+                    state.snapshot.plans.takeIf { isInPlansTab && it.size > 1 }.orEmpty(),
                 onEdit = if (isInPlansTab) ({ screenState.editingPlan = plan }) else null,
                 onActivate = { store.setActivePlan(it) },
                 onHistory = { screenState.historyPlan = plan },
@@ -366,7 +401,10 @@ private fun PlanCard(
                 Text(
                     plan.name,
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f).padding(vertical = if (onEdit == null) 8.dp else 0.dp).semantics { heading() },
+                    modifier =
+                        Modifier.weight(1f)
+                            .padding(vertical = if (onEdit == null) 8.dp else 0.dp)
+                            .semantics { heading() },
                 )
                 if (switchablePlans.isNotEmpty()) SwitchPlanMenu(switchablePlans, plan, onActivate)
                 if (onEdit != null) {
@@ -381,21 +419,42 @@ private fun PlanCard(
             }
             if (version != null) {
                 Text(
-                    text = stringResource(R.string.plans_version_info, plan.versions.size, dateFormatter.format(version.createdAt)),
+                    text =
+                        stringResource(
+                            R.string.plans_version_info,
+                            plan.versions.size,
+                            dateFormatter.format(version.createdAt),
+                        ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (isActive) ActivePlanLabel()
             cycle?.let { CycleProgress(it) }
-            version?.reason?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            version
+                ?.reason
+                ?.takeIf { it.isNotBlank() }
+                ?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
         }
         if (!isActive) {
-            PlanAction(Icons.Outlined.CheckCircle, stringResource(R.string.plans_use_as_active), { onActivate(plan.id) }, opensScreen = false)
+            PlanAction(
+                Icons.Outlined.CheckCircle,
+                stringResource(R.string.plans_use_as_active),
+                { onActivate(plan.id) },
+                opensScreen = false,
+            )
         }
-        PlanAction(Icons.Filled.History, stringResource(R.string.plans_history_count, plan.versions.size), onHistory)
+        PlanAction(
+            Icons.Filled.History,
+            stringResource(R.string.plans_history_count, plan.versions.size),
+            onHistory,
+        )
         PlanAction(Icons.Filled.AutoAwesome, stringResource(R.string.plans_ai_adapt), onAiExchange)
     }
 }
@@ -410,12 +469,20 @@ private fun ActivePlanLabel() {
             modifier = Modifier.size(16.dp),
         )
         Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.plans_active_plan), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(R.string.plans_active_plan),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 
 @Composable
-private fun PlanAction(icon: ImageVector, label: String, onClick: () -> Unit, opensScreen: Boolean = true) {
+private fun PlanAction(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    opensScreen: Boolean = true,
+) {
     GymSectionDivider(inset = 60.dp, verticalPadding = 0.dp)
     GymListRow(
         title = label,
@@ -436,10 +503,10 @@ private fun PlanDaySection(
 ) {
     Column {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
-                .semantics(mergeDescendants = true) { heading() },
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                    .semantics(mergeDescendants = true) { heading() },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -449,7 +516,10 @@ private fun PlanDaySection(
                 modifier = Modifier.weight(1f),
             )
             // Only the active plan has a day that is trained next.
-            cycle?.dayState(day.id)?.takeIf { isActive || it != PlanDayState.NEXT }?.let { PlanDayStateLabel(it) }
+            cycle
+                ?.dayState(day.id)
+                ?.takeIf { isActive || it != PlanDayState.NEXT }
+                ?.let { PlanDayStateLabel(it) }
         }
         GymSectionCard(contentPadding = PaddingValues(0.dp)) {
             if (day.exercises.isEmpty()) {
@@ -466,16 +536,19 @@ private fun PlanDaySection(
                 if (index > 0) GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
                 GymListRow(
                     title = "${labels[index]}. ${name ?: "—"}",
-                    subtitle = listOfNotNull(
-                        "${exercise.sets} × ${AppFormatting.formatRepRange(exercise.repRange)}",
-                        exercise.restSeconds?.let { "$it s" },
-                    ).joinToString(" · "),
+                    subtitle =
+                        listOfNotNull(
+                                "${exercise.sets} × ${AppFormatting.formatRepRange(exercise.repRange)}",
+                                exercise.restSeconds?.let { "$it s" },
+                            )
+                            .joinToString(" · "),
                     onClick = if (name != null) ({ onOpenExercise(exercise.exerciseId) }) else null,
                     trailing = {
                         if (labels[index].last().isLetter()) {
                             Icon(
                                 Icons.Filled.Link,
-                                contentDescription = stringResource(R.string.workout_superset_title),
+                                contentDescription =
+                                    stringResource(R.string.workout_superset_title),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp),
                             )

@@ -14,7 +14,12 @@ struct GymsManagementView: View {
                 ContentUnavailableView(
                     String(appLocalized: "No gyms yet"),
                     systemImage: "building.2",
-                    description: Text(String(appLocalized: "Add a gym name anytime. You can assign machines right inside your workout."))
+                    description: Text(
+                        String(
+                            appLocalized:
+                                "Add a gym name anytime. You can assign machines right inside your workout."
+                        )
+                    )
                 )
             } else {
                 ForEach(store.snapshot.gyms) { gym in
@@ -76,7 +81,12 @@ struct GymsManagementView: View {
             }
             Button(String(appLocalized: "Cancel"), role: .cancel) {}
         } message: { _ in
-            Text(String(appLocalized: "The gym will be permanently removed. Workouts and exercise variants stay intact."))
+            Text(
+                String(
+                    appLocalized:
+                        "The gym will be permanently removed. Workouts and exercise variants stay intact."
+                )
+            )
         }
         .alert(String(appLocalized: "New gym"), isPresented: $showAddAlert) {
             TextField(String(appLocalized: "Gym name"), text: $gymName)
@@ -87,7 +97,11 @@ struct GymsManagementView: View {
             }
             .disabled(gymName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         } message: {
-            Text(String(appLocalized: "Enter a name. You can assign machines right inside your workout."))
+            Text(
+                String(
+                    appLocalized: "Enter a name. You can assign machines right inside your workout."
+                )
+            )
         }
     }
 }

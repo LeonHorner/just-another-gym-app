@@ -10,16 +10,16 @@ import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.fromKilograms
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.UUID
 
 /** A single exercise entry inside an AI-proposed training day. */
 @Serializable
@@ -56,22 +56,53 @@ data class AIPlanProposal(
 /** Structured validation errors raised when a pasted AI plan proposal cannot be accepted. */
 sealed class AIPlanProposalException(message: String) : Exception(message) {
     class InvalidJson(detail: String) : AIPlanProposalException("Invalid JSON: $detail")
-    data object MissingFormatVersion : AIPlanProposalException("Missing required field 'formatVersion'.")
+
+    data object MissingFormatVersion :
+        AIPlanProposalException("Missing required field 'formatVersion'.")
+
     class UnsupportedFormatVersion(val version: Int) :
-        AIPlanProposalException("Unsupported proposal formatVersion $version. Expected ${AIPlanProposal.CURRENT_FORMAT_VERSION}.")
+        AIPlanProposalException(
+            "Unsupported proposal formatVersion $version. Expected ${AIPlanProposal.CURRENT_FORMAT_VERSION}."
+        )
+
     data object EmptySummary : AIPlanProposalException("Proposal summary must not be empty.")
-    data object EmptyDays : AIPlanProposalException("Proposal must contain at least one training day.")
-    class EmptyDayName(val dayIndex: Int) : AIPlanProposalException("Day ${dayIndex + 1} must have a non-empty name.")
+
+    data object EmptyDays :
+        AIPlanProposalException("Proposal must contain at least one training day.")
+
+    class EmptyDayName(val dayIndex: Int) :
+        AIPlanProposalException("Day ${dayIndex + 1} must have a non-empty name.")
+
     class EmptyExerciseName(val dayName: String, val exerciseIndex: Int) :
-        AIPlanProposalException("Exercise ${exerciseIndex + 1} in '$dayName' must have a non-empty name.")
+        AIPlanProposalException(
+            "Exercise ${exerciseIndex + 1} in '$dayName' must have a non-empty name."
+        )
+
     class InvalidSetCount(val dayName: String, val exerciseName: String, val sets: Int) :
-        AIPlanProposalException("'$exerciseName' in '$dayName' has invalid set count ($sets). Must be at least 1.")
-    class InvalidRepRange(val dayName: String, val exerciseName: String, val repMin: Int, val repMax: Int) :
-        AIPlanProposalException("'$exerciseName' in '$dayName' has invalid rep range ($repMin-$repMax).")
+        AIPlanProposalException(
+            "'$exerciseName' in '$dayName' has invalid set count ($sets). Must be at least 1."
+        )
+
+    class InvalidRepRange(
+        val dayName: String,
+        val exerciseName: String,
+        val repMin: Int,
+        val repMax: Int,
+    ) :
+        AIPlanProposalException(
+            "'$exerciseName' in '$dayName' has invalid rep range ($repMin-$repMax)."
+        )
+
     class InvalidRestSeconds(val dayName: String, val exerciseName: String, val restSeconds: Int) :
-        AIPlanProposalException("'$exerciseName' in '$dayName' has invalid rest duration ($restSeconds s).")
+        AIPlanProposalException(
+            "'$exerciseName' in '$dayName' has invalid rest duration ($restSeconds s)."
+        )
+
     class InvalidSupersetGroup(val dayName: String, val exerciseName: String, val group: Int) :
-        AIPlanProposalException("'$exerciseName' in '$dayName' has invalid superset group ($group). Must be at least 1.")
+        AIPlanProposalException(
+            "'$exerciseName' in '$dayName' has invalid superset group ($group). Must be at least 1."
+        )
+
     class MissingReason(val dayName: String, val exerciseName: String) :
         AIPlanProposalException("'$exerciseName' in '$dayName' must include a non-empty reason.")
 }
@@ -115,7 +146,9 @@ data class AIPlanDiff(
 ) {
     val hasChanges: Boolean
         get() = days.any { day ->
-            day.isNewDay || day.isRemovedDay || day.changes.any { it.kind != AIPlanChangeKind.unchanged }
+            day.isNewDay ||
+                day.isRemovedDay ||
+                day.changes.any { it.kind != AIPlanChangeKind.unchanged }
         }
 }
 
@@ -159,7 +192,10 @@ object AIExporter {
         val weightKind: String,
     )
 
-    /** Generates the prompt + compact JSON training history covering the last [historyWeeks] (clamped 6..8). */
+    /**
+     * Generates the prompt + compact JSON training history covering the last [historyWeeks]
+     * (clamped 6..8).
+     */
     fun buildExportText(
         snapshot: GymDataSnapshot,
         activePlan: Plan? = null,
@@ -175,37 +211,47 @@ object AIExporter {
         val exerciseById = snapshot.exercises.associateBy { it.id }
         val variantById = snapshot.variants.associateBy { it.id }
 
-        val recentSessions = snapshot.sessions
-            .filter { !it.startedAt.isBefore(cutoff) && !it.startedAt.isAfter(now) }
-            .sortedBy { it.startedAt }
+        val recentSessions =
+            snapshot.sessions
+                .filter { !it.startedAt.isBefore(cutoff) && !it.startedAt.isAfter(now) }
+                .sortedBy { it.startedAt }
 
         val sessionsByVariant = LinkedHashMap<UUID, MutableList<HistorySession>>()
         for (session in recentSessions) {
             val dateString = fullDateFormatter.format(session.startedAt)
             for (entry in session.exercises) {
-                val workingSets = entry.sets
-                    .filter { it.type == SetType.working }
-                    .map { HistorySet(weight = it.weight?.let(unit::fromKilograms), reps = it.reps, rir = it.rir) }
+                val workingSets =
+                    entry.sets
+                        .filter { it.type == SetType.working }
+                        .map {
+                            HistorySet(
+                                weight = it.weight?.let(unit::fromKilograms),
+                                reps = it.reps,
+                                rir = it.rir,
+                            )
+                        }
                 if (workingSets.isEmpty()) continue
-                sessionsByVariant.getOrPut(entry.variantId) { mutableListOf() }
+                sessionsByVariant
+                    .getOrPut(entry.variantId) { mutableListOf() }
                     .add(HistorySession(date = dateString, sets = workingSets))
             }
         }
 
-        val historyPayload = sessionsByVariant.entries
-            .mapNotNull { (variantId, entries) ->
-                val variant = variantById[variantId] ?: return@mapNotNull null
-                val exercise = exerciseById[variant.exerciseId] ?: return@mapNotNull null
-                VariantHistoryPayload(
-                    equipment = variant.equipment,
-                    exercise = exercise.name,
-                    gymAvailability = variant.gymAvailability.rawValue,
-                    sessions = entries,
-                    settings = variant.settings,
-                    weightKind = variant.weightKind.rawValue,
-                )
-            }
-            .sortedWith(compareBy({ it.exercise }, { it.equipment }))
+        val historyPayload =
+            sessionsByVariant.entries
+                .mapNotNull { (variantId, entries) ->
+                    val variant = variantById[variantId] ?: return@mapNotNull null
+                    val exercise = exerciseById[variant.exerciseId] ?: return@mapNotNull null
+                    VariantHistoryPayload(
+                        equipment = variant.equipment,
+                        exercise = exercise.name,
+                        gymAvailability = variant.gymAvailability.rawValue,
+                        sessions = entries,
+                        settings = variant.settings,
+                        weightKind = variant.weightKind.rawValue,
+                    )
+                }
+                .sortedWith(compareBy({ it.exercise }, { it.equipment }))
 
         val compactHistoryJson = compactJson.encodeToString(historyPayload)
 
@@ -213,19 +259,23 @@ object AIExporter {
         lines.add("# Training Plan Review Request")
         lines.add("")
         lines.add(
-            "Please review my strength training plan and recent history below and respond with a JSON plan proposal matching formatVersion ${AIPlanProposal.CURRENT_FORMAT_VERSION}.",
+            "Please review my strength training plan and recent history below and respond with a JSON plan proposal matching formatVersion ${AIPlanProposal.CURRENT_FORMAT_VERSION}."
         )
         lines.add("Return ONLY valid JSON with this structure (no markdown fences needed):")
         lines.add(
-            """{"formatVersion":1,"summary":"Short rationale","days":[{"name":"Day name","exercises":[{"exerciseName":"Name","sets":3,"repMin":8,"repMax":12,"restSeconds":90,"supersetGroup":null,"note":null,"reason":"Why this exercise is kept, changed, added, or removed"}]}]}""",
+            """{"formatVersion":1,"summary":"Short rationale","days":[{"name":"Day name","exercises":[{"exerciseName":"Name","sets":3,"repMin":8,"repMax":12,"restSeconds":90,"supersetGroup":null,"note":null,"reason":"Why this exercise is kept, changed, added, or removed"}]}]}"""
         )
         lines.add("")
         lines.add("## Progression Rules")
         lines.add("- Double progression per variant (working sets only; warm-ups excluded).")
-        lines.add("- If all working sets reach repMax at the working weight: increase load by one step next session and reset target to repMin.")
+        lines.add(
+            "- If all working sets reach repMax at the working weight: increase load by one step next session and reset target to repMin."
+        )
         lines.add("- Otherwise hold weight and add +1 rep per set (capped at repMax).")
         lines.add("- If the first working set falls below repMin: decrease one step next session.")
-        lines.add("- Three flat sessions at the same load flag stagnation (manual reset decision only).")
+        lines.add(
+            "- Three flat sessions at the same load flag stagnation (manual reset decision only)."
+        )
         lines.add("")
         lines.add("## Weight Unit")
         lines.add(unit.rawValue)
@@ -241,14 +291,19 @@ object AIExporter {
         }
         for (variant in snapshot.variants.sortedBy { it.equipment }) {
             val exName = exerciseById[variant.exerciseId]?.name ?: "Unknown"
-            val availability = if (variant.gymAvailability == GymAvailability.allGyms) {
-                "all gyms"
-            } else {
-                "${variant.gymIds.size} selected gym(s)"
-            }
-            val baseSuffix = variant.normalizedBaseWeight?.let { ", base ${unit.fromKilograms(it)}" } ?: ""
-            val settingsSuffix = if (variant.settings.isEmpty()) "" else " | settings: ${variant.settings}"
-            lines.add("- $exName — ${variant.equipment} (${variant.weightKind.rawValue}$baseSuffix, $availability)$settingsSuffix")
+            val availability =
+                if (variant.gymAvailability == GymAvailability.allGyms) {
+                    "all gyms"
+                } else {
+                    "${variant.gymIds.size} selected gym(s)"
+                }
+            val baseSuffix =
+                variant.normalizedBaseWeight?.let { ", base ${unit.fromKilograms(it)}" } ?: ""
+            val settingsSuffix =
+                if (variant.settings.isEmpty()) "" else " | settings: ${variant.settings}"
+            lines.add(
+                "- $exName — ${variant.equipment} (${variant.weightKind.rawValue}$baseSuffix, $availability)$settingsSuffix"
+            )
         }
         lines.add("")
 
@@ -262,7 +317,9 @@ object AIExporter {
                     val name = exerciseById[ex.exerciseId]?.name ?: "Unknown"
                     val superset = ex.supersetGroup?.let { " [Superset $it]" } ?: ""
                     val rest = ex.restSeconds?.let { ", rest ${it}s" } ?: ""
-                    lines.add("${index + 1}. $name: ${ex.sets}×${ex.repRange.min}-${ex.repRange.max}$rest$superset")
+                    lines.add(
+                        "${index + 1}. $name: ${ex.sets}×${ex.repRange.min}-${ex.repRange.max}$rest$superset"
+                    )
                 }
             }
         } else {
@@ -284,7 +341,10 @@ object AIExporter {
     }
 }
 
-/** Strictly validates pasted AI plan proposals, computes structured diffs, and applies them as a new [PlanVersion]. */
+/**
+ * Strictly validates pasted AI plan proposals, computes structured diffs, and applies them as a new
+ * [PlanVersion].
+ */
 object AIPlanProposalValidator {
     private val strictJson = Json {
         ignoreUnknownKeys = false
@@ -297,34 +357,47 @@ object AIPlanProposalValidator {
     /** Parses and validates the entire proposal JSON (all-or-nothing; never partially accepted). */
     fun parseAndValidate(rawJson: String): AIPlanProposal {
         val trimmed = stripOptionalCodeFence(rawJson)
-        val element = try {
-            probeJson.parseToJsonElement(trimmed)
-        } catch (e: Exception) {
-            throw AIPlanProposalException.InvalidJson(e.message ?: "Malformed JSON")
-        }
+        val element =
+            try {
+                probeJson.parseToJsonElement(trimmed)
+            } catch (e: Exception) {
+                throw AIPlanProposalException.InvalidJson(e.message ?: "Malformed JSON")
+            }
 
-        val obj = element as? JsonObject
-            ?: throw AIPlanProposalException.InvalidJson("Top-level JSON value must be an object.")
-        val versionElement = obj["formatVersion"] ?: throw AIPlanProposalException.MissingFormatVersion
-        val version = try {
-            val primitive = versionElement.jsonPrimitive
-            if (primitive.isString) throw AIPlanProposalException.InvalidJson("formatVersion must be an integer.")
-            primitive.intOrNull ?: throw AIPlanProposalException.InvalidJson("formatVersion must be an integer.")
-        } catch (e: AIPlanProposalException) {
-            throw e
-        } catch (_: Exception) {
-            throw AIPlanProposalException.InvalidJson("formatVersion must be an integer.")
-        }
+        val obj =
+            element as? JsonObject
+                ?: throw AIPlanProposalException.InvalidJson(
+                    "Top-level JSON value must be an object."
+                )
+        val versionElement =
+            obj["formatVersion"] ?: throw AIPlanProposalException.MissingFormatVersion
+        val version =
+            try {
+                val primitive = versionElement.jsonPrimitive
+                if (primitive.isString)
+                    throw AIPlanProposalException.InvalidJson("formatVersion must be an integer.")
+                primitive.intOrNull
+                    ?: throw AIPlanProposalException.InvalidJson(
+                        "formatVersion must be an integer."
+                    )
+            } catch (e: AIPlanProposalException) {
+                throw e
+            } catch (_: Exception) {
+                throw AIPlanProposalException.InvalidJson("formatVersion must be an integer.")
+            }
 
         if (version != AIPlanProposal.CURRENT_FORMAT_VERSION) {
             throw AIPlanProposalException.UnsupportedFormatVersion(version)
         }
 
-        val proposal = try {
-            strictJson.decodeFromString(AIPlanProposal.serializer(), trimmed)
-        } catch (e: Exception) {
-            throw AIPlanProposalException.InvalidJson(e.message ?: "Failed to decode AIPlanProposal")
-        }
+        val proposal =
+            try {
+                strictJson.decodeFromString(AIPlanProposal.serializer(), trimmed)
+            } catch (e: Exception) {
+                throw AIPlanProposalException.InvalidJson(
+                    e.message ?: "Failed to decode AIPlanProposal"
+                )
+            }
 
         if (proposal.summary.trim().isEmpty()) throw AIPlanProposalException.EmptySummary
         if (proposal.days.isEmpty()) throw AIPlanProposalException.EmptyDays
@@ -334,18 +407,34 @@ object AIPlanProposalValidator {
             if (dayName.isEmpty()) throw AIPlanProposalException.EmptyDayName(dayIndex)
             day.exercises.forEachIndexed { exIndex, ex ->
                 val exName = ex.exerciseName.trim()
-                if (exName.isEmpty()) throw AIPlanProposalException.EmptyExerciseName(dayName, exIndex)
-                if (ex.sets < 1) throw AIPlanProposalException.InvalidSetCount(dayName, exName, ex.sets)
+                if (exName.isEmpty())
+                    throw AIPlanProposalException.EmptyExerciseName(dayName, exIndex)
+                if (ex.sets < 1)
+                    throw AIPlanProposalException.InvalidSetCount(dayName, exName, ex.sets)
                 if (ex.repMin < 1 || ex.repMax < ex.repMin) {
-                    throw AIPlanProposalException.InvalidRepRange(dayName, exName, ex.repMin, ex.repMax)
+                    throw AIPlanProposalException.InvalidRepRange(
+                        dayName,
+                        exName,
+                        ex.repMin,
+                        ex.repMax,
+                    )
                 }
                 if (ex.restSeconds != null && ex.restSeconds < 0) {
-                    throw AIPlanProposalException.InvalidRestSeconds(dayName, exName, ex.restSeconds)
+                    throw AIPlanProposalException.InvalidRestSeconds(
+                        dayName,
+                        exName,
+                        ex.restSeconds,
+                    )
                 }
                 if (ex.supersetGroup != null && ex.supersetGroup < 1) {
-                    throw AIPlanProposalException.InvalidSupersetGroup(dayName, exName, ex.supersetGroup)
+                    throw AIPlanProposalException.InvalidSupersetGroup(
+                        dayName,
+                        exName,
+                        ex.supersetGroup,
+                    )
                 }
-                if (ex.reason.trim().isEmpty()) throw AIPlanProposalException.MissingReason(dayName, exName)
+                if (ex.reason.trim().isEmpty())
+                    throw AIPlanProposalException.MissingReason(dayName, exName)
             }
         }
 
@@ -360,10 +449,13 @@ object AIPlanProposalValidator {
     ): AIPlanDiff {
         val exerciseNameById = exercises.associate { it.id to it.name }
         val currentDays = currentVersion?.days ?: emptyList()
-        // Several days can have the same name, so each proposed day is compared with the next one of
+        // Several days can have the same name, so each proposed day is compared with the next one
+        // of
         // its name that is still unmatched.
-        val unmatchedDayIndices = currentDays.indices
-            .groupByTo(mutableMapOf<String, MutableList<Int>>()) { normalize(currentDays[it].name) }
+        val unmatchedDayIndices =
+            currentDays.indices.groupByTo(mutableMapOf<String, MutableList<Int>>()) {
+                normalize(currentDays[it].name)
+            }
         val matchedDayIndices = mutableSetOf<Int>()
         val dayDiffs = mutableListOf<AIPlanDayDiff>()
 
@@ -383,37 +475,41 @@ object AIPlanProposalValidator {
             val dayKey = normalize(proposedDay.name)
             val oldDayIndex = unmatchedDayIndices[dayKey]?.removeFirstOrNull()
             if (oldDayIndex == null) {
-                val addedChanges = proposedDay.exercises.mapIndexed { idx, ex ->
-                    AIPlanExerciseChange(
-                        dayName = proposedDay.name,
-                        exerciseName = ex.exerciseName,
-                        kind = AIPlanChangeKind.added,
-                        newIndex = idx,
-                        newSummary = summarize(ex),
-                        reason = ex.reason,
-                    )
-                }
-                dayDiffs.add(AIPlanDayDiff(name = proposedDay.name, isNewDay = true, changes = addedChanges))
+                val addedChanges =
+                    proposedDay.exercises.mapIndexed { idx, ex ->
+                        AIPlanExerciseChange(
+                            dayName = proposedDay.name,
+                            exerciseName = ex.exerciseName,
+                            kind = AIPlanChangeKind.added,
+                            newIndex = idx,
+                            newSummary = summarize(ex),
+                            reason = ex.reason,
+                        )
+                    }
+                dayDiffs.add(
+                    AIPlanDayDiff(name = proposedDay.name, isNewDay = true, changes = addedChanges)
+                )
                 continue
             }
 
             matchedDayIndices.add(oldDayIndex)
             val oldDay = currentDays[oldDayIndex]
 
-            val oldEntries = oldDay.exercises.mapIndexed { idx, ex ->
-                val name = exerciseNameById[ex.exerciseId] ?: "Unknown"
-                OldEntry(
-                    index = idx,
-                    name = name,
-                    summary = summarize(ex),
-                    sets = ex.sets,
-                    repMin = ex.repRange.min,
-                    repMax = ex.repRange.max,
-                    restSeconds = ex.restSeconds,
-                    supersetGroup = ex.supersetGroup,
-                    note = ex.note,
-                )
-            }
+            val oldEntries =
+                oldDay.exercises.mapIndexed { idx, ex ->
+                    val name = exerciseNameById[ex.exerciseId] ?: "Unknown"
+                    OldEntry(
+                        index = idx,
+                        name = name,
+                        summary = summarize(ex),
+                        sets = ex.sets,
+                        repMin = ex.repRange.min,
+                        repMax = ex.repRange.max,
+                        restSeconds = ex.restSeconds,
+                        supersetGroup = ex.supersetGroup,
+                        note = ex.note,
+                    )
+                }
 
             val oldByKey = LinkedHashMap<String, OldEntry>()
             for (entry in oldEntries) {
@@ -434,23 +530,25 @@ object AIPlanProposalValidator {
                             newIndex = newIdx,
                             newSummary = summarize(newEx),
                             reason = newEx.reason,
-                        ),
+                        )
                     )
                     return@forEachIndexed
                 }
                 matchedOldKeys.add(key)
-                val parametersChanged = old.sets != newEx.sets ||
-                    old.repMin != newEx.repMin ||
-                    old.repMax != newEx.repMax ||
-                    old.restSeconds != newEx.restSeconds ||
-                    old.supersetGroup != newEx.supersetGroup ||
-                    (old.note ?: "") != (newEx.note ?: "")
+                val parametersChanged =
+                    old.sets != newEx.sets ||
+                        old.repMin != newEx.repMin ||
+                        old.repMax != newEx.repMax ||
+                        old.restSeconds != newEx.restSeconds ||
+                        old.supersetGroup != newEx.supersetGroup ||
+                        (old.note ?: "") != (newEx.note ?: "")
 
-                val kind = when {
-                    parametersChanged -> AIPlanChangeKind.modified
-                    old.index != newIdx -> AIPlanChangeKind.reordered
-                    else -> AIPlanChangeKind.unchanged
-                }
+                val kind =
+                    when {
+                        parametersChanged -> AIPlanChangeKind.modified
+                        old.index != newIdx -> AIPlanChangeKind.reordered
+                        else -> AIPlanChangeKind.unchanged
+                    }
 
                 changes.add(
                     AIPlanExerciseChange(
@@ -462,7 +560,7 @@ object AIPlanProposalValidator {
                         oldSummary = old.summary,
                         newSummary = summarize(newEx),
                         reason = newEx.reason,
-                    ),
+                    )
                 )
             }
 
@@ -475,7 +573,7 @@ object AIPlanProposalValidator {
                             kind = AIPlanChangeKind.removed,
                             oldIndex = old.index,
                             oldSummary = old.summary,
-                        ),
+                        )
                     )
                 }
             }
@@ -485,22 +583,28 @@ object AIPlanProposalValidator {
 
         for ((index, oldDay) in currentDays.withIndex()) {
             if (index in matchedDayIndices) continue
-            val removedChanges = oldDay.exercises.mapIndexed { idx, ex ->
-                AIPlanExerciseChange(
-                    dayName = oldDay.name,
-                    exerciseName = exerciseNameById[ex.exerciseId] ?: "Unknown",
-                    kind = AIPlanChangeKind.removed,
-                    oldIndex = idx,
-                    oldSummary = summarize(ex),
-                )
-            }
-            dayDiffs.add(AIPlanDayDiff(name = oldDay.name, isRemovedDay = true, changes = removedChanges))
+            val removedChanges =
+                oldDay.exercises.mapIndexed { idx, ex ->
+                    AIPlanExerciseChange(
+                        dayName = oldDay.name,
+                        exerciseName = exerciseNameById[ex.exerciseId] ?: "Unknown",
+                        kind = AIPlanChangeKind.removed,
+                        oldIndex = idx,
+                        oldSummary = summarize(ex),
+                    )
+                }
+            dayDiffs.add(
+                AIPlanDayDiff(name = oldDay.name, isRemovedDay = true, changes = removedChanges)
+            )
         }
 
         return AIPlanDiff(summary = proposal.summary, days = dayDiffs)
     }
 
-    /** Converts an accepted [AIPlanProposal] into a brand new [PlanVersion] (plus any newly introduced exercises). */
+    /**
+     * Converts an accepted [AIPlanProposal] into a brand new [PlanVersion] (plus any newly
+     * introduced exercises).
+     */
     fun apply(
         proposal: AIPlanProposal,
         existingExercises: List<Exercise>,
@@ -512,32 +616,37 @@ object AIPlanProposalValidator {
         }
         val newExercises = mutableListOf<Exercise>()
 
-        val days = proposal.days.map { day ->
-            val planExercises = day.exercises.map { ex ->
-                val key = normalize(ex.exerciseName)
-                val exercise = exerciseByKey[key] ?: run {
-                    val created = Exercise(name = ex.exerciseName.trim())
-                    exerciseByKey[key] = created
-                    newExercises.add(created)
-                    created
-                }
-                PlanExercise(
-                    exerciseId = exercise.id,
-                    sets = ex.sets,
-                    repRange = RepRange(min = ex.repMin, max = ex.repMax),
-                    restSeconds = ex.restSeconds,
-                    supersetGroup = ex.supersetGroup,
-                    note = ex.note,
-                )
+        val days =
+            proposal.days.map { day ->
+                val planExercises =
+                    day.exercises.map { ex ->
+                        val key = normalize(ex.exerciseName)
+                        val exercise =
+                            exerciseByKey[key]
+                                ?: run {
+                                    val created = Exercise(name = ex.exerciseName.trim())
+                                    exerciseByKey[key] = created
+                                    newExercises.add(created)
+                                    created
+                                }
+                        PlanExercise(
+                            exerciseId = exercise.id,
+                            sets = ex.sets,
+                            repRange = RepRange(min = ex.repMin, max = ex.repMax),
+                            restSeconds = ex.restSeconds,
+                            supersetGroup = ex.supersetGroup,
+                            note = ex.note,
+                        )
+                    }
+                TrainingDay(name = day.name.trim(), exercises = planExercises)
             }
-            TrainingDay(name = day.name.trim(), exercises = planExercises)
-        }
 
-        val version = PlanVersion(
-            createdAt = createdAt,
-            reason = proposal.summary.trim(),
-            days = days,
-        )
+        val version =
+            PlanVersion(
+                createdAt = createdAt,
+                reason = proposal.summary.trim(),
+                days = days,
+            )
         return AppliedAIPlanResult(planVersion = version, newExercises = newExercises)
     }
 

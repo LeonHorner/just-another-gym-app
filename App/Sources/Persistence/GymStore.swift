@@ -243,7 +243,9 @@ final class GymStore {
 
     /// Localized equipment that tells the variants of an exercise apart, or nil without a variant.
     func variantLabel(id: UUID?) -> String? {
-        guard let equipment = snapshot.variants.first(where: { $0.id == id })?.equipment, !equipment.isEmpty else {
+        guard let equipment = snapshot.variants.first(where: { $0.id == id })?.equipment,
+            !equipment.isEmpty
+        else {
             return nil
         }
         return AppFormatting.localizedEquipment(equipment)
@@ -296,10 +298,13 @@ final class GymStore {
     /// Assigns an existing variant to `gymId` so the same machine/variant shares one history across gyms.
     func adoptVariant(_ variantId: UUID, forGym gymId: UUID) {
         perform { context in
-            guard let model = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
-                .first(where: { $0.id == variantId })
+            guard
+                let model = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+                    .first(where: { $0.id == variantId })
             else { return }
-            if model.gymAvailabilityRaw != GymAvailability.allGyms.rawValue && !model.gymIds.contains(gymId) {
+            if model.gymAvailabilityRaw != GymAvailability.allGyms.rawValue
+                && !model.gymIds.contains(gymId)
+            {
                 model.gymIds.append(gymId)
                 try context.save()
             }
@@ -309,8 +314,9 @@ final class GymStore {
     /// Unassigns a gym-specific variant from `gymId` without deleting the variant or its history.
     func removeVariant(_ variantId: UUID, fromGym gymId: UUID) {
         perform { context in
-            guard let model = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
-                .first(where: { $0.id == variantId })
+            guard
+                let model = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+                    .first(where: { $0.id == variantId })
             else { return }
             if model.gymIds.contains(gymId) {
                 model.gymIds.removeAll { $0 == gymId }
@@ -341,12 +347,17 @@ final class GymStore {
         let offeredIds = offeredStandardExercises.ids
         guard !catalogIds.isSubset(of: offeredIds) else { return 0 }
 
-        let missing = StandardExerciseCatalog.bundled.missingEntries(in: snapshot, offeredIds: offeredIds)
+        let missing = StandardExerciseCatalog.bundled.missingEntries(
+            in: snapshot,
+            offeredIds: offeredIds
+        )
         perform { context in
             for entry in missing {
                 context.insert(GymCoreMapper.makeExerciseModel(entry.exercise(german: useGerman)))
                 for variant in entry.variants {
-                    context.insert(GymCoreMapper.makeVariantModel(variant.variant(exerciseId: entry.id)))
+                    context.insert(
+                        GymCoreMapper.makeVariantModel(variant.variant(exerciseId: entry.id))
+                    )
                 }
             }
             try context.save()
@@ -362,7 +373,8 @@ final class GymStore {
     func localizeStandardExercises(useGerman: Bool) -> [String: String] {
         guard lastError == nil else { return [:] }
         let oldNames = Dictionary(
-            snapshot.exercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first }
+            snapshot.exercises.map { ($0.id, $0.name) },
+            uniquingKeysWith: { first, _ in first }
         )
         let catalog = StandardExerciseCatalog.bundled
         let changed = snapshot.exercises.compactMap { exercise -> (UUID, Exercise)? in
@@ -427,8 +439,9 @@ final class GymStore {
 
     func appendPlanVersion(_ version: PlanVersion, toPlan planId: UUID, newName: String? = nil) {
         perform { context in
-            guard let model = try context.fetch(FetchDescriptor<SchemaV1.SDPlan>())
-                .first(where: { $0.id == planId })
+            guard
+                let model = try context.fetch(FetchDescriptor<SchemaV1.SDPlan>())
+                    .first(where: { $0.id == planId })
             else { return }
             if let newName, !newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 model.name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -464,7 +477,8 @@ final class GymStore {
             {
                 context.delete(model)
             }
-            for skip in try context.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>()) where skip.planId == id {
+            for skip in try context.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>())
+            where skip.planId == id {
                 context.delete(skip)
             }
             try GymCoreMapper.saveDuration(nil, ofPlan: id, in: context)
@@ -513,7 +527,8 @@ final class GymStore {
 
     func undoSkippedDay(id: UUID) {
         perform { context in
-            for skip in try context.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>()) where skip.id == id {
+            for skip in try context.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>())
+            where skip.id == id {
                 context.delete(skip)
             }
             try context.save()
@@ -541,7 +556,8 @@ final class GymStore {
             return String(appLocalized: "Free workout")
         }
         let days = snapshot.plans.flatMap(\.versions).flatMap(\.days)
-        return days.first { $0.id == session.trainingDayId }?.name ?? String(appLocalized: "Workout")
+        return days.first { $0.id == session.trainingDayId }?.name
+            ?? String(appLocalized: "Workout")
     }
 
     func deleteSession(id: UUID) {
@@ -571,7 +587,9 @@ final class GymStore {
     func saveBodyWeight(_ entry: BodyWeightEntry) {
         guard BodyWeightEntry.isValid(weight: entry.weight) else { return }
         let isNew = !snapshot.bodyWeights.contains { $0.id == entry.id }
-        perform(.bodyWeightSaved(entry.id, isNew: isNew)) { try Self.replaceBodyWeights([entry], in: $0) }
+        perform(.bodyWeightSaved(entry.id, isNew: isNew)) {
+            try Self.replaceBodyWeights([entry], in: $0)
+        }
     }
 
     /// Adds or replaces entries that were read from Apple Health, which does not count as a change by the user.
@@ -580,7 +598,9 @@ final class GymStore {
         perform { try Self.replaceBodyWeights(entries, in: $0) }
     }
 
-    private static func replaceBodyWeights(_ entries: [BodyWeightEntry], in context: ModelContext) throws {
+    private static func replaceBodyWeights(_ entries: [BodyWeightEntry], in context: ModelContext)
+        throws
+    {
         try GymCoreMapper.deleteBodyWeights(Set(entries.map(\.id)), from: context)
         for entry in entries {
             context.insert(GymCoreMapper.makeBodyWeightModel(entry))
@@ -623,7 +643,8 @@ final class GymStore {
             for variant in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()) {
                 context.delete(variant)
             }
-            for instructions in try context.fetch(FetchDescriptor<SchemaV3.SDVariantInstructions>()) {
+            for instructions in try context.fetch(FetchDescriptor<SchemaV3.SDVariantInstructions>())
+            {
                 context.delete(instructions)
             }
             for exercise in try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()) {
@@ -680,7 +701,11 @@ final class GymStore {
         )
         let adapted = imported.adaptingWeightUnit(to: snapshot)
         perform { context in
-            try GymCoreMapper.removeExercisesAndVariants(missingIn: base, comparedTo: self.snapshot, from: context)
+            try GymCoreMapper.removeExercisesAndVariants(
+                missingIn: base,
+                comparedTo: self.snapshot,
+                from: context
+            )
             try GymCoreMapper.mergeSnapshot(adapted, into: context, now: self.now())
         }
     }
@@ -689,13 +714,19 @@ final class GymStore {
     var storedMediaFiles: [StoredMediaFile] {
         snapshot.variants.flatMap { variant in
             (localMediaByVariant[variant.id]?.localFilenames ?? []).compactMap { filename in
-                LocalMediaStorage.url(for: filename).map { StoredMediaFile(variantId: variant.id, url: $0) }
+                LocalMediaStorage.url(for: filename).map {
+                    StoredMediaFile(variantId: variant.id, url: $0)
+                }
             }
         }
     }
 
     var storedMediaIds: Set<UUID> {
-        Set(storedMediaFiles.compactMap { MediaBackupFile.id(ofStoredFile: $0.url.lastPathComponent) })
+        Set(
+            storedMediaFiles.compactMap {
+                MediaBackupFile.id(ofStoredFile: $0.url.lastPathComponent)
+            }
+        )
     }
 
     /// Adds media files that are already in the media folder to their variants. Returns the number of files whose
@@ -705,7 +736,9 @@ final class GymStore {
         var count = 0
         perform { context in
             for variant in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()) {
-                let new = (filenamesByVariant[variant.id] ?? []).filter { !variant.localMediaFilenames.contains($0) }
+                let new = (filenamesByVariant[variant.id] ?? []).filter {
+                    !variant.localMediaFilenames.contains($0)
+                }
                 variant.localMediaFilenames += new
                 count += new.count
             }
@@ -759,8 +792,9 @@ final class GymStore {
 
     /// Returns a convenient synthetic in-memory store for SwiftUI previews.
     static func makePreviewStore(populated: Bool = true) -> GymStore {
-        let fixedNow = Date(timeIntervalSince1970: 1_797_836_400) // 2026-12-21
-        let container = (try? ModelContainerFactory.makeContainer(inMemory: true))
+        let fixedNow = Date(timeIntervalSince1970: 1_797_836_400)  // 2026-12-21
+        let container =
+            (try? ModelContainerFactory.makeContainer(inMemory: true))
             ?? { fatalError("Unable to create in-memory preview container") }()
         let store = GymStore(modelContainer: container, now: { fixedNow })
         if populated {
@@ -810,17 +844,36 @@ final class GymStore {
             let pushDay = TrainingDay(
                 name: "Push",
                 exercises: [
-                    PlanExercise(exerciseId: press.id, sets: 3, repRange: .hypertrophy, restSeconds: 120),
-                    PlanExercise(exerciseId: lateral.id, sets: 3, repRange: .endurance, restSeconds: 60),
+                    PlanExercise(
+                        exerciseId: press.id,
+                        sets: 3,
+                        repRange: .hypertrophy,
+                        restSeconds: 120
+                    ),
+                    PlanExercise(
+                        exerciseId: lateral.id,
+                        sets: 3,
+                        repRange: .endurance,
+                        restSeconds: 60
+                    ),
                 ]
             )
             let pullDay = TrainingDay(
                 name: "Pull",
                 exercises: [
-                    PlanExercise(exerciseId: row.id, sets: 3, repRange: .hypertrophy, restSeconds: 90),
+                    PlanExercise(
+                        exerciseId: row.id,
+                        sets: 3,
+                        repRange: .hypertrophy,
+                        restSeconds: 90
+                    )
                 ]
             )
-            let version = PlanVersion(createdAt: fixedNow.addingTimeInterval(-14 * 86_400), reason: "Initial plan", days: [pushDay, pullDay])
+            let version = PlanVersion(
+                createdAt: fixedNow.addingTimeInterval(-14 * 86_400),
+                reason: "Initial plan",
+                days: [pushDay, pullDay]
+            )
             let plan = Plan(name: "Push / Pull", versions: [version])
             let session = WorkoutSession(
                 planVersionId: version.id,

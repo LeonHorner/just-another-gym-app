@@ -35,11 +35,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "en-rUS-w393dp-h852dp-xhdpi")
 class BodyWeightUiTests {
-    @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @get:Rule
-    val folder = TemporaryFolder()
+    @get:Rule val folder = TemporaryFolder()
 
     private val now = Instant.parse("2026-12-24T08:00:00Z")
     private lateinit var store: GymStore
@@ -52,7 +50,10 @@ class BodyWeightUiTests {
         }
     }
 
-    /** Touches do not reach the window of a bottom sheet in Robolectric, so its buttons are triggered directly. */
+    /**
+     * Touches do not reach the window of a bottom sheet in Robolectric, so its buttons are
+     * triggered directly.
+     */
     private fun SemanticsNodeInteraction.tap() {
         performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
@@ -75,7 +76,9 @@ class BodyWeightUiTests {
 
     @Test
     fun aLoggedWeightCanBeChangedAndDeletedInTheHistory() {
-        store.saveBodyWeight(BodyWeightEntry(measuredAt = now.minus(Duration.ofDays(7)), weight = 79.6))
+        store.saveBodyWeight(
+            BodyWeightEntry(measuredAt = now.minus(Duration.ofDays(7)), weight = 79.6)
+        )
         store.saveBodyWeight(BodyWeightEntry(measuredAt = now, weight = 78.2))
         compose.onNodeWithText("Today · −1.4 kg in 12 weeks").performClick()
 

@@ -2,10 +2,10 @@ package at.leonhorner.justanothergymapp.data
 
 import at.leonhorner.justanothergymapp.core.export.BackupCodec
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.time.Instant
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 @Serializable
 data class GymLocalMeta(
@@ -23,11 +23,14 @@ data class GymLocalMeta(
 }
 
 /**
- * Atomic local JSON storage using `BackupCodec` for domain data (guaranteeing
- * iOS ↔ Android compatibility) and a versioned metadata file for app-only settings.
+ * Atomic local JSON storage using `BackupCodec` for domain data (guaranteeing iOS ↔ Android
+ * compatibility) and a versioned metadata file for app-only settings.
  */
 class GymLocalStorage(private val baseDir: File) {
-    /** The file with all training data. Read from outside only to hand out a copy that cannot be read. */
+    /**
+     * The file with all training data. Read from outside only to hand out a copy that cannot be
+     * read.
+     */
     val snapshotFile: File
         get() = File(baseDir, "gym-data-v1.json")
 
@@ -57,7 +60,8 @@ class GymLocalStorage(private val baseDir: File) {
     }
 
     fun saveSnapshot(snapshot: GymDataSnapshot, now: Instant) {
-        val encoded = BackupCodec.export(snapshot = snapshot, exportedAt = now, prettyPrinted = true)
+        val encoded =
+            BackupCodec.export(snapshot = snapshot, exportedAt = now, prettyPrinted = true)
         writeAtomically(snapshotFile, encoded)
     }
 

@@ -28,9 +28,10 @@ private class FullScreenHostState {
     val entries = mutableStateListOf<FullScreenEntry>()
 }
 
-private val LocalFullScreenHost = staticCompositionLocalOf<FullScreenHostState> {
-    error("GymFullScreen needs a FullScreenHost")
-}
+private val LocalFullScreenHost =
+    staticCompositionLocalOf<FullScreenHostState> {
+        error("GymFullScreen needs a FullScreenHost")
+    }
 
 /**
  * Draws every [GymFullScreen] above [content] in the window of the activity.
@@ -56,12 +57,18 @@ fun FullScreenHost(content: @Composable () -> Unit) {
 /** Covered layers stay composed to keep their state, but TalkBack must not reach them. */
 @Composable
 private fun Layer(isCovered: Boolean, content: @Composable () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize().then(if (isCovered) Modifier.clearAndSetSemantics {} else Modifier)) {
+    Box(
+        modifier =
+            Modifier.fillMaxSize()
+                .then(if (isCovered) Modifier.clearAndSetSemantics {} else Modifier)
+    ) {
         content()
     }
 }
 
-/** Shows [content] on the whole screen, above everything that is already open, while it is composed. */
+/**
+ * Shows [content] on the whole screen, above everything that is already open, while it is composed.
+ */
 @Composable
 fun GymFullScreen(onBack: () -> Unit, content: @Composable () -> Unit) {
     val host = LocalFullScreenHost.current
@@ -74,7 +81,10 @@ fun GymFullScreen(onBack: () -> Unit, content: @Composable () -> Unit) {
             val visibility = remember { MutableTransitionState(false).apply { targetState = true } }
             BackHandler { currentOnBack() }
             AnimatedVisibility(visibility, enter = fadeIn() + slideInVertically { it / 12 }) {
-                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                ) {
                     currentContent()
                 }
             }

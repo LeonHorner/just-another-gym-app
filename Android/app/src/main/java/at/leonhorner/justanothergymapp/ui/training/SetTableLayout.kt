@@ -9,15 +9,15 @@ enum class SetTableLayout {
     PreviousBelow,
 
     /** One value per line, for large font sizes. */
-    Stacked,
-    ;
+    Stacked;
 
     companion object {
         /** First layout that shows every value in full. All widths use the same unit. */
-        fun choose(availableWidth: Float, cellsWidth: Float, previousWidth: Float): SetTableLayout = when {
-            cellsWidth + previousWidth <= availableWidth -> PreviousInColumn
-            cellsWidth <= availableWidth -> PreviousBelow
-            else -> Stacked
-        }
+        fun choose(availableWidth: Float, cellsWidth: Float, previousWidth: Float): SetTableLayout =
+            when {
+                cellsWidth + previousWidth <= availableWidth -> PreviousInColumn
+                cellsWidth <= availableWidth -> PreviousBelow
+                else -> Stacked
+            }
     }
 }

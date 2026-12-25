@@ -38,19 +38,24 @@ struct LiveRestNotificationScheduler: RestNotificationScheduling {
         }
     }
 
-    func scheduleRestFinished(id: String, exerciseName: String, fireIn seconds: TimeInterval) async {
+    func scheduleRestFinished(id: String, exerciseName: String, fireIn seconds: TimeInterval) async
+    {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [id])
         guard seconds > 0 else { return }
 
         let content = UNMutableNotificationContent()
         content.title = String(appLocalized: "Rest finished")
-        content.body = exerciseName.isEmpty
+        content.body =
+            exerciseName.isEmpty
             ? String(appLocalized: "Time for your next set.")
             : String(appLocalized: "Next up: \(exerciseName)")
         content.sound = .default
 
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, seconds), repeats: false)
+        let trigger = UNTimeIntervalNotificationTrigger(
+            timeInterval: max(1, seconds),
+            repeats: false
+        )
         let request = UNNotificationRequest(identifier: id, content: content, trigger: trigger)
         try? await center.add(request)
     }
@@ -117,7 +122,11 @@ final class RestTimerController {
                 state = .finished(context: context)
                 remainingSeconds = 0
             } else {
-                state = .running(context: context, endDate: endDate, totalSeconds: max(1, totalSeconds))
+                state = .running(
+                    context: context,
+                    endDate: endDate,
+                    totalSeconds: max(1, totalSeconds)
+                )
                 remainingSeconds = max(0, Int(ceil(remaining)))
                 startTickLoop()
                 Task {
@@ -192,9 +201,19 @@ final class RestTimerController {
             pendingStartEvent = (sessionId, context, duration)
             showNotificationExplanation = true
             onMarkPermissionRequested()
-            startTimer(sessionId: sessionId, context: context, seconds: duration, requestPermission: false)
+            startTimer(
+                sessionId: sessionId,
+                context: context,
+                seconds: duration,
+                requestPermission: false
+            )
         } else {
-            startTimer(sessionId: sessionId, context: context, seconds: duration, requestPermission: false)
+            startTimer(
+                sessionId: sessionId,
+                context: context,
+                seconds: duration,
+                requestPermission: false
+            )
         }
     }
 
@@ -235,7 +254,11 @@ final class RestTimerController {
         onStateChanged?(state)
 
         let contentState = makeContentState(for: lastWorkoutSnapshot, fallbackContext: context)
-        liveActivity.upsert(sessionId: sessionId, state: contentState, staleDate: endDate.addingTimeInterval(60))
+        liveActivity.upsert(
+            sessionId: sessionId,
+            state: contentState,
+            staleDate: endDate.addingTimeInterval(60)
+        )
         Task {
             if requestPermission {
                 _ = await scheduler.requestAuthorizationIfNeeded()
@@ -269,8 +292,15 @@ final class RestTimerController {
                 state = .running(context: context, endDate: newEnd, totalSeconds: newTotal)
                 remainingSeconds = updatedRemaining
                 onStateChanged?(state)
-                let contentState = makeContentState(for: lastWorkoutSnapshot, fallbackContext: context)
-                liveActivity.upsert(sessionId: sessionId, state: contentState, staleDate: newEnd.addingTimeInterval(60))
+                let contentState = makeContentState(
+                    for: lastWorkoutSnapshot,
+                    fallbackContext: context
+                )
+                liveActivity.upsert(
+                    sessionId: sessionId,
+                    state: contentState,
+                    staleDate: newEnd.addingTimeInterval(60)
+                )
                 Task {
                     await scheduler.scheduleRestFinished(
                         id: Self.notificationID,
@@ -304,7 +334,11 @@ final class RestTimerController {
         onStateChanged?(state)
 
         if let sessionId = activeSessionId, let snapshot = lastWorkoutSnapshot {
-            liveActivity.upsert(sessionId: sessionId, state: makeContentState(for: snapshot), staleDate: nil)
+            liveActivity.upsert(
+                sessionId: sessionId,
+                state: makeContentState(for: snapshot),
+                staleDate: nil
+            )
         } else {
             liveActivity.endAll()
         }
@@ -344,7 +378,11 @@ final class RestTimerController {
         }
         onStateChanged?(state)
         if let sessionId = activeSessionId {
-            let contentState = makeContentState(for: lastWorkoutSnapshot, fallbackContext: context, overrideEndDate: now())
+            let contentState = makeContentState(
+                for: lastWorkoutSnapshot,
+                fallbackContext: context,
+                overrideEndDate: now()
+            )
             liveActivity.upsert(sessionId: sessionId, state: contentState, staleDate: nil)
         } else {
             liveActivity.endAll()

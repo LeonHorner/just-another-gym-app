@@ -21,10 +21,14 @@ struct StandardExercisesTests {
         try #require(catalog.exercises.first { $0.name.en == name })
     }
 
-    private func seeded(_ entries: [StandardExerciseCatalog.Entry], german: Bool = false) -> GymDataSnapshot {
+    private func seeded(_ entries: [StandardExerciseCatalog.Entry], german: Bool = false)
+        -> GymDataSnapshot
+    {
         GymDataSnapshot(
             exercises: entries.map { $0.exercise(german: german) },
-            variants: entries.flatMap { entry in entry.variants.map { $0.variant(exerciseId: entry.id) } }
+            variants: entries.flatMap { entry in
+                entry.variants.map { $0.variant(exerciseId: entry.id) }
+            }
         )
     }
 
@@ -44,14 +48,18 @@ struct StandardExercisesTests {
         }
     }
 
-    @Test("every exercise has a description and every variant a setup and an execution in both languages")
+    @Test(
+        "every exercise has a description and every variant a setup and an execution in both languages"
+    )
     func textsAreComplete() {
         #expect(!catalog.exercises.isEmpty)
         for entry in catalog.exercises {
             #expect(!entry.variants.isEmpty)
             #expect(!entry.primaryMuscles.isEmpty)
             #expect(Set(entry.variants.map(\.equipment)).count == entry.variants.count)
-            let copies = [entry.name, entry.description] + entry.variants.flatMap { [$0.setup, $0.execution] }
+            let copies =
+                [entry.name, entry.description]
+                + entry.variants.flatMap { [$0.setup, $0.execution] }
             for copy in copies {
                 #expect(!copy.en.isEmpty && !copy.de.isEmpty, "\(entry.name.en) misses a text")
             }
@@ -75,7 +83,9 @@ struct StandardExercisesTests {
 
     @Test(
         "an own exercise with a known name is not duplicated",
-        arguments: ["bankdrücken ", "Bankdrücken (Langhantel)", "Bench Press (Paused)", "Brustpresse"]
+        arguments: [
+            "bankdrücken ", "Bankdrücken (Langhantel)", "Bench Press (Paused)", "Brustpresse",
+        ]
     )
     func ownExercisesAreNotDuplicated(name: String) throws {
         let bench = try entry("Bench Press")
@@ -92,21 +102,38 @@ struct StandardExercisesTests {
         let barbell = try #require(bench.variants.first { $0.equipment == "Barbell" })
         let variant = barbell.variant(exerciseId: bench.id)
 
-        let found = catalog.instructions(for: variant, exerciseName: "Renamed", equipment: "Barbell")
+        let found = catalog.instructions(
+            for: variant,
+            exerciseName: "Renamed",
+            equipment: "Barbell"
+        )
         #expect(found?.setup == barbell.setup)
-        #expect(catalog.instructions(for: variant, exerciseName: "Renamed", equipment: "Kettlebell") == nil)
+        #expect(
+            catalog.instructions(for: variant, exerciseName: "Renamed", equipment: "Kettlebell")
+                == nil
+        )
     }
 
-    @Test("own exercises get instructions by name, but assisted and loaded machines are not mixed up")
+    @Test(
+        "own exercises get instructions by name, but assisted and loaded machines are not mixed up"
+    )
     func instructionsForOwnExercises() throws {
         let dips = try entry("Dip")
         let assisted = try #require(dips.variants.first { $0.weightKind == .assisted })
         let own = Variant(exerciseId: UUID(), equipment: "Maschine", weightKind: .assisted)
-        #expect(catalog.instructions(for: own, exerciseName: "Dips", equipment: "Machine")?.setup == assisted.setup)
+        #expect(
+            catalog.instructions(for: own, exerciseName: "Dips", equipment: "Machine")?.setup
+                == assisted.setup
+        )
 
         let loaded = Variant(exerciseId: UUID(), equipment: "Maschine", weightKind: .absolute)
-        #expect(catalog.instructions(for: loaded, exerciseName: "Dips", equipment: "Machine") == nil)
-        #expect(catalog.instructions(for: own, exerciseName: "Something else", equipment: "Machine") == nil)
+        #expect(
+            catalog.instructions(for: loaded, exerciseName: "Dips", equipment: "Machine") == nil
+        )
+        #expect(
+            catalog.instructions(for: own, exerciseName: "Something else", equipment: "Machine")
+                == nil
+        )
     }
 
     @Test("own texts replace the standard ones one by one")
@@ -119,7 +146,11 @@ struct StandardExercisesTests {
         let shown = catalog.instructions(for: variant, exerciseName: "", equipment: "Barbell")
         #expect(shown?.setup == LocalizedCopy(en: "Haken 7", de: "Haken 7"))
         #expect(shown?.execution == barbell.execution)
-        let standard = catalog.standardInstructions(for: variant, exerciseName: "", equipment: "Barbell")
+        let standard = catalog.standardInstructions(
+            for: variant,
+            exerciseName: "",
+            equipment: "Barbell"
+        )
         #expect(standard?.setup == barbell.setup)
     }
 
@@ -147,7 +178,10 @@ struct StandardExercisesTests {
         var edited = original
         edited.variants[0].setup = "Haken 7"
 
-        let data = try BackupCodec.export(snapshot: edited, exportedAt: Date(timeIntervalSince1970: 0))
+        let data = try BackupCodec.export(
+            snapshot: edited,
+            exportedAt: Date(timeIntervalSince1970: 0)
+        )
         #expect(try BackupCodec.decode(data).variants == edited.variants)
         #expect(catalog.importBase(existing: edited, incoming: original) == edited)
     }
@@ -186,7 +220,10 @@ struct StandardExercisesTests {
     func backupInOtherLanguage() throws {
         let bench = try entry("Bench Press")
         let existing = seeded([bench], german: false)
-        #expect(catalog.importBase(existing: existing, incoming: seeded([bench], german: true)) == existing)
+        #expect(
+            catalog.importBase(existing: existing, incoming: seeded([bench], german: true))
+                == existing
+        )
     }
 
     // MARK: - Import
@@ -199,8 +236,15 @@ struct StandardExercisesTests {
         incoming.exercises[0].name = "Meine Bank"
         incoming.variants[0].settings = "Seat 4"
 
-        let data = try BackupCodec.export(snapshot: incoming, exportedAt: Date(timeIntervalSince1970: 0))
-        let preview = try BackupCodec.previewImport(data: data, existing: existing, standardExercises: catalog)
+        let data = try BackupCodec.export(
+            snapshot: incoming,
+            exportedAt: Date(timeIntervalSince1970: 0)
+        )
+        let preview = try BackupCodec.previewImport(
+            data: data,
+            existing: existing,
+            standardExercises: catalog
+        )
 
         #expect(preview.addedExercises.map(\.name) == ["Meine Bank"])
         #expect(preview.addedVariants.map(\.settings) == ["Seat 4"])
@@ -241,19 +285,27 @@ struct StandardExercisesTests {
         #expect(base.variants.allSatisfy { $0.exerciseId == squat.id })
     }
 
-    @Test("a standard exercise used in a plan or session stays next to an imported one with the same name")
+    @Test(
+        "a standard exercise used in a plan or session stays next to an imported one with the same name"
+    )
     func usedStandardExercisesStay() throws {
         let bench = try entry("Bench Press")
         let incoming = GymDataSnapshot(exercises: [Exercise(name: "Bankdrücken")])
         let date = Date(timeIntervalSince1970: 0)
 
         var planned = seeded([bench])
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: bench.id, sets: 3, repRange: .hypertrophy)])
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: bench.id, sets: 3, repRange: .hypertrophy)]
+        )
         planned.plans = [Plan(name: "Plan", versions: [PlanVersion(createdAt: date, days: [day])])]
         #expect(catalog.importBase(existing: planned, incoming: incoming) == planned)
 
         var logged = seeded([bench])
-        let exercise = SessionExercise(variantId: bench.variants[0].id, sets: [WorkoutSet(type: .working, weight: 50, reps: 8)])
+        let exercise = SessionExercise(
+            variantId: bench.variants[0].id,
+            sets: [WorkoutSet(type: .working, weight: 50, reps: 8)]
+        )
         logged.sessions = [WorkoutSession(startedAt: date, exercises: [exercise])]
         #expect(catalog.importBase(existing: logged, incoming: incoming) == logged)
     }

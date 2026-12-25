@@ -22,12 +22,22 @@ data class PlateSetForm(
         val countText: String = "",
     )
 
-    /** A new plate set starts with the usual plates, so that only missing ones have to be removed. */
-    constructor(plateSet: PlateSet?, suggestedName: String, unit: WeightUnit) : this(
+    /**
+     * A new plate set starts with the usual plates, so that only missing ones have to be removed.
+     */
+    constructor(
+        plateSet: PlateSet?,
+        suggestedName: String,
+        unit: WeightUnit,
+    ) : this(
         name = plateSet?.name ?: suggestedName,
-        entries = (plateSet?.usablePlates ?: PlateSet.usualPlates(unit)).map {
-            Entry(weightText = AppFormatting.formatWeightNumber(it.weight, unit), countText = it.count?.toString().orEmpty())
-        },
+        entries =
+            (plateSet?.usablePlates ?: PlateSet.usualPlates(unit)).map {
+                Entry(
+                    weightText = AppFormatting.formatWeightNumber(it.weight, unit),
+                    countText = it.count?.toString().orEmpty(),
+                )
+            },
         unit = unit,
         original = plateSet,
     )
@@ -36,9 +46,15 @@ data class PlateSetForm(
     val plateSet: PlateSet?
         get() {
             val plates = entries.mapNotNull { entry ->
-                AppFormatting.parseDecimalInput(entry.weightText)?.let { Plate(toKilograms(it), entry.countText.toIntOrNull()) }
+                AppFormatting.parseDecimalInput(entry.weightText)?.let {
+                    Plate(toKilograms(it), entry.countText.toIntOrNull())
+                }
             }
-            return PlateSet(id = original?.id ?: UUID.randomUUID(), name = name.trim(), plates = plates)
+            return PlateSet(
+                    id = original?.id ?: UUID.randomUUID(),
+                    name = name.trim(),
+                    plates = plates,
+                )
                 .normalized()
                 .takeIf { it.name.isNotEmpty() && it.plates.isNotEmpty() }
         }
@@ -48,15 +64,23 @@ data class PlateSetForm(
         get() = entries.firstOrNull { it.weightText.isBlank() }?.id
 
     /** Adds an empty entry at the end, or keeps the one that is still empty. */
-    fun addEntry(): PlateSetForm = if (emptyEntryId != null) this else copy(entries = entries + Entry())
+    fun addEntry(): PlateSetForm =
+        if (emptyEntryId != null) this else copy(entries = entries + Entry())
 
-    fun changeEntry(entry: Entry): PlateSetForm = copy(entries = entries.map { if (it.id == entry.id) entry else it })
+    fun changeEntry(entry: Entry): PlateSetForm =
+        copy(entries = entries.map { if (it.id == entry.id) entry else it })
 
     fun removeEntry(id: UUID): PlateSetForm = copy(entries = entries.filterNot { it.id == id })
 
-    /** Plates whose number was not changed keep their exact weight, also when they are from the other unit. */
+    /**
+     * Plates whose number was not changed keep their exact weight, also when they are from the
+     * other unit.
+     */
     private fun toKilograms(value: Double): Double {
-        val unchanged = original?.plates?.firstOrNull { WeightMath.areEqual(unit.fromKilograms(it.weight), value) }
+        val unchanged =
+            original?.plates?.firstOrNull {
+                WeightMath.areEqual(unit.fromKilograms(it.weight), value)
+            }
         return unchanged?.weight ?: unit.toKilograms(value)
     }
 }

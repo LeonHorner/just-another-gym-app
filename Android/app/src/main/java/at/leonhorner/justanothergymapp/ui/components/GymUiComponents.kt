@@ -46,8 +46,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Solid rounded card matching iOS inset-grouped sections for crisp gym legibility.
- * With [onClick] the whole card is one button. Cards of [GymListRow]s use no [contentPadding].
+ * Solid rounded card matching iOS inset-grouped sections for crisp gym legibility. With [onClick]
+ * the whole card is one button. Cards of [GymListRow]s use no [contentPadding].
  */
 @Composable
 fun GymSectionCard(
@@ -73,10 +73,14 @@ fun GymSectionCard(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-                    .padding(contentPadding),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .then(
+                            if (onClick != null)
+                                Modifier.clickable(role = Role.Button, onClick = onClick)
+                            else Modifier
+                        )
+                        .padding(contentPadding),
                 content = content,
             )
         }
@@ -100,33 +104,42 @@ fun <T> GymSegmentedSelector(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(3.dp)
-            .selectableGroup(),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .padding(3.dp)
+                .selectableGroup()
     ) {
         options.forEach { option ->
             val isSelected = option == selected
-            val container by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                label = "segment",
-            )
+            val container by
+                animateColorAsState(
+                    targetValue =
+                        if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    label = "segment",
+                )
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 42.dp)
-                    .clip(CircleShape)
-                    .background(container)
-                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) })
-                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                modifier =
+                    Modifier.weight(1f)
+                        .heightIn(min = 42.dp)
+                        .clip(CircleShape)
+                        .background(container)
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.RadioButton,
+                            onClick = { onSelect(option) },
+                        )
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
             ) {
                 Text(
                     text = labelFor(option),
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color =
+                        if (isSelected) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -167,9 +180,7 @@ fun GymEmptyStateCard(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(24.dp),
+        modifier = modifier.fillMaxWidth().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -213,14 +224,15 @@ fun GymConfirmDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                colors = if (isDestructive) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    )
-                } else {
-                    ButtonDefaults.buttonColors()
-                },
+                colors =
+                    if (isDestructive) {
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        )
+                    } else {
+                        ButtonDefaults.buttonColors()
+                    },
             ) {
                 Text(confirmLabel)
             }

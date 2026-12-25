@@ -53,10 +53,11 @@ fun HealthSettingsSheet(health: HealthSync, hasBodyWeight: Boolean, onDismiss: (
     val tracksBodyWeight = LocalTracksBodyWeight.current
     var asksAboutRecordsOf by rememberSaveable { mutableStateOf<HealthFeature?>(null) }
     var requested by rememberSaveable { mutableStateOf<HealthFeature?>(null) }
-    val permissionLauncher = rememberLauncherForActivityResult(HealthConnect.permissionContract()) {
-        requested?.let(health::turnOn)
-        requested = null
-    }
+    val permissionLauncher =
+        rememberLauncherForActivityResult(HealthConnect.permissionContract()) {
+            requested?.let(health::turnOn)
+            requested = null
+        }
     val toggle = { feature: HealthFeature, isOn: Boolean ->
         if (!isOn && health.hasRecords(feature)) {
             asksAboutRecordsOf = feature
@@ -79,9 +80,11 @@ fun HealthSettingsSheet(health: HealthSync, hasBodyWeight: Boolean, onDismiss: (
         )
     }
 
-    GymFullScreenSheet(title = stringResource(R.string.health_title), onDismiss = onDismiss) { innerPadding ->
+    GymFullScreenSheet(title = stringResource(R.string.health_title), onDismiss = onDismiss) {
+        innerPadding ->
         Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(innerPadding).padding(16.dp),
+            modifier =
+                Modifier.verticalScroll(rememberScrollState()).padding(innerPadding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             state.problem?.let { problem ->
@@ -101,14 +104,19 @@ fun HealthSettingsSheet(health: HealthSync, hasBodyWeight: Boolean, onDismiss: (
                     GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
                     FeatureRow(
                         title = R.string.health_calories,
-                        hint = if (hasBodyWeight) R.string.health_calories_hint else R.string.health_calories_no_weight,
+                        hint =
+                            if (hasBodyWeight) R.string.health_calories_hint
+                            else R.string.health_calories_no_weight,
                         isOn = HealthFeature.CALORIES in state.enabled,
                         onToggle = { toggle(HealthFeature.CALORIES, it) },
                     )
                 }
             }
             if (tracksBodyWeight) {
-                GymSectionCard(header = stringResource(R.string.body_weight_title), contentPadding = PaddingValues(0.dp)) {
+                GymSectionCard(
+                    header = stringResource(R.string.body_weight_title),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
                     FeatureRow(
                         title = R.string.health_read_weight,
                         isOn = HealthFeature.READ_BODY_WEIGHT in state.enabled,
@@ -134,20 +142,30 @@ fun HealthSettingsSheet(health: HealthSync, hasBodyWeight: Boolean, onDismiss: (
 
 /** Asks what happens to the records in Health Connect. [onConfirm] gets whether to delete them. */
 @Composable
-private fun TurnOffFeatureDialog(feature: HealthFeature, onConfirm: (Boolean) -> Unit, onDismiss: () -> Unit) {
-    val (title, message) = when (feature) {
-        HealthFeature.CALORIES -> R.string.health_calories_off_title to R.string.health_calories_off_message
-        HealthFeature.WRITE_BODY_WEIGHT -> R.string.health_write_weight_off_title to R.string.health_write_weight_off_message
-        HealthFeature.WORKOUTS, HealthFeature.READ_BODY_WEIGHT ->
-            R.string.health_workouts_off_title to R.string.health_workouts_off_message
-    }
+private fun TurnOffFeatureDialog(
+    feature: HealthFeature,
+    onConfirm: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val (title, message) =
+        when (feature) {
+            HealthFeature.CALORIES ->
+                R.string.health_calories_off_title to R.string.health_calories_off_message
+            HealthFeature.WRITE_BODY_WEIGHT ->
+                R.string.health_write_weight_off_title to R.string.health_write_weight_off_message
+            HealthFeature.WORKOUTS,
+            HealthFeature.READ_BODY_WEIGHT ->
+                R.string.health_workouts_off_title to R.string.health_workouts_off_message
+        }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(title)) },
         text = { Text(stringResource(message)) },
         confirmButton = {
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                TextButton(onClick = { onConfirm(false) }) { Text(stringResource(R.string.health_off_keep)) }
+                TextButton(onClick = { onConfirm(false) }) {
+                    Text(stringResource(R.string.health_off_keep))
+                }
                 DeleteButton(R.string.health_off_delete) { onConfirm(true) }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
             }
@@ -175,11 +193,11 @@ private fun FeatureRow(
     @StringRes hint: Int? = null,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(value = isOn, role = Role.Switch, onValueChange = onToggle)
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .toggleable(value = isOn, role = Role.Switch, onValueChange = onToggle)
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -200,29 +218,40 @@ private fun FeatureRow(
 @Composable
 private fun ProblemRow(problem: HealthProblem) {
     val context = LocalContext.current
-    Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
+    Column(
+        modifier =
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            Icon(
+                Icons.Filled.Warning,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+            )
             Text(
-                text = stringResource(
-                    when (problem) {
-                        HealthProblem.UNSUPPORTED -> R.string.health_problem_unsupported
-                        HealthProblem.NEEDS_INSTALL -> R.string.health_problem_install
-                        HealthProblem.DENIED -> R.string.health_problem_denied
-                        HealthProblem.FAILED -> R.string.health_problem_failed
-                    },
-                ),
+                text =
+                    stringResource(
+                        when (problem) {
+                            HealthProblem.UNSUPPORTED -> R.string.health_problem_unsupported
+                            HealthProblem.NEEDS_INSTALL -> R.string.health_problem_install
+                            HealthProblem.DENIED -> R.string.health_problem_denied
+                            HealthProblem.FAILED -> R.string.health_problem_failed
+                        }
+                    ),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
         when (problem) {
-            HealthProblem.DENIED -> TextButton(onClick = { context.open(HealthConnect.settingsIntent()) }) {
-                Text(stringResource(R.string.health_open_settings))
-            }
-            HealthProblem.NEEDS_INSTALL -> TextButton(onClick = { context.open(HealthConnect.installIntent()) }) {
-                Text(stringResource(R.string.health_install))
-            }
-            HealthProblem.UNSUPPORTED, HealthProblem.FAILED -> Unit
+            HealthProblem.DENIED ->
+                TextButton(onClick = { context.open(HealthConnect.settingsIntent()) }) {
+                    Text(stringResource(R.string.health_open_settings))
+                }
+            HealthProblem.NEEDS_INSTALL ->
+                TextButton(onClick = { context.open(HealthConnect.installIntent()) }) {
+                    Text(stringResource(R.string.health_install))
+                }
+            HealthProblem.UNSUPPORTED,
+            HealthProblem.FAILED -> Unit
         }
     }
 }
@@ -231,6 +260,7 @@ private fun Context.open(intent: Intent) {
     try {
         startActivity(intent)
     } catch (_: ActivityNotFoundException) {
-        // Some devices have neither a store nor the settings page; the text above still says what is missing.
+        // Some devices have neither a store nor the settings page; the text above still says what
+        // is missing.
     }
 }

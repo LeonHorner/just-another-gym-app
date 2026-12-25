@@ -6,8 +6,8 @@ package at.leonhorner.justanothergymapp.core.model
  */
 object ReferenceVideoLink {
     /**
-     * The link for [text], or `null` when [text] is empty or no web address. An address without a scheme,
-     * such as "example.com/video", gets "https://".
+     * The link for [text], or `null` when [text] is empty or no web address. An address without a
+     * scheme, such as "example.com/video", gets "https://".
      */
     fun url(text: String?): String? {
         val trimmed = text?.trim().orEmpty()
@@ -33,14 +33,19 @@ object ReferenceVideoLink {
     /** The host of a web address, for showing where a link leads. */
     fun host(link: String): String? {
         val hostAndPort = authority(link).substringAfterLast('@')
-        val host = if (hostAndPort.startsWith("[")) {
-            hostAndPort.substringBefore(']') + "]"
-        } else {
-            hostAndPort.substringBefore(':')
-        }
+        val host =
+            if (hostAndPort.startsWith("[")) {
+                hostAndPort.substringBefore(']') + "]"
+            } else {
+                hostAndPort.substringBefore(':')
+            }
         return host.takeIf { it.isNotEmpty() }
     }
 
     private fun authority(link: String): String =
-        link.substringAfter("://", missingDelimiterValue = "").substringBefore('/').substringBefore('?').substringBefore('#')
+        link
+            .substringAfter("://", missingDelimiterValue = "")
+            .substringBefore('/')
+            .substringBefore('?')
+            .substringBefore('#')
 }

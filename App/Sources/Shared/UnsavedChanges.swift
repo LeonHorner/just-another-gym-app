@@ -8,7 +8,13 @@ extension View {
         showsBackButton: Bool = false,
         onDiscard: @escaping () -> Void
     ) -> some View {
-        modifier(UnsavedChangesModifier(hasChanges: hasChanges, showsBackButton: showsBackButton, onDiscard: onDiscard))
+        modifier(
+            UnsavedChangesModifier(
+                hasChanges: hasChanges,
+                showsBackButton: showsBackButton,
+                onDiscard: onDiscard
+            )
+        )
     }
 }
 

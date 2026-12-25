@@ -30,7 +30,9 @@ extension Array where Element: SupersetMember {
     }
 
     public func isLinkedToNext(_ index: Int) -> Bool {
-        guard indices.contains(index), indices.contains(index + 1), let group = self[index].supersetGroup else {
+        guard indices.contains(index), indices.contains(index + 1),
+            let group = self[index].supersetGroup
+        else {
             return false
         }
         return self[index + 1].supersetGroup == group

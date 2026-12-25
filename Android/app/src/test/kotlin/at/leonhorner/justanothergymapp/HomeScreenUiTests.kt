@@ -26,15 +26,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Starts days of a plan whose first day was trained and whose second day was skipped in cycle 1. */
+/**
+ * Starts days of a plan whose first day was trained and whose second day was skipped in cycle 1.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "en-rUS-w393dp-h852dp-xhdpi")
 class HomeScreenUiTests {
-    @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @get:Rule
-    val folder = TemporaryFolder()
+    @get:Rule val folder = TemporaryFolder()
 
     private val push = TrainingDay(name = "Push")
     private val legs = TrainingDay(name = "Legs")
@@ -49,7 +49,9 @@ class HomeScreenUiTests {
         val version = PlanVersion(createdAt = now, days = listOf(push, legs, pull, arms))
         val plan = store.createPlan("Sample", version)
         now = now.plusSeconds(86_400)
-        store.saveSession(WorkoutSession(planVersionId = version.id, trainingDayId = push.id, startedAt = now))
+        store.saveSession(
+            WorkoutSession(planVersionId = version.id, trainingDayId = push.id, startedAt = now)
+        )
         now = now.plusSeconds(86_400)
         store.skipTrainingDay(legs.id, plan.id)
         compose.setContent {
@@ -93,7 +95,9 @@ class HomeScreenUiTests {
         compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("Training it now makes it up.", substring = true).assertDoesNotExist()
+        compose
+            .onNodeWithText("Training it now makes it up.", substring = true)
+            .assertDoesNotExist()
         assertEquals(emptyList<TrainingDay>(), started)
     }
 

@@ -11,7 +11,10 @@ struct ImportRepeatedIdTests {
 
     @Test("an id that an imported snapshot contains twice is stored once, with its first entry")
     func storesRepeatedIdOnce() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         let gym = Gym(name: "First gym")
         let exercise = Exercise(name: "First exercise")
         let variant = Variant(exerciseId: exercise.id, equipment: "Barbell")
@@ -23,10 +26,18 @@ struct ImportRepeatedIdTests {
             GymDataSnapshot(
                 gyms: [gym, Gym(id: gym.id, name: "Second gym")],
                 exercises: [exercise, Exercise(id: exercise.id, name: "Second exercise")],
-                variants: [variant, Variant(id: variant.id, exerciseId: exercise.id, equipment: "Machine")],
+                variants: [
+                    variant, Variant(id: variant.id, exerciseId: exercise.id, equipment: "Machine"),
+                ],
                 plans: [plan, Plan(id: plan.id, name: "Second plan")],
-                sessions: [session, WorkoutSession(id: session.id, startedAt: fixedNow, durationSeconds: 60)],
-                bodyWeights: [bodyWeight, BodyWeightEntry(id: bodyWeight.id, measuredAt: fixedNow, weight: 90)]
+                sessions: [
+                    session,
+                    WorkoutSession(id: session.id, startedAt: fixedNow, durationSeconds: 60),
+                ],
+                bodyWeights: [
+                    bodyWeight,
+                    BodyWeightEntry(id: bodyWeight.id, measuredAt: fixedNow, weight: 90),
+                ]
             )
         )
 

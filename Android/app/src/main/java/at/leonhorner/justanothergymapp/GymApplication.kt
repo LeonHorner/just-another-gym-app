@@ -17,17 +17,20 @@ import at.leonhorner.justanothergymapp.health.HealthSync
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutDraftStore
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
 import at.leonhorner.justanothergymapp.training.trainingDayName
-import kotlinx.coroutines.MainScope
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.MainScope
 
 class GymApplication : Application() {
     lateinit var store: GymStore
         private set
+
     lateinit var preferences: AppPreferences
         private set
+
     lateinit var sessionManager: ActiveWorkoutSessionManager
         private set
+
     lateinit var health: HealthSync
         private set
 
@@ -38,38 +41,45 @@ class GymApplication : Application() {
         store = GymStore(storage = localStorage, mediaStorage = mediaStorage)
 
         val sharedPrefs = getSharedPreferences("gym_app_preferences", Context.MODE_PRIVATE)
-        preferences = AppPreferences(
-            backend = SharedPreferencesBackend(sharedPrefs),
-            onApplyLocaleTag = { tag ->
-                val list = if (tag == null) {
-                    LocaleListCompat.getEmptyLocaleList()
-                } else {
-                    LocaleListCompat.forLanguageTags(tag)
-                }
-                AppCompatDelegate.setApplicationLocales(list)
-            },
-        )
+        preferences =
+            AppPreferences(
+                backend = SharedPreferencesBackend(sharedPrefs),
+                onApplyLocaleTag = { tag ->
+                    val list =
+                        if (tag == null) {
+                            LocaleListCompat.getEmptyLocaleList()
+                        } else {
+                            LocaleListCompat.forLanguageTags(tag)
+                        }
+                    AppCompatDelegate.setApplicationLocales(list)
+                },
+            )
 
         applyLanguageToDefaultLocale()
         store.addStandardExercises(useGerman = usesGerman())
 
-        health = HealthSync(
-            store = store,
-            client = HealthConnect(this),
-            backend = SharedPreferencesBackend(sharedPrefs),
-            scope = MainScope(),
-            workoutTitle = { session ->
-                store.state.value.snapshot.trainingDayName(session)
-                    ?: getString(if (session.isFreeWorkout) R.string.session_free_title else R.string.session_generic_title)
-            },
-        )
+        health =
+            HealthSync(
+                store = store,
+                client = HealthConnect(this),
+                backend = SharedPreferencesBackend(sharedPrefs),
+                scope = MainScope(),
+                workoutTitle = { session ->
+                    store.state.value.snapshot.trainingDayName(session)
+                        ?: getString(
+                            if (session.isFreeWorkout) R.string.session_free_title
+                            else R.string.session_generic_title
+                        )
+                },
+            )
 
         val draftStore = ActiveWorkoutDraftStore(File(filesDir, "active-workout-draft.json"))
-        sessionManager = ActiveWorkoutSessionManager(
-            context = this,
-            store = store,
-            draftStore = draftStore,
-        )
+        sessionManager =
+            ActiveWorkoutSessionManager(
+                context = this,
+                store = store,
+                draftStore = draftStore,
+            )
     }
 
     /**
@@ -78,13 +88,18 @@ class GymApplication : Application() {
      */
     private fun applyLanguageToDefaultLocale() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
-        preferences.state.value.language.languageTag?.let { Locale.setDefault(Locale.forLanguageTag(it)) }
+        preferences.state.value.language.languageTag?.let {
+            Locale.setDefault(Locale.forLanguageTag(it))
+        }
     }
 
-    /** The app language chosen in Settings. It may not be applied to the default locale this early. */
-    private fun usesGerman(): Boolean = when (preferences.state.value.language) {
-        AppLanguage.GERMAN -> true
-        AppLanguage.ENGLISH -> false
-        AppLanguage.SYSTEM -> AppFormatting.isGermanLocale()
-    }
+    /**
+     * The app language chosen in Settings. It may not be applied to the default locale this early.
+     */
+    private fun usesGerman(): Boolean =
+        when (preferences.state.value.language) {
+            AppLanguage.GERMAN -> true
+            AppLanguage.ENGLISH -> false
+            AppLanguage.SYSTEM -> AppFormatting.isGermanLocale()
+        }
 }

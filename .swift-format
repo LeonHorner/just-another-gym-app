@@ -6,5 +6,9 @@
   "lineLength": 100,
   "maximumBlankLines": 1,
   "respectsExistingLineBreaks": true,
-  "lineBreakBeforeEachArgument": true
+  "lineBreakBeforeEachArgument": true,
+  "rules": {
+    "OnlyOneTrailingClosureArgument": false,
+    "UseSynthesizedInitializer": false
+  }
 }

@@ -9,7 +9,9 @@ import Testing
 struct WorkoutReviewTests {
     private let fixedNow = Date(timeIntervalSince1970: 1_800_000_000)
 
-    private func makeSession(weight: Double = 60, startedAt: Date? = nil, variantId: UUID = UUID()) -> WorkoutSession {
+    private func makeSession(weight: Double = 60, startedAt: Date? = nil, variantId: UUID = UUID())
+        -> WorkoutSession
+    {
         WorkoutSession(
             startedAt: startedAt ?? fixedNow,
             durationSeconds: 3600,
@@ -75,14 +77,20 @@ struct WorkoutReviewTests {
                 exercises: [
                     SessionExercise(
                         variantId: added,
-                        sets: [WorkoutSet(type: .warmUp, weight: 20, reps: 8), WorkoutSet(type: .working, weight: weight, reps: 10)]
+                        sets: [
+                            WorkoutSet(type: .warmUp, weight: 20, reps: 8),
+                            WorkoutSet(type: .working, weight: weight, reps: 10),
+                        ]
                     )
                 ]
             )
         }
         var editing = SessionEditing(session: makeSession())
         editing.begin()
-        editing.addExercise(variantId: added, history: [past(days: 9, weight: 40), past(days: 2, weight: 45)])
+        editing.addExercise(
+            variantId: added,
+            history: [past(days: 9, weight: 40), past(days: 2, weight: 45)]
+        )
 
         let entry = editing.commit()?.exercises.last
         #expect(entry?.variantId == added)
@@ -102,7 +110,9 @@ struct WorkoutReviewTests {
 
     @Test("Warm-up sets do not count as numbered sets")
     func workingSetNumbers() {
-        let sets = [WorkoutSet(type: .warmUp), WorkoutSet(type: .working), WorkoutSet(type: .working)]
+        let sets = [
+            WorkoutSet(type: .warmUp), WorkoutSet(type: .working), WorkoutSet(type: .working),
+        ]
         #expect(SessionEditing.workingSetNumber(at: 1, in: sets) == 1)
         #expect(SessionEditing.workingSetNumber(at: 2, in: sets) == 2)
     }
@@ -117,7 +127,11 @@ struct WorkoutReviewTests {
 
         let options = VariantOption.sorted(variants, exercises: [row, bench])
 
-        #expect(options.map(\.displayName) == ["Bench Press · Own barbell", "Bench Press · Own dumbbell", "Row · Own cable"])
+        #expect(
+            options.map(\.displayName) == [
+                "Bench Press · Own barbell", "Bench Press · Own dumbbell", "Row · Own cable",
+            ]
+        )
         #expect(VariantOption.search(options, query: "bench dumb").map(\.id) == [variants[1].id])
         #expect(VariantOption.search(options, query: " ") == options)
     }
@@ -134,10 +148,15 @@ struct WorkoutReviewTests {
 
     @Test("The completed workout is compared with the stored history")
     func completedWorkoutUsesHistory() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         let exercise = store.saveExercise(Exercise(name: "Squat"))
         let variant = store.saveVariant(Variant(exerciseId: exercise.id, equipment: "Barbell"))
-        store.saveSession(makeSession(startedAt: fixedNow.addingTimeInterval(-86_400), variantId: variant.id))
+        store.saveSession(
+            makeSession(startedAt: fixedNow.addingTimeInterval(-86_400), variantId: variant.id)
+        )
         let session = makeSession(weight: 62.5, variantId: variant.id)
         store.saveSession(session)
 
@@ -145,32 +164,58 @@ struct WorkoutReviewTests {
 
         #expect(completed.summary.tonnage == 500)
         #expect(completed.summary.improvedExerciseCount == 1)
-        #expect(completed.summary.exercises.first?.improvements.first == .moreWeight(from: 60, to: 62.5))
+        #expect(
+            completed.summary.exercises.first?.improvements.first == .moreWeight(from: 60, to: 62.5)
+        )
     }
 
     // MARK: - Plan update
 
     /// A plan day with Squat and Row, three sets each, and a running workout of it.
     private func startPlanWorkout() throws -> (GymStore, Plan, ActiveWorkoutViewModel) {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         let exercises = ["Squat", "Row"].map { store.saveExercise(Exercise(name: $0)) }
         for exercise in exercises {
             store.saveVariant(Variant(exerciseId: exercise.id, equipment: "Barbell"))
         }
         let day = TrainingDay(
             name: "Legs",
-            exercises: exercises.map { PlanExercise(exerciseId: $0.id, sets: 3, repRange: .hypertrophy) }
+            exercises: exercises.map {
+                PlanExercise(exerciseId: $0.id, sets: 3, repRange: .hypertrophy)
+            }
         )
         let version = PlanVersion(createdAt: fixedNow.addingTimeInterval(-86_400), days: [day])
         let plan = store.createPlan(name: "Plan", initialVersion: version)
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: version.id, gymId: nil, store: store)
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: version.id,
+            gymId: nil,
+            store: store
+        )
         return (store, plan, vm)
     }
 
-    private func complete(_ vm: ActiveWorkoutViewModel, store: GymStore) throws -> CompletedWorkout {
-        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+    private func complete(_ vm: ActiveWorkoutViewModel, store: GymStore) throws -> CompletedWorkout
+    {
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 0,
+            weight: 60,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
         let session = try #require(vm.saveSession(to: store))
-        return CompletedWorkout(session: session, title: vm.title, store: store, layout: vm.workoutLayout())
+        return CompletedWorkout(
+            session: session,
+            title: vm.title,
+            store: store,
+            layout: vm.workoutLayout()
+        )
     }
 
     @Test("A workout that followed the plan offers no update")
@@ -186,12 +231,15 @@ struct WorkoutReviewTests {
         vm.addWorkingSet(exerciseIndex: 0)
         vm.removeExercise(at: 1)
         let update = try #require(try complete(vm, store: store).planUpdate)
-        let texts = update.changes.map { AppFormatting.planChangeText($0, exercises: store.snapshot.exercises) }
+        let texts = update.changes.map {
+            AppFormatting.planChangeText($0, exercises: store.snapshot.exercises)
+        }
         #expect(
             texts == [
                 String(appLocalized: "\("Squat"): \(4) instead of \(3) sets"),
                 String(appLocalized: "\("Row") removed"),
-            ])
+            ]
+        )
 
         store.applyPlanUpdate(update, reason: "Workout")
 
@@ -207,7 +255,15 @@ struct WorkoutReviewTests {
     func workoutLayoutKeepsOrigin() throws {
         let (store, _, vm) = try startPlanWorkout()
         let other = store.saveExercise(Exercise(name: "Other"))
-        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 0,
+            weight: 60,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
 
         vm.substituteExercise(at: 0, with: other.id, store: store)
         vm.removeExercise(at: 2)
@@ -232,7 +288,10 @@ struct WorkoutReviewTests {
 
     @Test("A workout is titled after its plan day, also when a newer plan version exists")
     func workoutTitleUsesPlanDay() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         let day = TrainingDay(name: "Upper A")
         let version = PlanVersion(createdAt: fixedNow, days: [day])
         store.createPlan(name: "Plan", initialVersion: version)
@@ -256,6 +315,9 @@ struct WorkoutReviewTests {
         }
         #expect(text(WorkoutSet(type: .working, weight: 60, reps: 8)) == "60 kg × 8")
         #expect(text(WorkoutSet(type: .working, weight: 20, reps: 8), .assisted) == "−20 kg × 8")
-        #expect(text(WorkoutSet(type: .working, distanceMeters: 400, durationSeconds: 125)) == "400 m · 2:05")
+        #expect(
+            text(WorkoutSet(type: .working, distanceMeters: 400, durationSeconds: 125))
+                == "400 m · 2:05"
+        )
     }
 }

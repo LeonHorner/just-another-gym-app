@@ -23,7 +23,8 @@ struct SystemWorkoutLiveActivityHost: WorkoutLiveActivityHosting {
             .map { WorkoutLiveActivityReference(id: $0.id, sessionId: $0.attributes.sessionId) }
     }
 
-    func request(sessionId: String, state: RestTimerAttributes.ContentState, staleDate: Date?) async {
+    func request(sessionId: String, state: RestTimerAttributes.ContentState, staleDate: Date?) async
+    {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         _ = try? Activity.request(
             attributes: RestTimerAttributes(sessionId: sessionId),
@@ -33,12 +34,14 @@ struct SystemWorkoutLiveActivityHost: WorkoutLiveActivityHosting {
     }
 
     func update(id: String, state: RestTimerAttributes.ContentState, staleDate: Date?) async {
-        guard let activity = Activity<RestTimerAttributes>.activities.first(where: { $0.id == id }) else { return }
+        guard let activity = Activity<RestTimerAttributes>.activities.first(where: { $0.id == id })
+        else { return }
         await activity.update(ActivityContent(state: state, staleDate: staleDate))
     }
 
     func end(id: String) async {
-        guard let activity = Activity<RestTimerAttributes>.activities.first(where: { $0.id == id }) else { return }
+        guard let activity = Activity<RestTimerAttributes>.activities.first(where: { $0.id == id })
+        else { return }
         await activity.end(nil, dismissalPolicy: .immediate)
     }
 }
@@ -67,7 +70,11 @@ final class WorkoutLiveActivityManager {
             if let kept {
                 await host.update(id: kept.id, state: state, staleDate: staleDate)
             } else {
-                await host.request(sessionId: sessionId.uuidString, state: state, staleDate: staleDate)
+                await host.request(
+                    sessionId: sessionId.uuidString,
+                    state: state,
+                    staleDate: staleDate
+                )
             }
         }
     }

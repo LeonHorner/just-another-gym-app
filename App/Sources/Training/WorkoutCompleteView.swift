@@ -11,7 +11,8 @@ struct CompletedWorkout {
     let planUpdate: PlanUpdate?
 
     @MainActor
-    init(session: WorkoutSession, title: String, store: GymStore, layout: [WorkoutLayoutEntry] = []) {
+    init(session: WorkoutSession, title: String, store: GymStore, layout: [WorkoutLayoutEntry] = [])
+    {
         self.title = title
         startedAt = session.startedAt
         planUpdate = PlanUpdate.detect(
@@ -54,10 +55,15 @@ struct WorkoutCompleteView: View {
                     PlanUpdateCard(update: planUpdate, workoutDate: workout.startedAt)
                 }
                 if let health, health.problem != nil, health.enabled.contains(.workouts) {
-                    Text(String(appLocalized: "Saved in the app, but not written to Apple Health yet. See Settings."))
-                        .font(.footnote)
-                        .foregroundStyle(.secondaryText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(
+                        String(
+                            appLocalized:
+                                "Saved in the app, but not written to Apple Health yet. See Settings."
+                        )
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 exerciseOverview
             }
@@ -130,7 +136,10 @@ struct WorkoutCompleteView: View {
         return VStack(alignment: .leading, spacing: 12) {
             figures
             if tracksBodyWeight {
-                WorkoutEnergyLine(startedAt: workout.startedAt, durationSeconds: summary.durationSeconds) {
+                WorkoutEnergyLine(
+                    startedAt: workout.startedAt,
+                    durationSeconds: summary.durationSeconds
+                ) {
                     isLoggingWeight = true
                 }
             }
@@ -172,9 +181,13 @@ struct WorkoutCompleteView: View {
 
     private func exerciseCard(_ entry: ExerciseSummary) -> some View {
         let variant = store.snapshot.variants.first { $0.id == entry.variantId }
-        let exercise = variant.flatMap { v in store.snapshot.exercises.first { $0.id == v.exerciseId } }
+        let exercise = variant.flatMap { v in
+            store.snapshot.exercises.first { $0.id == v.exerciseId }
+        }
         let kind = variant?.weightKind ?? .absolute
-        let sets = entry.workingSets.map { AppFormatting.formatSetCompact($0, unit: workout.weightUnit, kind: kind) }
+        let sets = entry.workingSets.map {
+            AppFormatting.formatSetCompact($0, unit: workout.weightUnit, kind: kind)
+        }
         return VStack(alignment: .leading, spacing: 6) {
             Text(exercise?.name ?? String(appLocalized: "Exercise"))
                 .font(.body.weight(.semibold))
@@ -189,7 +202,11 @@ struct WorkoutCompleteView: View {
                 .monospacedDigit()
             ForEach(entry.improvements, id: \.self) { improvement in
                 Label(
-                    AppFormatting.improvementText(improvement, kind: kind, unit: workout.weightUnit),
+                    AppFormatting.improvementText(
+                        improvement,
+                        kind: kind,
+                        unit: workout.weightUnit
+                    ),
                     systemImage: improvement.isRecord ? "trophy.fill" : "arrow.up.right"
                 )
                 .font(.subheadline.weight(.semibold))

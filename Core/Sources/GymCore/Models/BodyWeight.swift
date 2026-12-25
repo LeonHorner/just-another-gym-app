@@ -15,7 +15,12 @@ public struct BodyWeightEntry: Codable, Sendable, Equatable, Identifiable, Hasha
     /// Nil for an entry made in the app.
     public var source: BodyWeightSource?
 
-    public init(id: UUID = UUID(), measuredAt: Date, weight: Double, source: BodyWeightSource? = nil) {
+    public init(
+        id: UUID = UUID(),
+        measuredAt: Date,
+        weight: Double,
+        source: BodyWeightSource? = nil
+    ) {
         self.id = id
         self.measuredAt = measuredAt
         self.weight = weight
@@ -48,7 +53,9 @@ public enum BodyWeightPeriod: Sendable, CaseIterable, Equatable {
 /// Queries on logged body weights. The entries can have any order.
 public enum BodyWeightLog {
     /// The newest entry, or with `date` the newest one that is not later.
-    public static func latest(in entries: [BodyWeightEntry], notAfter date: Date? = nil) -> BodyWeightEntry? {
+    public static func latest(in entries: [BodyWeightEntry], notAfter date: Date? = nil)
+        -> BodyWeightEntry?
+    {
         entries
             .filter { entry in date.map { entry.measuredAt <= $0 } ?? true }
             .max { $0.measuredAt < $1.measuredAt }
@@ -61,25 +68,36 @@ public enum BodyWeightLog {
         now: Date
     ) -> [BodyWeightEntry] {
         let start = period.days.map { now.addingTimeInterval(-Double($0) * 86_400) }
-        return entries
+        return
+            entries
             .filter { entry in start.map { entry.measuredAt >= $0 } ?? true }
             .sorted { $0.measuredAt < $1.measuredAt }
     }
 
     /// Difference in kilograms between the last and the first entry of the period, or nil with fewer than two.
-    public static func change(in entries: [BodyWeightEntry], period: BodyWeightPeriod, now: Date) -> Double? {
+    public static func change(in entries: [BodyWeightEntry], period: BodyWeightPeriod, now: Date)
+        -> Double?
+    {
         let relevant = self.entries(entries, in: period, now: now)
-        guard relevant.count > 1, let first = relevant.first, let last = relevant.last else { return nil }
+        guard relevant.count > 1, let first = relevant.first, let last = relevant.last else {
+            return nil
+        }
         return last.weight - first.weight
     }
 
     /// The entry to use for a workout: the one measured closest to its end, before or after it.
-    public static func entry(forWorkoutEndingAt end: Date, in entries: [BodyWeightEntry]) -> BodyWeightEntry? {
-        entries.min { abs($0.measuredAt.timeIntervalSince(end)) < abs($1.measuredAt.timeIntervalSince(end)) }
+    public static func entry(forWorkoutEndingAt end: Date, in entries: [BodyWeightEntry])
+        -> BodyWeightEntry?
+    {
+        entries.min {
+            abs($0.measuredAt.timeIntervalSince(end)) < abs($1.measuredAt.timeIntervalSince(end))
+        }
     }
 
     /// Kilograms moved in total including the body, or nil when the body weight says nothing about the load.
-    public static func totalLoad(kind: WeightKind, loggedWeight: Double?, bodyWeight: Double) -> Double? {
+    public static func totalLoad(kind: WeightKind, loggedWeight: Double?, bodyWeight: Double)
+        -> Double?
+    {
         switch kind {
         case .absolute: return nil
         case .bodyweight: return bodyWeight
@@ -111,11 +129,16 @@ public enum WorkoutEnergyEstimator {
 
     /// The estimate for a workout, or nil without a usable duration or body weight.
     public static func estimate(
-        startedAt: Date, durationSeconds: Int?, bodyWeights: [BodyWeightEntry]
+        startedAt: Date,
+        durationSeconds: Int?,
+        bodyWeights: [BodyWeightEntry]
     ) -> WorkoutEnergyEstimate? {
         let end = startedAt.addingTimeInterval(Double(durationSeconds ?? 0))
         guard let entry = BodyWeightLog.entry(forWorkoutEndingAt: end, in: bodyWeights),
-            let kilocalories = activeKilocalories(durationSeconds: durationSeconds, bodyWeight: entry.weight)
+            let kilocalories = activeKilocalories(
+                durationSeconds: durationSeconds,
+                bodyWeight: entry.weight
+            )
         else { return nil }
         return WorkoutEnergyEstimate(
             kilocalories: kilocalories,

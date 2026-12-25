@@ -56,8 +56,8 @@ import at.leonhorner.justanothergymapp.training.SetInputRules
 import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 
 /**
- * Solid opaque slide-up numeric/stepper bottom sheet matching iOS `SetInputOverlayView`.
- * Shows "Confirm & check off" only for the next unlogged set ("Done" otherwise).
+ * Solid opaque slide-up numeric/stepper bottom sheet matching iOS `SetInputOverlayView`. Shows
+ * "Confirm & check off" only for the next unlogged set ("Done" otherwise).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,33 +96,54 @@ fun SetInputBottomSheet(
 
     val parsedWeight = if (isBodyweight) null else AppFormatting.parseDecimalInput(weightText)
     val parsedKilograms = parsedWeight?.let {
-        variant?.toKilograms(it, weightUnit, replacing = storedWeight) ?: weightUnit.toKilograms(it, replacing = storedWeight)
+        variant?.toKilograms(it, weightUnit, replacing = storedWeight)
+            ?: weightUnit.toKilograms(it, replacing = storedWeight)
     }
-    val breakdown = remember(variant, parsedKilograms) {
-        variant?.machineLoadBreakdown(parsedKilograms)
-    }
-    val plateBreakdown = remember(variant, plateSet, parsedKilograms) {
-        plateSet?.let { variant?.plateBreakdown(parsedKilograms, it) }
-    }
+    val breakdown =
+        remember(variant, parsedKilograms) {
+            variant?.machineLoadBreakdown(parsedKilograms)
+        }
+    val plateBreakdown =
+        remember(variant, plateSet, parsedKilograms) {
+            plateSet?.let { variant?.plateBreakdown(parsedKilograms, it) }
+        }
 
-    val quickWeights = remember(variant, row.suggestedWeight) {
-        val base = (row.suggestedWeight ?: parsedKilograms ?: referenceWeight)?.let(weightUnit::fromKilograms)
-        SetInputRules.quickWeights(base, step, shownVariant?.availableWeights)
-    }
+    val quickWeights =
+        remember(variant, row.suggestedWeight) {
+            val base =
+                (row.suggestedWeight ?: parsedKilograms ?: referenceWeight)?.let(
+                    weightUnit::fromKilograms
+                )
+            SetInputRules.quickWeights(base, step, shownVariant?.availableWeights)
+        }
 
     fun save() {
         onSave(parsedKilograms, repsText.toIntOrNull(), rirText.toIntOrNull(), isNextUnlogged)
         onDismiss()
     }
 
-    /** The buttons change the entered number, so "+" also raises the assistance of an assisted machine. */
+    /**
+     * The buttons change the entered number, so "+" also raises the assistance of an assisted
+     * machine.
+     */
     fun moveWeight(isUp: Boolean) {
         val current = AppFormatting.parseDecimalInput(weightText) ?: 0.0
-        val next = if (isUp) {
-            WeightMath.nextLoadWeight(current, WeightKind.absolute, step, shownVariant?.availableWeights)
-        } else {
-            WeightMath.previousLoadWeight(current, WeightKind.absolute, step, shownVariant?.availableWeights)
-        }
+        val next =
+            if (isUp) {
+                WeightMath.nextLoadWeight(
+                    current,
+                    WeightKind.absolute,
+                    step,
+                    shownVariant?.availableWeights,
+                )
+            } else {
+                WeightMath.previousLoadWeight(
+                    current,
+                    WeightKind.absolute,
+                    step,
+                    shownVariant?.availableWeights,
+                )
+            }
         weightText = AppFormatting.formatNumber(next ?: current)
         problem = null
     }
@@ -134,11 +155,11 @@ fun SetInputBottomSheet(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .dismissesKeyboard()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .dismissesKeyboard()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
@@ -156,7 +177,9 @@ fun SetInputBottomSheet(
                         onClick = { moveWeight(isUp = false) },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.height(52.dp),
-                    ) { Text("−", style = MaterialTheme.typography.titleLarge) }
+                    ) {
+                        Text("−", style = MaterialTheme.typography.titleLarge)
+                    }
 
                     NumberField(
                         value = weightText,
@@ -164,9 +187,13 @@ fun SetInputBottomSheet(
                             weightText = it.filter { ch -> ch.isDigit() || ch == ',' || ch == '.' }
                             problem = null
                         },
-                        label = "${AppFormatting.weightKindLabel(kind, isGerman)} (${weightUnit.rawValue})",
+                        label =
+                            "${AppFormatting.weightKindLabel(kind, isGerman)} (${weightUnit.rawValue})",
                         keyboardType = KeyboardType.Decimal,
-                        error = stringResource(R.string.input_missing_weight).takeIf { problem == SetInputProblem.MissingWeight },
+                        error =
+                            stringResource(R.string.input_missing_weight).takeIf {
+                                problem == SetInputProblem.MissingWeight
+                            },
                         modifier = Modifier.weight(1f),
                     )
 
@@ -174,34 +201,44 @@ fun SetInputBottomSheet(
                         onClick = { moveWeight(isUp = true) },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.height(52.dp),
-                    ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+                    ) {
+                        Text("+", style = MaterialTheme.typography.titleLarge)
+                    }
                 }
 
                 if (plateBreakdown != null) {
                     PlateBreakdownText(plateBreakdown, kind, weightUnit, darkTheme)
-                } else breakdown?.let {
-                    Text(
-                        text = AppFormatting.formatMachineLoadCue(it, weightUnit, isGerman),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                } else
+                    breakdown?.let {
+                        Text(
+                            text = AppFormatting.formatMachineLoadCue(it, weightUnit, isGerman),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
 
                 if (quickWeights.isNotEmpty()) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         quickWeights.forEach { w ->
                             FilterChip(
-                                selected = parsedWeight != null && WeightMath.areEqual(parsedWeight, w),
+                                selected =
+                                    parsedWeight != null && WeightMath.areEqual(parsedWeight, w),
                                 onClick = {
                                     weightText = AppFormatting.formatNumber(w)
                                     problem = null
                                 },
-                                label = { Text(AppFormatting.formatSignedWeightCell(weightUnit.toKilograms(w), kind, weightUnit)) },
+                                label = {
+                                    Text(
+                                        AppFormatting.formatSignedWeightCell(
+                                            weightUnit.toKilograms(w),
+                                            kind,
+                                            weightUnit,
+                                        )
+                                    )
+                                },
                             )
                         }
                     }
@@ -211,10 +248,12 @@ fun SetInputBottomSheet(
             bodyWeight?.let { body ->
                 val total = BodyWeightLog.totalLoad(kind, parsedKilograms, body) ?: return@let
                 Text(
-                    text = stringResource(
-                        if (isBodyweight) R.string.body_weight_own else R.string.body_weight_total,
-                        AppFormatting.formatTotalLoad(total, weightUnit),
-                    ),
+                    text =
+                        stringResource(
+                            if (isBodyweight) R.string.body_weight_own
+                            else R.string.body_weight_total,
+                            AppFormatting.formatTotalLoad(total, weightUnit),
+                        ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -233,7 +272,9 @@ fun SetInputBottomSheet(
                     },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.height(52.dp),
-                ) { Text("−", style = MaterialTheme.typography.titleLarge) }
+                ) {
+                    Text("−", style = MaterialTheme.typography.titleLarge)
+                }
 
                 NumberField(
                     value = repsText,
@@ -243,7 +284,10 @@ fun SetInputBottomSheet(
                     },
                     label = stringResource(R.string.workout_reps),
                     keyboardType = KeyboardType.Number,
-                    error = stringResource(R.string.input_missing_reps).takeIf { problem == SetInputProblem.MissingReps },
+                    error =
+                        stringResource(R.string.input_missing_reps).takeIf {
+                            problem == SetInputProblem.MissingReps
+                        },
                     modifier = Modifier.weight(1f),
                 )
 
@@ -255,7 +299,9 @@ fun SetInputBottomSheet(
                     },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.height(52.dp),
-                ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+                ) {
+                    Text("+", style = MaterialTheme.typography.titleLarge)
+                }
             }
 
             if (showRIR) {
@@ -274,20 +320,24 @@ fun SetInputBottomSheet(
                 onClick = {
                     // Values of a later set may stay incomplete, those of a logged one may not.
                     val isLogging = isNextUnlogged || row.isCompleted
-                    problem = if (isLogging) SetInputRules.problem(parsedWeight, repsText.toIntOrNull(), kind) else null
+                    problem =
+                        if (isLogging)
+                            SetInputRules.problem(parsedWeight, repsText.toIntOrNull(), kind)
+                        else null
                     when {
                         problem != null -> Unit
-                        parsedKilograms != null && WeightMath.isUnusuallyHigh(parsedKilograms, referenceWeight) -> isConfirmingWeight = true
+                        parsedKilograms != null &&
+                            WeightMath.isUnusuallyHigh(parsedKilograms, referenceWeight) ->
+                            isConfirmingWeight = true
                         else -> save()
                     }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
             ) {
                 Text(
                     stringResource(
-                        if (isNextUnlogged) R.string.input_confirm_check_off else R.string.common_done,
+                        if (isNextUnlogged) R.string.input_confirm_check_off
+                        else R.string.common_done
                     ),
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -298,11 +348,24 @@ fun SetInputBottomSheet(
     if (isConfirmingWeight && parsedKilograms != null) {
         AlertDialog(
             onDismissRequest = { isConfirmingWeight = false },
-            title = { Text(stringResource(R.string.input_unusual_title, AppFormatting.formatWeight(parsedKilograms, kind, weightUnit))) },
+            title = {
+                Text(
+                    stringResource(
+                        R.string.input_unusual_title,
+                        AppFormatting.formatWeight(parsedKilograms, kind, weightUnit),
+                    )
+                )
+            },
             text = { Text(stringResource(R.string.input_unusual_message)) },
-            confirmButton = { TextButton(onClick = ::save) { Text(stringResource(R.string.input_unusual_confirm)) } },
+            confirmButton = {
+                TextButton(onClick = ::save) {
+                    Text(stringResource(R.string.input_unusual_confirm))
+                }
+            },
             dismissButton = {
-                TextButton(onClick = { isConfirmingWeight = false }) { Text(stringResource(R.string.input_unusual_correct)) }
+                TextButton(onClick = { isConfirmingWeight = false }) {
+                    Text(stringResource(R.string.input_unusual_correct))
+                }
             },
         )
     }
@@ -323,7 +386,14 @@ private fun NumberField(
     // The tap that focuses the field also places the cursor, so the selection has to follow it.
     LaunchedEffect(isFocused) { if (isFocused) selection = TextRange(0, value.length) }
     OutlinedTextField(
-        value = TextFieldValue(value, TextRange(selection.start.coerceAtMost(value.length), selection.end.coerceAtMost(value.length))),
+        value =
+            TextFieldValue(
+                value,
+                TextRange(
+                    selection.start.coerceAtMost(value.length),
+                    selection.end.coerceAtMost(value.length),
+                ),
+            ),
         onValueChange = {
             selection = it.selection
             if (it.text != value) onValueChange(it.text)

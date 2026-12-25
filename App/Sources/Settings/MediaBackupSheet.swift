@@ -24,24 +24,47 @@ struct MediaBackupSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    LabeledContent(String(appLocalized: "Photos and videos"), value: "\(media.count)")
+                    LabeledContent(
+                        String(appLocalized: "Photos and videos"),
+                        value: "\(media.count)"
+                    )
                     LabeledContent(
                         String(appLocalized: "Size of the originals"),
-                        value: Int64(totalSize).formatted(.byteCount(style: .file).locale(AppFormatting.dateLocale))
+                        value: Int64(totalSize).formatted(
+                            .byteCount(style: .file).locale(AppFormatting.dateLocale)
+                        )
                     )
                 } footer: {
-                    Text(String(appLocalized: "The backup also holds your workouts, plans, exercises, gyms and body weights."))
+                    Text(
+                        String(
+                            appLocalized:
+                                "The backup also holds your workouts, plans, exercises, gyms and body weights."
+                        )
+                    )
                 }
 
                 Section {
                     Toggle(String(appLocalized: "Reduce videos"), isOn: $options.reducesVideos)
                 } footer: {
-                    Text(String(appLocalized: "Videos are saved with up to 1280 × 720 pixels. The backup gets smaller, creating it takes longer."))
+                    Text(
+                        String(
+                            appLocalized:
+                                "Videos are saved with up to 1280 × 720 pixels. The backup gets smaller, creating it takes longer."
+                        )
+                    )
                 }
                 Section {
-                    Toggle(String(appLocalized: "Convert for other devices"), isOn: $options.convertsFormats)
+                    Toggle(
+                        String(appLocalized: "Convert for other devices"),
+                        isOn: $options.convertsFormats
+                    )
                 } footer: {
-                    Text(String(appLocalized: "Photos become JPEG and videos H.264, because some Android devices cannot show the formats of the iPhone. The files in the app stay as they are."))
+                    Text(
+                        String(
+                            appLocalized:
+                                "Photos become JPEG and videos H.264, because some Android devices cannot show the formats of the iPhone. The files in the app stay as they are."
+                        )
+                    )
                 }
 
                 Section {
@@ -81,7 +104,9 @@ struct MediaBackupSheet: View {
         }
         .sheet(
             item: $createdBackup,
-            onDismiss: { try? FileManager.default.removeItem(at: MediaBackupArchive.exportDirectory) }
+            onDismiss: {
+                try? FileManager.default.removeItem(at: MediaBackupArchive.exportDirectory)
+            }
         ) { backup in
             FileShareSheet(url: backup.url) { completed in
                 createdBackup = nil
@@ -103,8 +128,11 @@ struct MediaBackupSheet: View {
         export = Task {
             do {
                 let url = try await MediaBackupArchive.create(
-                    document: store.exportBackupJSON(), media: media, options: options,
-                    in: MediaBackupArchive.exportDirectory, fileName: name,
+                    document: store.exportBackupJSON(),
+                    media: media,
+                    options: options,
+                    in: MediaBackupArchive.exportDirectory,
+                    fileName: name,
                     progress: { progress = $0 }
                 )
                 createdBackup = CreatedBackup(url: url)

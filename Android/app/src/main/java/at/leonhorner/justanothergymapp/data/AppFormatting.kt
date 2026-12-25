@@ -21,12 +21,18 @@ import kotlin.math.round
 /** Locale-aware formatting helpers matching iOS `AppFormatting.swift`. */
 object AppFormatting {
     /** Number to show in [unit] for a weight stored in kilograms. */
-    fun formatWeightNumber(kilograms: Double, unit: WeightUnit, locale: Locale = Locale.getDefault()): String =
-        formatNumber(unit.fromKilograms(kilograms), locale)
+    fun formatWeightNumber(
+        kilograms: Double,
+        unit: WeightUnit,
+        locale: Locale = Locale.getDefault(),
+    ): String = formatNumber(unit.fromKilograms(kilograms), locale)
 
     /** Training volume as a whole number, because decimals say nothing in sums of thousands. */
-    fun formatVolume(kilograms: Double, unit: WeightUnit, locale: Locale = Locale.getDefault()): String =
-        "${formatNumber(round(unit.fromKilograms(kilograms)), locale)} ${unit.rawValue}"
+    fun formatVolume(
+        kilograms: Double,
+        unit: WeightUnit,
+        locale: Locale = Locale.getDefault(),
+    ): String = "${formatNumber(round(unit.fromKilograms(kilograms)), locale)} ${unit.rawValue}"
 
     /** [value] is in kilograms, like every weight passed to these helpers, and shown in [unit]. */
     fun formatWeight(
@@ -74,11 +80,14 @@ object AppFormatting {
         val value = formatWeightNumber(breakdown.value, unit, locale)
         return when (breakdown.kind) {
             Variant.MachineLoadBreakdown.Kind.assistedMachineSetting ->
-                if (isGerman) "Am Gerät: −$value ${unit.rawValue}" else "On machine: −$value ${unit.rawValue}"
+                if (isGerman) "Am Gerät: −$value ${unit.rawValue}"
+                else "On machine: −$value ${unit.rawValue}"
             Variant.MachineLoadBreakdown.Kind.additionalPlates ->
-                if (isGerman) "Scheiben laden: $value ${unit.rawValue}" else "Load plates: $value ${unit.rawValue}"
+                if (isGerman) "Scheiben laden: $value ${unit.rawValue}"
+                else "Load plates: $value ${unit.rawValue}"
             Variant.MachineLoadBreakdown.Kind.totalAddedWithBase ->
-                if (isGerman) "Mit Basis: +$value ${unit.rawValue}" else "With base: +$value ${unit.rawValue}"
+                if (isGerman) "Mit Basis: +$value ${unit.rawValue}"
+                else "With base: +$value ${unit.rawValue}"
         }
     }
 
@@ -90,15 +99,17 @@ object AppFormatting {
         locale: Locale = Locale.getDefault(),
     ): String {
         if (breakdown.plates.isEmpty()) return if (isGerman) "Keine Scheiben" else "No plates"
-        val plates = breakdown.plates.joinToString(" + ") { stack ->
-            val weight = formatWeightNumber(stack.weight, unit, locale)
-            if (stack.count > 1) "${stack.count} × $weight" else weight
-        }
-        val side = when {
-            breakdown.loading == PlateLoading.total -> ""
-            isGerman -> " pro Seite"
-            else -> " per side"
-        }
+        val plates =
+            breakdown.plates.joinToString(" + ") { stack ->
+                val weight = formatWeightNumber(stack.weight, unit, locale)
+                if (stack.count > 1) "${stack.count} × $weight" else weight
+            }
+        val side =
+            when {
+                breakdown.loading == PlateLoading.total -> ""
+                isGerman -> " pro Seite"
+                else -> " per side"
+            }
         return "$plates ${unit.rawValue}$side"
     }
 
@@ -117,33 +128,47 @@ object AppFormatting {
         return "$label: $nearest ($sign$difference)"
     }
 
-    fun formatPlateSummary(plateSet: PlateSet, unit: WeightUnit, locale: Locale = Locale.getDefault()): String =
+    fun formatPlateSummary(
+        plateSet: PlateSet,
+        unit: WeightUnit,
+        locale: Locale = Locale.getDefault(),
+    ): String =
         "${plateSet.usablePlates.joinToString(" · ") { formatWeightNumber(it.weight, unit, locale) }} ${unit.rawValue}"
 
     /** A sum with the body weight, rounded to the decimal that a scale shows. */
-    fun formatTotalLoad(kilograms: Double, unit: WeightUnit, locale: Locale = Locale.getDefault()): String {
+    fun formatTotalLoad(
+        kilograms: Double,
+        unit: WeightUnit,
+        locale: Locale = Locale.getDefault(),
+    ): String {
         val value = if (unit == WeightUnit.kg) kilograms else kilograms / KILOGRAMS_PER_POUND
         return "${formatNumber(round(value * 10) / 10, locale)} ${unit.rawValue}"
     }
 
     /** Difference between two body weights with its sign and one decimal, for example "−1.4 kg". */
-    fun formatWeightChange(kilograms: Double, unit: WeightUnit, locale: Locale = Locale.getDefault()): String {
+    fun formatWeightChange(
+        kilograms: Double,
+        unit: WeightUnit,
+        locale: Locale = Locale.getDefault(),
+    ): String {
         val value = if (unit == WeightUnit.kg) kilograms else kilograms / KILOGRAMS_PER_POUND
         val rounded = round(value * 10) / 10
-        val sign = when {
-            rounded > 0 -> "+"
-            rounded < 0 -> "−"
-            else -> "±"
-        }
+        val sign =
+            when {
+                rounded > 0 -> "+"
+                rounded < 0 -> "−"
+                else -> "±"
+            }
         return "$sign${formatNumber(abs(rounded), locale)} ${unit.rawValue}"
     }
 
     fun formatNumber(value: Double, locale: Locale = Locale.getDefault()): String {
-        val formatter = NumberFormat.getNumberInstance(locale).apply {
-            isGroupingUsed = false
-            minimumFractionDigits = 0
-            maximumFractionDigits = 2
-        }
+        val formatter =
+            NumberFormat.getNumberInstance(locale).apply {
+                isGroupingUsed = false
+                minimumFractionDigits = 0
+                maximumFractionDigits = 2
+            }
         return formatter.format(value)
     }
 
@@ -178,14 +203,24 @@ object AppFormatting {
         }
     }
 
-    /** Full description of a logged set, including cardio-style sets without weight and repetitions. */
-    fun formatLoggedSet(set: WorkoutSet, kind: WeightKind, unit: WeightUnit, locale: Locale = Locale.getDefault()): String {
-        val distanceAndTime = listOfNotNull(
-            set.distanceMeters?.let { "${formatNumber(it, locale)} m" },
-            set.durationSeconds?.let { formatCountdown(it) },
-        )
+    /**
+     * Full description of a logged set, including cardio-style sets without weight and repetitions.
+     */
+    fun formatLoggedSet(
+        set: WorkoutSet,
+        kind: WeightKind,
+        unit: WeightUnit,
+        locale: Locale = Locale.getDefault(),
+    ): String {
+        val distanceAndTime =
+            listOfNotNull(
+                set.distanceMeters?.let { "${formatNumber(it, locale)} m" },
+                set.durationSeconds?.let { formatCountdown(it) },
+            )
         val hasLoad = distanceAndTime.isEmpty() || set.weight != null || set.reps != null
-        val load = "${formatWeight(set.weight, kind, unit, locale)} × ${set.reps ?: "—"}".takeIf { hasLoad }
+        val load =
+            "${formatWeight(set.weight, kind, unit, locale)} × ${set.reps ?: "—"}"
+                .takeIf { hasLoad }
         return (listOfNotNull(load) + distanceAndTime).joinToString(" · ")
     }
 
@@ -195,33 +230,42 @@ object AppFormatting {
         unit: WeightUnit,
         isGerman: Boolean,
         locale: Locale = Locale.getDefault(),
-    ): String = when (improvement) {
-        is WorkoutImprovement.MoreWeight -> {
-            val difference = formatWeight(abs(improvement.to - improvement.from), unit = unit, locale = locale)
-            when {
-                kind == WeightKind.assisted && isGerman -> "$difference weniger Unterstützung als beim letzten Mal"
-                kind == WeightKind.assisted -> "$difference less assistance than last time"
-                isGerman -> "$difference mehr als beim letzten Mal"
-                else -> "$difference more than last time"
+    ): String =
+        when (improvement) {
+            is WorkoutImprovement.MoreWeight -> {
+                val difference =
+                    formatWeight(
+                        abs(improvement.to - improvement.from),
+                        unit = unit,
+                        locale = locale,
+                    )
+                when {
+                    kind == WeightKind.assisted && isGerman ->
+                        "$difference weniger Unterstützung als beim letzten Mal"
+                    kind == WeightKind.assisted -> "$difference less assistance than last time"
+                    isGerman -> "$difference mehr als beim letzten Mal"
+                    else -> "$difference more than last time"
+                }
             }
-        }
-        is WorkoutImprovement.MoreReps -> {
-            val gained = improvement.gained
-            when {
-                isGerman && gained == 1 -> "1 Wiederholung mehr als beim letzten Mal"
-                isGerman -> "$gained Wiederholungen mehr als beim letzten Mal"
-                gained == 1 -> "1 more rep than last time"
-                else -> "$gained more reps than last time"
+            is WorkoutImprovement.MoreReps -> {
+                val gained = improvement.gained
+                when {
+                    isGerman && gained == 1 -> "1 Wiederholung mehr als beim letzten Mal"
+                    isGerman -> "$gained Wiederholungen mehr als beim letzten Mal"
+                    gained == 1 -> "1 more rep than last time"
+                    else -> "$gained more reps than last time"
+                }
             }
+            is WorkoutImprovement.RecordWeight ->
+                (if (isGerman) "Neues Bestgewicht: " else "New best weight: ") +
+                    formatWeight(improvement.weight, kind, unit, locale)
+            is WorkoutImprovement.RecordReps ->
+                if (isGerman) "Neue Bestleistung: ${improvement.reps} Wiederholungen"
+                else "New best reps: ${improvement.reps}"
+            is WorkoutImprovement.RecordEstimated1RM ->
+                (if (isGerman) "Neues bestes geschätztes 1RM: " else "New best estimated 1RM: ") +
+                    formatWeight(improvement.weight, unit = unit, locale = locale)
         }
-        is WorkoutImprovement.RecordWeight ->
-            (if (isGerman) "Neues Bestgewicht: " else "New best weight: ") + formatWeight(improvement.weight, kind, unit, locale)
-        is WorkoutImprovement.RecordReps ->
-            if (isGerman) "Neue Bestleistung: ${improvement.reps} Wiederholungen" else "New best reps: ${improvement.reps}"
-        is WorkoutImprovement.RecordEstimated1RM ->
-            (if (isGerman) "Neues bestes geschätztes 1RM: " else "New best estimated 1RM: ") +
-                formatWeight(improvement.weight, unit = unit, locale = locale)
-    }
 
     fun setProgressLabel(ordinal: Int, total: Int, isGerman: Boolean): String =
         if (isGerman) "Satz $ordinal/$total" else "Set $ordinal/$total"
@@ -237,35 +281,41 @@ object AppFormatting {
         return normalized.toDoubleOrNull()?.takeIf { it.isFinite() }
     }
 
-    fun weightKindLabel(kind: WeightKind, isGerman: Boolean): String = when (kind) {
-        WeightKind.absolute -> if (isGerman) "Gesamtgewicht" else "Total weight"
-        WeightKind.added -> if (isGerman) "Zusatzgewicht" else "Added weight"
-        WeightKind.assisted -> if (isGerman) "Unterstützung" else "Assisted weight"
-        WeightKind.bodyweight -> if (isGerman) "Körpergewicht" else "Bodyweight"
-    }
+    fun weightKindLabel(kind: WeightKind, isGerman: Boolean): String =
+        when (kind) {
+            WeightKind.absolute -> if (isGerman) "Gesamtgewicht" else "Total weight"
+            WeightKind.added -> if (isGerman) "Zusatzgewicht" else "Added weight"
+            WeightKind.assisted -> if (isGerman) "Unterstützung" else "Assisted weight"
+            WeightKind.bodyweight -> if (isGerman) "Körpergewicht" else "Bodyweight"
+        }
 
-    fun rationaleText(rationale: ProgressionRationale, isGerman: Boolean): String = when (rationale) {
-        is ProgressionRationale.NoHistory ->
-            if (isGerman) "Noch kein vorheriges Training — Startgewicht eintragen." else "No previous session yet — log your starting weight."
-        is ProgressionRationale.AllWorkingSetsReachedMax ->
-            if (isGerman) "Alle Arbeitssätze am oberen Ende — jetzt steigern." else "All working sets hit the top of the range — move up next."
-        is ProgressionRationale.HoldAndAddRep ->
-            if (isGerman) "Gewicht halten und +1 Wdh. pro Satz anpeilen." else "Hold weight and aim for +1 rep per set."
-        is ProgressionRationale.FirstSetBelowMin ->
-            if (isGerman) "Erster Arbeitssatz unter Ziel — eine Stufe leichter." else "First working set was below target — step down one increment."
-        is ProgressionRationale.StagnationDetected ->
-            if (isGerman) {
-                "Seit ${rationale.sessionsWithoutProgress} Trainings kein Fortschritt — manueller Reset möglich."
-            } else {
-                "No progress for ${rationale.sessionsWithoutProgress} sessions — consider a manual reset."
-            }
-        is ProgressionRationale.InSessionReduction ->
-            if (isGerman) {
-                "Unter ${rationale.repMin} Wdh. — leichteres Gewicht für übrige Sätze empfohlen."
-            } else {
-                "Below ${rationale.repMin} reps — lighter weight suggested for remaining sets."
-            }
-    }
+    fun rationaleText(rationale: ProgressionRationale, isGerman: Boolean): String =
+        when (rationale) {
+            is ProgressionRationale.NoHistory ->
+                if (isGerman) "Noch kein vorheriges Training — Startgewicht eintragen."
+                else "No previous session yet — log your starting weight."
+            is ProgressionRationale.AllWorkingSetsReachedMax ->
+                if (isGerman) "Alle Arbeitssätze am oberen Ende — jetzt steigern."
+                else "All working sets hit the top of the range — move up next."
+            is ProgressionRationale.HoldAndAddRep ->
+                if (isGerman) "Gewicht halten und +1 Wdh. pro Satz anpeilen."
+                else "Hold weight and aim for +1 rep per set."
+            is ProgressionRationale.FirstSetBelowMin ->
+                if (isGerman) "Erster Arbeitssatz unter Ziel — eine Stufe leichter."
+                else "First working set was below target — step down one increment."
+            is ProgressionRationale.StagnationDetected ->
+                if (isGerman) {
+                    "Seit ${rationale.sessionsWithoutProgress} Trainings kein Fortschritt — manueller Reset möglich."
+                } else {
+                    "No progress for ${rationale.sessionsWithoutProgress} sessions — consider a manual reset."
+                }
+            is ProgressionRationale.InSessionReduction ->
+                if (isGerman) {
+                    "Unter ${rationale.repMin} Wdh. — leichteres Gewicht für übrige Sätze empfohlen."
+                } else {
+                    "Below ${rationale.repMin} reps — lighter weight suggested for remaining sets."
+                }
+        }
 
     fun localizedEquipment(raw: String, isGerman: Boolean): String {
         if (!isGerman) return raw

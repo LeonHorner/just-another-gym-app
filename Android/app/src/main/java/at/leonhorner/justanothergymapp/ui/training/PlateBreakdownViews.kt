@@ -55,9 +55,18 @@ fun PlateBreakdownText(
             color = MaterialTheme.colorScheme.primary,
         )
         if (!breakdown.isExact) {
-            val warning = if (darkTheme) GymThemeTokens.WarningTextDark else GymThemeTokens.WarningTextLight
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Filled.Warning, contentDescription = null, tint = warning, modifier = Modifier.size(16.dp))
+            val warning =
+                if (darkTheme) GymThemeTokens.WarningTextDark else GymThemeTokens.WarningTextLight
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(
+                    Icons.Filled.Warning,
+                    contentDescription = null,
+                    tint = warning,
+                    modifier = Modifier.size(16.dp),
+                )
                 Text(
                     text = AppFormatting.formatNearestWeight(breakdown, kind, unit, isGerman),
                     style = MaterialTheme.typography.bodySmall,
@@ -79,24 +88,30 @@ fun PlateLoadButton(
     onClick: () -> Unit,
 ) {
     val plateSet = gym.plateSetFor(variant.id)
-    val breakdown = remember(variant, plateSet, weight) { plateSet?.let { variant.plateBreakdown(weight, it) } }
+    val breakdown =
+        remember(variant, plateSet, weight) { plateSet?.let { variant.plateBreakdown(weight, it) } }
     val shape = RoundedCornerShape(12.dp)
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = shape) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .clickable(
-                    role = Role.Button,
-                    onClickLabel = stringResource(R.string.plates_open_sets),
-                    onClick = onClick,
-                )
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .clip(shape)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.plates_open_sets),
+                        onClick = onClick,
+                    )
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(Icons.Filled.FitnessCenter, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Icon(
+                Icons.Filled.FitnessCenter,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
             Column(modifier = Modifier.weight(1f)) {
                 breakdown?.let { PlateBreakdownText(it, variant.weightKind, unit, darkTheme) }
                 if (plateSet == null) {
@@ -125,7 +140,9 @@ fun PlateLoadButton(
 
 @Composable
 private fun plateCaption(variant: Variant, plateSet: PlateSet, unit: WeightUnit): String {
-    val base = variant.normalizedBaseWeight?.takeIf { variant.weightKind == WeightKind.absolute } ?: return plateSet.name
+    val base =
+        variant.normalizedBaseWeight?.takeIf { variant.weightKind == WeightKind.absolute }
+            ?: return plateSet.name
     val formatted = AppFormatting.formatWeight(base, unit = unit)
     return "${plateSet.name} · ${stringResource(R.string.variants_base_weight_summary, formatted)}"
 }

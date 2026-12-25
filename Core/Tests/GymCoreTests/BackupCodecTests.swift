@@ -11,7 +11,9 @@ private let fixturesDirectory = URL(fileURLWithPath: #filePath)
 struct BackupCodecTests {
     @Test("a backup that holds only the fields the schema requires is imported")
     func decodesRequiredFieldsOnly() throws {
-        let data = try Data(contentsOf: fixturesDirectory.appendingPathComponent("required-fields-only.json"))
+        let data = try Data(
+            contentsOf: fixturesDirectory.appendingPathComponent("required-fields-only.json")
+        )
 
         let document = try BackupCodec.decode(data)
 
@@ -28,7 +30,11 @@ struct BackupCodecTests {
     func roundTripSnapshot() throws {
         let fixedNow = Date(timeIntervalSince1970: 1_797_791_400)  // exact whole second
         let gym = Gym(name: "West Gym")
-        let exercise = Exercise(name: "Incline Press", primaryMuscles: ["Chest"], secondaryMuscles: ["Triceps"])
+        let exercise = Exercise(
+            name: "Incline Press",
+            primaryMuscles: ["Chest"],
+            secondaryMuscles: ["Triceps"]
+        )
         let universal = Variant(
             exerciseId: exercise.id,
             gymAvailability: .allGyms,
@@ -49,7 +55,12 @@ struct BackupCodecTests {
         let day = TrainingDay(
             name: "Push",
             exercises: [
-                PlanExercise(exerciseId: exercise.id, sets: 3, repRange: .hypertrophy, restSeconds: 120)
+                PlanExercise(
+                    exerciseId: exercise.id,
+                    sets: 3,
+                    repRange: .hypertrophy,
+                    restSeconds: 120
+                )
             ]
         )
         let version = PlanVersion(createdAt: fixedNow, reason: "Initial", days: [day])
@@ -92,7 +103,9 @@ struct BackupCodecTests {
 
     @Test("ignores unknown fields and defaults omitted gymAvailability to selectedGyms")
     func fixtureWithUnknownFields() throws {
-        let data = try Data(contentsOf: fixturesDirectory.appendingPathComponent("backup_v1_sample.json"))
+        let data = try Data(
+            contentsOf: fixturesDirectory.appendingPathComponent("backup_v1_sample.json")
+        )
         let decoded = try BackupCodec.decode(data)
 
         #expect(decoded.gyms.count == 1)
@@ -107,8 +120,13 @@ struct BackupCodecTests {
 
     @Test("previewImport merges strictly by UUID and never matches by name")
     func uuidMergeSemantics() throws {
-        let data = try Data(contentsOf: fixturesDirectory.appendingPathComponent("backup_v1_sample.json"))
-        let sameIDGym = Gym(id: UUID(uuidString: "11111111-1111-1111-1111-111111111111")!, name: "Renamed Local")
+        let data = try Data(
+            contentsOf: fixturesDirectory.appendingPathComponent("backup_v1_sample.json")
+        )
+        let sameIDGym = Gym(
+            id: UUID(uuidString: "11111111-1111-1111-1111-111111111111")!,
+            name: "Renamed Local"
+        )
         let sameNameDifferentID = Exercise(name: "Chest Press", primaryMuscles: ["Chest"])
 
         let existing = GymDataSnapshot(
@@ -135,15 +153,15 @@ struct BackupCodecTests {
     @Test("rejects unsupported formatVersion and missing formatVersion")
     func rejectsInvalidVersions() {
         let futureVersion = """
-        {"formatVersion":99,"exportedAt":"2026-12-20T00:00:00Z","weightUnit":"kg"}
-        """.data(using: .utf8)!
+            {"formatVersion":99,"exportedAt":"2026-12-20T00:00:00Z","weightUnit":"kg"}
+            """.data(using: .utf8)!
         #expect(throws: BackupError.unsupportedVersion(99)) {
             try BackupCodec.decode(futureVersion)
         }
 
         let missingVersion = """
-        {"exportedAt":"2026-12-20T00:00:00Z","weightUnit":"kg"}
-        """.data(using: .utf8)!
+            {"exportedAt":"2026-12-20T00:00:00Z","weightUnit":"kg"}
+            """.data(using: .utf8)!
         #expect(throws: BackupError.missingFormatVersion) {
             try BackupCodec.decode(missingVersion)
         }

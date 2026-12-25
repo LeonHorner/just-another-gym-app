@@ -43,7 +43,9 @@ struct PlateSetForm: Equatable {
 
     /// Adds an empty entry and returns its id, or reuses an entry that is still empty.
     mutating func addEntry() -> UUID {
-        if let empty = entries.first(where: { $0.weightText.trimmingCharacters(in: .whitespaces).isEmpty }) {
+        if let empty = entries.first(where: {
+            $0.weightText.trimmingCharacters(in: .whitespaces).isEmpty
+        }) {
             return empty.id
         }
         let entry = Entry(id: UUID(), weightText: "", countText: "")

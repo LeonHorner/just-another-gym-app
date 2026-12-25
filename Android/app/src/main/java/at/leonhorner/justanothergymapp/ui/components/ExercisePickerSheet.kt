@@ -47,13 +47,20 @@ fun ExercisePickerSheet(
 
     GymFullScreenSheet(title = title, onDismiss = onDismiss) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            GymSearchField(query, onValueChange = { query = it }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            GymSearchField(
+                query,
+                onValueChange = { query = it },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
             LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(16.dp)) {
                 if (canCreate) {
                     item {
                         Button(
                             onClick = { onCreateNew(name) },
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).heightIn(min = 48.dp),
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .padding(bottom = 12.dp)
+                                    .heightIn(min = 48.dp),
                         ) {
                             Icon(Icons.Filled.Add, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
@@ -71,13 +78,23 @@ fun ExercisePickerSheet(
                     }
                 }
                 items(filtered, key = { it.id }) { exercise ->
-                    GymSectionCard(modifier = Modifier.padding(bottom = 8.dp), contentPadding = PaddingValues(0.dp)) {
+                    GymSectionCard(
+                        modifier = Modifier.padding(bottom = 8.dp),
+                        contentPadding = PaddingValues(0.dp),
+                    ) {
                         GymListRow(
                             title = exercise.name,
-                            subtitle = exercise.primaryMuscles.joinToString(", ") { AppFormatting.localizedMuscle(it, isGerman) },
+                            subtitle =
+                                exercise.primaryMuscles.joinToString(", ") {
+                                    AppFormatting.localizedMuscle(it, isGerman)
+                                },
                             onClick = { onPick(exercise) },
                             trailing = {
-                                Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Icon(
+                                    Icons.Filled.Add,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
                             },
                         )
                     }

@@ -29,7 +29,10 @@ fun SwitchVariantDialog(
                 Button(onClick = { onSwitch(false) }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.workout_switch_variant_next))
                 }
-                FilledTonalButton(onClick = { onSwitch(true) }, modifier = Modifier.fillMaxWidth()) {
+                FilledTonalButton(
+                    onClick = { onSwitch(true) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Text(stringResource(R.string.workout_switch_variant_all))
                 }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }

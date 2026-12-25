@@ -111,7 +111,9 @@ struct PlanDraft: Equatable {
     // MARK: - Saving
 
     /// `dayFallback` names days whose name was left empty.
-    func version(createdAt: Date, reasonFallback: String, dayFallback: (Int) -> String) -> PlanVersion {
+    func version(createdAt: Date, reasonFallback: String, dayFallback: (Int) -> String)
+        -> PlanVersion
+    {
         let trimmedReason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         return PlanVersion(
             createdAt: createdAt,

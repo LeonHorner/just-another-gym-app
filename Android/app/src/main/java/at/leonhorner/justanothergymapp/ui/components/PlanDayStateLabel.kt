@@ -21,14 +21,23 @@ import at.leonhorner.justanothergymapp.core.model.PlanDayState
 /** Icon and text for the state of a day in the current cycle. Open days have no label. */
 @Composable
 fun PlanDayStateLabel(state: PlanDayState) {
-    val (icon, label) = when (state) {
-        PlanDayState.TRAINED -> Icons.Filled.CheckCircle to R.string.plans_day_done
-        PlanDayState.SKIPPED -> Icons.Filled.SkipNext to R.string.workout_skipped
-        PlanDayState.NEXT -> Icons.AutoMirrored.Filled.ArrowForward to R.string.plans_day_next
-        PlanDayState.OPEN -> return
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+    val (icon, label) =
+        when (state) {
+            PlanDayState.TRAINED -> Icons.Filled.CheckCircle to R.string.plans_day_done
+            PlanDayState.SKIPPED -> Icons.Filled.SkipNext to R.string.workout_skipped
+            PlanDayState.NEXT -> Icons.AutoMirrored.Filled.ArrowForward to R.string.plans_day_next
+            PlanDayState.OPEN -> return
+        }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(16.dp),
+        )
         Text(
             stringResource(label),
             style = MaterialTheme.typography.labelMedium,

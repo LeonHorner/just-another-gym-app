@@ -17,66 +17,91 @@ enum GymCoreMapper {
         let unit = WeightUnit(rawValue: settings.weightUnitRaw) ?? .kg
 
         let gymUnits = Dictionary(
-            try context.fetch(FetchDescriptor<SchemaV5.SDGymWeightUnit>()).map { ($0.gymId, $0.weightUnitRaw) },
+            try context.fetch(FetchDescriptor<SchemaV5.SDGymWeightUnit>()).map {
+                ($0.gymId, $0.weightUnitRaw)
+            },
             uniquingKeysWith: { first, _ in first }
         )
-        let gyms = try context.fetch(FetchDescriptor<SchemaV1.SDGym>(sortBy: [SortDescriptor(\.createdAt)]))
-            .map { Gym(id: $0.id, name: $0.name, weightUnit: gymUnits[$0.id].flatMap(WeightUnit.init(rawValue:))) }
+        let gyms = try context.fetch(
+            FetchDescriptor<SchemaV1.SDGym>(sortBy: [SortDescriptor(\.createdAt)])
+        )
+        .map {
+            Gym(
+                id: $0.id,
+                name: $0.name,
+                weightUnit: gymUnits[$0.id].flatMap(WeightUnit.init(rawValue:))
+            )
+        }
         let gymsWithPlates = try addPlates(to: gyms, from: context)
 
-        let exercises = try context.fetch(FetchDescriptor<SchemaV1.SDExercise>(sortBy: [SortDescriptor(\.name)]))
-            .map {
-                Exercise(
-                    id: $0.id,
-                    name: $0.name,
-                    primaryMuscles: $0.primaryMuscles,
-                    secondaryMuscles: $0.secondaryMuscles,
-                    description: $0.exerciseDescription
-                )
-            }
+        let exercises = try context.fetch(
+            FetchDescriptor<SchemaV1.SDExercise>(sortBy: [SortDescriptor(\.name)])
+        )
+        .map {
+            Exercise(
+                id: $0.id,
+                name: $0.name,
+                primaryMuscles: $0.primaryMuscles,
+                secondaryMuscles: $0.secondaryMuscles,
+                description: $0.exerciseDescription
+            )
+        }
 
         let instructions = Dictionary(
-            try context.fetch(FetchDescriptor<SchemaV3.SDVariantInstructions>()).map { ($0.variantId, $0) },
+            try context.fetch(FetchDescriptor<SchemaV3.SDVariantInstructions>()).map {
+                ($0.variantId, $0)
+            },
             uniquingKeysWith: { first, _ in first }
         )
         let plateLoadings = Dictionary(
-            try context.fetch(FetchDescriptor<SchemaV6.SDVariantPlateLoading>()).map { ($0.variantId, $0.plateLoadingRaw) },
+            try context.fetch(FetchDescriptor<SchemaV6.SDVariantPlateLoading>()).map {
+                ($0.variantId, $0.plateLoadingRaw)
+            },
             uniquingKeysWith: { first, _ in first }
         )
-        let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>(sortBy: [SortDescriptor(\.equipment)]))
-            .map { model in
-                Variant(
-                    id: model.id,
-                    exerciseId: model.exerciseId,
-                    gymAvailability: GymAvailability(rawValue: model.gymAvailabilityRaw) ?? .selectedGyms,
-                    gymIds: model.gymIds,
-                    equipment: model.equipment,
-                    weightKind: WeightKind(rawValue: model.weightKindRaw) ?? .absolute,
-                    weightStep: model.weightStep,
-                    baseWeight: model.baseWeight,
-                    availableWeights: model.availableWeights,
-                    settings: model.settings,
-                    externalVideoURL: model.externalVideoURLString.flatMap(URL.init(string:)),
-                    setup: instructions[model.id]?.setup,
-                    execution: instructions[model.id]?.execution,
-                    plateLoading: plateLoadings[model.id].flatMap(PlateLoading.init(rawValue:))
-                )
-            }
+        let variants = try context.fetch(
+            FetchDescriptor<SchemaV1.SDVariant>(sortBy: [SortDescriptor(\.equipment)])
+        )
+        .map { model in
+            Variant(
+                id: model.id,
+                exerciseId: model.exerciseId,
+                gymAvailability: GymAvailability(rawValue: model.gymAvailabilityRaw)
+                    ?? .selectedGyms,
+                gymIds: model.gymIds,
+                equipment: model.equipment,
+                weightKind: WeightKind(rawValue: model.weightKindRaw) ?? .absolute,
+                weightStep: model.weightStep,
+                baseWeight: model.baseWeight,
+                availableWeights: model.availableWeights,
+                settings: model.settings,
+                externalVideoURL: model.externalVideoURLString.flatMap(URL.init(string:)),
+                setup: instructions[model.id]?.setup,
+                execution: instructions[model.id]?.execution,
+                plateLoading: plateLoadings[model.id].flatMap(PlateLoading.init(rawValue:))
+            )
+        }
 
-        let planModels = try context.fetch(FetchDescriptor<SchemaV1.SDPlan>(sortBy: [SortDescriptor(\.name)]))
+        let planModels = try context.fetch(
+            FetchDescriptor<SchemaV1.SDPlan>(sortBy: [SortDescriptor(\.name)])
+        )
         let skips = try context.fetch(
             FetchDescriptor<SchemaV2.SDSkippedTrainingDay>(sortBy: [SortDescriptor(\.skippedAt)])
         )
         let skipsByPlan = Dictionary(grouping: skips, by: \.planId)
         let durations = Dictionary(
-            try context.fetch(FetchDescriptor<SchemaV4.SDPlanDuration>()).map { ($0.planId, $0.cycles) },
+            try context.fetch(FetchDescriptor<SchemaV4.SDPlanDuration>()).map {
+                ($0.planId, $0.cycles)
+            },
             uniquingKeysWith: { first, _ in first }
         )
         let plans = planModels.map {
             mapPlan($0, skippedDays: skipsByPlan[$0.id] ?? [], durationCycles: durations[$0.id])
         }
 
-        let sessionModels = try context.fetch(FetchDescriptor<SchemaV1.SDSession>(sortBy: [SortDescriptor(\.startedAt)]))
+        let sessionModels = try context.fetch(
+            FetchDescriptor<SchemaV1.SDSession>(sortBy: [SortDescriptor(\.startedAt)])
+        )
         let sessions = sessionModels.map { mapSession($0) }
 
         let bodyWeights = try context.fetch(
@@ -104,7 +129,9 @@ enum GymCoreMapper {
 
     private static func addPlates(to gyms: [Gym], from context: ModelContext) throws -> [Gym] {
         let sets = Dictionary(
-            grouping: try context.fetch(FetchDescriptor<SchemaV6.SDPlateSet>(sortBy: [SortDescriptor(\.orderIndex)])),
+            grouping: try context.fetch(
+                FetchDescriptor<SchemaV6.SDPlateSet>(sortBy: [SortDescriptor(\.orderIndex)])
+            ),
             by: \.gymId
         )
         let assignments = Dictionary(
@@ -115,7 +142,9 @@ enum GymCoreMapper {
             var gym = gym
             let models = sets[gym.id] ?? []
             gym.plateSets = models.map { model in
-                let plates = zip(model.plateWeights, model.plateCounts).map { Plate(weight: $0, count: $1 > 0 ? $1 : nil) }
+                let plates = zip(model.plateWeights, model.plateCounts).map {
+                    Plate(weight: $0, count: $1 > 0 ? $1 : nil)
+                }
                 return PlateSet(id: model.id, name: model.name, plates: plates)
             }
             gym.defaultPlateSetId = models.first(where: \.isDefault)?.id
@@ -160,7 +189,10 @@ enum GymCoreMapper {
                     PlanExercise(
                         exerciseId: ex.exerciseId,
                         sets: ex.sets,
-                        repRange: RepRange(min: max(1, ex.repMin), max: max(max(1, ex.repMin), ex.repMax)),
+                        repRange: RepRange(
+                            min: max(1, ex.repMin),
+                            max: max(max(1, ex.repMin), ex.repMax)
+                        ),
                         restSeconds: ex.restSeconds,
                         supersetGroup: ex.supersetGroup,
                         note: ex.note
@@ -180,7 +212,11 @@ enum GymCoreMapper {
             name: model.name,
             versions: versions,
             skippedDays: skippedDays.map {
-                SkippedTrainingDay(id: $0.id, trainingDayId: $0.trainingDayId, skippedAt: $0.skippedAt)
+                SkippedTrainingDay(
+                    id: $0.id,
+                    trainingDayId: $0.trainingDayId,
+                    skippedAt: $0.skippedAt
+                )
             },
             durationCycles: durationCycles
         )
@@ -220,7 +256,9 @@ enum GymCoreMapper {
 
     // MARK: - Writing GymCore -> SwiftData (UUID-based upsert / full sync)
 
-    static func makeSkippedDayModel(_ skip: SkippedTrainingDay, planId: UUID) -> SchemaV2.SDSkippedTrainingDay {
+    static func makeSkippedDayModel(_ skip: SkippedTrainingDay, planId: UUID)
+        -> SchemaV2.SDSkippedTrainingDay
+    {
         SchemaV2.SDSkippedTrainingDay(
             id: skip.id,
             planId: planId,
@@ -231,7 +269,8 @@ enum GymCoreMapper {
 
     /// Stores the planned number of cycles, or removes it with nil. The caller saves.
     static func saveDuration(_ cycles: Int?, ofPlan planId: UUID, in context: ModelContext) throws {
-        for model in try context.fetch(FetchDescriptor<SchemaV4.SDPlanDuration>()) where model.planId == planId {
+        for model in try context.fetch(FetchDescriptor<SchemaV4.SDPlanDuration>())
+        where model.planId == planId {
             context.delete(model)
         }
         if let cycles {
@@ -240,8 +279,11 @@ enum GymCoreMapper {
     }
 
     /// Stores the own unit of the gym, or removes it with nil. The caller saves.
-    static func saveWeightUnit(_ unit: WeightUnit?, ofGym gymId: UUID, in context: ModelContext) throws {
-        for model in try context.fetch(FetchDescriptor<SchemaV5.SDGymWeightUnit>()) where model.gymId == gymId {
+    static func saveWeightUnit(_ unit: WeightUnit?, ofGym gymId: UUID, in context: ModelContext)
+        throws
+    {
+        for model in try context.fetch(FetchDescriptor<SchemaV5.SDGymWeightUnit>())
+        where model.gymId == gymId {
             context.delete(model)
         }
         if let unit {
@@ -278,10 +320,12 @@ enum GymCoreMapper {
 
     /// The caller saves.
     static func deletePlates(ofGym gymId: UUID, from context: ModelContext) throws {
-        for model in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSet>()) where model.gymId == gymId {
+        for model in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSet>())
+        where model.gymId == gymId {
             context.delete(model)
         }
-        for model in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSetAssignment>()) where model.gymId == gymId {
+        for model in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSetAssignment>())
+        where model.gymId == gymId {
             context.delete(model)
         }
     }
@@ -290,12 +334,19 @@ enum GymCoreMapper {
     static func savePlateLoading(of variant: Variant, in context: ModelContext) throws {
         try deletePlateLoadings(ofVariants: [variant.id], from: context)
         if let loading = variant.plateLoading {
-            context.insert(SchemaV6.SDVariantPlateLoading(variantId: variant.id, plateLoadingRaw: loading.rawValue))
+            context.insert(
+                SchemaV6.SDVariantPlateLoading(
+                    variantId: variant.id,
+                    plateLoadingRaw: loading.rawValue
+                )
+            )
         }
     }
 
     /// The caller saves.
-    static func deletePlateLoadings(ofVariants variantIds: Set<UUID>, from context: ModelContext) throws {
+    static func deletePlateLoadings(ofVariants variantIds: Set<UUID>, from context: ModelContext)
+        throws
+    {
         for model in try context.fetch(FetchDescriptor<SchemaV6.SDVariantPlateLoading>())
         where variantIds.contains(model.variantId) {
             context.delete(model)
@@ -323,7 +374,8 @@ enum GymCoreMapper {
 
     /// The caller saves.
     static func deleteBodyWeights(_ ids: Set<UUID>, from context: ModelContext) throws {
-        for model in try context.fetch(FetchDescriptor<SchemaV7.SDBodyWeightEntry>()) where ids.contains(model.id) {
+        for model in try context.fetch(FetchDescriptor<SchemaV7.SDBodyWeightEntry>())
+        where ids.contains(model.id) {
             context.delete(model)
         }
     }
@@ -369,7 +421,9 @@ enum GymCoreMapper {
     }
 
     /// The caller saves.
-    static func deleteInstructions(ofVariants variantIds: Set<UUID>, from context: ModelContext) throws {
+    static func deleteInstructions(ofVariants variantIds: Set<UUID>, from context: ModelContext)
+        throws
+    {
         for model in try context.fetch(FetchDescriptor<SchemaV3.SDVariantInstructions>())
         where variantIds.contains(model.variantId) {
             context.delete(model)
@@ -383,7 +437,9 @@ enum GymCoreMapper {
         return SchemaV1.SDPlan(id: plan.id, name: plan.name, versions: versions)
     }
 
-    static func makePlanVersionModel(_ version: PlanVersion, orderIndex: Int) -> SchemaV1.SDPlanVersion {
+    static func makePlanVersionModel(_ version: PlanVersion, orderIndex: Int)
+        -> SchemaV1.SDPlanVersion
+    {
         let days = version.days.enumerated().map { dIndex, day -> SchemaV1.SDTrainingDay in
             let exercises = day.exercises.enumerated().map { eIndex, ex in
                 SchemaV1.SDPlanExercise(
@@ -397,7 +453,12 @@ enum GymCoreMapper {
                     note: ex.note
                 )
             }
-            return SchemaV1.SDTrainingDay(id: day.id, orderIndex: dIndex, name: day.name, exercises: exercises)
+            return SchemaV1.SDTrainingDay(
+                id: day.id,
+                orderIndex: dIndex,
+                name: day.name,
+                exercises: exercises
+            )
         }
         return SchemaV1.SDPlanVersion(
             id: version.id,
@@ -409,7 +470,9 @@ enum GymCoreMapper {
     }
 
     static func makeSessionModel(_ session: WorkoutSession) -> SchemaV1.SDSession {
-        let exercises = session.exercises.enumerated().map { eIndex, ex -> SchemaV1.SDSessionExercise in
+        let exercises = session.exercises.enumerated().map {
+            eIndex,
+            ex -> SchemaV1.SDSessionExercise in
             let sets = ex.sets.enumerated().map { sIndex, set in
                 SchemaV1.SDWorkoutSet(
                     orderIndex: sIndex,
@@ -447,11 +510,13 @@ enum GymCoreMapper {
         from context: ModelContext
     ) throws {
         let exerciseIds = Set(current.exercises.map(\.id)).subtracting(base.exercises.map(\.id))
-        for model in try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()) where exerciseIds.contains(model.id) {
+        for model in try context.fetch(FetchDescriptor<SchemaV1.SDExercise>())
+        where exerciseIds.contains(model.id) {
             context.delete(model)
         }
         let variantIds = Set(current.variants.map(\.id)).subtracting(base.variants.map(\.id))
-        for model in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()) where variantIds.contains(model.id) {
+        for model in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+        where variantIds.contains(model.id) {
             context.delete(model)
         }
         try deleteInstructions(ofVariants: variantIds, from: context)
@@ -466,17 +531,27 @@ enum GymCoreMapper {
     ) throws {
         let existingGymIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDGym>()).map(\.id))
         for (idx, gym) in snapshot.gyms.enumerated() where !existingGymIds.contains(gym.id) {
-            context.insert(SchemaV1.SDGym(id: gym.id, name: gym.name, createdAt: now.addingTimeInterval(Double(idx))))
+            context.insert(
+                SchemaV1.SDGym(
+                    id: gym.id,
+                    name: gym.name,
+                    createdAt: now.addingTimeInterval(Double(idx))
+                )
+            )
             try saveWeightUnit(gym.weightUnit, ofGym: gym.id, in: context)
             try savePlates(of: gym, in: context)
         }
 
-        let existingExerciseIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()).map(\.id))
+        let existingExerciseIds = Set(
+            try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()).map(\.id)
+        )
         for ex in snapshot.exercises where !existingExerciseIds.contains(ex.id) {
             context.insert(makeExerciseModel(ex))
         }
 
-        let existingVariantIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()).map(\.id))
+        let existingVariantIds = Set(
+            try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()).map(\.id)
+        )
         for variant in snapshot.variants where !existingVariantIds.contains(variant.id) {
             context.insert(makeVariantModel(variant))
             if variant.setup != nil || variant.execution != nil {
@@ -496,7 +571,9 @@ enum GymCoreMapper {
             try saveDuration(plan.durationCycles, ofPlan: plan.id, in: context)
         }
 
-        let existingSessionIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDSession>()).map(\.id))
+        let existingSessionIds = Set(
+            try context.fetch(FetchDescriptor<SchemaV1.SDSession>()).map(\.id)
+        )
         for session in snapshot.sessions where !existingSessionIds.contains(session.id) {
             context.insert(makeSessionModel(session))
         }

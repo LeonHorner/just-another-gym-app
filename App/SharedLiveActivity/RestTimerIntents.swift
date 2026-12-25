@@ -50,14 +50,22 @@ struct ExtendRestTimerIntent: LiveActivityIntent {
                 let baseDate = state.phase != .resting || state.endDate < now ? now : state.endDate
                 let newEnd = baseDate.addingTimeInterval(TimeInterval(delta))
                 state.endDate = newEnd
-                state.totalSeconds = max(state.totalSeconds + delta, Int(ceil(newEnd.timeIntervalSince(now))))
+                state.totalSeconds = max(
+                    state.totalSeconds + delta,
+                    Int(ceil(newEnd.timeIntervalSince(now)))
+                )
                 state.phase = .resting
-                await activity.update(ActivityContent(state: state, staleDate: newEnd.addingTimeInterval(60)))
+                await activity.update(
+                    ActivityContent(state: state, staleDate: newEnd.addingTimeInterval(60))
+                )
             }
         }
         UserDefaults.standard.set("extend", forKey: RestTimerCommandKeys.lastCommandType)
         UserDefaults.standard.set(delta, forKey: RestTimerCommandKeys.lastCommandSeconds)
-        UserDefaults.standard.set(now.timeIntervalSince1970, forKey: RestTimerCommandKeys.lastCommandTimestamp)
+        UserDefaults.standard.set(
+            now.timeIntervalSince1970,
+            forKey: RestTimerCommandKeys.lastCommandTimestamp
+        )
         return .result()
     }
 }
@@ -65,7 +73,9 @@ struct ExtendRestTimerIntent: LiveActivityIntent {
 /// Interactive Lock Screen / Dynamic Island intent to skip the rest timer while keeping the workout Live Activity visible.
 struct SkipRestTimerIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Skip Rest Timer"
-    static let description = IntentDescription("Skips the current rest period while keeping the workout Live Activity active.")
+    static let description = IntentDescription(
+        "Skips the current rest period while keeping the workout Live Activity active."
+    )
 
     init() {}
 
@@ -85,7 +95,10 @@ struct SkipRestTimerIntent: LiveActivityIntent {
             }
         }
         UserDefaults.standard.set("skip", forKey: RestTimerCommandKeys.lastCommandType)
-        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: RestTimerCommandKeys.lastCommandTimestamp)
+        UserDefaults.standard.set(
+            Date().timeIntervalSince1970,
+            forKey: RestTimerCommandKeys.lastCommandTimestamp
+        )
         return .result()
     }
 }
@@ -93,7 +106,9 @@ struct SkipRestTimerIntent: LiveActivityIntent {
 /// Interactive Lock Screen / Dynamic Island intent to check off the current set using its suggested or selected values.
 struct CheckOffCurrentSetIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Check Off Set"
-    static let description = IntentDescription("Logs the current set with its suggested or selected weight and reps.")
+    static let description = IntentDescription(
+        "Logs the current set with its suggested or selected weight and reps."
+    )
 
     init() {}
 
@@ -102,7 +117,10 @@ struct CheckOffCurrentSetIntent: LiveActivityIntent {
             LiveActivityActionBridge.onCheckOffCurrentSet?()
         }
         UserDefaults.standard.set("checkOff", forKey: RestTimerCommandKeys.lastCommandType)
-        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: RestTimerCommandKeys.lastCommandTimestamp)
+        UserDefaults.standard.set(
+            Date().timeIntervalSince1970,
+            forKey: RestTimerCommandKeys.lastCommandTimestamp
+        )
         return .result()
     }
 }
@@ -110,7 +128,9 @@ struct CheckOffCurrentSetIntent: LiveActivityIntent {
 /// Interactive Lock Screen / Dynamic Island intent to log the current set with the suggested instead of the entered values.
 struct UseSuggestionIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Use suggestion"
-    static let description = IntentDescription("Logs the current set with its suggested weight and reps.")
+    static let description = IntentDescription(
+        "Logs the current set with its suggested weight and reps."
+    )
 
     init() {}
 
@@ -119,7 +139,10 @@ struct UseSuggestionIntent: LiveActivityIntent {
             LiveActivityActionBridge.onUseSuggestion?()
         }
         UserDefaults.standard.set("useSuggestion", forKey: RestTimerCommandKeys.lastCommandType)
-        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: RestTimerCommandKeys.lastCommandTimestamp)
+        UserDefaults.standard.set(
+            Date().timeIntervalSince1970,
+            forKey: RestTimerCommandKeys.lastCommandTimestamp
+        )
         return .result()
     }
 }

@@ -31,7 +31,9 @@ struct ExerciseDetailView: View {
                         if !exercise.secondaryMuscles.isEmpty {
                             LabeledContent(
                                 String(appLocalized: "Secondary muscles"),
-                                value: AppFormatting.localizedMusclesJoined(exercise.secondaryMuscles)
+                                value: AppFormatting.localizedMusclesJoined(
+                                    exercise.secondaryMuscles
+                                )
                             )
                         }
                         if !exercise.description.isEmpty {
@@ -43,13 +45,21 @@ struct ExerciseDetailView: View {
 
                     Section(String(appLocalized: "Exercise variants")) {
                         if variants.isEmpty {
-                            Text(String(appLocalized: "No exercise variants yet. Add one to log sets and track progress."))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondaryText)
+                            Text(
+                                String(
+                                    appLocalized:
+                                        "No exercise variants yet. Add one to log sets and track progress."
+                                )
+                            )
+                            .font(.subheadline)
+                            .foregroundStyle(.secondaryText)
                         } else {
                             ForEach(variants) { variant in
                                 NavigationLink {
-                                    VariantEditorView(exerciseId: exercise.id, existingVariant: variant)
+                                    VariantEditorView(
+                                        exerciseId: exercise.id,
+                                        existingVariant: variant
+                                    )
                                 } label: {
                                     variantRow(variant)
                                 }
@@ -103,11 +113,20 @@ struct ExerciseDetailView: View {
                     }
                     Button(String(appLocalized: "Cancel"), role: .cancel) {}
                 } message: { _ in
-                    Text(String(appLocalized: "The variant will be permanently removed. Its logged sets stay in your history without the exercise name."))
+                    Text(
+                        String(
+                            appLocalized:
+                                "The variant will be permanently removed. Its logged sets stay in your history without the exercise name."
+                        )
+                    )
                 }
                 .sheet(isPresented: $showNewVariant) {
                     NavigationStack {
-                        VariantEditorView(exerciseId: exercise.id, existingVariant: nil, isPresentedModally: true)
+                        VariantEditorView(
+                            exerciseId: exercise.id,
+                            existingVariant: nil,
+                            isPresentedModally: true
+                        )
                     }
                 }
                 .sheet(isPresented: $showEditExercise) {
@@ -140,7 +159,10 @@ struct ExerciseDetailView: View {
             }
             if let base = variant.baseWeight {
                 Label(
-                    String(appLocalized: "Base weight: \(AppFormatting.formatWeightNumber(base, unit: unit)) \(unit.rawValue)"),
+                    String(
+                        appLocalized:
+                            "Base weight: \(AppFormatting.formatWeightNumber(base, unit: unit)) \(unit.rawValue)"
+                    ),
                     systemImage: "scalemass"
                 )
                 .font(.caption)

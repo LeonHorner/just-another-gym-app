@@ -54,10 +54,18 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/** Logs a body weight, or changes or deletes [entry]. A new one starts with the latest weight, on [day] or now. */
+/**
+ * Logs a body weight, or changes or deletes [entry]. A new one starts with the latest weight, on
+ * [day] or now.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BodyWeightEditorSheet(store: GymStore, entry: BodyWeightEntry?, onDismiss: () -> Unit, day: LocalDate? = null) {
+fun BodyWeightEditorSheet(
+    store: GymStore,
+    entry: BodyWeightEntry?,
+    onDismiss: () -> Unit,
+    day: LocalDate? = null,
+) {
     val unit = remember { store.state.value.weightUnit }
     var form by remember {
         val latest = BodyWeightLog.latest(store.state.value.snapshot.bodyWeights)
@@ -77,48 +85,74 @@ fun BodyWeightEditorSheet(store: GymStore, entry: BodyWeightEntry?, onDismiss: (
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().dismissesKeyboard().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .dismissesKeyboard()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                text = stringResource(if (entry == null) R.string.body_weight_add else R.string.body_weight_edit),
+                text =
+                    stringResource(
+                        if (entry == null) R.string.body_weight_add else R.string.body_weight_edit
+                    ),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 val weightLabel = stringResource(R.string.body_weight_weight)
-                FilledTonalIconButton(onClick = { change(form.moved(-1)) }, modifier = Modifier.size(52.dp)) {
-                    Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.common_decrease, weightLabel))
+                FilledTonalIconButton(
+                    onClick = { change(form.moved(-1)) },
+                    modifier = Modifier.size(52.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.Remove,
+                        contentDescription = stringResource(R.string.common_decrease, weightLabel),
+                    )
                 }
                 OutlinedTextField(
                     value = form.weightText,
-                    onValueChange = { text -> change(form.copy(weightText = text.filter { it.isDigit() || it in ",." })) },
+                    onValueChange = { text ->
+                        change(form.copy(weightText = text.filter { it.isDigit() || it in ",." }))
+                    },
                     label = { Text("$weightLabel (${unit.rawValue})") },
                     isError = showsError,
-                    supportingText = if (showsError) {
-                        {
-                            val range = BodyWeightEntry.VALID_WEIGHTS
-                            Text(
-                                stringResource(
-                                    R.string.body_weight_invalid,
-                                    AppFormatting.formatWeight(range.start, unit = unit),
-                                    AppFormatting.formatWeight(range.endInclusive, unit = unit),
-                                ),
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    textStyle = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                    ),
+                    supportingText =
+                        if (showsError) {
+                            {
+                                val range = BodyWeightEntry.VALID_WEIGHTS
+                                Text(
+                                    stringResource(
+                                        R.string.body_weight_invalid,
+                                        AppFormatting.formatWeight(range.start, unit = unit),
+                                        AppFormatting.formatWeight(range.endInclusive, unit = unit),
+                                    )
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    textStyle =
+                        MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                        ),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
-                FilledTonalIconButton(onClick = { change(form.moved(1)) }, modifier = Modifier.size(52.dp)) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.common_increase, weightLabel))
+                FilledTonalIconButton(
+                    onClick = { change(form.moved(1)) },
+                    modifier = Modifier.size(52.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.common_increase, weightLabel),
+                    )
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -128,7 +162,11 @@ fun BodyWeightEditorSheet(store: GymStore, entry: BodyWeightEntry?, onDismiss: (
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = { showsDatePicker = true }) {
-                    Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                    Icon(
+                        Icons.Filled.CalendarMonth,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
                     Text(bodyWeightDay(form.measuredAt, store.now()))
                 }
             }
@@ -138,22 +176,34 @@ fun BodyWeightEditorSheet(store: GymStore, entry: BodyWeightEntry?, onDismiss: (
                     if (saved == null) {
                         showsError = true
                     } else {
-                        if (entry == null || saved.weight != entry.weight || saved.measuredAt != entry.measuredAt) {
+                        if (
+                            entry == null ||
+                                saved.weight != entry.weight ||
+                                saved.measuredAt != entry.measuredAt
+                        ) {
                             store.saveBodyWeight(saved)
                             // A changed entry from Health Connect becomes a new one of this app.
-                            if (entry != null && entry.id != saved.id) store.deleteBodyWeight(entry.id)
+                            if (entry != null && entry.id != saved.id)
+                                store.deleteBodyWeight(entry.id)
                         }
                         onDismiss()
                     }
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            ) { Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold) }
+            ) {
+                Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold)
+            }
             if (entry != null) {
                 TextButton(
                     onClick = { asksToDelete = true },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    colors =
+                        ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        ),
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.body_weight_delete)) }
+                ) {
+                    Text(stringResource(R.string.body_weight_delete))
+                }
             }
         }
     }
@@ -172,7 +222,11 @@ fun BodyWeightEditorSheet(store: GymStore, entry: BodyWeightEntry?, onDismiss: (
     if (asksToDelete && entry != null) {
         GymConfirmDialog(
             title = stringResource(R.string.body_weight_delete),
-            message = stringResource(R.string.body_weight_delete_message, bodyWeightDay(entry.measuredAt, store.now())),
+            message =
+                stringResource(
+                    R.string.body_weight_delete_message,
+                    bodyWeightDay(entry.measuredAt, store.now()),
+                ),
             confirmLabel = stringResource(R.string.common_delete),
             cancelLabel = stringResource(R.string.common_cancel),
             onConfirm = {
@@ -195,13 +249,18 @@ private fun MeasuredDayDialog(
 ) {
     // The date picker works with midnight in UTC, whatever the time zone of the device is.
     val lastDay = today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    val pickerState = rememberDatePickerState(
-        initialSelectedDateMillis = selected.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis <= lastDay
-            override fun isSelectableYear(year: Int): Boolean = year <= today.year
-        },
-    )
+    val pickerState =
+        rememberDatePickerState(
+            initialSelectedDateMillis =
+                selected.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            selectableDates =
+                object : SelectableDates {
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                        utcTimeMillis <= lastDay
+
+                    override fun isSelectableYear(year: Int): Boolean = year <= today.year
+                },
+        )
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -210,9 +269,15 @@ private fun MeasuredDayDialog(
                     pickerState.selectedDateMillis?.let {
                         onSelect(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
                     }
-                },
-            ) { Text(stringResource(R.string.common_ok)) }
+                }
+            ) {
+                Text(stringResource(R.string.common_ok))
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
-    ) { DatePicker(state = pickerState) }
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        },
+    ) {
+        DatePicker(state = pickerState)
+    }
 }

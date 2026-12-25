@@ -78,7 +78,10 @@ public struct ZipArchiveWriter {
         else { throw ZipArchiveError.tooLarge }
 
         let entry = Entry(
-            name: nameData, size: UInt32(measured.size), checksum: measured.checksum, offset: UInt32(offset)
+            name: nameData,
+            size: UInt32(measured.size),
+            checksum: measured.checksum,
+            offset: UInt32(offset)
         )
         var header = Data()
         header.append(littleEndian: ZipSignature.localHeader)
@@ -142,7 +145,8 @@ public struct ZipArchiveWriter {
         var checksum: UInt32
     }
 
-    private static func read(_ next: ChunkReader, body: (Data) throws -> Void) throws -> Measurement {
+    private static func read(_ next: ChunkReader, body: (Data) throws -> Void) throws -> Measurement
+    {
         var size: UInt64 = 0
         var checksum = CRC32()
         while let chunk = try next(), !chunk.isEmpty {
@@ -188,7 +192,9 @@ public struct ZipArchiveReader {
             count != Int(UInt16.max), directoryOffset != Int(UInt32.max),
             directorySize <= Self.maximumDirectorySize
         else { throw ZipArchiveError.unsupported }
-        guard directoryOffset + directorySize <= tailOffset + end else { throw ZipArchiveError.damaged }
+        guard directoryOffset + directorySize <= tailOffset + end else {
+            throw ZipArchiveError.damaged
+        }
 
         let directory = try Self.bytes(read(directoryOffset, directorySize), count: directorySize)
         self.directoryOffset = directoryOffset
@@ -205,10 +211,17 @@ public struct ZipArchiveReader {
 
     /// Hands over the content of `entry` part by part. Throws after the last part when the checksum is wrong, so
     /// the content must not be used before this returns.
-    public func forEachChunk(of entry: Entry, maximumSize: Int = 1 << 20, body: (Data) throws -> Void) throws {
+    public func forEachChunk(
+        of entry: Entry,
+        maximumSize: Int = 1 << 20,
+        body: (Data) throws -> Void
+    ) throws {
         let header = try Self.bytes(read(entry.headerOffset, 30), count: 30)
-        guard header.uint32(at: 0) == ZipSignature.localHeader else { throw ZipArchiveError.damaged }
-        var offset = entry.headerOffset + 30 + Int(header.uint16(at: 26)) + Int(header.uint16(at: 28))
+        guard header.uint32(at: 0) == ZipSignature.localHeader else {
+            throw ZipArchiveError.damaged
+        }
+        var offset =
+            entry.headerOffset + 30 + Int(header.uint16(at: 26)) + Int(header.uint16(at: 28))
         guard offset + entry.size <= directoryOffset else { throw ZipArchiveError.damaged }
 
         var remaining = entry.size
@@ -246,12 +259,16 @@ public struct ZipArchiveReader {
         }
     }
 
-    private static func parse(_ directory: [UInt8], count: Int, directoryOffset: Int) throws -> [Entry] {
+    private static func parse(_ directory: [UInt8], count: Int, directoryOffset: Int) throws
+        -> [Entry]
+    {
         var entries: [Entry] = []
         var names = Set<String>()
         var position = 0
         for _ in 0..<count {
-            guard position + 46 <= directory.count, directory.uint32(at: position) == ZipSignature.centralHeader else {
+            guard position + 46 <= directory.count,
+                directory.uint32(at: position) == ZipSignature.centralHeader
+            else {
                 throw ZipArchiveError.damaged
             }
             let isEncrypted = directory.uint16(at: position + 8) & 1 == 1
@@ -265,12 +282,17 @@ public struct ZipArchiveReader {
             }
             let nameStart = position + 46
             guard storedSize == size, nameStart + nameLength <= directory.count,
-                let name = String(bytes: directory[nameStart..<(nameStart + nameLength)], encoding: .utf8),
+                let name = String(
+                    bytes: directory[nameStart..<(nameStart + nameLength)],
+                    encoding: .utf8
+                ),
                 names.insert(name).inserted
             else { throw ZipArchiveError.damaged }
             entries.append(
                 Entry(
-                    name: name, size: Int(size), checksum: directory.uint32(at: position + 16),
+                    name: name,
+                    size: Int(size),
+                    checksum: directory.uint32(at: position + 16),
                     headerOffset: Int(headerOffset)
                 )
             )

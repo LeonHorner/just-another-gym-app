@@ -79,9 +79,7 @@ fun GymsManagementSheet(
         },
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -111,19 +109,32 @@ fun GymsManagementSheet(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = gym.name,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                style =
+                                    MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
                             )
                             Text(
-                                text = pluralStringResource(R.plurals.gyms_variant_count, assignedCount, assignedCount),
+                                text =
+                                    pluralStringResource(
+                                        R.plurals.gyms_variant_count,
+                                        assignedCount,
+                                        assignedCount,
+                                    ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        IconButton(onClick = {
-                            renamingGym = gym
-                            renameText = gym.name
-                        }) {
-                            Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.common_edit))
+                        IconButton(
+                            onClick = {
+                                renamingGym = gym
+                                renameText = gym.name
+                            }
+                        ) {
+                            Icon(
+                                Icons.Filled.Edit,
+                                contentDescription = stringResource(R.string.common_edit),
+                            )
                         }
                         IconButton(onClick = { deletingGym = gym }) {
                             Icon(
@@ -167,10 +178,14 @@ fun GymsManagementSheet(
                 }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    showAddDialog = false
-                    newGymName = ""
-                }) { Text(stringResource(R.string.common_cancel)) }
+                TextButton(
+                    onClick = {
+                        showAddDialog = false
+                        newGymName = ""
+                    }
+                ) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             },
         )
     }
@@ -195,10 +210,14 @@ fun GymsManagementSheet(
                         store.renameGym(gym.id, renameText.trim())
                         renamingGym = null
                     },
-                ) { Text(stringResource(R.string.common_save)) }
+                ) {
+                    Text(stringResource(R.string.common_save))
+                }
             },
             dismissButton = {
-                TextButton(onClick = { renamingGym = null }) { Text(stringResource(R.string.common_cancel)) }
+                TextButton(onClick = { renamingGym = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             },
         )
     }
@@ -244,14 +263,13 @@ private fun GymDetailSheet(
         onDismiss = onDismiss,
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                val defaultLabel = stringResource(R.string.gyms_weight_unit_default, state.weightUnit.rawValue)
+                val defaultLabel =
+                    stringResource(R.string.gyms_weight_unit_default, state.weightUnit.rawValue)
                 GymSectionCard(header = stringResource(R.string.settings_weight_unit)) {
                     GymSegmentedSelector(
                         options = listOf(null) + WeightUnit.entries,
@@ -281,15 +299,20 @@ private fun GymDetailSheet(
                     } else {
                         available.forEach { variant ->
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(exerciseNameById[variant.exerciseId] ?: "—", fontWeight = FontWeight.Medium)
                                     Text(
-                                        text = AppFormatting.localizedEquipment(variant.equipment, isGerman),
+                                        exerciseNameById[variant.exerciseId] ?: "—",
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                    Text(
+                                        text =
+                                            AppFormatting.localizedEquipment(
+                                                variant.equipment,
+                                                isGerman,
+                                            ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -297,7 +320,9 @@ private fun GymDetailSheet(
                                 if (variant.gymAvailability == GymAvailability.allGyms) {
                                     GymTagPill(text = stringResource(R.string.variants_all_gyms))
                                 } else {
-                                    TextButton(onClick = { store.removeVariantFromGym(variant.id, gym.id) }) {
+                                    TextButton(
+                                        onClick = { store.removeVariantFromGym(variant.id, gym.id) }
+                                    ) {
                                         Text(stringResource(R.string.gyms_remove))
                                     }
                                 }
@@ -312,20 +337,27 @@ private fun GymDetailSheet(
                     GymSectionCard(header = stringResource(R.string.gyms_adoptable_variants)) {
                         adoptable.forEach { variant ->
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(exerciseNameById[variant.exerciseId] ?: "—", fontWeight = FontWeight.Medium)
                                     Text(
-                                        text = AppFormatting.localizedEquipment(variant.equipment, isGerman),
+                                        exerciseNameById[variant.exerciseId] ?: "—",
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                    Text(
+                                        text =
+                                            AppFormatting.localizedEquipment(
+                                                variant.equipment,
+                                                isGerman,
+                                            ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                FilledTonalButton(onClick = { store.adoptVariant(variant.id, gym.id) }) {
+                                FilledTonalButton(
+                                    onClick = { store.adoptVariant(variant.id, gym.id) }
+                                ) {
                                     Icon(Icons.Filled.Add, contentDescription = null)
                                     Spacer(Modifier.width(4.dp))
                                     Text(stringResource(R.string.gyms_adopt))
@@ -360,7 +392,8 @@ private fun PlateSetsCard(store: GymStore, gym: Gym, unit: WeightUnit) {
                     IconButton(onClick = { deletedPlateSet = plateSet }) {
                         Icon(
                             Icons.Filled.Delete,
-                            contentDescription = stringResource(R.string.plates_delete_named, plateSet.name),
+                            contentDescription =
+                                stringResource(R.string.plates_delete_named, plateSet.name),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -371,17 +404,28 @@ private fun PlateSetsCard(store: GymStore, gym: Gym, unit: WeightUnit) {
             title = stringResource(R.string.plates_new_set),
             titleColor = MaterialTheme.colorScheme.primary,
             onClick = { showNewPlateSet = true },
-            leading = { Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            leading = {
+                Icon(
+                    Icons.Filled.Add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
             trailing = {},
         )
         if (gym.plateSets.size > 1) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Text(stringResource(R.string.plates_default_set), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.plates_default_set),
+                    style = MaterialTheme.typography.titleSmall,
+                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     gym.plateSets.forEach { plateSet ->
                         FilterChip(
                             selected = gym.defaultPlateSet?.id == plateSet.id,
-                            onClick = { store.updateGym(gym.id) { it.copy(defaultPlateSetId = plateSet.id) } },
+                            onClick = {
+                                store.updateGym(gym.id) { it.copy(defaultPlateSetId = plateSet.id) }
+                            },
                             label = { Text(plateSet.name) },
                         )
                     }
@@ -394,7 +438,13 @@ private fun PlateSetsCard(store: GymStore, gym: Gym, unit: WeightUnit) {
         PlateSetEditorSheet(store, gym, plateSet, unit, onDismiss = { editedPlateSet = null })
     }
     if (showNewPlateSet) {
-        PlateSetEditorSheet(store, gym, plateSet = null, unit, onDismiss = { showNewPlateSet = false })
+        PlateSetEditorSheet(
+            store,
+            gym,
+            plateSet = null,
+            unit,
+            onDismiss = { showNewPlateSet = false },
+        )
     }
     deletedPlateSet?.let { plateSet ->
         GymConfirmDialog(

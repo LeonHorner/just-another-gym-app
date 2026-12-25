@@ -9,6 +9,8 @@ import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.GymStoreChange
 import at.leonhorner.justanothergymapp.data.PreferenceBackend
+import java.time.Duration
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -20,10 +22,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
-import java.time.Duration
-import java.util.UUID
 
-enum class HealthProblem { UNSUPPORTED, NEEDS_INSTALL, DENIED, FAILED }
+enum class HealthProblem {
+    UNSUPPORTED,
+    NEEDS_INSTALL,
+    DENIED,
+    FAILED,
+}
 
 data class HealthSyncState(
     val enabled: Set<HealthFeature> = emptySet(),
@@ -31,8 +36,8 @@ data class HealthSyncState(
 )
 
 /**
- * Keeps the health store in step with workouts and body weights, as far as the user turned it on. Everything runs
- * after saving in the app, so a problem here never blocks or changes a workout.
+ * Keeps the health store in step with workouts and body weights, as far as the user turned it on.
+ * Everything runs after saving in the app, so a problem here never blocks or changes a workout.
  */
 class HealthSync(
     private val store: GymStore,
@@ -57,13 +62,17 @@ class HealthSync(
         store.onChange = ::handle
     }
 
-    /** Why the feature cannot be turned on right now, or `null` when its permission can be requested. */
+    /**
+     * Why the feature cannot be turned on right now, or `null` when its permission can be
+     * requested.
+     */
     fun checkAvailability(): HealthProblem? {
-        val problem = when (client.availability()) {
-            HealthAvailability.AVAILABLE -> null
-            HealthAvailability.NEEDS_INSTALL -> HealthProblem.NEEDS_INSTALL
-            HealthAvailability.UNSUPPORTED -> HealthProblem.UNSUPPORTED
-        }
+        val problem =
+            when (client.availability()) {
+                HealthAvailability.AVAILABLE -> null
+                HealthAvailability.NEEDS_INSTALL -> HealthProblem.NEEDS_INSTALL
+                HealthAvailability.UNSUPPORTED -> HealthProblem.UNSUPPORTED
+            }
         _state.update { it.copy(problem = problem) }
         return problem
     }
@@ -79,23 +88,30 @@ class HealthSync(
         }
     }
 
-    /** With [deletesRecords] everything that this app wrote for the feature is removed from the health store. */
+    /**
+     * With [deletesRecords] everything that this app wrote for the feature is removed from the
+     * health store.
+     */
     fun turnOff(feature: HealthFeature, deletesRecords: Boolean = false) {
         val wasOn = feature in _state.value.enabled
-        // A feature that was already off can still have deletions to repeat, which must not be forgotten.
-        fun HealthOutbox.Queue.turnedOff() = when {
-            deletesRecords -> deletingAll()
-            wasOn -> withoutOpenWork()
-            else -> this
-        }
+        // A feature that was already off can still have deletions to repeat, which must not be
+        // forgotten.
+        fun HealthOutbox.Queue.turnedOff() =
+            when {
+                deletesRecords -> deletingAll()
+                wasOn -> withoutOpenWork()
+                else -> this
+            }
         var enabled = _state.value.enabled - feature
         when (feature) {
             HealthFeature.WORKOUTS -> {
                 enabled = enabled - HealthFeature.CALORIES
                 outbox = outbox.copy(workouts = outbox.workouts.turnedOff())
             }
-            HealthFeature.WRITE_BODY_WEIGHT -> outbox = outbox.copy(bodyWeights = outbox.bodyWeights.turnedOff())
-            HealthFeature.CALORIES -> if (deletesRecords) outbox = outbox.rewritingWorkoutsWithCalories()
+            HealthFeature.WRITE_BODY_WEIGHT ->
+                outbox = outbox.copy(bodyWeights = outbox.bodyWeights.turnedOff())
+            HealthFeature.CALORIES ->
+                if (deletesRecords) outbox = outbox.rewritingWorkoutsWithCalories()
             HealthFeature.READ_BODY_WEIGHT -> Unit
         }
         setEnabled(enabled)
@@ -103,16 +119,24 @@ class HealthSync(
         if (deletesRecords) sync()
     }
 
-    /** Whether the health store has something that this app wrote for the feature, also when it is off by now. */
-    fun hasRecords(feature: HealthFeature): Boolean = when (feature) {
-        HealthFeature.WORKOUTS -> outbox.workouts.hasRecords
-        // Only a workout that still exists can be written again without them.
-        HealthFeature.CALORIES -> store.state.value.snapshot.sessions.any { it.id in outbox.workoutsWithCalories }
-        HealthFeature.WRITE_BODY_WEIGHT -> outbox.bodyWeights.hasRecords
-        HealthFeature.READ_BODY_WEIGHT -> false
-    }
+    /**
+     * Whether the health store has something that this app wrote for the feature, also when it is
+     * off by now.
+     */
+    fun hasRecords(feature: HealthFeature): Boolean =
+        when (feature) {
+            HealthFeature.WORKOUTS -> outbox.workouts.hasRecords
+            // Only a workout that still exists can be written again without them.
+            HealthFeature.CALORIES ->
+                store.state.value.snapshot.sessions.any { it.id in outbox.workoutsWithCalories }
+            HealthFeature.WRITE_BODY_WEIGHT -> outbox.bodyWeights.hasRecords
+            HealthFeature.READ_BODY_WEIGHT -> false
+        }
 
-    /** Stops everything that uses the body weight. With [deletesRecords] the ones written by this app are removed. */
+    /**
+     * Stops everything that uses the body weight. With [deletesRecords] the ones written by this
+     * app are removed.
+     */
     fun turnOffBodyWeight(deletesRecords: Boolean) {
         turnOff(HealthFeature.CALORIES)
         turnOff(HealthFeature.READ_BODY_WEIGHT)
@@ -122,8 +146,10 @@ class HealthSync(
     /** Repeats failed writes and reads new body weights. */
     fun sync(): Job = scope.launch {
         mutex.withLock {
-            val hasDeletions = outbox.workouts.toDelete.isNotEmpty() || outbox.bodyWeights.toDelete.isNotEmpty()
-            if (_state.value.enabled.isEmpty() && !hasDeletions || checkAvailability() != null) return@withLock
+            val hasDeletions =
+                outbox.workouts.toDelete.isNotEmpty() || outbox.bodyWeights.toDelete.isNotEmpty()
+            if (_state.value.enabled.isEmpty() && !hasDeletions || checkAvailability() != null)
+                return@withLock
             // One item that cannot be written or deleted does not hold up the others.
             deleteOpenWork()
             writeOpenWork()
@@ -134,33 +160,42 @@ class HealthSync(
     private fun handle(change: GymStoreChange) {
         val exportsWorkouts = HealthFeature.WORKOUTS in _state.value.enabled
         val exportsBodyWeights = HealthFeature.WRITE_BODY_WEIGHT in _state.value.enabled
-        outbox = when (change) {
-            is GymStoreChange.SessionSaved ->
-                if (!exportsWorkouts) return else outbox.copy(workouts = outbox.workouts.saved(change.id, change.isNew))
-            is GymStoreChange.SessionDeleted ->
-                if (!exportsWorkouts) return else outbox.copy(workouts = outbox.workouts.deleted(change.id))
-            is GymStoreChange.BodyWeightSaved ->
-                if (!exportsBodyWeights) {
-                    return
-                } else {
-                    outbox.copy(bodyWeights = outbox.bodyWeights.saved(change.id, change.isNew))
+        outbox =
+            when (change) {
+                is GymStoreChange.SessionSaved ->
+                    if (!exportsWorkouts) return
+                    else outbox.copy(workouts = outbox.workouts.saved(change.id, change.isNew))
+                is GymStoreChange.SessionDeleted ->
+                    if (!exportsWorkouts) return
+                    else outbox.copy(workouts = outbox.workouts.deleted(change.id))
+                is GymStoreChange.BodyWeightSaved ->
+                    if (!exportsBodyWeights) {
+                        return
+                    } else {
+                        outbox.copy(bodyWeights = outbox.bodyWeights.saved(change.id, change.isNew))
+                    }
+                is GymStoreChange.BodyWeightDeleted ->
+                    outbox.copy(
+                        bodyWeights =
+                            if (exportsBodyWeights) outbox.bodyWeights.deleted(change.id)
+                            else outbox.bodyWeights,
+                        ignoredBodyWeightIds = outbox.ignoredBodyWeightIds + change.id,
+                    )
+                // Deleting everything in the app leaves the health data alone. The outbox still
+                // knows what was written,
+                // so that the user can delete it later.
+                GymStoreChange.AllSessionsDeleted -> outbox
+                GymStoreChange.AllDataDeleted -> {
+                    setEnabled(emptySet())
+                    outbox.copy(ignoredBodyWeightIds = emptySet())
                 }
-            is GymStoreChange.BodyWeightDeleted -> outbox.copy(
-                bodyWeights = if (exportsBodyWeights) outbox.bodyWeights.deleted(change.id) else outbox.bodyWeights,
-                ignoredBodyWeightIds = outbox.ignoredBodyWeightIds + change.id,
-            )
-            // Deleting everything in the app leaves the health data alone. The outbox still knows what was written,
-            // so that the user can delete it later.
-            GymStoreChange.AllSessionsDeleted -> outbox
-            GymStoreChange.AllDataDeleted -> {
-                setEnabled(emptySet())
-                outbox.copy(ignoredBodyWeightIds = emptySet())
             }
-        }
         sync()
     }
 
-    /** Does not depend on the switches, because the user can ask for it while turning a feature off. */
+    /**
+     * Does not depend on the switches, because the user can ask for it while turning a feature off.
+     */
     private suspend fun deleteOpenWork() {
         for (id in outbox.workouts.toDelete) {
             attempt {
@@ -184,7 +219,13 @@ class HealthSync(
                     queue = { outbox.workouts },
                     current = { healthWorkout(id) },
                     write = { client.write(it) },
-                    finish = { outbox = outbox.finishedWritingWorkout(id, withCalories = it.activeKilocalories != null) },
+                    finish = {
+                        outbox =
+                            outbox.finishedWritingWorkout(
+                                id,
+                                withCalories = it.activeKilocalories != null,
+                            )
+                    },
                     update = { change -> outbox = outbox.copy(workouts = change(outbox.workouts)) },
                 )
             }
@@ -196,8 +237,12 @@ class HealthSync(
                     queue = { outbox.bodyWeights },
                     current = { bodyWeight(id) },
                     write = { client.write(it) },
-                    finish = { outbox = outbox.copy(bodyWeights = outbox.bodyWeights.finishedWriting(id)) },
-                    update = { change -> outbox = outbox.copy(bodyWeights = change(outbox.bodyWeights)) },
+                    finish = {
+                        outbox = outbox.copy(bodyWeights = outbox.bodyWeights.finishedWriting(id))
+                    },
+                    update = { change ->
+                        outbox = outbox.copy(bodyWeights = change(outbox.bodyWeights))
+                    },
                 )
             }
         }
@@ -230,13 +275,16 @@ class HealthSync(
         val records = client.bodyWeights(since = store.now().minus(READ_PERIOD))
         // Lets later changes and deletions reach records from an earlier installation of the app.
         val ownIds = records.mapNotNull { HealthRecordId.bodyWeightEntryId(it.recordId) }
-        outbox = outbox.copy(bodyWeights = ownIds.fold(outbox.bodyWeights) { queue, id -> queue.found(id) })
+        outbox =
+            outbox.copy(
+                bodyWeights = ownIds.fold(outbox.bodyWeights) { queue, id -> queue.found(id) }
+            )
         store.importBodyWeights(
             HealthBodyWeightImport.changes(
                 records,
                 existing = store.state.value.snapshot.bodyWeights,
                 ignoredIds = outbox.ignoredBodyWeightIds,
-            ),
+            )
         )
     }
 
@@ -255,17 +303,18 @@ class HealthSync(
     private fun bodyWeight(id: UUID): BodyWeightEntry? =
         store.state.value.snapshot.bodyWeights.firstOrNull { it.id == id && it.source == null }
 
-    private suspend fun <T> attempt(work: suspend () -> T): T? = try {
-        work()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: SecurityException) {
-        _state.update { it.copy(problem = HealthProblem.DENIED) }
-        null
-    } catch (e: Exception) {
-        _state.update { it.copy(problem = HealthProblem.FAILED) }
-        null
-    }
+    private suspend fun <T> attempt(work: suspend () -> T): T? =
+        try {
+            work()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SecurityException) {
+            _state.update { it.copy(problem = HealthProblem.DENIED) }
+            null
+        } catch (e: Exception) {
+            _state.update { it.copy(problem = HealthProblem.FAILED) }
+            null
+        }
 
     private fun setEnabled(features: Set<HealthFeature>) {
         backend.putString(FEATURES_KEY, features.joinToString(",") { it.name }.ifEmpty { null })
@@ -277,9 +326,10 @@ class HealthSync(
         return HealthFeature.entries.filter { it.name in names }.toSet()
     }
 
-    private fun storedOutbox(): HealthOutbox = backend.getString(OUTBOX_KEY)
-        ?.let { runCatching { Json.decodeFromString(HealthOutbox.serializer(), it) }.getOrNull() }
-        ?: HealthOutbox()
+    private fun storedOutbox(): HealthOutbox =
+        backend.getString(OUTBOX_KEY)?.let {
+            runCatching { Json.decodeFromString(HealthOutbox.serializer(), it) }.getOrNull()
+        } ?: HealthOutbox()
 
     companion object {
         const val FEATURES_KEY = "health.features"

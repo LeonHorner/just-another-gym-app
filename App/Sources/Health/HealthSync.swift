@@ -26,7 +26,11 @@ final class HealthSync {
     private let client: any HealthClient
     private let userDefaults: UserDefaults
 
-    init(store: GymStore, client: any HealthClient = HealthKitClient(), userDefaults: UserDefaults = .standard) {
+    init(
+        store: GymStore,
+        client: any HealthClient = HealthKitClient(),
+        userDefaults: UserDefaults = .standard
+    ) {
         self.store = store
         self.client = client
         self.userDefaults = userDefaults
@@ -45,7 +49,9 @@ final class HealthSync {
             return
         }
         problem = nil
-        guard let isAllowed = await attempt({ try await client.requestAccess(to: feature) }) else { return }
+        guard let isAllowed = await attempt({ try await client.requestAccess(to: feature) }) else {
+            return
+        }
         guard isAllowed else {
             problem = .denied
             return
@@ -74,7 +80,9 @@ final class HealthSync {
 
     /// A feature that was already off can still have deletions to repeat, which must not be forgotten.
     private func finishQueue(
-        _ queue: WritableKeyPath<HealthOutbox, HealthOutbox.Queue>, deletingRecords: Bool, wasOn: Bool
+        _ queue: WritableKeyPath<HealthOutbox, HealthOutbox.Queue>,
+        deletingRecords: Bool,
+        wasOn: Bool
     ) {
         if deletingRecords {
             outbox[keyPath: queue].deleteAll()
@@ -136,8 +144,13 @@ final class HealthSync {
         if enabled.contains(.workouts) {
             for id in outbox.workouts.toWrite {
                 await write(
-                    id, in: \.workouts, current: { healthWorkout(id) }, using: client.write,
-                    finish: { outbox.finishWritingWorkout(id, withCalories: $0.activeKilocalories != nil) }
+                    id,
+                    in: \.workouts,
+                    current: { healthWorkout(id) },
+                    using: client.write,
+                    finish: {
+                        outbox.finishWritingWorkout(id, withCalories: $0.activeKilocalories != nil)
+                    }
                 )
             }
         }
@@ -150,7 +163,10 @@ final class HealthSync {
         if enabled.contains(.writeBodyWeight) {
             for id in outbox.bodyWeights.toWrite {
                 await write(
-                    id, in: \.bodyWeights, current: { bodyWeight(id) }, using: client.write,
+                    id,
+                    in: \.bodyWeights,
+                    current: { bodyWeight(id) },
+                    using: client.write,
                     finish: { _ in outbox.bodyWeights.finishWriting(id) }
                 )
             }
@@ -186,7 +202,9 @@ final class HealthSync {
     }
 
     private func readBodyWeights() async throws {
-        let records = try await client.bodyWeights(since: store.now().addingTimeInterval(-Self.readPeriod))
+        let records = try await client.bodyWeights(
+            since: store.now().addingTimeInterval(-Self.readPeriod)
+        )
         // Lets later changes and deletions reach records from an earlier installation of the app.
         for id in records.compactMap({ HealthRecordId.bodyWeightEntryId(from: $0.recordId) }) {
             outbox.bodyWeights.find(id)

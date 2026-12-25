@@ -8,16 +8,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.PlanExercise
+import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.Plate
 import at.leonhorner.justanothergymapp.core.model.PlateLoading
 import at.leonhorner.justanothergymapp.core.model.PlateSet
+import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.SessionExercise
 import at.leonhorner.justanothergymapp.core.model.SetType
-import at.leonhorner.justanothergymapp.core.model.Variant
-import at.leonhorner.justanothergymapp.core.model.PlanExercise
-import at.leonhorner.justanothergymapp.core.model.PlanVersion
-import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
+import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.model.assignedPlateSet
@@ -45,44 +45,66 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "en-rUS-w393dp-h852dp-xhdpi")
 class PlateCalculatorUiTests {
-    @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @get:Rule
-    val folder = TemporaryFolder()
+    @get:Rule val folder = TemporaryFolder()
 
     private lateinit var store: GymStore
     private lateinit var variant: Variant
 
-    private val gym get() = store.state.value.snapshot.gyms.single()
+    private val gym
+        get() = store.state.value.snapshot.gyms.single()
 
     private fun startWorkout(vararg plateSets: PlateSet) {
-        store = GymStore(GymLocalStorage(folder.root), LocalMediaStorage(folder.root), { Instant.ofEpochSecond(1_800_000_000) })
+        store =
+            GymStore(
+                GymLocalStorage(folder.root),
+                LocalMediaStorage(folder.root),
+                { Instant.ofEpochSecond(1_800_000_000) },
+            )
         val gym = store.addGym("North")!!
         plateSets.forEach { plateSet -> store.updateGym(gym.id) { it.savingPlateSet(plateSet) } }
         val exercise = store.saveExercise(Exercise(name = "Bench Press"))
-        variant = store.saveVariant(
-            Variant(
-                exerciseId = exercise.id,
-                gymAvailability = GymAvailability.allGyms,
-                equipment = "Barbell",
-                weightStep = 2.5,
-                baseWeight = 20.0,
-                plateLoading = PlateLoading.perSide,
-            ),
-        )
+        variant =
+            store.saveVariant(
+                Variant(
+                    exerciseId = exercise.id,
+                    gymAvailability = GymAvailability.allGyms,
+                    equipment = "Barbell",
+                    weightStep = 2.5,
+                    baseWeight = 20.0,
+                    plateLoading = PlateLoading.perSide,
+                )
+            )
         store.saveSession(
             WorkoutSession(
                 gymId = gym.id,
                 startedAt = store.now().minusSeconds(86_400),
-                exercises = listOf(SessionExercise(variant.id, sets = listOf(WorkoutSet(SetType.working, weight = 85.0, reps = 9)))),
-            ),
+                exercises =
+                    listOf(
+                        SessionExercise(
+                            variant.id,
+                            sets = listOf(WorkoutSet(SetType.working, weight = 85.0, reps = 9)),
+                        )
+                    ),
+            )
         )
-        val day = TrainingDay(name = "Upper", exercises = listOf(PlanExercise(exercise.id, sets = 2, repRange = RepRange(8, 12))))
+        val day =
+            TrainingDay(
+                name = "Upper",
+                exercises = listOf(PlanExercise(exercise.id, sets = 2, repRange = RepRange(8, 12))),
+            )
         store.createPlan("Sample", PlanVersion(createdAt = store.now(), days = listOf(day)))
-        val manager = ActiveWorkoutSessionManager(compose.activity, store, ActiveWorkoutDraftStore(File(folder.root, "draft.json")))
+        val manager =
+            ActiveWorkoutSessionManager(
+                compose.activity,
+                store,
+                ActiveWorkoutDraftStore(File(folder.root, "draft.json")),
+            )
         compose.setContent {
-            JustAnotherGymAppTheme { AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager) }
+            JustAnotherGymAppTheme {
+                AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager)
+            }
         }
         compose.onNodeWithText("Start Upper").performClick()
         compose.waitForIdle()

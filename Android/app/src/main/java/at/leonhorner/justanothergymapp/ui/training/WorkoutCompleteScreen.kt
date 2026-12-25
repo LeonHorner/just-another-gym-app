@@ -85,8 +85,10 @@ fun WorkoutCompleteScreen(
 ) {
     val state by store.state.collectAsState()
     val haptics = LocalHapticFeedback.current
-    val improvedColor = if (darkTheme) GymThemeTokens.CompletedTextDark else GymThemeTokens.CompletedTextLight
-    val improvedBackground = if (darkTheme) GymThemeTokens.CompletedRowDark else GymThemeTokens.CompletedRowLight
+    val improvedColor =
+        if (darkTheme) GymThemeTokens.CompletedTextDark else GymThemeTokens.CompletedTextLight
+    val improvedBackground =
+        if (darkTheme) GymThemeTokens.CompletedRowDark else GymThemeTokens.CompletedRowLight
     val summary = workout.summary
     var isLoggingWeight by remember { mutableStateOf(false) }
 
@@ -97,11 +99,11 @@ fun WorkoutCompleteScreen(
         bottomBar = {
             Button(
                 onClick = onDone,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(16.dp)
-                    .heightIn(min = 52.dp),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(16.dp)
+                        .heightIn(min = 52.dp),
             ) {
                 Text(stringResource(R.string.common_done), fontWeight = FontWeight.SemiBold)
             }
@@ -121,7 +123,10 @@ fun WorkoutCompleteScreen(
                     CompletionCheckmark()
                     Text(
                         text = stringResource(R.string.summary_title),
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                        style =
+                            MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.semantics { heading() },
                     )
@@ -135,11 +140,16 @@ fun WorkoutCompleteScreen(
                     if (improvedCount > 0) {
                         IconLabel(
                             icon = Icons.AutoMirrored.Filled.TrendingUp,
-                            text = pluralStringResource(R.plurals.summary_improved_exercises, improvedCount, improvedCount),
+                            text =
+                                pluralStringResource(
+                                    R.plurals.summary_improved_exercises,
+                                    improvedCount,
+                                    improvedCount,
+                                ),
                             color = improvedColor,
-                            modifier = Modifier
-                                .background(improvedBackground, CircleShape)
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            modifier =
+                                Modifier.background(improvedBackground, CircleShape)
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
                         )
                     }
                 }
@@ -172,7 +182,9 @@ fun WorkoutCompleteScreen(
             }
             items(summary.exercises, key = { it.variantId }) { entry ->
                 val variant = state.snapshot.variants.firstOrNull { it.id == entry.variantId }
-                val name = state.snapshot.exercises.firstOrNull { it.id == variant?.exerciseId }?.name ?: "—"
+                val name =
+                    state.snapshot.exercises.firstOrNull { it.id == variant?.exerciseId }?.name
+                        ?: "—"
                 ExerciseSummaryCard(entry, name, variant, workout.weightUnit, improvedColor)
             }
         }
@@ -188,10 +200,19 @@ fun WorkoutCompleteScreen(
 private fun KeyFigures(summary: WorkoutSummary, unit: WeightUnit, energy: @Composable () -> Unit) {
     GymSectionCard {
         // Wraps instead of cutting off values at large font sizes.
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            KeyFigure(stringResource(R.string.summary_duration), AppFormatting.formatDuration(summary.durationSeconds))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            KeyFigure(
+                stringResource(R.string.summary_duration),
+                AppFormatting.formatDuration(summary.durationSeconds),
+            )
             KeyFigure(stringResource(R.string.summary_working_sets), "${summary.workingSetCount}")
-            KeyFigure(stringResource(R.string.summary_volume), AppFormatting.formatVolume(summary.tonnage, unit))
+            KeyFigure(
+                stringResource(R.string.summary_volume),
+                AppFormatting.formatVolume(summary.tonnage, unit),
+            )
         }
         energy()
     }
@@ -201,7 +222,11 @@ private fun KeyFigures(summary: WorkoutSummary, unit: WeightUnit, energy: @Compo
 private fun KeyFigure(label: String, value: String) {
     Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
         Text(value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -217,7 +242,10 @@ private fun ExerciseSummaryCard(
     val kind = variant?.weightKind ?: WeightKind.absolute
     GymSectionCard(modifier = Modifier.semantics(mergeDescendants = true) {}) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(name, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
+            Text(
+                name,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            )
             if (!variant?.equipment.isNullOrBlank()) {
                 Text(
                     text = AppFormatting.localizedEquipment(variant!!.equipment, isGerman),
@@ -226,13 +254,18 @@ private fun ExerciseSummaryCard(
                 )
             }
             Text(
-                text = entry.workingSets.joinToString(" · ") { AppFormatting.formatSetCompact(it, kind, unit) },
+                text =
+                    entry.workingSets.joinToString(" · ") {
+                        AppFormatting.formatSetCompact(it, kind, unit)
+                    },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             entry.improvements.forEach { improvement ->
                 IconLabel(
-                    icon = if (improvement.isRecord) Icons.Filled.EmojiEvents else Icons.AutoMirrored.Filled.TrendingUp,
+                    icon =
+                        if (improvement.isRecord) Icons.Filled.EmojiEvents
+                        else Icons.AutoMirrored.Filled.TrendingUp,
                     text = AppFormatting.improvementText(improvement, kind, unit, isGerman),
                     color = improvedColor,
                 )
@@ -249,14 +282,23 @@ private fun ExerciseSummaryCard(
 }
 
 @Composable
-private fun IconLabel(icon: ImageVector, text: String, color: Color, modifier: Modifier = Modifier) {
+private fun IconLabel(
+    icon: ImageVector,
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = color)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = color,
+        )
     }
 }
 
@@ -273,7 +315,9 @@ private fun CompletionCheckmark() {
 
     LaunchedEffect(Unit) {
         if (reduceMotion) return@LaunchedEffect
-        launch { scale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
+        launch {
+            scale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow))
+        }
         burst.animateTo(1f, tween(RAY_MILLIS, delayMillis = 150, easing = LinearOutSlowInEasing))
     }
 
@@ -297,15 +341,20 @@ private fun CompletionCheckmark() {
         }
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .graphicsLayer {
-                    scaleX = scale.value
-                    scaleY = scale.value
-                }
-                .size(88.dp)
-                .background(GymThemeTokens.SolidGreen, CircleShape),
+            modifier =
+                Modifier.graphicsLayer {
+                        scaleX = scale.value
+                        scaleY = scale.value
+                    }
+                    .size(88.dp)
+                    .background(GymThemeTokens.SolidGreen, CircleShape),
         ) {
-            Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(56.dp))
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(56.dp),
+            )
         }
     }
 }

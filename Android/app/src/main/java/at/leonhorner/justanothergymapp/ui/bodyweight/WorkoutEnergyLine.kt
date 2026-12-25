@@ -42,8 +42,10 @@ internal fun WorkoutEnergyLine(
             )
         }
         if (estimate?.isBodyWeightOutdated == true) {
-            val day = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
-                .format(estimate.bodyWeight.measuredAt)
+            val day =
+                DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                    .withZone(ZoneId.systemDefault())
+                    .format(estimate.bodyWeight.measuredAt)
             val weight = AppFormatting.formatWeight(estimate.bodyWeight.weight, unit = unit)
             Hint(stringResource(R.string.energy_outdated_weight, weight, day), onLogWeight)
         } else if (bodyWeights.isEmpty()) {
@@ -56,15 +58,19 @@ internal fun WorkoutEnergyLine(
 private fun Hint(text: String, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.CenterStart,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(
-                role = Role.Button,
-                onClickLabel = stringResource(R.string.body_weight_add),
-                onClick = onClick,
-            )
-            .heightIn(min = 48.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.body_weight_add),
+                    onClick = onClick,
+                )
+                .heightIn(min = 48.dp),
     ) {
-        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

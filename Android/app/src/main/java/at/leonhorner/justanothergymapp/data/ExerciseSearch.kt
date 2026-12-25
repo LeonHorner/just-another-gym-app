@@ -10,9 +10,11 @@ object ExerciseSearch {
         val term = query.trim()
         return exercises
             .filter { exercise ->
-                term.isEmpty() || contains(exercise.name, term) ||
+                term.isEmpty() ||
+                    contains(exercise.name, term) ||
                     (exercise.primaryMuscles + exercise.secondaryMuscles).any { muscle ->
-                        contains(muscle, term) || contains(AppFormatting.localizedMuscle(muscle, isGerman), term)
+                        contains(muscle, term) ||
+                            contains(AppFormatting.localizedMuscle(muscle, isGerman), term)
                     }
             }
             .sortedBy { it.name.lowercase() }
@@ -22,5 +24,8 @@ object ExerciseSearch {
     fun contains(text: String, term: String): Boolean = fold(text).contains(fold(term))
 
     private fun fold(text: String): String =
-        Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase(Locale.ROOT).replace("ß", "ss")
+        Normalizer.normalize(text, Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .lowercase(Locale.ROOT)
+            .replace("ß", "ss")
 }

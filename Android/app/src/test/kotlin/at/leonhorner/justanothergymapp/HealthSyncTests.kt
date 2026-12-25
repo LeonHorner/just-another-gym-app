@@ -15,6 +15,9 @@ import at.leonhorner.justanothergymapp.health.HealthClient
 import at.leonhorner.justanothergymapp.health.HealthFeature
 import at.leonhorner.justanothergymapp.health.HealthProblem
 import at.leonhorner.justanothergymapp.health.HealthSync
+import java.io.File
+import java.time.Instant
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -22,9 +25,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
-import java.time.Instant
-import java.util.UUID
 
 class HealthSyncTests {
     /** Keeps records like Health Connect: one per id. */
@@ -38,6 +38,7 @@ class HealthSyncTests {
         var records = emptyList<HealthBodyWeight>()
 
         override fun availability() = availability
+
         override suspend fun allowedFeatures() = allowed
 
         override suspend fun write(workout: HealthWorkout) {
@@ -63,8 +64,7 @@ class HealthSyncTests {
         override suspend fun bodyWeights(since: Instant) = records.filter { it.measuredAt > since }
     }
 
-    @TempDir
-    lateinit var folder: File
+    @TempDir lateinit var folder: File
 
     private val now = Instant.parse("2026-12-24T08:00:00Z")
     private val client = FakeClient()
@@ -78,9 +78,11 @@ class HealthSyncTests {
         health = makeSync()
     }
 
-    private fun makeSync() = HealthSync(store, client, backend, CoroutineScope(Dispatchers.Unconfined)) { "Push" }
+    private fun makeSync() =
+        HealthSync(store, client, backend, CoroutineScope(Dispatchers.Unconfined)) { "Push" }
 
-    private fun session(duration: Int = 3600) = WorkoutSession(startedAt = now.minusSeconds(7200), durationSeconds = duration)
+    private fun session(duration: Int = 3600) =
+        WorkoutSession(startedAt = now.minusSeconds(7200), durationSeconds = duration)
 
     private fun bodyWeights() = store.state.value.snapshot.bodyWeights
 
@@ -175,7 +177,8 @@ class HealthSyncTests {
 
     @Test
     fun bodyWeightsAreReadOnceAndNotWrittenBack() {
-        client.records = listOf(HealthBodyWeight(UUID.randomUUID(), "scale.1", now.minusSeconds(60), 78.2))
+        client.records =
+            listOf(HealthBodyWeight(UUID.randomUUID(), "scale.1", now.minusSeconds(60), 78.2))
         health.turnOn(HealthFeature.WRITE_BODY_WEIGHT)
         health.turnOn(HealthFeature.READ_BODY_WEIGHT)
         health.sync()
@@ -213,7 +216,8 @@ class HealthSyncTests {
 
     @Test
     fun turningOffTheBodyWeightCanAlsoRemoveItFromHealthConnect() {
-        listOf(HealthFeature.WORKOUTS, HealthFeature.CALORIES, HealthFeature.WRITE_BODY_WEIGHT).forEach(health::turnOn)
+        listOf(HealthFeature.WORKOUTS, HealthFeature.CALORIES, HealthFeature.WRITE_BODY_WEIGHT)
+            .forEach(health::turnOn)
         store.saveBodyWeight(BodyWeightEntry(measuredAt = now, weight = 80.0))
         assertEquals(true, health.hasRecords(HealthFeature.WRITE_BODY_WEIGHT))
 
@@ -292,7 +296,8 @@ class HealthSyncTests {
     fun aFailedDeletionIsRepeatedEvenWhenEverythingIsTurnedOff() {
         health.turnOn(HealthFeature.WRITE_BODY_WEIGHT)
         store.saveBodyWeight(BodyWeightEntry(measuredAt = now, weight = 80.0))
-        client.availability = HealthAvailability.entries.first { it != HealthAvailability.AVAILABLE }
+        client.availability =
+            HealthAvailability.entries.first { it != HealthAvailability.AVAILABLE }
         health.turnOffBodyWeight(deletesRecords = true)
         assertEquals(1, client.weights.size)
 
@@ -305,7 +310,10 @@ class HealthSyncTests {
     fun ownRecordsFoundInHealthConnectCanBeDeletedAgain() {
         val entry = BodyWeightEntry(measuredAt = now, weight = 80.0)
         client.weights[entry.id] = entry
-        client.records = listOf(HealthBodyWeight(UUID.randomUUID(), HealthRecordId.bodyWeight(entry.id), now, 80.0))
+        client.records =
+            listOf(
+                HealthBodyWeight(UUID.randomUUID(), HealthRecordId.bodyWeight(entry.id), now, 80.0)
+            )
         health.turnOn(HealthFeature.WRITE_BODY_WEIGHT)
         health.turnOn(HealthFeature.READ_BODY_WEIGHT)
         assertEquals(listOf(entry), bodyWeights())

@@ -36,8 +36,8 @@ import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 
 /**
- * Shown instead of the app while the stored data cannot be read. The data stays untouched: the user can
- * keep a copy of it, try again, or start empty, which moves the unreadable file aside.
+ * Shown instead of the app while the stored data cannot be read. The data stays untouched: the user
+ * can keep a copy of it, try again, or start empty, which moves the unreadable file aside.
  */
 @Composable
 fun DataRecoveryScreen(store: GymStore, failure: String) {
@@ -45,24 +45,28 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
     var showStartEmptyDialog by rememberSaveable { mutableStateOf(false) }
     var problem by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val saveCopyLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        val data = store.unreadableDataFile
-        if (uri != null && data != null) {
-            problem = runCatching {
-                val output = context.contentResolver.openOutputStream(uri) ?: error("Could not write file.")
-                output.use { target -> data.inputStream().use { it.copyTo(target) } }
-            }.exceptionOrNull()?.let { it.message ?: context.getString(R.string.recovery_copy_failed) }
+    val saveCopyLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/json")
+        ) { uri ->
+            val data = store.unreadableDataFile
+            if (uri != null && data != null) {
+                problem =
+                    runCatching {
+                        val output =
+                            context.contentResolver.openOutputStream(uri)
+                                ?: error("Could not write file.")
+                        output.use { target -> data.inputStream().use { it.copyTo(target) } }
+                    }
+                        .exceptionOrNull()
+                        ?.let { it.message ?: context.getString(R.string.recovery_copy_failed) }
+            }
         }
-    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+            modifier =
+                Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
@@ -92,10 +96,16 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
             }
             OutlinedButton(
                 onClick = {
-                    problem = runCatching {
-                        val data = store.unreadableDataFile ?: error("The data file is missing.")
-                        context.startActivity(BackupSharing.unreadableDataChooser(context, data))
-                    }.exceptionOrNull()?.let { it.message ?: context.getString(R.string.recovery_copy_failed) }
+                    problem =
+                        runCatching {
+                            val data =
+                                store.unreadableDataFile ?: error("The data file is missing.")
+                            context.startActivity(
+                                BackupSharing.unreadableDataChooser(context, data)
+                            )
+                        }
+                            .exceptionOrNull()
+                            ?.let { it.message ?: context.getString(R.string.recovery_copy_failed) }
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -105,15 +115,23 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
                 onClick = {
                     store.reload()
                     // After a successful load the app replaces this screen.
-                    problem = context.getString(R.string.recovery_still_unreadable)
-                        .takeIf { store.state.value.loadFailure != null }
+                    problem =
+                        context.getString(R.string.recovery_still_unreadable).takeIf {
+                            store.state.value.loadFailure != null
+                        }
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.recovery_retry))
             }
-            TextButton(onClick = { showStartEmptyDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.recovery_start_empty), color = MaterialTheme.colorScheme.error)
+            TextButton(
+                onClick = { showStartEmptyDialog = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    stringResource(R.string.recovery_start_empty),
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
         }
     }

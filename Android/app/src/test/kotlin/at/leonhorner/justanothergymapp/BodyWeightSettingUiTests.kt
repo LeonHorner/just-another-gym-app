@@ -13,7 +13,6 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import at.leonhorner.justanothergymapp.core.health.HealthBodyWeight
 import at.leonhorner.justanothergymapp.core.health.HealthWorkout
@@ -55,20 +54,29 @@ import org.robolectric.annotation.Config
 class BodyWeightSettingUiTests {
     private class FakeClient : HealthClient {
         val weights = mutableSetOf<UUID>()
+
         override fun availability() = HealthAvailability.AVAILABLE
+
         override suspend fun allowedFeatures() = HealthFeature.entries.toSet()
+
         override suspend fun write(workout: HealthWorkout) = Unit
+
         override suspend fun deleteWorkout(sessionId: UUID) = Unit
-        override suspend fun write(entry: BodyWeightEntry) { weights += entry.id }
-        override suspend fun deleteBodyWeight(entryId: UUID) { weights -= entryId }
+
+        override suspend fun write(entry: BodyWeightEntry) {
+            weights += entry.id
+        }
+
+        override suspend fun deleteBodyWeight(entryId: UUID) {
+            weights -= entryId
+        }
+
         override suspend fun bodyWeights(since: Instant) = emptyList<HealthBodyWeight>()
     }
 
-    @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @get:Rule
-    val folder = TemporaryFolder()
+    @get:Rule val folder = TemporaryFolder()
 
     private val client = FakeClient()
     private lateinit var store: GymStore
@@ -80,17 +88,40 @@ class BodyWeightSettingUiTests {
         store = GymStore(GymLocalStorage(folder.root), LocalMediaStorage(folder.root), { now })
         // The calendar is only offered after the first workout.
         store.saveSession(WorkoutSession(startedAt = noon(1), durationSeconds = 3600))
-        health = HealthSync(store, client, InMemoryPreferenceBackend(), CoroutineScope(Dispatchers.Unconfined)) { "" }
-        val manager = ActiveWorkoutSessionManager(compose.activity, store, ActiveWorkoutDraftStore(File(folder.root, "draft.json")))
+        health =
+            HealthSync(
+                store,
+                client,
+                InMemoryPreferenceBackend(),
+                CoroutineScope(Dispatchers.Unconfined),
+            ) {
+                ""
+            }
+        val manager =
+            ActiveWorkoutSessionManager(
+                compose.activity,
+                store,
+                ActiveWorkoutDraftStore(File(folder.root, "draft.json")),
+            )
         compose.setContent {
-            JustAnotherGymAppTheme { AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager, health = health) }
+            JustAnotherGymAppTheme {
+                AppShell(
+                    store,
+                    AppPreferences(InMemoryPreferenceBackend()),
+                    manager,
+                    health = health,
+                )
+            }
         }
     }
 
     private fun noon(day: Int): Instant =
         LocalDate.of(2026, 12, day).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
 
-    /** Touches do not reach the windows of sheets and dialogs in Robolectric, so buttons are triggered directly. */
+    /**
+     * Touches do not reach the windows of sheets and dialogs in Robolectric, so buttons are
+     * triggered directly.
+     */
     private fun SemanticsNodeInteraction.tap() {
         performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
@@ -100,7 +131,8 @@ class BodyWeightSettingUiTests {
 
     private fun day(name: String) = compose.onNodeWithContentDescription(name, substring = true)
 
-    private val switch get() = compose.onNode(isToggleable() and hasText("Track body weight"))
+    private val switch
+        get() = compose.onNode(isToggleable() and hasText("Track body weight"))
 
     @Test
     fun aWeightCanBeAddedAndDeletedInTheCalendar() {
@@ -109,7 +141,10 @@ class BodyWeightSettingUiTests {
         day("December 9, 2026").tap()
         tap("Log weight")
         tap("Save")
-        assertEquals(listOf(noon(7), noon(9)), store.state.value.snapshot.bodyWeights.map { it.measuredAt })
+        assertEquals(
+            listOf(noon(7), noon(9)),
+            store.state.value.snapshot.bodyWeights.map { it.measuredAt },
+        )
 
         day("December 9, 2026, rest day, Body weight").assertExists()
         compose.onNode(hasAnyAncestor(hasTestTag(CALENDAR_DAY_TAG)) and hasText("79.6 kg")).tap()

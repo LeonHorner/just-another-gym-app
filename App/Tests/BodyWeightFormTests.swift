@@ -8,7 +8,10 @@ import Testing
 @MainActor
 struct BodyWeightFormTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
-    private let latest = BodyWeightEntry(measuredAt: Date(timeIntervalSince1970: 1_799_900_000), weight: 78.2)
+    private let latest = BodyWeightEntry(
+        measuredAt: Date(timeIntervalSince1970: 1_799_900_000),
+        weight: 78.2
+    )
 
     private func value(_ form: BodyWeightForm) -> Double? {
         AppFormatting.parseDecimalInput(form.weightText)
@@ -16,7 +19,9 @@ struct BodyWeightFormTests {
 
     @Test("A new entry starts with the latest weight and the current time")
     func newEntry() throws {
-        let entry = try #require(BodyWeightForm(entry: nil, latest: latest, unit: .kg, now: now).entry)
+        let entry = try #require(
+            BodyWeightForm(entry: nil, latest: latest, unit: .kg, now: now).entry
+        )
 
         #expect(entry.weight == 78.2)
         #expect(entry.measuredAt == now)
@@ -52,7 +57,11 @@ struct BodyWeightFormTests {
         #expect(abs(changed.weight - 172.6 * WeightUnit.kilogramsPerPound) < 1e-9)
     }
 
-    @Test("Without a weight the first step shows a usual one", arguments: [WeightUnit.kg, .lb], [1, -1])
+    @Test(
+        "Without a weight the first step shows a usual one",
+        arguments: [WeightUnit.kg, .lb],
+        [1, -1]
+    )
     func firstStep(unit: WeightUnit, steps: Int) {
         var form = BodyWeightForm(entry: nil, latest: nil, unit: unit, now: now)
         form.move(by: steps)
@@ -71,11 +80,24 @@ struct BodyWeightFormTests {
         let calendar = Calendar.current
         let start = calendar.startOfDay(for: now)
         let earlier = try #require(calendar.date(byAdding: .day, value: -3, to: start))
-        let form = BodyWeightForm(entry: nil, latest: latest, unit: .kg, day: earlier, now: now, calendar: calendar)
+        let form = BodyWeightForm(
+            entry: nil,
+            latest: latest,
+            unit: .kg,
+            day: earlier,
+            now: now,
+            calendar: calendar
+        )
         #expect(form.measuredAt == calendar.date(byAdding: .day, value: -3, to: now))
 
         let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: start))
-        #expect(BodyWeightForm(entry: nil, latest: latest, unit: .kg, day: start, now: now).measuredAt <= now)
-        #expect(BodyWeightForm(entry: nil, latest: latest, unit: .kg, day: tomorrow, now: now).measuredAt == now)
+        #expect(
+            BodyWeightForm(entry: nil, latest: latest, unit: .kg, day: start, now: now).measuredAt
+                <= now
+        )
+        #expect(
+            BodyWeightForm(entry: nil, latest: latest, unit: .kg, day: tomorrow, now: now)
+                .measuredAt == now
+        )
     }
 }

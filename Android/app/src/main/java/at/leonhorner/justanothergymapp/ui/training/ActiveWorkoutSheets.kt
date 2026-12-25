@@ -66,10 +66,10 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.SetType
-import at.leonhorner.justanothergymapp.core.model.stepTarget
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.stepTarget
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
@@ -95,16 +95,22 @@ fun ActiveExerciseDetailSheet(
 ) {
     val state by store.state.collectAsState()
     val isGerman = AppFormatting.isGermanLocale()
-    val recentSessions = remember(variant?.id, state.snapshot.sessions) {
-        if (variant == null) emptyList()
-        else state.snapshot.sessions
-            .sortedByDescending { it.startedAt }
-            .mapNotNull { s ->
-                val sets = s.exercises.filter { it.variantId == variant.id }.flatMap { it.sets }.filter { it.type == SetType.working }
-                if (sets.isEmpty()) null else sets
-            }
-            .take(5)
-    }
+    val recentSessions =
+        remember(variant?.id, state.snapshot.sessions) {
+            if (variant == null) emptyList()
+            else
+                state.snapshot.sessions
+                    .sortedByDescending { it.startedAt }
+                    .mapNotNull { s ->
+                        val sets =
+                            s.exercises
+                                .filter { it.variantId == variant.id }
+                                .flatMap { it.sets }
+                                .filter { it.type == SetType.working }
+                        if (sets.isEmpty()) null else sets
+                    }
+                    .take(5)
+        }
 
     var showVariantEditor by remember { mutableStateOf(false) }
 
@@ -113,7 +119,9 @@ fun ActiveExerciseDetailSheet(
         onDismiss = onDismiss,
         actions = {
             if (variant != null) {
-                TextButton(onClick = { showVariantEditor = true }) { Text(stringResource(R.string.variants_edit)) }
+                TextButton(onClick = { showVariantEditor = true }) {
+                    Text(stringResource(R.string.variants_edit))
+                }
             }
         },
     ) { innerPadding ->
@@ -123,9 +131,14 @@ fun ActiveExerciseDetailSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val instructions = variant?.let(store::instructions)
-            val hasDetails = instructions != null || recentSessions.isNotEmpty() || exercise.description.isNotBlank() ||
-                exercise.primaryMuscles.isNotEmpty() || exercise.secondaryMuscles.isNotEmpty() ||
-                !variant?.settings.isNullOrBlank() || item.note.isNotBlank()
+            val hasDetails =
+                instructions != null ||
+                    recentSessions.isNotEmpty() ||
+                    exercise.description.isNotBlank() ||
+                    exercise.primaryMuscles.isNotEmpty() ||
+                    exercise.secondaryMuscles.isNotEmpty() ||
+                    !variant?.settings.isNullOrBlank() ||
+                    item.note.isNotBlank()
             if (!hasDetails) {
                 item {
                     GymEmptyStateCard(
@@ -145,7 +158,10 @@ fun ActiveExerciseDetailSheet(
             if (exercise.primaryMuscles.isNotEmpty() || exercise.secondaryMuscles.isNotEmpty()) {
                 item {
                     GymSectionCard(header = stringResource(R.string.exercises_primary_muscles)) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
                             exercise.primaryMuscles.forEach {
                                 GymTagPill(text = AppFormatting.localizedMuscle(it, isGerman))
                             }
@@ -171,7 +187,11 @@ fun ActiveExerciseDetailSheet(
                 item {
                     GymSectionCard(header = stringResource(R.string.variants_settings_label)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(
+                                Icons.Filled.Tune,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
                             Spacer(Modifier.width(8.dp))
                             Text(variant.settings, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -182,9 +202,14 @@ fun ActiveExerciseDetailSheet(
                 item {
                     GymSectionCard(header = stringResource(R.string.workout_recent_history)) {
                         recentSessions.forEachIndexed { idx, sets ->
-                            val summary = sets.joinToString("  ·  ") {
-                                AppFormatting.formatSetCompact(it, variant?.weightKind ?: WeightKind.absolute, weightUnit)
-                            }
+                            val summary =
+                                sets.joinToString("  ·  ") {
+                                    AppFormatting.formatSetCompact(
+                                        it,
+                                        variant?.weightKind ?: WeightKind.absolute,
+                                        weightUnit,
+                                    )
+                                }
                             Text(
                                 text = "${idx + 1}. $summary",
                                 style = MaterialTheme.typography.bodySmall,
@@ -233,7 +258,10 @@ fun DayOverviewSheet(
         onDismiss = onDismiss,
         actions = {
             IconButton(onClick = onAddExercise) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.plans_add_exercise))
+                Icon(
+                    Icons.Filled.Add,
+                    contentDescription = stringResource(R.string.plans_add_exercise),
+                )
             }
         },
         bottomBar = {
@@ -247,18 +275,22 @@ fun DayOverviewSheet(
                 }
                 FilledTonalButton(
                     onClick = onFinish,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .heightIn(min = 48.dp),
+                    colors =
+                        ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .heightIn(min = 48.dp),
                 ) {
                     Icon(Icons.Filled.Flag, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.workout_finish_button), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        stringResource(R.string.workout_finish_button),
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
         },
@@ -270,48 +302,80 @@ fun DayOverviewSheet(
         ) {
             itemsIndexed(workout.exercises, key = { _, item -> item.id }) { idx, item ->
                 SwipeToRemove(
-                    onRemove = { controller.removeExercise(controller.state.value.exercises.indexOfFirst { it.id == item.id }) },
+                    onRemove = {
+                        controller.removeExercise(
+                            controller.state.value.exercises.indexOfFirst { it.id == item.id }
+                        )
+                    }
                 ) {
                     GymSectionCard(
-                        modifier = Modifier.clickable {
-                            controller.selectExercise(idx)
-                            onDismiss()
-                        },
+                        modifier =
+                            Modifier.clickable {
+                                controller.selectExercise(idx)
+                                onDismiss()
+                            }
                     ) {
-                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             GymTagPill(text = controller.pillLabel(idx))
                             Spacer(Modifier.width(8.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = exerciseNameById[item.exerciseId] ?: "—",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    textDecoration = if (item.isSkipped) TextDecoration.LineThrough else null,
+                                    style =
+                                        MaterialTheme.typography.titleSmall.copy(
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
+                                    textDecoration =
+                                        if (item.isSkipped) TextDecoration.LineThrough else null,
                                 )
-                                val done = item.sets.count { it.type == SetType.working && it.isCompleted }
+                                val done =
+                                    item.sets.count { it.type == SetType.working && it.isCompleted }
                                 val total = item.sets.count { it.type == SetType.working }
                                 Text(
-                                    text = listOfNotNull(
-                                        storeState.variantLabel(item.variantId),
-                                        if (item.isSkipped) stringResource(R.string.workout_skipped) else "$done/$total",
-                                    ).joinToString(" · "),
+                                    text =
+                                        listOfNotNull(
+                                                storeState.variantLabel(item.variantId),
+                                                if (item.isSkipped)
+                                                    stringResource(R.string.workout_skipped)
+                                                else "$done/$total",
+                                            )
+                                            .joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             val earlier = workout.exercises.stepTarget(idx, later = false)
                             val later = workout.exercises.stepTarget(idx, later = true)
-                            IconButton(enabled = earlier != null, onClick = { earlier?.let { controller.moveExercise(idx, it) } }) {
-                                Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.common_move_up))
+                            IconButton(
+                                enabled = earlier != null,
+                                onClick = { earlier?.let { controller.moveExercise(idx, it) } },
+                            ) {
+                                Icon(
+                                    Icons.Filled.ArrowUpward,
+                                    contentDescription = stringResource(R.string.common_move_up),
+                                )
                             }
-                            IconButton(enabled = later != null, onClick = { later?.let { controller.moveExercise(idx, it) } }) {
-                                Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.common_move_down))
+                            IconButton(
+                                enabled = later != null,
+                                onClick = { later?.let { controller.moveExercise(idx, it) } },
+                            ) {
+                                Icon(
+                                    Icons.Filled.ArrowDownward,
+                                    contentDescription = stringResource(R.string.common_move_down),
+                                )
                             }
                             IconButton(onClick = { controller.toggleSkipExercise(idx) }) {
                                 Icon(
-                                    if (item.isSkipped) Icons.AutoMirrored.Filled.Undo else Icons.Filled.SkipNext,
-                                    contentDescription = stringResource(
-                                        if (item.isSkipped) R.string.workout_restore_exercise else R.string.workout_skip,
-                                    ),
+                                    if (item.isSkipped) Icons.AutoMirrored.Filled.Undo
+                                    else Icons.Filled.SkipNext,
+                                    contentDescription =
+                                        stringResource(
+                                            if (item.isSkipped) R.string.workout_restore_exercise
+                                            else R.string.workout_skip
+                                        ),
                                 )
                             }
                         }
@@ -319,7 +383,10 @@ fun DayOverviewSheet(
                 }
             }
             item {
-                FilledTonalButton(onClick = onAddExercise, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                FilledTonalButton(
+                    onClick = onAddExercise,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
                     Icon(Icons.Filled.Add, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.plans_add_exercise))
@@ -334,40 +401,54 @@ fun DayOverviewSheet(
 private fun SwipeToRemove(onRemove: () -> Unit, content: @Composable () -> Unit) {
     val currentOnRemove by rememberUpdatedState(onRemove)
     val removeLabel = stringResource(R.string.workout_remove_exercise)
-    val state = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) currentOnRemove()
-            // The row leaves the list on its own. Staying settled keeps it visible when the removal is undone.
-            false
-        },
-    )
+    val state =
+        rememberSwipeToDismissBoxState(
+            confirmValueChange = { value ->
+                if (value == SwipeToDismissBoxValue.EndToStart) currentOnRemove()
+                // The row leaves the list on its own. Staying settled keeps it visible when the
+                // removal is undone.
+                false
+            }
+        )
     SwipeToDismissBox(
         state = state,
         enableDismissFromStartToEnd = false,
         backgroundContent = {
             Box(
                 contentAlignment = Alignment.CenterEnd,
-                modifier = Modifier
-                    .fillMaxSize()
-                    // Only while swiping, otherwise the color shows at the rounded corners of the row.
-                    .background(
-                        if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
-                            MaterialTheme.colorScheme.errorContainer
-                        } else {
-                            Color.Transparent
-                        },
-                        MaterialTheme.shapes.large,
-                    )
-                    .padding(horizontal = 20.dp),
+                modifier =
+                    Modifier.fillMaxSize()
+                        // Only while swiping, otherwise the color shows at the rounded corners of
+                        // the row.
+                        .background(
+                            if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                                MaterialTheme.colorScheme.errorContainer
+                            } else {
+                                Color.Transparent
+                            },
+                            MaterialTheme.shapes.large,
+                        )
+                        .padding(horizontal = 20.dp),
             ) {
                 if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
-                    Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                    )
                 }
             }
         },
-        modifier = Modifier.semantics {
-            customActions = listOf(CustomAccessibilityAction(removeLabel) { currentOnRemove(); true })
-        },
+        modifier =
+            Modifier.semantics {
+                customActions =
+                    listOf(
+                        CustomAccessibilityAction(removeLabel) {
+                            currentOnRemove()
+                            true
+                        }
+                    )
+            },
     ) {
         content()
     }
@@ -398,8 +479,9 @@ fun LinkSupersetSheet(
                 val hasOtherExercise = workout.exercises.size >= 2
                 Text(
                     stringResource(
-                        if (hasOtherExercise) R.string.workout_superset_hint else R.string.workout_superset_needs_two,
-                    ),
+                        if (hasOtherExercise) R.string.workout_superset_hint
+                        else R.string.workout_superset_needs_two
+                    )
                 )
                 if (!hasOtherExercise) {
                     FilledTonalButton(onClick = onAddExercise, modifier = Modifier.fillMaxWidth()) {
@@ -422,7 +504,8 @@ fun LinkSupersetSheet(
                     }
                 }
                 workout.exercises.forEachIndexed { idx, ex ->
-                    val isPartner = ex.supersetGroup != null && ex.supersetGroup == currentItem?.supersetGroup
+                    val isPartner =
+                        ex.supersetGroup != null && ex.supersetGroup == currentItem?.supersetGroup
                     if (idx != currentIndex && !isPartner) {
                         TextButton(
                             onClick = {
@@ -434,7 +517,8 @@ fun LinkSupersetSheet(
                             Icon(Icons.Filled.Link, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = "${controller.pillLabel(idx)}. ${exerciseNameById[ex.exerciseId] ?: "—"}",
+                                text =
+                                    "${controller.pillLabel(idx)}. ${exerciseNameById[ex.exerciseId] ?: "—"}",
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -456,7 +540,8 @@ fun FinishWorkoutSheet(
     onDismiss: () -> Unit,
 ) {
     val workout by controller.state.collectAsState()
-    val elapsedSecs = Duration.between(workout.startedAt, controller.now()).seconds.toInt().coerceAtLeast(0)
+    val elapsedSecs =
+        Duration.between(workout.startedAt, controller.now()).seconds.toInt().coerceAtLeast(0)
     var isConfirmingDiscard by remember { mutableStateOf(false) }
 
     if (isConfirmingDiscard) {
@@ -464,16 +549,29 @@ fun FinishWorkoutSheet(
             onDismissRequest = { isConfirmingDiscard = false },
             title = { Text(stringResource(R.string.workout_discard_title)) },
             text = {
-                Text(pluralStringResource(R.plurals.workout_discard_message, workout.loggedSetCount, workout.loggedSetCount))
+                Text(
+                    pluralStringResource(
+                        R.plurals.workout_discard_message,
+                        workout.loggedSetCount,
+                        workout.loggedSetCount,
+                    )
+                )
             },
             confirmButton = {
                 TextButton(
                     onClick = onDiscard,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(R.string.workout_discard_confirm)) }
+                    colors =
+                        ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        ),
+                ) {
+                    Text(stringResource(R.string.workout_discard_confirm))
+                }
             },
             dismissButton = {
-                TextButton(onClick = { isConfirmingDiscard = false }) { Text(stringResource(R.string.common_cancel)) }
+                TextButton(onClick = { isConfirmingDiscard = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             },
         )
         return
@@ -484,24 +582,47 @@ fun FinishWorkoutSheet(
         title = { Text(stringResource(R.string.workout_finish_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.workout_finish_sets, workout.completedWorkingSetCount, workout.totalWorkingSetCount))
-                Text(stringResource(R.string.workout_finish_duration, AppFormatting.formatDuration(elapsedSecs)))
+                Text(
+                    stringResource(
+                        R.string.workout_finish_sets,
+                        workout.completedWorkingSetCount,
+                        workout.totalWorkingSetCount,
+                    )
+                )
+                Text(
+                    stringResource(
+                        R.string.workout_finish_duration,
+                        AppFormatting.formatDuration(elapsedSecs),
+                    )
+                )
                 if (!workout.hasLoggedSet) Text(stringResource(R.string.workout_finish_needs_set))
             }
         },
         // Stacked, because the labels do not fit side by side in every language and font size.
         confirmButton = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Button(enabled = workout.hasLoggedSet, onClick = onSave, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Button(
+                    enabled = workout.hasLoggedSet,
+                    onClick = onSave,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
                     Text(stringResource(R.string.workout_save_button))
                 }
-                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
                     Text(stringResource(R.string.workout_continue_button))
                 }
                 if (workout.canDiscard) {
                     TextButton(
-                        onClick = { if (workout.hasLoggedSet) isConfirmingDiscard = true else onDiscard() },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        onClick = {
+                            if (workout.hasLoggedSet) isConfirmingDiscard = true else onDiscard()
+                        },
+                        colors =
+                            ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            ),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
                         Text(stringResource(R.string.workout_discard_button))

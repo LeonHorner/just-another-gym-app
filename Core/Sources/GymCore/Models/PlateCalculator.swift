@@ -39,15 +39,21 @@ extension Variant {
     }
 
     /// The plates of `plateSet` for a logged weight. Total weights include the base weight, added ones do not.
-    public func plateBreakdown(forLoggedWeight loggedWeight: Double?, plateSet: PlateSet) -> PlateBreakdown? {
-        guard usesPlateCalculator, let loading = plateLoading, let loggedWeight, loggedWeight.isFinite else {
+    public func plateBreakdown(forLoggedWeight loggedWeight: Double?, plateSet: PlateSet)
+        -> PlateBreakdown?
+    {
+        guard usesPlateCalculator, let loading = plateLoading, let loggedWeight,
+            loggedWeight.isFinite
+        else {
             return nil
         }
         let base = weightKind == .absolute ? baseWeight ?? 0 : 0
         let sides = loading == .perSide ? 2 : 1
         let stacks = PlateCalculator.plates(
             for: max(0, loggedWeight - base) / Double(sides),
-            from: plateSet.plates.map { Plate(weight: $0.weight, count: $0.count.map { $0 / sides }) }
+            from: plateSet.plates.map {
+                Plate(weight: $0.weight, count: $0.count.map { $0 / sides })
+            }
         )
         let loaded = stacks.reduce(0) { $0 + $1.weight * Double($1.count) }
         return PlateBreakdown(
@@ -81,7 +87,9 @@ enum PlateCalculator {
         for (index, count) in search(for: max(0, remaining), from: left).enumerated() {
             counts[index] += count
         }
-        return zip(plates, counts).filter { $1 > 0 }.map { PlateBreakdown.Stack(weight: $0.weight, count: $1) }
+        return zip(plates, counts).filter { $1 > 0 }.map {
+            PlateBreakdown.Stack(weight: $0.weight, count: $1)
+        }
     }
 
     private static func search(for target: Double, from plates: [Plate]) -> [Int] {
@@ -92,7 +100,11 @@ enum PlateCalculator {
         let amounts = plates.map { Int(($0.weight * scale).rounded()) }
         // One more plate than needed can be nearer than one less.
         let limit = Int((target + heaviest.weight) * scale)
-        let step = max(amounts.reduce(0, greatestCommonDivisor), (limit + maximumSteps - 1) / maximumSteps, 1)
+        let step = max(
+            amounts.reduce(0, greatestCommonDivisor),
+            (limit + maximumSteps - 1) / maximumSteps,
+            1
+        )
         let sizes = amounts.map { Int((Double($0) / Double(step)).rounded()) }
 
         // reachable[index] tells which sums the plates from `index` on can form.
@@ -100,14 +112,20 @@ enum PlateCalculator {
         reachable[plates.count] = [Bool](repeating: false, count: limit / step + 1)
         reachable[plates.count][0] = true
         for index in plates.indices.reversed() {
-            reachable[index] = sums(adding: sizes[index], count: plates[index].count, to: reachable[index + 1])
+            reachable[index] = sums(
+                adding: sizes[index],
+                count: plates[index].count,
+                to: reachable[index + 1]
+            )
         }
 
         let targetSum = target * scale / Double(step)
         var sum = 0
         for candidate in reachable[0].indices where reachable[0][candidate] {
             // The small margin keeps the lower sum when both are equally near.
-            if abs(Double(candidate) - targetSum) < abs(Double(sum) - targetSum) - 1e-6 { sum = candidate }
+            if abs(Double(candidate) - targetSum) < abs(Double(sum) - targetSum) - 1e-6 {
+                sum = candidate
+            }
         }
 
         return plates.indices.map { index in

@@ -49,7 +49,9 @@ struct PlanAndLibraryEditingTests {
 
     @Test("Exercises are linked and separated with their neighbor and moved one at a time")
     func supersets() {
-        let original = draft(TrainingDay(name: "Legs", exercises: [exercise(), exercise(), exercise()]))
+        let original = draft(
+            TrainingDay(name: "Legs", exercises: [exercise(), exercise(), exercise()])
+        )
         let ids = original.days[0].exercises.map(\.exerciseId)
         var edited = original
 
@@ -96,7 +98,9 @@ struct PlanAndLibraryEditingTests {
         var edited = draft(TrainingDay(name: "Push", exercises: [exercise()]))
         edited.days[0].name = "  "
 
-        let version = edited.version(createdAt: fixedNow, reasonFallback: "Changed") { "Day \($0 + 1)" }
+        let version = edited.version(createdAt: fixedNow, reasonFallback: "Changed") {
+            "Day \($0 + 1)"
+        }
 
         #expect(version.reason == "Changed")
         #expect(version.days.map(\.name) == ["Day 1"])

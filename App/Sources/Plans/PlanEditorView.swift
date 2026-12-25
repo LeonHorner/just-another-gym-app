@@ -48,14 +48,23 @@ struct PlanEditorView: View {
                 }
 
                 Section {
-                    Picker(String(appLocalized: "Plan duration"), selection: $draft.durationCycles) {
+                    Picker(String(appLocalized: "Plan duration"), selection: $draft.durationCycles)
+                    {
                         Text(AppFormatting.formatPlanDuration(nil)).tag(Int?.none)
-                        ForEach(1...max(Self.maxDurationCycles, draft.durationCycles ?? 0), id: \.self) { cycles in
+                        ForEach(
+                            1...max(Self.maxDurationCycles, draft.durationCycles ?? 0),
+                            id: \.self
+                        ) { cycles in
                             Text(AppFormatting.formatPlanDuration(cycles)).tag(Int?.some(cycles))
                         }
                     }
                 } footer: {
-                    Text(String(appLocalized: "A cycle ends once every training day is trained or skipped."))
+                    Text(
+                        String(
+                            appLocalized:
+                                "A cycle ends once every training day is trained or skipped."
+                        )
+                    )
                 }
 
                 ForEach(Array(draft.days.enumerated()), id: \.element.id) { dayIdx, day in
@@ -67,7 +76,10 @@ struct PlanEditorView: View {
                         newDayName = ""
                         showAddDayAlert = true
                     } label: {
-                        Label(String(appLocalized: "Add training day"), systemImage: "calendar.badge.plus")
+                        Label(
+                            String(appLocalized: "Add training day"),
+                            systemImage: "calendar.badge.plus"
+                        )
                     }
                 }
 
@@ -82,12 +94,17 @@ struct PlanEditorView: View {
                 }
             }
             .dismissibleKeyboard()
-            .navigationTitle(existingPlan == nil ? String(appLocalized: "New plan") : String(appLocalized: "Edit plan"))
+            .navigationTitle(
+                existingPlan == nil
+                    ? String(appLocalized: "New plan") : String(appLocalized: "Edit plan")
+            )
             .confirmsDiscardingChanges(draft.hasChanges(from: original)) { dismiss() }
             .safeAreaInset(edge: .bottom) {
                 if draft.canUndoRemoval {
                     UndoBanner(
-                        message: draft.removedDay ? String(appLocalized: "Day removed") : String(appLocalized: "Exercise removed")
+                        message: draft.removedDay
+                            ? String(appLocalized: "Day removed")
+                            : String(appLocalized: "Exercise removed")
                     ) {
                         draft.undoRemoval()
                     } onDismiss: {
@@ -129,10 +146,12 @@ struct PlanEditorView: View {
             } message: {
                 Text(String(appLocalized: "Logged workouts and exercises stay intact."))
             }
-            .sheet(item: Binding(
-                get: { addExerciseForDayIndex.map(DayIndexWrapper.init) },
-                set: { if $0 == nil { addExerciseForDayIndex = nil } }
-            )) { wrapper in
+            .sheet(
+                item: Binding(
+                    get: { addExerciseForDayIndex.map(DayIndexWrapper.init) },
+                    set: { if $0 == nil { addExerciseForDayIndex = nil } }
+                )
+            ) { wrapper in
                 AddExerciseSheet { exerciseId in
                     guard draft.days.indices.contains(wrapper.index) else { return }
                     draft.days[wrapper.index].exercises.append(
@@ -234,8 +253,11 @@ struct PlanEditorView: View {
 
     private func exerciseEditorRow(dayIndex: Int, exerciseIndex: Int) -> some View {
         let exId = draft.days[dayIndex].exercises[exerciseIndex].exerciseId
-        let exerciseName = store.snapshot.exercises.first { $0.id == exId }?.name ?? String(appLocalized: "Exercise")
-        let name = "\(draft.days[dayIndex].exercises.supersetLabels[exerciseIndex]). \(exerciseName)"
+        let exerciseName =
+            store.snapshot.exercises.first { $0.id == exId }?.name
+            ?? String(appLocalized: "Exercise")
+        let name =
+            "\(draft.days[dayIndex].exercises.supersetLabels[exerciseIndex]). \(exerciseName)"
         let setCount = draft.days[dayIndex].exercises[exerciseIndex].sets
         let range = draft.days[dayIndex].exercises[exerciseIndex].repRange
         let rest = draft.days[dayIndex].exercises[exerciseIndex].restSeconds ?? 90
@@ -263,7 +285,11 @@ struct PlanEditorView: View {
                         .foregroundStyle(.secondaryText)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            repPresetButtons(dayIndex: dayIndex, exerciseIndex: exerciseIndex, range: range)
+                            repPresetButtons(
+                                dayIndex: dayIndex,
+                                exerciseIndex: exerciseIndex,
+                                range: range
+                            )
                         }
                     }
                 }
@@ -334,7 +360,9 @@ struct PlanEditorView: View {
             withAnimation { draft.toggleSupersetWithNext(at: exerciseIndex, inDay: dayIndex) }
         } label: {
             Label(
-                isLinked ? String(appLocalized: "Split superset") : String(appLocalized: "Superset with next exercise"),
+                isLinked
+                    ? String(appLocalized: "Split superset")
+                    : String(appLocalized: "Superset with next exercise"),
                 systemImage: isLinked ? "link.badge.minus" : "link"
             )
             .font(.subheadline.weight(.semibold))
@@ -394,7 +422,8 @@ struct PlanEditorView: View {
         let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         let version = draft.version(
             createdAt: store.now(),
-            reasonFallback: existingPlan == nil ? String(appLocalized: "Initial plan") : String(appLocalized: "Updated plan"),
+            reasonFallback: existingPlan == nil
+                ? String(appLocalized: "Initial plan") : String(appLocalized: "Updated plan"),
             dayFallback: { String(appLocalized: "Day \($0 + 1)") }
         )
         if let existingPlan {
@@ -403,7 +432,11 @@ struct PlanEditorView: View {
             }
             store.setPlanDuration(draft.durationCycles, ofPlan: existingPlan.id)
         } else {
-            let created = store.createPlan(name: name, initialVersion: version, durationCycles: draft.durationCycles)
+            let created = store.createPlan(
+                name: name,
+                initialVersion: version,
+                durationCycles: draft.durationCycles
+            )
             store.setActivePlan(created.id)
         }
         dismiss()

@@ -24,11 +24,18 @@ struct TrainingCalendarModel: Sendable {
     /// Returns the first day of every month the calendar scrolls through, oldest first. Covers
     /// every session and body weight, the current month, the next one and at least the eleven months before.
     static func months(
-        now: Date, sessions: [WorkoutSession], bodyWeights: [BodyWeightEntry] = [], calendar: Calendar
+        now: Date,
+        sessions: [WorkoutSession],
+        bodyWeights: [BodyWeightEntry] = [],
+        calendar: Calendar
     ) -> [Date] {
         guard
             let currentMonth = startOfMonth(for: now, calendar: calendar),
-            let minimumStart = calendar.date(byAdding: .month, value: -minimumPastMonths, to: currentMonth),
+            let minimumStart = calendar.date(
+                byAdding: .month,
+                value: -minimumPastMonths,
+                to: currentMonth
+            ),
             let futureMonth = calendar.date(byAdding: .month, value: futureMonths, to: currentMonth)
         else { return [] }
 
@@ -104,7 +111,8 @@ struct TrainingCalendarModel: Sendable {
         calendar: Calendar
     ) -> [WorkoutSession] {
         let targetDay = calendar.startOfDay(for: day)
-        return allSessions
+        return
+            allSessions
             .filter { calendar.startOfDay(for: $0.startedAt) == targetDay }
             .sorted { $0.startedAt > $1.startedAt }
     }
@@ -115,7 +123,9 @@ struct TrainingCalendarModel: Sendable {
     }
 
     /// Returns the body weights of `day`, oldest first.
-    static func bodyWeights(on day: Date, from entries: [BodyWeightEntry], calendar: Calendar) -> [BodyWeightEntry] {
+    static func bodyWeights(on day: Date, from entries: [BodyWeightEntry], calendar: Calendar)
+        -> [BodyWeightEntry]
+    {
         entries
             .filter { calendar.isDate($0.measuredAt, inSameDayAs: day) }
             .sorted { $0.measuredAt < $1.measuredAt }
@@ -163,7 +173,10 @@ struct TrainingCalendarSheet: View {
         let sessions = store.snapshot.sessions
         let bodyWeights = tracksBodyWeight ? store.snapshot.bodyWeights : []
         let months = TrainingCalendarModel.months(
-            now: today, sessions: sessions, bodyWeights: bodyWeights, calendar: calendar
+            now: today,
+            sessions: sessions,
+            bodyWeights: bodyWeights,
+            calendar: calendar
         )
         let rows = TrainingCalendarModel.rows(for: months, calendar: calendar)
         let sessionCounts = TrainingCalendarModel.sessionCounts(from: sessions, calendar: calendar)
@@ -184,12 +197,17 @@ struct TrainingCalendarSheet: View {
                             $0.size.height
                         } action: { oldHeight, newHeight in
                             // The workouts of the selected day must not cover the day itself.
-                            guard newHeight < oldHeight, openedSession == nil, let selectedDate else { return }
+                            guard newHeight < oldHeight, openedSession == nil, let selectedDate
+                            else { return }
                             show(selectedDate, in: rows, anchor: nil, proxy: proxy)
                         }
                     if let selectedDate {
                         Divider()
-                        selectedDayPanel(day: selectedDate, sessions: sessions, bodyWeights: bodyWeights)
+                        selectedDayPanel(
+                            day: selectedDate,
+                            sessions: sessions,
+                            bodyWeights: bodyWeights
+                        )
                     }
                 }
                 .onGeometryChange(for: CGFloat.self) {
@@ -229,7 +247,12 @@ struct TrainingCalendarSheet: View {
     }
 
     /// Scrolls to the week of `day`; without an anchor only as far as needed to make it visible.
-    private func show(_ day: Date, in rows: [CalendarRow], anchor: UnitPoint?, proxy: ScrollViewProxy) {
+    private func show(
+        _ day: Date,
+        in rows: [CalendarRow],
+        anchor: UnitPoint?,
+        proxy: ScrollViewProxy
+    ) {
         guard let row = rows.first(where: { $0.contains(day) }) else { return }
         proxy.scrollTo(row, anchor: anchor)
     }
@@ -253,7 +276,11 @@ struct TrainingCalendarSheet: View {
         .accessibilityHidden(true)
     }
 
-    private func calendarList(rows: [CalendarRow], sessionCounts: [Date: Int], weighedDays: Set<Date>) -> some View {
+    private func calendarList(
+        rows: [CalendarRow],
+        sessionCounts: [Date: Int],
+        weighedDays: Set<Date>
+    ) -> some View {
         ScrollView {
             LazyVStack(spacing: 6) {
                 ForEach(rows, id: \.self) { row in
@@ -297,7 +324,9 @@ struct TrainingCalendarSheet: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private func weekRow(days: [Date?], sessionCounts: [Date: Int], weighedDays: Set<Date>) -> some View {
+    private func weekRow(days: [Date?], sessionCounts: [Date: Int], weighedDays: Set<Date>)
+        -> some View
+    {
         HStack(spacing: Self.columnSpacing) {
             ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                 if let day {
@@ -329,7 +358,10 @@ struct TrainingCalendarSheet: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .foregroundStyle(isSelected ? Color.white : date > today ? Color.secondaryText : Color.primary)
+                    .foregroundStyle(
+                        isSelected
+                            ? Color.white : date > today ? Color.secondaryText : Color.primary
+                    )
                     .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 4 : 0)
                     .frame(minWidth: 30, minHeight: 30)
                     .background {
@@ -361,21 +393,34 @@ struct TrainingCalendarSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(dayAccessibilityLabel(date: date, sessionCount: sessionCount, hasBodyWeight: hasBodyWeight))
+        .accessibilityLabel(
+            dayAccessibilityLabel(
+                date: date,
+                sessionCount: sessionCount,
+                hasBodyWeight: hasBodyWeight
+            )
+        )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     /// Workouts and body weights of the selected day: as high as needed, but at most half of the sheet.
     private func selectedDayPanel(
-        day: Date, sessions allSessions: [WorkoutSession], bodyWeights: [BodyWeightEntry]
+        day: Date,
+        sessions allSessions: [WorkoutSession],
+        bodyWeights: [BodyWeightEntry]
     ) -> some View {
-        let sessions = TrainingCalendarModel.sessions(on: day, from: allSessions, calendar: calendar)
+        let sessions = TrainingCalendarModel.sessions(
+            on: day,
+            from: allSessions,
+            calendar: calendar
+        )
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 selectedDayTitle(day: day, sessionCount: sessions.count)
                 // With accessibility text sizes the whole panel scrolls instead.
-                if sessions.count <= Self.maxVisibleSessions || dynamicTypeSize.isAccessibilitySize {
+                if sessions.count <= Self.maxVisibleSessions || dynamicTypeSize.isAccessibilitySize
+                {
                     sessionRows(sessions)
                 } else {
                     // The first rows are only measured: they set the height in which all rows scroll.
@@ -390,7 +435,13 @@ struct TrainingCalendarSheet: View {
                         }
                 }
                 if tracksBodyWeight {
-                    ForEach(TrainingCalendarModel.bodyWeights(on: day, from: bodyWeights, calendar: calendar)) { entry in
+                    ForEach(
+                        TrainingCalendarModel.bodyWeights(
+                            on: day,
+                            from: bodyWeights,
+                            calendar: calendar
+                        )
+                    ) { entry in
                         bodyWeightRow(entry)
                     }
                     if day <= today {
@@ -458,9 +509,11 @@ struct TrainingCalendarSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(appLocalized: "Body weight"))
                         .font(.body.weight(.semibold))
-                    Text(AppFormatting.formatDate(entry.measuredAt, date: .omitted, time: .shortened))
-                        .font(.caption)
-                        .foregroundStyle(.secondaryText)
+                    Text(
+                        AppFormatting.formatDate(entry.measuredAt, date: .omitted, time: .shortened)
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondaryText)
                 }
                 Spacer()
                 Text(AppFormatting.formatWeight(entry.weight, unit: store.weightUnit))
@@ -490,10 +543,16 @@ struct TrainingCalendarSheet: View {
 
     /// The count moves below the date when large text leaves no room beside it.
     private func selectedDayTitle(day: Date, sessionCount: Int) -> some View {
-        let date = Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(AppFormatting.dateLocale)))
-            .font(.headline)
+        let date = Text(
+            day.formatted(
+                .dateTime.weekday(.wide).day().month(.wide).locale(AppFormatting.dateLocale)
+            )
+        )
+        .font(.headline)
         let count = Text(
-            sessionCount == 0 ? String(appLocalized: "No workout") : AppFormatting.formatSessionCount(sessionCount)
+            sessionCount == 0
+                ? String(appLocalized: "No workout")
+                : AppFormatting.formatSessionCount(sessionCount)
         )
         .font(.subheadline)
         .foregroundStyle(.secondaryText)
@@ -523,7 +582,10 @@ struct TrainingCalendarSheet: View {
                         openedSession = session
                     } label: {
                         HStack {
-                            VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? 4 : 2) {
+                            VStack(
+                                alignment: .leading,
+                                spacing: dynamicTypeSize.isAccessibilitySize ? 4 : 2
+                            ) {
                                 Text(store.workoutTitle(for: session))
                                     .font(.body.weight(.semibold))
                                     .foregroundStyle(.primary)
@@ -586,7 +648,8 @@ struct TrainingCalendarSheet: View {
         return parts.joined(separator: " · ")
     }
 
-    private func dayAccessibilityLabel(date: Date, sessionCount: Int, hasBodyWeight: Bool) -> String {
+    private func dayAccessibilityLabel(date: Date, sessionCount: Int, hasBodyWeight: Bool) -> String
+    {
         let label = trainingAccessibilityLabel(date: date, sessionCount: sessionCount)
         return hasBodyWeight ? "\(label), \(String(appLocalized: "Body weight"))" : label
     }

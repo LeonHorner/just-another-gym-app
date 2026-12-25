@@ -3,12 +3,6 @@
 package at.leonhorner.justanothergymapp.core.export
 
 import at.leonhorner.justanothergymapp.core.model.UuidSerializer
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.UseSerializers
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.File
@@ -21,6 +15,12 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** Errors raised for a file that is no complete backup with photos and videos. */
 sealed class MediaBackupException(message: String) : Exception(message) {
@@ -32,7 +32,10 @@ sealed class MediaBackupException(message: String) : Exception(message) {
 
     /** A valid archive that uses compression. */
     class Unsupported : MediaBackupException("The archive uses an unsupported format.")
-    class UnsupportedVersion(val version: Int) : MediaBackupException("Unsupported media backup formatVersion: $version")
+
+    class UnsupportedVersion(val version: Int) :
+        MediaBackupException("Unsupported media backup formatVersion: $version")
+
     class TooLarge : MediaBackupException("The backup is larger than 4 GB.")
 
     /** A file changed while it was added. */
@@ -48,7 +51,10 @@ data class MediaBackupFile(
     /** Lower case and without a dot. */
     val fileExtension: String,
 ) {
-    /** Place of the file in the archive. It follows from the id, so an archive cannot name another place. */
+    /**
+     * Place of the file in the archive. It follows from the id, so an archive cannot name another
+     * place.
+     */
     val path: String
         get() = "media/$id.$fileExtension"
 
@@ -66,7 +72,9 @@ data class MediaBackupFile(
         fun idOfStoredFile(name: String): UUID? {
             val text = name.substringBefore('.')
             // `fromString` also accepts shorter texts.
-            return runCatching { UUID.fromString(text) }.getOrNull()?.takeIf { it.toString() == text.lowercase() }
+            return runCatching { UUID.fromString(text) }
+                .getOrNull()
+                ?.takeIf { it.toString() == text.lowercase() }
         }
     }
 }
@@ -75,10 +83,11 @@ data class MediaBackupFile(
 private data class MediaManifest(val formatVersion: Int, val files: List<MediaBackupFile>)
 
 /**
- * A backup with photos and videos: a ZIP archive with the backup, the list of media and the media files, as
- * described in `spec/media-backup.schema.json`.
+ * A backup with photos and videos: a ZIP archive with the backup, the list of media and the media
+ * files, as described in `spec/media-backup.schema.json`.
  */
-class MediaBackup private constructor(
+class MediaBackup
+private constructor(
     private val archive: ZipFile,
     /** The backup as defined by `spec/export.schema.json`. */
     val document: String,
@@ -88,17 +97,22 @@ class MediaBackup private constructor(
     fun size(file: MediaBackupFile): Long = archive.getEntry(file.path)?.size ?: 0
 
     /**
-     * Copies a media file to [output]. The copy must not be used before this returns, because the checksum is
-     * checked at the end.
+     * Copies a media file to [output]. The copy must not be used before this returns, because the
+     * checksum is checked at the end.
      */
     fun copy(file: MediaBackupFile, output: OutputStream) {
         val entry = archive.getEntry(file.path) ?: throw MediaBackupException.Incomplete()
         archive.copy(entry, output)
     }
 
-    /** The files that an import adds: those of a variant in [variantIds] whose id is not on the device yet. */
+    /**
+     * The files that an import adds: those of a variant in [variantIds] whose id is not on the
+     * device yet.
+     */
     fun filesToAdd(existingIds: Set<UUID>, variantIds: Set<UUID>): List<MediaBackupFile> =
-        files.filter { it.id !in existingIds && it.variantId in variantIds }
+        files.filter {
+            it.id !in existingIds && it.variantId in variantIds
+        }
 
     override fun close() = archive.close()
 
@@ -120,9 +134,9 @@ class MediaBackup private constructor(
             prefix.size >= 2 && prefix[0] == 0x50.toByte() && prefix[1] == 0x4B.toByte()
 
         /**
-         * Writes a backup without loading a media file into memory. The files are stored without compression,
-         * because photos and videos are already compressed. [open] is called twice for each file, because its
-         * size and checksum come before its content. [output] is not closed.
+         * Writes a backup without loading a media file into memory. The files are stored without
+         * compression, because photos and videos are already compressed. [open] is called twice for
+         * each file, because its size and checksum come before its content. [output] is not closed.
          */
         fun write(
             document: String,
@@ -132,12 +146,19 @@ class MediaBackup private constructor(
         ) {
             val files = media.distinctBy { it.id }
             if (files.size + 2 > MAXIMUM_ENTRY_COUNT) throw MediaBackupException.TooLarge()
-            val manifest = json.encodeToString(MediaManifest.serializer(), MediaManifest(CURRENT_VERSION, files))
+            val manifest =
+                json.encodeToString(
+                    MediaManifest.serializer(),
+                    MediaManifest(CURRENT_VERSION, files),
+                )
             val archive = ZipOutputStream(output)
             var total = 0L
             fun add(name: String, open: () -> InputStream) {
                 val checksum = CRC32()
-                val size = open().use { it.readChunks { chunk, count -> checksum.update(chunk, 0, count) } }
+                val size =
+                    open().use {
+                        it.readChunks { chunk, count -> checksum.update(chunk, 0, count) }
+                    }
                 // The headers of a file need less than 200 bytes.
                 total += size + 200
                 if (total >= MAXIMUM_SIZE) throw MediaBackupException.TooLarge()
@@ -160,18 +181,23 @@ class MediaBackup private constructor(
             archive.finish()
         }
 
-        /** Opens a backup and reads its list of media. The media files are checked when they are copied. */
+        /**
+         * Opens a backup and reads its list of media. The media files are checked when they are
+         * copied.
+         */
         fun open(file: File): MediaBackup {
-            val archive = try {
-                ZipFile(file)
-            } catch (_: ZipException) {
-                throw MediaBackupException.Damaged()
-            }
+            val archive =
+                try {
+                    ZipFile(file)
+                } catch (_: ZipException) {
+                    throw MediaBackupException.Damaged()
+                }
             try {
                 check(archive, file.length())
                 val manifest = manifest(archive.text(MANIFEST_NAME))
                 val files = manifest.files.distinctBy { it.id }
-                if (files.any { !it.isValid || archive.getEntry(it.path) == null }) throw MediaBackupException.Incomplete()
+                if (files.any { !it.isValid || archive.getEntry(it.path) == null })
+                    throw MediaBackupException.Incomplete()
                 return MediaBackup(archive, archive.text(DOCUMENT_NAME), files)
             } catch (e: Exception) {
                 archive.close()
@@ -182,16 +208,25 @@ class MediaBackup private constructor(
         /** A forged archive cannot unpack to more than it holds. */
         private fun check(archive: ZipFile, length: Long) {
             val entries = archive.entries().toList()
-            if (entries.any { it.method != ZipEntry.STORED }) throw MediaBackupException.Unsupported()
-            val isConsistent = entries.all { it.size >= 0 && it.size == it.compressedSize } &&
-                entries.sumOf { it.size } <= length &&
-                entries.distinctBy { it.name }.size == entries.size
+            if (entries.any { it.method != ZipEntry.STORED })
+                throw MediaBackupException.Unsupported()
+            val isConsistent =
+                entries.all { it.size >= 0 && it.size == it.compressedSize } &&
+                    entries.sumOf { it.size } <= length &&
+                    entries.distinctBy { it.name }.size == entries.size
             if (!isConsistent) throw MediaBackupException.Damaged()
         }
 
         private fun manifest(text: String): MediaManifest {
-            val version = runCatching { json.parseToJsonElement(text).jsonObject["formatVersion"]?.jsonPrimitive?.intOrNull }
-                .getOrNull() ?: throw MediaBackupException.Incomplete()
+            val version =
+                runCatching {
+                    json
+                        .parseToJsonElement(text)
+                        .jsonObject["formatVersion"]
+                        ?.jsonPrimitive
+                        ?.intOrNull
+                }
+                    .getOrNull() ?: throw MediaBackupException.Incomplete()
             if (version != CURRENT_VERSION) throw MediaBackupException.UnsupportedVersion(version)
             return runCatching { json.decodeFromString(MediaManifest.serializer(), text) }
                 .getOrElse { throw MediaBackupException.Incomplete() }
@@ -208,18 +243,20 @@ class MediaBackup private constructor(
         /** Java does not check the checksum of a file that is stored without compression. */
         private fun ZipFile.copy(entry: ZipEntry, output: OutputStream) {
             val checksum = CRC32()
-            val input = try {
-                getInputStream(entry) ?: throw MediaBackupException.Damaged()
-            } catch (_: IOException) {
-                throw MediaBackupException.Damaged()
-            }
+            val input =
+                try {
+                    getInputStream(entry) ?: throw MediaBackupException.Damaged()
+                } catch (_: IOException) {
+                    throw MediaBackupException.Damaged()
+                }
             val size = input.use {
                 it.readChunks { chunk, count ->
                     checksum.update(chunk, 0, count)
                     output.write(chunk, 0, count)
                 }
             }
-            if (size != entry.size || checksum.value != entry.crc) throw MediaBackupException.Damaged()
+            if (size != entry.size || checksum.value != entry.crc)
+                throw MediaBackupException.Damaged()
         }
 
         private inline fun InputStream.readChunks(body: (ByteArray, Int) -> Unit): Long {

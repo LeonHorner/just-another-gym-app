@@ -21,8 +21,11 @@ struct PlanUpdateCard: View {
                 if update.isOpen(in: plan) {
                     offer
                 } else {
-                    Label(String(appLocalized: "Plan updated"), systemImage: "checkmark.circle.fill")
-                        .font(.body.weight(.semibold))
+                    Label(
+                        String(appLocalized: "Plan updated"),
+                        systemImage: "checkmark.circle.fill"
+                    )
+                    .font(.body.weight(.semibold))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -58,7 +61,8 @@ struct PlanUpdateCard: View {
             let changes = changeTexts.map { "• \($0)" }.joined(separator: "\n")
             Text(
                 String(
-                    appLocalized: "From now on, “\(update.day.name)” changes like this:\n\n\(changes)\n\nPast workouts stay as they are."
+                    appLocalized:
+                        "From now on, “\(update.day.name)” changes like this:\n\n\(changes)\n\nPast workouts stay as they are."
                 )
             )
         }
@@ -75,7 +79,10 @@ struct PlanUpdateCard: View {
 
     private func apply() {
         let date = AppFormatting.formatDate(workoutDate, date: .abbreviated, time: .omitted)
-        store.applyPlanUpdate(update, reason: String(appLocalized: "Updated after the workout on \(date)"))
+        store.applyPlanUpdate(
+            update,
+            reason: String(appLocalized: "Updated after the workout on \(date)")
+        )
     }
 }
 
@@ -95,15 +102,21 @@ extension AppFormatting {
         case .added(let exercise):
             return exercise.sets == 1
                 ? String(appLocalized: "\(name(exercise.exerciseId)) added with 1 set")
-                : String(appLocalized: "\(name(exercise.exerciseId)) added with \(exercise.sets) sets")
+                : String(
+                    appLocalized: "\(name(exercise.exerciseId)) added with \(exercise.sets) sets"
+                )
         case .removed(let exercise):
             return String(appLocalized: "\(name(exercise)) removed")
         case .order(let exerciseIds):
-            return String(appLocalized: "New order: \(exerciseIds.map(name).joined(separator: ", "))")
+            return String(
+                appLocalized: "New order: \(exerciseIds.map(name).joined(separator: ", "))"
+            )
         case .supersets(let groups) where groups.isEmpty:
             return String(appLocalized: "Supersets split")
         case .supersets(let groups):
-            let supersets = groups.map { $0.map(name).joined(separator: " + ") }.joined(separator: ", ")
+            let supersets = groups.map { $0.map(name).joined(separator: " + ") }.joined(
+                separator: ", "
+            )
             return String(appLocalized: "Supersets: \(supersets)")
         }
     }

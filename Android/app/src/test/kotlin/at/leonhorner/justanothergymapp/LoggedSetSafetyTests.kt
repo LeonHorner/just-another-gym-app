@@ -28,8 +28,7 @@ import org.junit.jupiter.api.io.TempDir
 
 /** Sets that were checked off must always end up in the saved workout. */
 class LoggedSetSafetyTests {
-    @TempDir
-    lateinit var directory: File
+    @TempDir lateinit var directory: File
 
     private lateinit var store: GymStore
     private lateinit var gym: Gym
@@ -40,11 +39,12 @@ class LoggedSetSafetyTests {
 
     @BeforeEach
     fun createStore() {
-        store = GymStore(
-            storage = GymLocalStorage(directory),
-            mediaStorage = LocalMediaStorage(directory),
-            now = { Instant.parse("2026-12-22T10:00:00Z") },
-        )
+        store =
+            GymStore(
+                storage = GymLocalStorage(directory),
+                mediaStorage = LocalMediaStorage(directory),
+                now = { Instant.parse("2026-12-22T10:00:00Z") },
+            )
         gym = store.addGym("Main")!!
         press = store.saveExercise(Exercise(name = "Chest Press"))
         row = store.saveExercise(Exercise(name = "Cable Row"))
@@ -53,18 +53,36 @@ class LoggedSetSafetyTests {
     }
 
     private fun saveVariant(exercise: Exercise): Variant =
-        store.saveVariant(Variant(exerciseId = exercise.id, gymAvailability = GymAvailability.allGyms, equipment = "Machine", weightStep = 2.5))
+        store.saveVariant(
+            Variant(
+                exerciseId = exercise.id,
+                gymAvailability = GymAvailability.allGyms,
+                equipment = "Machine",
+                weightStep = 2.5,
+            )
+        )
 
     private fun startDay(vararg exercises: Exercise, sets: Int = 3): ActiveWorkoutController {
-        val day = TrainingDay(
-            name = "Day",
-            exercises = exercises.map { PlanExercise(exerciseId = it.id, sets = sets, repRange = RepRange.HYPERTROPHY) },
-        )
+        val day =
+            TrainingDay(
+                name = "Day",
+                exercises =
+                    exercises.map {
+                        PlanExercise(
+                            exerciseId = it.id,
+                            sets = sets,
+                            repRange = RepRange.HYPERTROPHY,
+                        )
+                    },
+            )
         return ActiveWorkoutController.startPlanDay(day, UUID.randomUUID(), gym.id, store)
     }
 
-    private fun ActiveWorkoutController.log(exerciseIndex: Int, setIndex: Int, weight: Double = 50.0) =
-        updateSet(exerciseIndex, setIndex, weight, 10, null, confirmCheckOff = true, store = store)
+    private fun ActiveWorkoutController.log(
+        exerciseIndex: Int,
+        setIndex: Int,
+        weight: Double = 50.0,
+    ) = updateSet(exerciseIndex, setIndex, weight, 10, null, confirmCheckOff = true, store = store)
 
     @Test
     fun aSetCannotBeLoggedBeforeAVariantIsChosen() {
@@ -92,7 +110,10 @@ class LoggedSetSafetyTests {
         controller.selectVariant(0, variant.id, store)
         controller.log(0, 0)
 
-        assertEquals(listOf(variant.id to 1), controller.buildSession().exercises.map { it.variantId to it.sets.size })
+        assertEquals(
+            listOf(variant.id to 1),
+            controller.buildSession().exercises.map { it.variantId to it.sets.size },
+        )
     }
 
     @Test
@@ -103,7 +124,10 @@ class LoggedSetSafetyTests {
 
         controller.toggleSkipExercise(0)
 
-        assertEquals(listOf(pressVariant.id to 2), controller.buildSession().exercises.map { it.variantId to it.sets.size })
+        assertEquals(
+            listOf(pressVariant.id to 2),
+            controller.buildSession().exercises.map { it.variantId to it.sets.size },
+        )
         assertEquals(2, controller.state.value.completedWorkingSetCount)
         assertEquals(5, controller.state.value.totalWorkingSetCount)
     }
@@ -166,9 +190,15 @@ class LoggedSetSafetyTests {
         controller.substituteExercise(0, row.id, store)
 
         val state = controller.state.value
-        assertEquals(listOf(press.id to 1, row.id to 2), state.exercises.map { it.exerciseId to it.sets.size })
+        assertEquals(
+            listOf(press.id to 1, row.id to 2),
+            state.exercises.map { it.exerciseId to it.sets.size },
+        )
         assertEquals(1, state.selectedExerciseIndex)
-        assertEquals(listOf(pressVariant.id to 1), controller.buildSession().exercises.map { it.variantId to it.sets.size })
+        assertEquals(
+            listOf(pressVariant.id to 1),
+            controller.buildSession().exercises.map { it.variantId to it.sets.size },
+        )
     }
 
     @Test
@@ -195,7 +225,9 @@ class LoggedSetSafetyTests {
 
         assertEquals(
             listOf(pressVariant.id to listOf(50.0), other.id to listOf(20.0)),
-            controller.buildSession().exercises.map { ex -> ex.variantId to ex.sets.map { it.weight } },
+            controller.buildSession().exercises.map { ex ->
+                ex.variantId to ex.sets.map { it.weight }
+            },
         )
     }
 
@@ -207,22 +239,32 @@ class LoggedSetSafetyTests {
 
         controller.selectVariant(0, other.id, store)
 
-        assertEquals(listOf(other.id to 1), controller.buildSession().exercises.map { it.variantId to it.sets.size })
+        assertEquals(
+            listOf(other.id to 1),
+            controller.buildSession().exercises.map { it.variantId to it.sets.size },
+        )
         // Without a suggestion the open sets start with the logged weight.
-        assertEquals(listOf(50.0, 50.0, 50.0), controller.state.value.exercises.single().sets.map { it.weight })
+        assertEquals(
+            listOf(50.0, 50.0, 50.0),
+            controller.state.value.exercises.single().sets.map { it.weight },
+        )
     }
 
     @Test
     fun correctingTooFewRepsBringsTheFormerWeightBack() {
         store.saveSession(sessionAt80())
-        for (correct in listOf<(ActiveWorkoutController) -> Unit>(
-            { it.updateSet(0, 0, 80.0, 10, null, confirmCheckOff = false, store = store) },
-            { it.toggleCheckOff(0, 0, store) },
-        )) {
+        for (correct in
+            listOf<(ActiveWorkoutController) -> Unit>(
+                { it.updateSet(0, 0, 80.0, 10, null, confirmCheckOff = false, store = store) },
+                { it.toggleCheckOff(0, 0, store) },
+            )) {
             val controller = startDay(press)
             val rationale = controller.state.value.exercises.single().rationale
             controller.updateSet(0, 0, 80.0, 1, null, confirmCheckOff = true, store = store)
-            assertEquals(listOf(77.5, 77.5), controller.state.value.exercises.single().sets.drop(1).map { it.weight })
+            assertEquals(
+                listOf(77.5, 77.5),
+                controller.state.value.exercises.single().sets.drop(1).map { it.weight },
+            )
 
             correct(controller)
 
@@ -242,12 +284,22 @@ class LoggedSetSafetyTests {
         controller.updateSet(0, 2, 65.0, 10, null, confirmCheckOff = false, store = store)
         controller.updateSet(0, 1, 70.0, 10, null, confirmCheckOff = true, store = store)
 
-        assertEquals(listOf(80.0, 70.0, 65.0), controller.state.value.exercises.single().sets.map { it.weight })
+        assertEquals(
+            listOf(80.0, 70.0, 65.0),
+            controller.state.value.exercises.single().sets.map { it.weight },
+        )
     }
 
-    private fun sessionAt80() = WorkoutSession(
-        startedAt = Instant.parse("2026-12-20T10:00:00Z"),
-        durationSeconds = 1800,
-        exercises = listOf(SessionExercise(variantId = pressVariant.id, sets = List(3) { WorkoutSet(SetType.working, 80.0, 9) })),
-    )
+    private fun sessionAt80() =
+        WorkoutSession(
+            startedAt = Instant.parse("2026-12-20T10:00:00Z"),
+            durationSeconds = 1800,
+            exercises =
+                listOf(
+                    SessionExercise(
+                        variantId = pressVariant.id,
+                        sets = List(3) { WorkoutSet(SetType.working, 80.0, 9) },
+                    )
+                ),
+        )
 }

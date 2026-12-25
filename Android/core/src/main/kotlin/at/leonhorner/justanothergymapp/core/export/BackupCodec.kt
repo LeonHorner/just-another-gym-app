@@ -14,19 +14,22 @@ import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.adaptingWeightUnitTo
 import at.leonhorner.justanothergymapp.core.model.convertedToKilograms
+import java.time.Instant
+import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import java.time.Instant
-import java.util.UUID
 
 /** Errors raised when decoding or validating a versioned JSON backup file. */
 sealed class BackupException(message: String) : Exception(message) {
     class InvalidJson(detail: String) : BackupException("Invalid JSON: $detail")
-    class UnsupportedVersion(val version: Int) : BackupException("Unsupported backup formatVersion: $version")
+
+    class UnsupportedVersion(val version: Int) :
+        BackupException("Unsupported backup formatVersion: $version")
+
     data object MissingFormatVersion : BackupException("Missing required field 'formatVersion'.")
 }
 
@@ -35,7 +38,10 @@ sealed class BackupException(message: String) : Exception(message) {
 data class BackupDocument(
     val formatVersion: Int = ExportFormat.CURRENT_VERSION,
     val exportedAt: Instant,
-    /** Unit of all weights in the document. Exports use kilograms; [BackupCodec.decode] converts older ones. */
+    /**
+     * Unit of all weights in the document. Exports use kilograms; [BackupCodec.decode] converts
+     * older ones.
+     */
     val weightUnit: WeightUnit,
     /** The user's default unit, or `null` in older exports, where it is [weightUnit]. */
     val defaultWeightUnit: WeightUnit? = null,
@@ -48,25 +54,30 @@ data class BackupDocument(
 ) {
     /** Converts this document into a [GymDataSnapshot]. */
     val snapshot: GymDataSnapshot
-        get() = GymDataSnapshot(
-            weightUnit = defaultWeightUnit ?: weightUnit,
-            gyms = gyms,
-            exercises = exercises,
-            variants = variants.map { it.normalized() },
-            plans = plans,
-            sessions = sessions,
-            bodyWeights = bodyWeights,
-        )
+        get() =
+            GymDataSnapshot(
+                weightUnit = defaultWeightUnit ?: weightUnit,
+                gyms = gyms,
+                exercises = exercises,
+                variants = variants.map { it.normalized() },
+                plans = plans,
+                sessions = sessions,
+                bodyWeights = bodyWeights,
+            )
 
-    /** The same document with the first entry of every id, see [GymDataSnapshot.keepingFirstEntryOfEachId]. */
-    internal fun keepingFirstEntryOfEachId(): BackupDocument = copy(
-        gyms = gyms.distinctBy { it.id },
-        exercises = exercises.distinctBy { it.id },
-        variants = variants.distinctBy { it.id },
-        plans = plans.distinctBy { it.id },
-        sessions = sessions.distinctBy { it.id },
-        bodyWeights = bodyWeights.distinctBy { it.id },
-    )
+    /**
+     * The same document with the first entry of every id, see
+     * [GymDataSnapshot.keepingFirstEntryOfEachId].
+     */
+    internal fun keepingFirstEntryOfEachId(): BackupDocument =
+        copy(
+            gyms = gyms.distinctBy { it.id },
+            exercises = exercises.distinctBy { it.id },
+            variants = variants.distinctBy { it.id },
+            plans = plans.distinctBy { it.id },
+            sessions = sessions.distinctBy { it.id },
+            bodyWeights = bodyWeights.distinctBy { it.id },
+        )
 
     /** The same document with all weights in kilograms. */
     internal fun convertedToKilograms(): BackupDocument {
@@ -101,12 +112,22 @@ data class BackupMergePreview(
     val warnings: List<String>,
 ) {
     val totalAdditions: Int
-        get() = addedGyms.size + addedExercises.size + addedVariants.size + addedPlans.size + addedSessions.size +
-            addedBodyWeights.size
+        get() =
+            addedGyms.size +
+                addedExercises.size +
+                addedVariants.size +
+                addedPlans.size +
+                addedSessions.size +
+                addedBodyWeights.size
 
     val totalSkipped: Int
-        get() = skippedGymCount + skippedExerciseCount + skippedVariantCount + skippedPlanCount + skippedSessionCount +
-            skippedBodyWeightCount
+        get() =
+            skippedGymCount +
+                skippedExerciseCount +
+                skippedVariantCount +
+                skippedPlanCount +
+                skippedSessionCount +
+                skippedBodyWeightCount
 }
 
 /** Encodes, decodes, validates, and previews UUID-based merges for versioned JSON backups. */
@@ -131,18 +152,19 @@ object BackupCodec {
         exportedAt: Instant,
         prettyPrinted: Boolean = true,
     ): String {
-        val document = BackupDocument(
-            formatVersion = ExportFormat.CURRENT_VERSION,
-            exportedAt = exportedAt,
-            weightUnit = WeightUnit.kg,
-            defaultWeightUnit = snapshot.weightUnit,
-            gyms = snapshot.gyms,
-            exercises = snapshot.exercises,
-            variants = snapshot.variants.map { it.normalized() },
-            plans = snapshot.plans,
-            sessions = snapshot.sessions,
-            bodyWeights = snapshot.bodyWeights,
-        )
+        val document =
+            BackupDocument(
+                formatVersion = ExportFormat.CURRENT_VERSION,
+                exportedAt = exportedAt,
+                weightUnit = WeightUnit.kg,
+                defaultWeightUnit = snapshot.weightUnit,
+                gyms = snapshot.gyms,
+                exercises = snapshot.exercises,
+                variants = snapshot.variants.map { it.normalized() },
+                plans = snapshot.plans,
+                sessions = snapshot.sessions,
+                bodyWeights = snapshot.bodyWeights,
+            )
         return encode(document, prettyPrinted)
     }
 
@@ -153,36 +175,42 @@ object BackupCodec {
     }
 
     /**
-     * Decodes and validates a backup payload with all weights in kilograms. Unknown properties are ignored by
-     * design, and an id that occurs more than once keeps its first entry.
+     * Decodes and validates a backup payload with all weights in kilograms. Unknown properties are
+     * ignored by design, and an id that occurs more than once keeps its first entry.
      */
     fun decode(rawJson: String): BackupDocument {
-        val element = try {
-            compactJson.parseToJsonElement(rawJson)
-        } catch (e: Exception) {
-            throw BackupException.InvalidJson(e.message ?: "Malformed JSON")
-        }
+        val element =
+            try {
+                compactJson.parseToJsonElement(rawJson)
+            } catch (e: Exception) {
+                throw BackupException.InvalidJson(e.message ?: "Malformed JSON")
+            }
 
-        val obj = element as? JsonObject
-            ?: throw BackupException.InvalidJson("Top-level JSON value must be an object.")
+        val obj =
+            element as? JsonObject
+                ?: throw BackupException.InvalidJson("Top-level JSON value must be an object.")
 
         val versionElement = obj["formatVersion"] ?: throw BackupException.MissingFormatVersion
-        val version = try {
-            val primitive = versionElement.jsonPrimitive
-            if (primitive.isString) throw BackupException.InvalidJson("formatVersion must be an integer.")
-            primitive.intOrNull ?: throw BackupException.InvalidJson("formatVersion must be an integer.")
-        } catch (e: BackupException) {
-            throw e
-        } catch (_: Exception) {
-            throw BackupException.InvalidJson("formatVersion must be an integer.")
-        }
+        val version =
+            try {
+                val primitive = versionElement.jsonPrimitive
+                if (primitive.isString)
+                    throw BackupException.InvalidJson("formatVersion must be an integer.")
+                primitive.intOrNull
+                    ?: throw BackupException.InvalidJson("formatVersion must be an integer.")
+            } catch (e: BackupException) {
+                throw e
+            } catch (_: Exception) {
+                throw BackupException.InvalidJson("formatVersion must be an integer.")
+            }
 
         if (version != ExportFormat.CURRENT_VERSION) {
             throw BackupException.UnsupportedVersion(version)
         }
 
         return try {
-            compactJson.decodeFromString(BackupDocument.serializer(), rawJson)
+            compactJson
+                .decodeFromString(BackupDocument.serializer(), rawJson)
                 .keepingFirstEntryOfEachId()
                 .convertedToKilograms()
         } catch (e: Exception) {
@@ -202,7 +230,8 @@ object BackupCodec {
         keepingVariantIds: Set<UUID> = emptySet(),
     ): BackupMergePreview {
         val document = decode(rawJson)
-        val existing = standardExercises?.importBase(current, document.snapshot, keepingVariantIds) ?: current
+        val existing =
+            standardExercises?.importBase(current, document.snapshot, keepingVariantIds) ?: current
 
         val existingGymIds = existing.gyms.map { it.id }.toSet()
         val existingExerciseIds = existing.exercises.map { it.id }.toSet()
@@ -213,7 +242,8 @@ object BackupCodec {
 
         val addedGyms = document.gyms.filter { it.id !in existingGymIds }
         val addedExercises = document.exercises.filter { it.id !in existingExerciseIds }
-        val addedVariants = document.variants.filter { it.id !in existingVariantIds }.map { it.normalized() }
+        val addedVariants =
+            document.variants.filter { it.id !in existingVariantIds }.map { it.normalized() }
         val addedPlans = document.plans.filter { it.id !in existingPlanIds }
         val addedSessions = document.sessions.filter { it.id !in existingSessionIds }
         val addedBodyWeights = document.bodyWeights.filter { it.id !in existingBodyWeightIds }
@@ -241,7 +271,8 @@ object BackupCodec {
         preview: BackupMergePreview,
         existing: GymDataSnapshot,
     ): GymDataSnapshot {
-        val incoming = preview.document.snapshot.copy(gyms = preview.addedGyms).adaptingWeightUnitTo(existing)
+        val incoming =
+            preview.document.snapshot.copy(gyms = preview.addedGyms).adaptingWeightUnitTo(existing)
         return existing.copy(
             weightUnit = incoming.weightUnit,
             gyms = existing.gyms + incoming.gyms,

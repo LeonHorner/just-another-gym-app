@@ -12,7 +12,8 @@ struct WorkoutSummaryTests {
         values.map { WorkoutSet(type: .working, weight: $0.0, reps: $0.1) }
     }
 
-    private func session(day: Double, variantId: UUID, _ values: [(Double?, Int)]) -> WorkoutSession {
+    private func session(day: Double, variantId: UUID, _ values: [(Double?, Int)]) -> WorkoutSession
+    {
         WorkoutSession(
             startedAt: start.addingTimeInterval(day * 86_400),
             durationSeconds: 3600,
@@ -21,17 +22,29 @@ struct WorkoutSummaryTests {
     }
 
     /// Improvements of the last entry over all entries before it.
-    private func improvements(kind: WeightKind = .absolute, _ history: [[(Double?, Int)]]) -> [WorkoutImprovement] {
+    private func improvements(kind: WeightKind = .absolute, _ history: [[(Double?, Int)]])
+        -> [WorkoutImprovement]
+    {
         var trained = variant
         trained.weightKind = kind
-        let sessions = history.enumerated().map { session(day: Double($0.offset), variantId: trained.id, $0.element) }
-        let summary = WorkoutSummaryEngine.summarize(sessions[sessions.count - 1], sessions: sessions, variants: [trained])
+        let sessions = history.enumerated().map {
+            session(day: Double($0.offset), variantId: trained.id, $0.element)
+        }
+        let summary = WorkoutSummaryEngine.summarize(
+            sessions[sessions.count - 1],
+            sessions: sessions,
+            variants: [trained]
+        )
         return summary.exercises[0].improvements
     }
 
     @Test("counts working sets and tonnage without warm-ups, empty exercises and assistance")
     func keyFigures() {
-        let assisted = Variant(exerciseId: UUID(), equipment: "Assisted Dip Machine", weightKind: .assisted)
+        let assisted = Variant(
+            exerciseId: UUID(),
+            equipment: "Assisted Dip Machine",
+            weightKind: .assisted
+        )
         let skipped = Variant(exerciseId: UUID(), equipment: "Cable")
         let workout = WorkoutSession(
             startedAt: start,
@@ -39,14 +52,22 @@ struct WorkoutSummaryTests {
             exercises: [
                 SessionExercise(
                     variantId: variant.id,
-                    sets: [WorkoutSet(type: .warmUp, weight: 30, reps: 10)] + sets([(60, 10), (62.5, 8)])
+                    sets: [WorkoutSet(type: .warmUp, weight: 30, reps: 10)]
+                        + sets([(60, 10), (62.5, 8)])
                 ),
                 SessionExercise(variantId: assisted.id, sets: sets([(25, 10)])),
-                SessionExercise(variantId: skipped.id, sets: [WorkoutSet(type: .warmUp, weight: 10, reps: 8)]),
+                SessionExercise(
+                    variantId: skipped.id,
+                    sets: [WorkoutSet(type: .warmUp, weight: 10, reps: 8)]
+                ),
             ]
         )
 
-        let summary = WorkoutSummaryEngine.summarize(workout, sessions: [workout], variants: [variant, assisted, skipped])
+        let summary = WorkoutSummaryEngine.summarize(
+            workout,
+            sessions: [workout],
+            variants: [variant, assisted, skipped]
+        )
 
         #expect(summary.durationSeconds == 2700)
         #expect(summary.workingSetCount == 3)
@@ -76,7 +97,9 @@ struct WorkoutSummaryTests {
 
     @Test("a heavier top set below an older best is an improvement but no record")
     func moreWeightWithoutRecord() {
-        #expect(improvements([[(80, 10)], [(60, 10)], [(62.5, 8)]]) == [.moreWeight(from: 60, to: 62.5)])
+        #expect(
+            improvements([[(80, 10)], [(60, 10)], [(62.5, 8)]]) == [.moreWeight(from: 60, to: 62.5)]
+        )
     }
 
     @Test(
@@ -120,8 +143,14 @@ struct WorkoutSummaryTests {
 
     @Test("body weight variants compare repetitions only")
     func bodyweight() {
-        #expect(improvements(kind: .bodyweight, [[(nil, 8), (nil, 7)], [(nil, 9), (nil, 7)]]) == [.moreReps(1), .recordReps(9)])
-        #expect(improvements(kind: .bodyweight, [[(nil, 12)], [(nil, 8)], [(nil, 9)]]) == [.moreReps(1)])
+        #expect(
+            improvements(kind: .bodyweight, [[(nil, 8), (nil, 7)], [(nil, 9), (nil, 7)]]) == [
+                .moreReps(1), .recordReps(9),
+            ]
+        )
+        #expect(
+            improvements(kind: .bodyweight, [[(nil, 12)], [(nil, 8)], [(nil, 9)]]) == [.moreReps(1)]
+        )
     }
 
     @Test("compares only with sessions before the workout")
@@ -133,7 +162,11 @@ struct WorkoutSummaryTests {
             session(day: 0, variantId: variant.id, [(60, 8)]),
         ]
 
-        let summary = WorkoutSummaryEngine.summarize(workout, sessions: sessions, variants: [variant])
+        let summary = WorkoutSummaryEngine.summarize(
+            workout,
+            sessions: sessions,
+            variants: [variant]
+        )
 
         #expect(summary.exercises[0].improvements.contains(.moreWeight(from: 60, to: 62.5)))
         #expect(summary.exercises[0].improvements.contains(.recordWeight(62.5)))

@@ -23,8 +23,11 @@ struct MediaBackupArchiveTests {
 
     private func makeArchive(of media: [StoredMediaFile]) async throws -> URL {
         try await MediaBackupArchive.create(
-            document: Data("{}".utf8), media: media, options: MediaBackupOptions(),
-            in: exportFolder, fileName: "backup.zip"
+            document: Data("{}".utf8),
+            media: media,
+            options: MediaBackupOptions(),
+            in: exportFolder,
+            fileName: "backup.zip"
         )
     }
 
@@ -33,10 +36,11 @@ struct MediaBackupArchiveTests {
         // One pixel for each point, whatever the simulator uses.
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 10), format: format).image { context in
-            UIColor.red.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 20, height: 10))
-        }
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 10), format: format)
+            .image { context in
+                UIColor.red.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 20, height: 10))
+            }
         let url = folder.appending(path: "image.\(pathExtension)")
         let type = try #require(UTType(filenameExtension: pathExtension))
         let destination = try #require(
@@ -52,7 +56,11 @@ struct MediaBackupArchiveTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let archive = try await makeArchive(of: [makePhoto()])
 
-        let result = try await MediaBackupArchive.unpack(archive, existingIds: [], into: importFolder)
+        let result = try await MediaBackupArchive.unpack(
+            archive,
+            existingIds: [],
+            into: importFolder
+        )
 
         #expect(try MediaBackupArchive.isArchive(archive))
         #expect(result.document == Data("{}".utf8))
@@ -67,7 +75,11 @@ struct MediaBackupArchiveTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let archive = try await makeArchive(of: [makePhoto()])
 
-        let result = try await MediaBackupArchive.unpack(archive, existingIds: [photoId], into: importFolder)
+        let result = try await MediaBackupArchive.unpack(
+            archive,
+            existingIds: [photoId],
+            into: importFolder
+        )
 
         #expect(result.files.isEmpty)
         #expect(result.skippedCount == 1)
@@ -90,7 +102,10 @@ struct MediaBackupArchiveTests {
 
     @Test("an export that fails leaves nothing behind")
     func failedExportIsRemoved() async throws {
-        let missing = StoredMediaFile(variantId: variantId, url: folder.appending(path: "\(photoId.uuidString).jpg"))
+        let missing = StoredMediaFile(
+            variantId: variantId,
+            url: folder.appending(path: "\(photoId.uuidString).jpg")
+        )
 
         await #expect(throws: (any Error).self) {
             try await makeArchive(of: [missing])
@@ -105,12 +120,17 @@ struct MediaBackupArchiveTests {
         let png = try writeImage(pathExtension: "png")
         let converting = MediaBackupOptions(convertsFormats: true)
 
-        let converted = try #require(try await MediaConverter.copy(of: tiff, options: converting, in: folder))
+        let converted = try #require(
+            try await MediaConverter.copy(of: tiff, options: converting, in: folder)
+        )
 
         #expect(converted.pathExtension == "jpg")
         #expect(UIImage(contentsOfFile: converted.path)?.size == CGSize(width: 20, height: 10))
         #expect(try await MediaConverter.copy(of: png, options: converting, in: folder) == nil)
-        #expect(try await MediaConverter.copy(of: tiff, options: MediaBackupOptions(), in: folder) == nil)
+        #expect(
+            try await MediaConverter.copy(of: tiff, options: MediaBackupOptions(), in: folder)
+                == nil
+        )
     }
 
     @Test("a large video is reduced when that was chosen")
@@ -121,14 +141,22 @@ struct MediaBackupArchiveTests {
         try await writeVideo(to: video, width: 1920, height: 1080)
 
         let original = try await MediaConverter.copy(
-            of: video, options: MediaBackupOptions(convertsFormats: true), in: folder
+            of: video,
+            options: MediaBackupOptions(convertsFormats: true),
+            in: folder
         )
         let reduced = try #require(
-            try await MediaConverter.copy(of: video, options: MediaBackupOptions(reducesVideos: true), in: folder)
+            try await MediaConverter.copy(
+                of: video,
+                options: MediaBackupOptions(reducesVideos: true),
+                in: folder
+            )
         )
 
         #expect(original == nil)
-        let track = try #require(try await AVURLAsset(url: reduced).loadTracks(withMediaType: .video).first)
+        let track = try #require(
+            try await AVURLAsset(url: reduced).loadTracks(withMediaType: .video).first
+        )
         #expect(try await track.load(.naturalSize) == CGSize(width: 1280, height: 720))
         #expect(MediaConverter.size(of: reduced) < MediaConverter.size(of: video))
     }
@@ -139,11 +167,15 @@ struct MediaBackupArchiveTests {
         let input = AVAssetWriterInput(
             mediaType: .video,
             outputSettings: [
-                AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
+                AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width,
+                AVVideoHeightKey: height,
                 AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 40_000_000],
             ]
         )
-        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(
+            assetWriterInput: input,
+            sourcePixelBufferAttributes: nil
+        )
         writer.add(input)
         try #require(writer.startWriting())
         writer.startSession(atSourceTime: .zero)
@@ -157,13 +189,20 @@ struct MediaBackupArchiveTests {
             let pixels = try #require(buffer)
             CVPixelBufferLockBaseAddress(pixels, [])
             let count = CVPixelBufferGetDataSize(pixels) / 4
-            let base = try #require(CVPixelBufferGetBaseAddress(pixels)).assumingMemoryBound(to: UInt32.self)
+            let base = try #require(CVPixelBufferGetBaseAddress(pixels)).assumingMemoryBound(
+                to: UInt32.self
+            )
             for index in 0..<count {
                 state = state &* 1_664_525 &+ 1_013_904_223
                 base[index] = state
             }
             CVPixelBufferUnlockBaseAddress(pixels, [])
-            try #require(adaptor.append(pixels, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 10)))
+            try #require(
+                adaptor.append(
+                    pixels,
+                    withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 10)
+                )
+            )
         }
         input.markAsFinished()
         await writer.finishWriting()
@@ -181,13 +220,26 @@ struct MediaImportTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let exercise = Exercise(name: "Chest Press")
         let variant = Variant(exerciseId: exercise.id, equipment: "Machine")
-        let file = try #require(MediaBackupFile(id: UUID(), variantId: variant.id, fileExtension: "jpg"))
-        let other = try #require(MediaBackupFile(id: UUID(), variantId: UUID(), fileExtension: "jpg"))
+        let file = try #require(
+            MediaBackupFile(id: UUID(), variantId: variant.id, fileExtension: "jpg")
+        )
+        let other = try #require(
+            MediaBackupFile(id: UUID(), variantId: UUID(), fileExtension: "jpg")
+        )
         for file in [file, other] {
-            try Data("photo".utf8).write(to: folder.appending(path: LocalMediaStorage.filename(for: file)))
+            try Data("photo".utf8).write(
+                to: folder.appending(path: LocalMediaStorage.filename(for: file))
+            )
         }
-        let media = UnpackedMediaBackup(document: Data(), files: [file, other], skippedCount: 0, directory: folder)
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true))
+        let media = UnpackedMediaBackup(
+            document: Data(),
+            files: [file, other],
+            skippedCount: 0,
+            directory: folder
+        )
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true)
+        )
         let name = LocalMediaStorage.filename(for: file)
         defer { LocalMediaStorage.delete(filename: name) }
         let snapshot = GymDataSnapshot(exercises: [exercise], variants: [variant])

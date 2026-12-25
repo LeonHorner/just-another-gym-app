@@ -16,23 +16,31 @@ import kotlin.math.max
 sealed interface WorkoutImprovement {
     /** True for all-time bests, false for progress over the previous session only. */
     val isRecord: Boolean
-        get() = when (this) {
-            is MoreWeight, is MoreReps -> false
-            is RecordWeight, is RecordReps, is RecordEstimated1RM -> true
-        }
+        get() =
+            when (this) {
+                is MoreWeight,
+                is MoreReps -> false
+                is RecordWeight,
+                is RecordReps,
+                is RecordEstimated1RM -> true
+            }
 
     /** Converts numbers in [unit] to kilograms. */
-    fun toKilograms(unit: WeightUnit): WorkoutImprovement = when (this) {
-        is MoreWeight -> MoreWeight(unit.toKilograms(from), unit.toKilograms(to))
-        is RecordWeight -> RecordWeight(unit.toKilograms(weight))
-        is RecordEstimated1RM -> RecordEstimated1RM(unit.toKilograms(weight))
-        is MoreReps, is RecordReps -> this
-    }
+    fun toKilograms(unit: WeightUnit): WorkoutImprovement =
+        when (this) {
+            is MoreWeight -> MoreWeight(unit.toKilograms(from), unit.toKilograms(to))
+            is RecordWeight -> RecordWeight(unit.toKilograms(weight))
+            is RecordEstimated1RM -> RecordEstimated1RM(unit.toKilograms(weight))
+            is MoreReps,
+            is RecordReps -> this
+        }
 
     /** Heavier top set than in the previous session (for assisted variants: less assistance). */
     data class MoreWeight(val from: Double, val to: Double) : WorkoutImprovement
 
-    /** Additional repetitions at the same top weight, compared set by set with the previous session. */
+    /**
+     * Additional repetitions at the same top weight, compared set by set with the previous session.
+     */
     data class MoreReps(val gained: Int) : WorkoutImprovement
 
     /** Heaviest load ever logged for this variant. */
@@ -49,7 +57,9 @@ sealed interface WorkoutImprovement {
 data class ExerciseSummary(
     val variantId: UUID,
     val workingSets: List<WorkoutSet>,
-    /** False when the variant was trained for the first time, so there is nothing to compare with. */
+    /**
+     * False when the variant was trained for the first time, so there is nothing to compare with.
+     */
     val hasPreviousSession: Boolean,
     val improvements: List<WorkoutImprovement>,
 )
@@ -70,8 +80,8 @@ data class WorkoutSummary(
 /** Compares a finished workout with the earlier sessions of the same variants. */
 object WorkoutSummaryEngine {
     /**
-     * [sessions] are all logged sessions; [session] itself and later sessions are ignored.
-     * [unit] is the unit of the gym. Weights entered in the other unit are compared by what can be loaded
+     * [sessions] are all logged sessions; [session] itself and later sessions are ignored. [unit]
+     * is the unit of the gym. Weights entered in the other unit are compared by what can be loaded
      * there, so that rounding between units is no improvement. All results are in kilograms.
      */
     fun summarize(
@@ -81,9 +91,10 @@ object WorkoutSummaryEngine {
         unit: WeightUnit = WeightUnit.kg,
     ): WorkoutSummary {
         val variantById = variants.associateBy { it.id }
-        val earlier = sessions
-            .filter { it.id != session.id && it.startedAt.isBefore(session.startedAt) }
-            .sortedBy { it.startedAt }
+        val earlier =
+            sessions
+                .filter { it.id != session.id && it.startedAt.isBefore(session.startedAt) }
+                .sortedBy { it.startedAt }
 
         val exercises = mutableListOf<ExerciseSummary>()
         var tonnage = 0.0
@@ -93,18 +104,24 @@ object WorkoutSummaryEngine {
             if (sets.isEmpty()) continue
             val history = earlier.map { workingSets(variantId, it) }.filter { it.isNotEmpty() }
             val variant = variantById[variantId]
-            val improvements = if (variant == null) {
-                improvements(sets, history, kind)
-            } else {
-                improvements(variant.loadableSets(sets, unit), history.map { variant.loadableSets(it, unit) }, kind)
-                    .map { it.toKilograms(unit) }
-            }
-            exercises += ExerciseSummary(
-                variantId = variantId,
-                workingSets = sets,
-                hasPreviousSession = history.isNotEmpty(),
-                improvements = improvements,
-            )
+            val improvements =
+                if (variant == null) {
+                    improvements(sets, history, kind)
+                } else {
+                    improvements(
+                            variant.loadableSets(sets, unit),
+                            history.map { variant.loadableSets(it, unit) },
+                            kind,
+                        )
+                        .map { it.toKilograms(unit) }
+                }
+            exercises +=
+                ExerciseSummary(
+                    variantId = variantId,
+                    workingSets = sets,
+                    hasPreviousSession = history.isNotEmpty(),
+                    improvements = improvements,
+                )
             if (kind == WeightKind.absolute || kind == WeightKind.added) {
                 tonnage += sets.sumOf { max(0.0, it.weight ?: 0.0) * max(0, it.reps ?: 0) }
             }
@@ -135,7 +152,8 @@ object WorkoutSummaryEngine {
         if (kind == WeightKind.bodyweight) {
             result += moreReps(sets, previous)
             val best = sets.maxOf { it.reps ?: 0 }
-            if (best > earlierSets.maxOf { it.reps ?: 0 }) result += WorkoutImprovement.RecordReps(best)
+            if (best > earlierSets.maxOf { it.reps ?: 0 })
+                result += WorkoutImprovement.RecordReps(best)
             return result
         }
 
@@ -151,7 +169,8 @@ object WorkoutSummaryEngine {
         if (earlierTop != null && isHeavier(top, earlierTop, kind)) {
             result += WorkoutImprovement.RecordWeight(top)
         }
-        // With assistance the logged weight is not the load, so an estimated maximum would be meaningless.
+        // With assistance the logged weight is not the load, so an estimated maximum would be
+        // meaningless.
         if (kind != WeightKind.assisted) {
             val best = bestEstimated1RM(sets)
             if (best > bestEstimated1RM(earlierSets) + WeightMath.EPSILON) {
@@ -161,13 +180,21 @@ object WorkoutSummaryEngine {
         return result
     }
 
-    private fun moreReps(sets: List<WorkoutSet>, previous: List<WorkoutSet>): List<WorkoutImprovement> {
-        val gained = sets.zip(previous).sumOf { (current, before) -> (current.reps ?: 0) - (before.reps ?: 0) }
+    private fun moreReps(
+        sets: List<WorkoutSet>,
+        previous: List<WorkoutSet>,
+    ): List<WorkoutImprovement> {
+        val gained =
+            sets.zip(previous).sumOf { (current, before) ->
+                (current.reps ?: 0) - (before.reps ?: 0)
+            }
         return if (gained > 0) listOf(WorkoutImprovement.MoreReps(gained)) else emptyList()
     }
 
     private fun performedAt(weight: Double, sets: List<WorkoutSet>): List<WorkoutSet> =
-        sets.filter { set -> set.weight?.let { WeightMath.areEqual(it, weight) } ?: false }
+        sets.filter { set ->
+            set.weight?.let { WeightMath.areEqual(it, weight) } ?: false
+        }
 
     /** Hardest weight with at least one repetition: the highest load or the lowest assistance. */
     private fun topWeight(sets: List<WorkoutSet>, kind: WeightKind): Double? {
@@ -176,7 +203,8 @@ object WorkoutSummaryEngine {
     }
 
     private fun isHeavier(weight: Double, other: Double, kind: WeightKind): Boolean =
-        if (kind == WeightKind.assisted) weight < other - WeightMath.EPSILON else weight > other + WeightMath.EPSILON
+        if (kind == WeightKind.assisted) weight < other - WeightMath.EPSILON
+        else weight > other + WeightMath.EPSILON
 
     private fun bestEstimated1RM(sets: List<WorkoutSet>): Double =
         sets.maxOfOrNull { StatisticsEngine.estimated1RM(it.weight ?: 0.0, it.reps ?: 0) } ?: 0.0

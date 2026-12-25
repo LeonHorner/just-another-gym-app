@@ -22,7 +22,9 @@ object BackupSharing {
         return File(directory, name).apply { writeText(json) }
     }
 
-    /** Name of the copy of stored data that cannot be read. It is not a backup the app can import. */
+    /**
+     * Name of the copy of stored data that cannot be read. It is not a backup the app can import.
+     */
     const val UNREADABLE_DATA_FILE_NAME = "just-another-gym-app-unreadable-data.json"
 
     /** Shares a copy of stored data that cannot be read, so that it can be kept outside the app. */
@@ -32,12 +34,13 @@ object BackupSharing {
         directory.mkdirs()
         val copy = data.copyTo(File(directory, UNREADABLE_DATA_FILE_NAME), overwrite = true)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", copy)
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "application/json"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, copy.name)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
+        val send =
+            Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, copy.name)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
         return Intent.createChooser(send, null)
     }
 
@@ -46,28 +49,34 @@ object BackupSharing {
         return chooser(context, file, "application/json")
     }
 
-    /** Directory for a backup with photos and videos, which other apps can read when it is shared. */
+    /**
+     * Directory for a backup with photos and videos, which other apps can read when it is shared.
+     */
     fun mediaDirectory(context: Context): File = File(context.cacheDir, "backup/media")
 
     fun chooser(context: Context, file: File, mimeType: String): Intent {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = mimeType
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, file.name)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        val targetChosen = PendingIntent.getBroadcast(
-            context,
-            0,
-            Intent(context, BackupSharedReceiver::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val send =
+            Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, file.name)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        val targetChosen =
+            PendingIntent.getBroadcast(
+                context,
+                0,
+                Intent(context, BackupSharedReceiver::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
         return Intent.createChooser(send, null, targetChosen.intentSender)
     }
 }
 
-/** Called once an app was chosen in the share sheet. A share sheet that was closed is not a backup. */
+/**
+ * Called once an app was chosen in the share sheet. A share sheet that was closed is not a backup.
+ */
 class BackupSharedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val application = context.applicationContext as? GymApplication ?: return

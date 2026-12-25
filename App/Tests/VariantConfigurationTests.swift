@@ -63,7 +63,10 @@ struct VariantConfigurationTests {
 
     @Test("Custom types are reusable, without duplicates and presets")
     func customEquipmentTypes() {
-        let used = ["Barbell", "Landmine", "landmine ", "", "Belt Squat", AppFormatting.localizedEquipment("Cable")]
+        let used = [
+            "Barbell", "Landmine", "landmine ", "", "Belt Squat",
+            AppFormatting.localizedEquipment("Cable"),
+        ]
         #expect(EquipmentCatalog.customTypes(used: used) == ["Belt Squat", "Landmine"])
     }
 
@@ -79,7 +82,11 @@ struct VariantConfigurationTests {
     @Test("Additions in parentheses keep the preset recognizable")
     func baseTypeOfCustomTypes() {
         #expect(EquipmentCatalog.baseType("Machine (Hall 2)") == "Machine")
-        #expect(EquipmentCatalog.baseType("\(AppFormatting.localizedEquipment("Cable")) (Pulley) (Hall 2)") == "Cable")
+        #expect(
+            EquipmentCatalog.baseType(
+                "\(AppFormatting.localizedEquipment("Cable")) (Pulley) (Hall 2)"
+            ) == "Cable"
+        )
         #expect(EquipmentCatalog.baseType("Sled (Hall 2)") == "Sled")
         #expect(EquipmentCatalog.baseType("(Hall 2)") == "(Hall 2)")
     }
@@ -88,9 +95,14 @@ struct VariantConfigurationTests {
 
     @Test("The Live Activity names the variant of the current exercise")
     func liveActivityShowsVariant() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         let exercise = store.saveExercise(Exercise(name: "Row"))
-        let variant = store.saveVariant(Variant(exerciseId: exercise.id, gymAvailability: .allGyms, equipment: "Landmine"))
+        let variant = store.saveVariant(
+            Variant(exerciseId: exercise.id, gymAvailability: .allGyms, equipment: "Landmine")
+        )
         let vm = ActiveWorkoutViewModel.startFreeWorkout(gymId: nil, store: store)
         vm.addExercise(exerciseId: exercise.id, variantId: variant.id, store: store)
 
@@ -100,8 +112,16 @@ struct VariantConfigurationTests {
     @Test("Live Activity title joins exercise and variant")
     func liveActivityTitle() {
         var state = RestTimerAttributes.ContentState(
-            exerciseName: "Row", variantName: "Cable", setLabel: "", targetSummary: "", completedSets: 0, totalSets: 1,
-            canCheckOff: false, phase: .ready, endDate: fixedNow, totalSeconds: 1
+            exerciseName: "Row",
+            variantName: "Cable",
+            setLabel: "",
+            targetSummary: "",
+            completedSets: 0,
+            totalSets: 1,
+            canCheckOff: false,
+            phase: .ready,
+            endDate: fixedNow,
+            totalSeconds: 1
         )
         #expect(state.exerciseTitle == "Row · Cable")
         state.variantName = nil

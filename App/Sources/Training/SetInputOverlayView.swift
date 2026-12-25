@@ -77,10 +77,16 @@ struct SetInputOverlayView: View {
             let next =
                 steps > 0
                 ? WeightMath.nextLoadWeight(
-                    from: value, kind: .absolute, step: stepAmount, availableWeights: shownVariant?.availableWeights
+                    from: value,
+                    kind: .absolute,
+                    step: stepAmount,
+                    availableWeights: shownVariant?.availableWeights
                 )
                 : WeightMath.previousLoadWeight(
-                    from: value, kind: .absolute, step: stepAmount, availableWeights: shownVariant?.availableWeights
+                    from: value,
+                    kind: .absolute,
+                    step: stepAmount,
+                    availableWeights: shownVariant?.availableWeights
                 )
             value = next ?? value
         }
@@ -108,7 +114,10 @@ struct SetInputOverlayView: View {
                         .padding(.vertical, 5)
                         .background(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill((row?.type == .warmUp ? Color.orange : Color.accentColor).opacity(0.14))
+                                .fill(
+                                    (row?.type == .warmUp ? Color.orange : Color.accentColor)
+                                        .opacity(0.14)
+                                )
                         )
 
                     Picker(String(appLocalized: "Field"), selection: $activeField) {
@@ -123,7 +132,11 @@ struct SetInputOverlayView: View {
                     .pickerStyle(.segmented)
 
                     Button(role: .destructive) {
-                        viewModel.deleteSet(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
+                        viewModel.deleteSet(
+                            exerciseIndex: exerciseIndex,
+                            setIndex: setIndex,
+                            store: store
+                        )
                         dismiss()
                     } label: {
                         Image(systemName: "trash")
@@ -159,7 +172,10 @@ struct SetInputOverlayView: View {
                                 .monospacedDigit()
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
-                                .foregroundStyle(currentFieldText.isEmpty ? AnyShapeStyle(.secondaryText) : AnyShapeStyle(.primary))
+                                .foregroundStyle(
+                                    currentFieldText.isEmpty
+                                        ? AnyShapeStyle(.secondaryText) : AnyShapeStyle(.primary)
+                                )
                                 .padding(.horizontal, 4)
                                 .background(
                                     RoundedRectangle(cornerRadius: 6)
@@ -182,7 +198,9 @@ struct SetInputOverlayView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(liveDisplayCaption)
                     .accessibilityValue(
-                        currentFieldText.isEmpty ? String(appLocalized: "Empty") : (weightSignPrefix ?? "") + currentFieldText
+                        currentFieldText.isEmpty
+                            ? String(appLocalized: "Empty")
+                            : (weightSignPrefix ?? "") + currentFieldText
                     )
 
                     Button {
@@ -198,7 +216,11 @@ struct SetInputOverlayView: View {
                 }
 
                 if activeField == .weight, let variant, let plateBreakdown {
-                    PlateBreakdownView(breakdown: plateBreakdown, kind: variant.weightKind, unit: weightUnit)
+                    PlateBreakdownView(
+                        breakdown: plateBreakdown,
+                        kind: variant.weightKind,
+                        unit: weightUnit
+                    )
                 } else if activeField == .weight,
                     let breakdown = variant?.machineLoadBreakdown(forLoggedWeight: enteredWeight)
                 {
@@ -225,7 +247,10 @@ struct SetInputOverlayView: View {
                         if let row, row.suggestedWeight != nil || row.suggestedReps != nil {
                             Button {
                                 if let sw = row.suggestedWeight {
-                                    weightText = AppFormatting.formatWeightNumber(sw, unit: weightUnit)
+                                    weightText = AppFormatting.formatWeightNumber(
+                                        sw,
+                                        unit: weightUnit
+                                    )
                                 }
                                 if let sr = row.suggestedReps {
                                     repsText = String(sr)
@@ -233,7 +258,9 @@ struct SetInputOverlayView: View {
                                 replacesOnNextKey = true
                                 problem = nil
                             } label: {
-                                Text(String(appLocalized: "Reset to suggestion")).frame(minHeight: 32)
+                                Text(String(appLocalized: "Reset to suggestion")).frame(
+                                    minHeight: 32
+                                )
                             }
                             .buttonStyle(.bordered)
                         }
@@ -244,7 +271,10 @@ struct SetInputOverlayView: View {
                             }
                         } else if activeField == .weight {
                             ForEach([-2, -1, 1, 2], id: \.self) { steps in
-                                quickPick(weightChipLabel(steps: steps), value: AppFormatting.formatNumber(weight(movedBy: steps)))
+                                quickPick(
+                                    weightChipLabel(steps: steps),
+                                    value: AppFormatting.formatNumber(weight(movedBy: steps))
+                                )
                             }
                         }
                     }
@@ -277,7 +307,9 @@ struct SetInputOverlayView: View {
             .padding(16)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(510), .medium, .large])
+        .presentationDetents(
+            dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(510), .medium, .large]
+        )
         .presentationBackground(Color(.systemBackground))
         .presentationBackgroundInteraction(.enabled)
         .onChange(of: activeField) { _, _ in
@@ -295,9 +327,12 @@ struct SetInputOverlayView: View {
         .onAppear {
             guard !didLoad else { return }
             didLoad = true
-            activeField = (variant?.weightKind == .bodyweight && initialField == .weight) ? .reps : initialField
+            activeField =
+                (variant?.weightKind == .bodyweight && initialField == .weight)
+                ? .reps : initialField
             if let row {
-                weightText = row.weight.map { AppFormatting.formatWeightNumber($0, unit: weightUnit) } ?? ""
+                weightText =
+                    row.weight.map { AppFormatting.formatWeightNumber($0, unit: weightUnit) } ?? ""
                 repsText = row.reps.map(String.init) ?? ""
                 rirText = row.rir.map(String.init) ?? ""
             }
@@ -353,7 +388,9 @@ struct SetInputOverlayView: View {
 
     /// The entered weight in kilograms.
     private var enteredWeight: Double? {
-        guard variant?.weightKind != .bodyweight, let value = AppFormatting.parseDecimalInput(weightText) else { return nil }
+        guard variant?.weightKind != .bodyweight,
+            let value = AppFormatting.parseDecimalInput(weightText)
+        else { return nil }
         return variant?.kilograms(fromValue: value, in: weightUnit, replacing: row?.weight)
             ?? weightUnit.kilograms(fromValue: value, replacing: row?.weight)
     }
@@ -362,15 +399,24 @@ struct SetInputOverlayView: View {
     private var totalLoadText: String? {
         guard tracksBodyWeight, activeField != .rir, let kind = variant?.weightKind,
             let bodyWeight = BodyWeightLog.latest(in: store.snapshot.bodyWeights)?.weight,
-            let total = BodyWeightLog.totalLoad(kind: kind, loggedWeight: enteredWeight, bodyWeight: bodyWeight)
+            let total = BodyWeightLog.totalLoad(
+                kind: kind,
+                loggedWeight: enteredWeight,
+                bodyWeight: bodyWeight
+            )
         else { return nil }
         let load = AppFormatting.formatTotalLoad(total, unit: weightUnit)
         return kind == .bodyweight
-            ? String(appLocalized: "Body weight: \(load)") : String(appLocalized: "With body weight: \(load)")
+            ? String(appLocalized: "Body weight: \(load)")
+            : String(appLocalized: "With body weight: \(load)")
     }
 
     private var unusualWeightTitle: String {
-        let weight = AppFormatting.formatWeight(enteredWeight ?? 0, kind: variant?.weightKind ?? .absolute, unit: weightUnit)
+        let weight = AppFormatting.formatWeight(
+            enteredWeight ?? 0,
+            kind: variant?.weightKind ?? .absolute,
+            unit: weightUnit
+        )
         return String(appLocalized: "Save \(weight)?")
     }
 
@@ -451,10 +497,17 @@ struct SetInputOverlayView: View {
                                 Text(key)
                                     .font(.title3.weight(.semibold))
                                     .frame(maxWidth: .infinity, minHeight: 44)
-                                    .background(RoundedRectangle(cornerRadius: 10).fill(Color(.secondarySystemBackground)))
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 10).fill(
+                                            Color(.secondarySystemBackground)
+                                        )
+                                    )
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(key == SetInputRules.deleteKey ? String(appLocalized: "Delete digit") : key)
+                            .accessibilityLabel(
+                                key == SetInputRules.deleteKey
+                                    ? String(appLocalized: "Delete digit") : key
+                            )
                         }
                     }
                 }
@@ -502,7 +555,9 @@ struct SetInputOverlayView: View {
         // Values of a later set may stay incomplete, those of a logged one may not.
         if confirmCheckOff || row?.isCompleted == true {
             problem = SetInputRules.problem(
-                weight: enteredWeight, reps: Int(repsText), kind: variant?.weightKind ?? .absolute
+                weight: enteredWeight,
+                reps: Int(repsText),
+                kind: variant?.weightKind ?? .absolute
             )
             if let problem {
                 activeField = problem == .missingWeight ? .weight : .reps

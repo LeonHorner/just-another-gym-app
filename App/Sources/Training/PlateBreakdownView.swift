@@ -49,8 +49,15 @@ struct PlateLoadButton: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     if let plateSet {
-                        if let breakdown = variant.plateBreakdown(forLoggedWeight: weight, plateSet: plateSet) {
-                            PlateBreakdownView(breakdown: breakdown, kind: variant.weightKind, unit: unit)
+                        if let breakdown = variant.plateBreakdown(
+                            forLoggedWeight: weight,
+                            plateSet: plateSet
+                        ) {
+                            PlateBreakdownView(
+                                breakdown: breakdown,
+                                kind: variant.weightKind,
+                                unit: unit
+                            )
                         }
                         Text(caption(plateSet))
                             .font(.caption)
@@ -81,7 +88,9 @@ struct PlateLoadButton: View {
     }
 
     private func caption(_ plateSet: PlateSet) -> String {
-        guard variant.weightKind == .absolute, let base = variant.baseWeight else { return plateSet.name }
+        guard variant.weightKind == .absolute, let base = variant.baseWeight else {
+            return plateSet.name
+        }
         let formatted = AppFormatting.formatWeight(base, unit: unit)
         return "\(plateSet.name) · \(String(appLocalized: "Base weight: \(formatted)"))"
     }

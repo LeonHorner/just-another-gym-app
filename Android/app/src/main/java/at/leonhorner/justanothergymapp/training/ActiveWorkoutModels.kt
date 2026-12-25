@@ -30,9 +30,15 @@ data class ActiveSetRow(
     val rir: Int? = null,
     val suggestedWeight: Double? = null,
     val suggestedReps: Int? = null,
-    /** Weight carried over from the last logged set because no suggestion exists (first time with this variant). */
+    /**
+     * Weight carried over from the last logged set because no suggestion exists (first time with
+     * this variant).
+     */
     val prefilledWeight: Double? = null,
-    /** Set while the weight is lowered by an earlier set, so that correcting that set brings it back. */
+    /**
+     * Set while the weight is lowered by an earlier set, so that correcting that set brings it
+     * back.
+     */
     val beforeReduction: WeightBeforeReduction? = null,
     val isCompleted: Boolean = false,
 )
@@ -49,7 +55,10 @@ data class ActiveExerciseItem(
     val note: String = "",
     val isSkipped: Boolean = false,
     val isPlanned: Boolean = true,
-    /** Position in the plan day as the workout started; null for added exercises and drafts of older app versions. */
+    /**
+     * Position in the plan day as the workout started; null for added exercises and drafts of older
+     * app versions.
+     */
     val planIndex: Int? = null,
     val rationale: ProgressionRationale = ProgressionRationale.NoHistory,
     /** Set while an earlier set with too few reps lowers the open sets. */
@@ -59,9 +68,11 @@ data class ActiveExerciseItem(
     val sets: List<ActiveSetRow> = emptyList(),
     val previousSets: List<WorkoutSet> = emptyList(),
 ) : SupersetMember<ActiveExerciseItem> {
-    val hasLoggedSets: Boolean get() = sets.any { it.isCompleted }
+    val hasLoggedSets: Boolean
+        get() = sets.any { it.isCompleted }
 
-    val nextUnloggedSetIndex: Int? get() = sets.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }
+    val nextUnloggedSetIndex: Int?
+        get() = sets.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }
 
     override fun withSupersetGroup(group: Int?) = copy(supersetGroup = group)
 }
@@ -75,8 +86,7 @@ data class RestTimerContext(
 
 @Serializable
 sealed class RestTimerState {
-    @Serializable
-    data object Idle : RestTimerState()
+    @Serializable data object Idle : RestTimerState()
 
     @Serializable
     data class Running(
@@ -85,10 +95,7 @@ sealed class RestTimerState {
         val totalSeconds: Int,
     ) : RestTimerState()
 
-    @Serializable
-    data class Finished(
-        val context: RestTimerContext,
-    ) : RestTimerState()
+    @Serializable data class Finished(val context: RestTimerContext) : RestTimerState()
 }
 
 @Serializable
@@ -122,7 +129,10 @@ data class WorkoutNotificationSnapshot(
     val exerciseName: String,
     val setLabel: String,
     val targetSummary: String,
-    /** Suggested values, for example "80 kg × 8". Only set when they differ from what checking off would log. */
+    /**
+     * Suggested values, for example "80 kg × 8". Only set when they differ from what checking off
+     * would log.
+     */
     val suggestionSummary: String? = null,
     val completedSets: Int,
     val totalSets: Int,

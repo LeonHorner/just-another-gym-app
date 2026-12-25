@@ -5,15 +5,15 @@ import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.Plan
+import at.leonhorner.justanothergymapp.core.model.PlanCycle
+import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.Plate
 import at.leonhorner.justanothergymapp.core.model.PlateLoading
 import at.leonhorner.justanothergymapp.core.model.PlateSet
-import at.leonhorner.justanothergymapp.core.model.PlanCycle
-import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.SessionExercise
 import at.leonhorner.justanothergymapp.core.model.SetType
-import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
+import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
@@ -26,6 +26,8 @@ import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
+import java.io.File
+import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -33,20 +35,21 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
-import java.time.Instant
 
 class GymStoreTests {
     private val fixedNow = Instant.parse("2026-12-22T10:00:00Z")
 
-    private fun makeStore(dir: File): GymStore = GymStore(
-        storage = GymLocalStorage(dir),
-        mediaStorage = LocalMediaStorage(dir),
-        now = { fixedNow },
-    )
+    private fun makeStore(dir: File): GymStore =
+        GymStore(
+            storage = GymLocalStorage(dir),
+            mediaStorage = LocalMediaStorage(dir),
+            now = { fixedNow },
+        )
 
     @Test
-    fun anIdThatAnImportedSnapshotContainsTwiceIsStoredOnceWithItsFirstEntry(@TempDir tempDir: File) {
+    fun anIdThatAnImportedSnapshotContainsTwiceIsStoredOnceWithItsFirstEntry(
+        @TempDir tempDir: File
+    ) {
         val store = makeStore(tempDir)
         val exercise = Exercise(name = "First exercise")
         val session = WorkoutSession(startedAt = fixedNow)
@@ -55,7 +58,7 @@ class GymStoreTests {
             GymDataSnapshot(
                 exercises = listOf(exercise, exercise.copy(name = "Second exercise")),
                 sessions = listOf(session, session.copy(durationSeconds = 60)),
-            ),
+            )
         )
 
         val merged = store.state.value.snapshot
@@ -64,26 +67,42 @@ class GymStoreTests {
     }
 
     @Test
-    fun plateSetsPersistAreRestoredFromABackupAndFollowTheirVariant(@TempDir tempDir: File, @TempDir otherDir: File) {
+    fun plateSetsPersistAreRestoredFromABackupAndFollowTheirVariant(
+        @TempDir tempDir: File,
+        @TempDir otherDir: File,
+    ) {
         val store = makeStore(tempDir)
         val gym = store.addGym("North")!!
         val exercise = store.saveExercise(Exercise(name = "Leg Press"))
-        val variant = store.saveVariant(
-            Variant(exerciseId = exercise.id, equipment = "Plate Machine", baseWeight = 40.0, plateLoading = PlateLoading.perSide),
-        )
+        val variant =
+            store.saveVariant(
+                Variant(
+                    exerciseId = exercise.id,
+                    equipment = "Plate Machine",
+                    baseWeight = 40.0,
+                    plateLoading = PlateLoading.perSide,
+                )
+            )
         val rack = PlateSet(name = "Rack", plates = listOf(Plate(20.0), Plate(2.5)))
         val heavy = PlateSet(name = "Heavy", plates = listOf(Plate(50.0, count = 6)))
-        store.updateGym(gym.id) { it.savingPlateSet(rack).savingPlateSet(heavy).assigningPlateSet(heavy.id, variant.id) }
+        store.updateGym(gym.id) {
+            it.savingPlateSet(rack).savingPlateSet(heavy).assigningPlateSet(heavy.id, variant.id)
+        }
 
         val reloaded = makeStore(tempDir)
         val saved = reloaded.state.value.snapshot.gyms.single()
         assertEquals(listOf(rack, heavy), saved.plateSets)
         assertEquals(rack.id, saved.defaultPlateSetId)
         assertEquals(heavy, saved.plateSetFor(variant.id))
-        assertEquals(PlateLoading.perSide, reloaded.state.value.snapshot.variants.single().plateLoading)
+        assertEquals(
+            PlateLoading.perSide,
+            reloaded.state.value.snapshot.variants.single().plateLoading,
+        )
 
         val restored = makeStore(otherDir)
-        restored.mergeImportedSnapshot(restored.previewBackup(reloaded.exportBackupJson()).document.snapshot)
+        restored.mergeImportedSnapshot(
+            restored.previewBackup(reloaded.exportBackupJson()).document.snapshot
+        )
         assertEquals(listOf(saved), restored.state.value.snapshot.gyms)
 
         restored.deleteVariant(variant.id)
@@ -98,20 +117,26 @@ class GymStoreTests {
         store.setWeightUnit(WeightUnit.lb)
         store.setShowRIRColumn(true)
         val gym = store.addGym("Home Gym")!!
-        val ex = store.saveExercise(Exercise(name = "Assisted Dip", primaryMuscles = listOf("Chest")))
+        val ex =
+            store.saveExercise(Exercise(name = "Assisted Dip", primaryMuscles = listOf("Chest")))
         val mediaFile = store.mediaStorage.save(byteArrayOf(1, 2, 3), "jpg")
-        val variant = store.saveVariant(
-            Variant(
-                exerciseId = ex.id,
-                gymAvailability = GymAvailability.selectedGyms,
-                gymIds = listOf(gym.id),
-                equipment = "Dip Station",
-                weightKind = WeightKind.assisted,
-                baseWeight = 35.0,
-            ),
-            localMediaFilenames = listOf(mediaFile),
-        )
-        val plan = store.createPlan("Upper", PlanVersion(createdAt = fixedNow, days = listOf(TrainingDay(name = "Push"))))
+        val variant =
+            store.saveVariant(
+                Variant(
+                    exerciseId = ex.id,
+                    gymAvailability = GymAvailability.selectedGyms,
+                    gymIds = listOf(gym.id),
+                    equipment = "Dip Station",
+                    weightKind = WeightKind.assisted,
+                    baseWeight = 35.0,
+                ),
+                localMediaFilenames = listOf(mediaFile),
+            )
+        val plan =
+            store.createPlan(
+                "Upper",
+                PlanVersion(createdAt = fixedNow, days = listOf(TrainingDay(name = "Push"))),
+            )
         val session = WorkoutSession(startedAt = fixedNow, gymId = gym.id, durationSeconds = 1800)
         store.saveSession(session)
 
@@ -162,7 +187,12 @@ class GymStoreTests {
         val store = makeStore(tempDir)
         val gym = store.addGym("Hotel Gym")!!
         val set = WorkoutSet(SetType.working, weight = 82.5, reps = 8)
-        val session = WorkoutSession(startedAt = fixedNow, gymId = gym.id, exercises = listOf(SessionExercise(UUID.randomUUID(), sets = listOf(set))))
+        val session =
+            WorkoutSession(
+                startedAt = fixedNow,
+                gymId = gym.id,
+                exercises = listOf(SessionExercise(UUID.randomUUID(), sets = listOf(set))),
+            )
         store.saveSession(session)
 
         store.setGymWeightUnit(gym.id, WeightUnit.lb)
@@ -179,7 +209,10 @@ class GymStoreTests {
     }
 
     @Test
-    fun importedGymsKeepTheirUnitWithoutChangingTheDefaultOfAUsedApp(@TempDir oldDir: File, @TempDir newDir: File) {
+    fun importedGymsKeepTheirUnitWithoutChangingTheDefaultOfAUsedApp(
+        @TempDir oldDir: File,
+        @TempDir newDir: File,
+    ) {
         val old = makeStore(oldDir)
         old.setWeightUnit(WeightUnit.lb)
         val gym = old.addGym("Hotel Gym")!!
@@ -194,7 +227,10 @@ class GymStoreTests {
     }
 
     @Test
-    fun restoringABackupKeepsItsChangesToStandardExercises(@TempDir oldDir: File, @TempDir newDir: File) {
+    fun restoringABackupKeepsItsChangesToStandardExercises(
+        @TempDir oldDir: File,
+        @TempDir newDir: File,
+    ) {
         val old = makeStore(oldDir)
         old.addStandardExercises(useGerman = true)
         val changed = old.state.value.snapshot.variants.first().copy(settings = "Sitz 4")
@@ -231,10 +267,18 @@ class GymStoreTests {
         val reloaded = makeStore(tempDir)
         val edited = reloaded.state.value.snapshot.variants.single { it.id == standard.id }
         assertEquals("Sitz 4", reloaded.instructions(edited)?.setup?.de)
-        assertEquals(store.instructions(standard)?.execution, reloaded.instructions(edited)?.execution)
+        assertEquals(
+            store.instructions(standard)?.execution,
+            reloaded.instructions(edited)?.execution,
+        )
 
         reloaded.saveVariant(edited.copy(setup = null))
-        assertEquals(reloaded.standardInstructions(standard), reloaded.instructions(reloaded.state.value.snapshot.variants.single { it.id == standard.id }))
+        assertEquals(
+            reloaded.standardInstructions(standard),
+            reloaded.instructions(
+                reloaded.state.value.snapshot.variants.single { it.id == standard.id }
+            ),
+        )
     }
 
     @Test
@@ -242,14 +286,24 @@ class GymStoreTests {
         val store = makeStore(tempDir)
         store.addStandardExercises(useGerman = true)
         val german = store.state.value.snapshot.exercises
-        val renamed = store.saveExercise(german.first().copy(name = "Meine Übung", description = "Meine Notiz"))
+        val renamed =
+            store.saveExercise(
+                german.first().copy(name = "Meine Übung", description = "Meine Notiz")
+            )
 
         store.localizeStandardExercises(useGerman = false)
-        val expected = StandardExerciseCatalog.bundled.exercises.drop(1).map { it.exercise(german = false) }
-        assertEquals((expected + renamed).toSet(), makeStore(tempDir).state.value.snapshot.exercises.toSet())
+        val expected =
+            StandardExerciseCatalog.bundled.exercises.drop(1).map { it.exercise(german = false) }
+        assertEquals(
+            (expected + renamed).toSet(),
+            makeStore(tempDir).state.value.snapshot.exercises.toSet(),
+        )
 
         store.localizeStandardExercises(useGerman = true)
-        assertEquals((german.drop(1) + renamed).toSet(), store.state.value.snapshot.exercises.toSet())
+        assertEquals(
+            (german.drop(1) + renamed).toSet(),
+            store.state.value.snapshot.exercises.toSet(),
+        )
     }
 
     @Test
@@ -290,8 +344,14 @@ class GymStoreTests {
     }
 
     @Test
-    fun importWithoutActivePlanActivatesTheNewestPlanAndKeepsAnExistingChoice(@TempDir tempDir: File) {
-        val old = Plan(name = "Old", versions = listOf(PlanVersion(createdAt = fixedNow.minusSeconds(60))))
+    fun importWithoutActivePlanActivatesTheNewestPlanAndKeepsAnExistingChoice(
+        @TempDir tempDir: File
+    ) {
+        val old =
+            Plan(
+                name = "Old",
+                versions = listOf(PlanVersion(createdAt = fixedNow.minusSeconds(60))),
+            )
         val new = Plan(name = "Upper", versions = listOf(PlanVersion(createdAt = fixedNow)))
         val store = makeStore(tempDir)
 
@@ -299,7 +359,17 @@ class GymStoreTests {
         assertEquals(new, store.state.value.activePlan)
 
         store.setActivePlan(old.id)
-        store.mergeImportedSnapshot(GymDataSnapshot(plans = listOf(Plan(name = "Newer", versions = listOf(PlanVersion(createdAt = fixedNow.plusSeconds(60)))))))
+        store.mergeImportedSnapshot(
+            GymDataSnapshot(
+                plans =
+                    listOf(
+                        Plan(
+                            name = "Newer",
+                            versions = listOf(PlanVersion(createdAt = fixedNow.plusSeconds(60))),
+                        )
+                    )
+            )
+        )
         assertEquals(old, store.state.value.activePlan)
     }
 
@@ -330,7 +400,10 @@ class GymStoreTests {
         val store = makeStore(tempDir)
         val version = PlanVersion(createdAt = fixedNow, days = listOf(TrainingDay(name = "Push")))
         val plan = store.createPlan("Split", version, durationCycles = 8)
-        store.appendPlanVersion(PlanVersion(createdAt = fixedNow.plusSeconds(60), days = version.days), plan.id)
+        store.appendPlanVersion(
+            PlanVersion(createdAt = fixedNow.plusSeconds(60), days = version.days),
+            plan.id,
+        )
 
         val reloaded = makeStore(tempDir)
         assertEquals(8, reloaded.state.value.snapshot.plans.single().durationCycles)

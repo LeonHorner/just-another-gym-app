@@ -109,7 +109,9 @@ extension Gym {
     public mutating func assignPlateSet(_ plateSetId: UUID?, toVariant variantId: UUID) {
         plateSetAssignments.removeAll { $0.variantId == variantId }
         if let plateSetId, plateSets.contains(where: { $0.id == plateSetId }) {
-            plateSetAssignments.append(PlateSetAssignment(variantId: variantId, plateSetId: plateSetId))
+            plateSetAssignments.append(
+                PlateSetAssignment(variantId: variantId, plateSetId: plateSetId)
+            )
         }
     }
 }

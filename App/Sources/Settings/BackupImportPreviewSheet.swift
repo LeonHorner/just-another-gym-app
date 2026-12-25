@@ -13,19 +13,43 @@ struct BackupImportPreviewSheet: View {
         NavigationStack {
             List {
                 Section(String(appLocalized: "Will be added")) {
-                    LabeledContent(String(appLocalized: "Gyms"), value: "\(preview.addedGyms.count)")
-                    LabeledContent(String(appLocalized: "Exercises"), value: "\(preview.addedExercises.count)")
-                    LabeledContent(String(appLocalized: "Variants"), value: "\(preview.addedVariants.count)")
-                    LabeledContent(String(appLocalized: "Plans"), value: "\(preview.addedPlans.count)")
-                    LabeledContent(String(appLocalized: "Sessions"), value: "\(preview.addedSessions.count)")
-                    LabeledContent(String(appLocalized: "Body weight"), value: "\(preview.addedBodyWeights.count)")
+                    LabeledContent(
+                        String(appLocalized: "Gyms"),
+                        value: "\(preview.addedGyms.count)"
+                    )
+                    LabeledContent(
+                        String(appLocalized: "Exercises"),
+                        value: "\(preview.addedExercises.count)"
+                    )
+                    LabeledContent(
+                        String(appLocalized: "Variants"),
+                        value: "\(preview.addedVariants.count)"
+                    )
+                    LabeledContent(
+                        String(appLocalized: "Plans"),
+                        value: "\(preview.addedPlans.count)"
+                    )
+                    LabeledContent(
+                        String(appLocalized: "Sessions"),
+                        value: "\(preview.addedSessions.count)"
+                    )
+                    LabeledContent(
+                        String(appLocalized: "Body weight"),
+                        value: "\(preview.addedBodyWeights.count)"
+                    )
                     if let media {
-                        LabeledContent(String(appLocalized: "Photos and videos"), value: "\(media.files.count)")
+                        LabeledContent(
+                            String(appLocalized: "Photos and videos"),
+                            value: "\(media.files.count)"
+                        )
                     }
                 }
 
                 Section(String(appLocalized: "Already present (skipped)")) {
-                    LabeledContent(String(appLocalized: "Total skipped"), value: "\(preview.totalSkipped + (media?.skippedCount ?? 0))")
+                    LabeledContent(
+                        String(appLocalized: "Total skipped"),
+                        value: "\(preview.totalSkipped + (media?.skippedCount ?? 0))"
+                    )
                 }
 
                 if !preview.warnings.isEmpty {

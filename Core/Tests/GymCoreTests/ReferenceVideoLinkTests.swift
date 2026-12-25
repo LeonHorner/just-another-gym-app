@@ -67,7 +67,10 @@ struct ReferenceVideoLinkTests {
 
     @Test("spaces around a link are ignored")
     func trimsSpaces() {
-        #expect(ReferenceVideoLink.url(from: "  www.example.com/a \n")?.absoluteString == "https://www.example.com/a")
+        #expect(
+            ReferenceVideoLink.url(from: "  www.example.com/a \n")?.absoluteString
+                == "https://www.example.com/a"
+        )
     }
 
     @Test("a variant keeps a web address and drops any other link")

@@ -18,12 +18,24 @@ struct PlanEditorLayoutTests {
         let exercise = store.saveExercise(Exercise(name: "Bench press"))
         let day = TrainingDay(
             name: "Push",
-            exercises: [PlanExercise(exerciseId: exercise.id, sets: 3, repRange: .hypertrophy, restSeconds: 90)]
+            exercises: [
+                PlanExercise(
+                    exerciseId: exercise.id,
+                    sets: 3,
+                    repRange: .hypertrophy,
+                    restSeconds: 90
+                )
+            ]
         )
-        let plan = store.createPlan(name: "Plan", initialVersion: PlanVersion(createdAt: store.now(), days: [day]))
+        let plan = store.createPlan(
+            name: "Plan",
+            initialVersion: PlanVersion(createdAt: store.now(), days: [day])
+        )
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(rootView: PlanEditorView(existingPlan: plan).environment(store))
+        window.rootViewController = UIHostingController(
+            rootView: PlanEditorView(existingPlan: plan).environment(store)
+        )
         window.makeKeyAndVisible()
         defer { window.isHidden = true }
 

@@ -1,17 +1,16 @@
 package at.leonhorner.justanothergymapp.core.model
 
-import kotlinx.serialization.Serializable
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.round
+import kotlinx.serialization.Serializable
 
 /** Unit in which weights are shown and entered. Stored weights are always in kilograms. */
 @Serializable
 enum class WeightUnit(val rawValue: String) {
     kg("kg"),
-    lb("lb"),
-    ;
+    lb("lb");
 
     companion object
 }
@@ -53,9 +52,12 @@ object WeightMath {
      * Without a reference only weights above 500 are.
      */
     fun isUnusuallyHigh(weight: Double, reference: Double?): Boolean =
-        if (reference == null || reference <= 0.0) weight > 500.0 else weight > reference * 2 && weight > reference + 20
+        if (reference == null || reference <= 0.0) weight > 500.0
+        else weight > reference * 2 && weight > reference + 20
 
-    /** Computes one progression step up in **load** (for [WeightKind.assisted], lowers assistance). */
+    /**
+     * Computes one progression step up in **load** (for [WeightKind.assisted], lowers assistance).
+     */
     fun nextLoadWeight(
         from: Double,
         kind: WeightKind,
@@ -70,7 +72,10 @@ object WeightMath {
         }
     }
 
-    /** Computes one progression step down in **load** (for [WeightKind.assisted], increases assistance). */
+    /**
+     * Computes one progression step down in **load** (for [WeightKind.assisted], increases
+     * assistance).
+     */
     fun previousLoadWeight(
         from: Double,
         kind: WeightKind,

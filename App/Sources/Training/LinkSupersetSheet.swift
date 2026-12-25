@@ -12,14 +12,21 @@ struct LinkSupersetSheet: View {
         NavigationStack {
             List {
                 Section {
-                    Text(String(appLocalized: "Paired exercises move next to each other, alternate without rest after A and share rest after B. Your saved plan stays unchanged."))
-                        .font(.footnote)
-                        .foregroundStyle(.secondaryText)
+                    Text(
+                        String(
+                            appLocalized:
+                                "Paired exercises move next to each other, alternate without rest after A and share rest after B. Your saved plan stays unchanged."
+                        )
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondaryText)
                 }
 
                 ForEach(Array(viewModel.exercises.enumerated()), id: \.element.id) { idx, item in
                     if idx != sourceIndex {
-                        let name = store.snapshot.exercises.first { $0.id == item.exerciseId }?.name ?? String(appLocalized: "Exercise")
+                        let name =
+                            store.snapshot.exercises.first { $0.id == item.exerciseId }?.name
+                            ?? String(appLocalized: "Exercise")
                         Button {
                             viewModel.linkSuperset(indexA: sourceIndex, indexB: idx)
                             dismiss()

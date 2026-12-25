@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class SupersetTests {
-    private data class Item(val name: Char, override val supersetGroup: Int?) : SupersetMember<Item> {
+    private data class Item(val name: Char, override val supersetGroup: Int?) :
+        SupersetMember<Item> {
         override fun withSupersetGroup(group: Int?) = copy(supersetGroup = group)
     }
 
@@ -29,7 +30,10 @@ class SupersetTests {
 
     @Test
     fun labelsIgnoreTheStoredGroupNumbers() {
-        assertEquals(listOf("1A", "1B", "2", "3A", "3B", "3C"), items("a7 b7 c d2 e2 f2").supersetLabels())
+        assertEquals(
+            listOf("1A", "1B", "2", "3A", "3B", "3C"),
+            items("a7 b7 c d2 e2 f2").supersetLabels(),
+        )
     }
 
     @Test

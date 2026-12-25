@@ -10,28 +10,44 @@ import at.leonhorner.justanothergymapp.data.AttachmentDraft
 import at.leonhorner.justanothergymapp.data.ExerciseSearch
 import at.leonhorner.justanothergymapp.data.MuscleCatalog
 import at.leonhorner.justanothergymapp.data.PlanDraft
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.Instant
-import java.util.UUID
 
 class PlanAndLibraryEditingTests {
     private val fixedNow = Instant.ofEpochSecond(1_800_000_000)
 
     private fun plan(vararg days: TrainingDay) =
-        Plan(name = "Sample", versions = listOf(PlanVersion(createdAt = fixedNow, reason = "Start", days = days.toList())))
+        Plan(
+            name = "Sample",
+            versions =
+                listOf(PlanVersion(createdAt = fixedNow, reason = "Start", days = days.toList())),
+        )
 
-    private fun PlanDraft.toDays() = toVersion(fixedNow, reasonFallback = "Changed", dayFallback = { "Day ${it + 1}" }).days
+    private fun PlanDraft.toDays() =
+        toVersion(fixedNow, reasonFallback = "Changed", dayFallback = { "Day ${it + 1}" }).days
 
     @Test
     fun anUnchangedPlanKeepsEverythingAndHasNoUnsavedChanges() {
-        val day = TrainingDay(
-            name = "Push",
-            exercises = listOf(PlanExercise(UUID.randomUUID(), 4, RepRange(6, 8), restSeconds = 120, supersetGroup = 5, note = "Slow")),
-        )
+        val day =
+            TrainingDay(
+                name = "Push",
+                exercises =
+                    listOf(
+                        PlanExercise(
+                            UUID.randomUUID(),
+                            4,
+                            RepRange(6, 8),
+                            restSeconds = 120,
+                            supersetGroup = 5,
+                            note = "Slow",
+                        )
+                    ),
+            )
         val plan = plan(day)
 
         val draft = PlanDraft.of(plan, "Day 1")
@@ -42,14 +58,21 @@ class PlanAndLibraryEditingTests {
 
     @Test
     fun exercisesAreLinkedAndSeparatedWithTheirNeighbor() {
-        val day = TrainingDay(name = "Legs", exercises = List(3) { PlanExercise(UUID.randomUUID(), 3, RepRange(8, 12)) })
+        val day =
+            TrainingDay(
+                name = "Legs",
+                exercises = List(3) { PlanExercise(UUID.randomUUID(), 3, RepRange(8, 12)) },
+            )
         val draft = PlanDraft.of(plan(day), "Day 1")
 
         val linked = draft.toggleSupersetWithNext(0, 1)
 
         assertEquals(listOf(null, 1, 1), linked.toDays()[0].exercises.map { it.supersetGroup })
         assertEquals(draft, linked.toggleSupersetWithNext(0, 1))
-        assertEquals(listOf(null, null), linked.removeExercise(0, 2).toDays()[0].exercises.map { it.supersetGroup })
+        assertEquals(
+            listOf(null, null),
+            linked.removeExercise(0, 2).toDays()[0].exercises.map { it.supersetGroup },
+        )
     }
 
     @Test
@@ -68,12 +91,19 @@ class PlanAndLibraryEditingTests {
 
         assertEquals(false, draft.needsNewVersion(draft))
         assertEquals(false, draft.copy(durationCycles = 8).needsNewVersion(draft))
-        assertEquals(true, draft.copy(durationCycles = 8, reason = "Shorter block").needsNewVersion(draft))
+        assertEquals(
+            true,
+            draft.copy(durationCycles = 8, reason = "Shorter block").needsNewVersion(draft),
+        )
     }
 
     @Test
     fun aDayWithoutANameKeepsItsExercises() {
-        val day = TrainingDay(name = "Push", exercises = listOf(PlanExercise(UUID.randomUUID(), 3, RepRange(8, 12))))
+        val day =
+            TrainingDay(
+                name = "Push",
+                exercises = listOf(PlanExercise(UUID.randomUUID(), 3, RepRange(8, 12))),
+            )
 
         val days = PlanDraft.of(plan(day), "Day 1").updateDay(0) { it.copy(name = " ") }.toDays()
 
@@ -83,7 +113,11 @@ class PlanAndLibraryEditingTests {
 
     @Test
     fun repetitionsHaveToFormARange() {
-        val day = TrainingDay(name = "Push", exercises = listOf(PlanExercise(UUID.randomUUID(), 3, RepRange(8, 12))))
+        val day =
+            TrainingDay(
+                name = "Push",
+                exercises = listOf(PlanExercise(UUID.randomUUID(), 3, RepRange(8, 12))),
+            )
         val draft = PlanDraft.of(plan(day), "Day 1")
 
         assertTrue(draft.isValid)
@@ -96,18 +130,33 @@ class PlanAndLibraryEditingTests {
     @Test
     fun daysAndExercisesAreReorderedAndRemoved() {
         val exercises = List(3) { PlanExercise(UUID.randomUUID(), 3, RepRange(8, 12)) }
-        val draft = PlanDraft.of(plan(TrainingDay(name = "A", exercises = exercises), TrainingDay(name = "B")), "Day 1")
+        val draft =
+            PlanDraft.of(
+                plan(TrainingDay(name = "A", exercises = exercises), TrainingDay(name = "B")),
+                "Day 1",
+            )
 
         assertEquals(listOf("B", "A"), draft.moveDay(0, 1).toDays().map { it.name })
         assertEquals(draft, draft.moveDay(0, 2))
-        assertEquals(listOf(exercises[0], exercises[2], exercises[1]), draft.moveExercise(0, 2, later = false).toDays()[0].exercises)
-        assertEquals(listOf(exercises[0], exercises[2]), draft.removeExercise(0, 1).toDays()[0].exercises)
+        assertEquals(
+            listOf(exercises[0], exercises[2], exercises[1]),
+            draft.moveExercise(0, 2, later = false).toDays()[0].exercises,
+        )
+        assertEquals(
+            listOf(exercises[0], exercises[2]),
+            draft.removeExercise(0, 1).toDays()[0].exercises,
+        )
         assertEquals(listOf("B"), draft.removeDay(0).toDays().map { it.name })
     }
 
     @Test
     fun exercisesAreFoundByNameAndByMuscleInBothLanguages() {
-        val row = Exercise(name = "Rudern", primaryMuscles = listOf("Back"), secondaryMuscles = listOf("Biceps"))
+        val row =
+            Exercise(
+                name = "Rudern",
+                primaryMuscles = listOf("Back"),
+                secondaryMuscles = listOf("Biceps"),
+            )
         val thrust = Exercise(name = "Hip Thrust", primaryMuscles = listOf("Glutes"))
         fun find(query: String) = ExerciseSearch.filter(listOf(row, thrust), query, isGerman = true)
 
@@ -123,12 +172,20 @@ class PlanAndLibraryEditingTests {
 
     @Test
     fun importedMuscleGroupsStaySelectable() {
-        assertEquals(MuscleCatalog.all + "Neck", MuscleCatalog.including(listOf("Chest", "Neck", "Neck")))
+        assertEquals(
+            MuscleCatalog.all + "Neck",
+            MuscleCatalog.including(listOf("Chest", "Neck", "Neck")),
+        )
     }
 
     @Test
     fun attachmentsAreDeletedOnlyAfterSavingOrDiscarding() {
-        val draft = AttachmentDraft(listOf("old.jpg", "kept.jpg")).remove("old.jpg").add("new.jpg").add("mistake.jpg").remove("mistake.jpg")
+        val draft =
+            AttachmentDraft(listOf("old.jpg", "kept.jpg"))
+                .remove("old.jpg")
+                .add("new.jpg")
+                .add("mistake.jpg")
+                .remove("mistake.jpg")
 
         assertEquals(listOf("kept.jpg", "new.jpg"), draft.current)
         assertTrue(draft.hasChanges)

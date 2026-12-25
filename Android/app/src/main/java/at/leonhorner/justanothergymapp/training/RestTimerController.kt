@@ -1,5 +1,9 @@
 package at.leonhorner.justanothergymapp.training
 
+import java.time.Duration
+import java.time.Instant
+import kotlin.math.ceil
+import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -9,10 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.time.Duration
-import java.time.Instant
-import kotlin.math.ceil
-import kotlin.math.max
 
 data class RestTimerSnapshot(
     val state: RestTimerState = RestTimerState.Idle,
@@ -21,12 +21,13 @@ data class RestTimerSnapshot(
 )
 
 /**
- * Timestamp-based rest timer controller matching iOS `RestTimerController`.
- * Ticks smoothly every 250ms while active and stays visible in `Finished` until extended or dismissed.
+ * Timestamp-based rest timer controller matching iOS `RestTimerController`. Ticks smoothly every
+ * 250ms while active and stays visible in `Finished` until extended or dismissed.
  */
 class RestTimerController(
     private val now: () -> Instant = { Instant.now() },
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    private val scope: CoroutineScope =
+        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) {
     private val _snapshot = MutableStateFlow(RestTimerSnapshot())
     val snapshot: StateFlow<RestTimerSnapshot> = _snapshot.asStateFlow()
@@ -39,7 +40,8 @@ class RestTimerController(
         tickJob = null
         when (persisted) {
             is RestTimerState.Idle -> {
-                _snapshot.value = RestTimerSnapshot(state = RestTimerState.Idle, remainingSeconds = 0)
+                _snapshot.value =
+                    RestTimerSnapshot(state = RestTimerState.Idle, remainingSeconds = 0)
             }
             is RestTimerState.Finished -> {
                 _snapshot.value = RestTimerSnapshot(state = persisted, remainingSeconds = 0)
@@ -47,16 +49,18 @@ class RestTimerController(
             is RestTimerState.Running -> {
                 val remainingMillis = Duration.between(now(), persisted.endTime).toMillis()
                 if (remainingMillis <= 0L) {
-                    _snapshot.value = RestTimerSnapshot(
-                        state = RestTimerState.Finished(persisted.context),
-                        remainingSeconds = 0,
-                    )
+                    _snapshot.value =
+                        RestTimerSnapshot(
+                            state = RestTimerState.Finished(persisted.context),
+                            remainingSeconds = 0,
+                        )
                 } else {
                     val remainingSecs = ceil(remainingMillis / 1000.0).toInt().coerceAtLeast(0)
-                    _snapshot.value = RestTimerSnapshot(
-                        state = persisted.copy(totalSeconds = max(1, persisted.totalSeconds)),
-                        remainingSeconds = remainingSecs,
-                    )
+                    _snapshot.value =
+                        RestTimerSnapshot(
+                            state = persisted.copy(totalSeconds = max(1, persisted.totalSeconds)),
+                            remainingSeconds = remainingSecs,
+                        )
                     startTickLoop()
                 }
             }
@@ -67,7 +71,8 @@ class RestTimerController(
         tickJob?.cancel()
         val clamped = max(5, seconds)
         val endTime = now().plusSeconds(clamped.toLong())
-        val nextState = RestTimerState.Running(context = context, endTime = endTime, totalSeconds = clamped)
+        val nextState =
+            RestTimerState.Running(context = context, endTime = endTime, totalSeconds = clamped)
         _snapshot.value = _snapshot.value.copy(state = nextState, remainingSeconds = clamped)
         onStateChanged?.invoke(nextState)
         startTickLoop()
@@ -88,7 +93,8 @@ class RestTimerController(
                     val remainingSecs = ceil(remainingMillis / 1000.0).toInt().coerceAtLeast(0)
                     val newTotal = max(current.totalSeconds + deltaSeconds, remainingSecs)
                     val nextState = current.copy(endTime = newEnd, totalSeconds = newTotal)
-                    _snapshot.value = _snapshot.value.copy(state = nextState, remainingSeconds = remainingSecs)
+                    _snapshot.value =
+                        _snapshot.value.copy(state = nextState, remainingSeconds = remainingSecs)
                     onStateChanged?.invoke(nextState)
                 }
             }
@@ -126,11 +132,12 @@ class RestTimerController(
         tickJob?.cancel()
         tickJob = null
         val nextState = RestTimerState.Finished(context)
-        _snapshot.value = _snapshot.value.copy(
-            state = nextState,
-            remainingSeconds = 0,
-            finishedAnnouncementCount = _snapshot.value.finishedAnnouncementCount + 1,
-        )
+        _snapshot.value =
+            _snapshot.value.copy(
+                state = nextState,
+                remainingSeconds = 0,
+                finishedAnnouncementCount = _snapshot.value.finishedAnnouncementCount + 1,
+            )
         onStateChanged?.invoke(nextState)
     }
 

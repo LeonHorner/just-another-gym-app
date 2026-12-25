@@ -31,11 +31,20 @@ class HealthPrivacyActivity : AppCompatActivity() {
             JustAnotherGymAppTheme(darkTheme = isSystemInDarkTheme()) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Column(
-                        modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+                        modifier =
+                            Modifier.safeDrawingPadding()
+                                .verticalScroll(rememberScrollState())
+                                .padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Text(stringResource(R.string.health_privacy_title), style = MaterialTheme.typography.headlineSmall)
-                        Text(stringResource(R.string.health_privacy_body), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(R.string.health_privacy_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                        Text(
+                            stringResource(R.string.health_privacy_body),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
                         Button(onClick = ::finish) { Text(stringResource(R.string.common_close)) }
                     }
                 }

@@ -90,7 +90,10 @@ private val AUTO_SCROLL_EDGE = 48.dp
 private val AUTO_SCROLL_STEP = 6.dp
 private const val SHIFT_MILLIS = 180
 
-/** Live state while a pill is dragged. [grabX] is the finger position inside the pill when the drag began. */
+/**
+ * Live state while a pill is dragged. [grabX] is the finger position inside the pill when the drag
+ * began.
+ */
 private data class PillDrag(
     val itemId: UUID,
     val sourceIndex: Int,
@@ -100,8 +103,9 @@ private data class PillDrag(
 )
 
 /**
- * Exercises of the running workout by name. Tap selects, long press and drag reorders with a live preview,
- * long press without dragging opens the same actions as a menu. TalkBack offers them as custom actions.
+ * Exercises of the running workout by name. Tap selects, long press and drag reorders with a live
+ * preview, long press without dragging opens the same actions as a menu. TalkBack offers them as
+ * custom actions.
  */
 @Composable
 fun ExercisePillStrip(
@@ -122,7 +126,8 @@ fun ExercisePillStrip(
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val reduceMotion = rememberReduceMotion()
-    val pillMaxWidth = (PILL_MAX_WIDTH * density.fontScale).coerceIn(PILL_MAX_WIDTH, PILL_MAX_WIDTH_LARGE_FONT)
+    val pillMaxWidth =
+        (PILL_MAX_WIDTH * density.fontScale).coerceIn(PILL_MAX_WIDTH, PILL_MAX_WIDTH_LARGE_FONT)
     val spacingPx = with(density) { PILL_SPACING.toPx() }
 
     val bounds = remember { mutableStateMapOf<UUID, PillBounds>() }
@@ -131,13 +136,16 @@ fun ExercisePillStrip(
     var settlingItemId by remember { mutableStateOf<UUID?>(null) }
     val settleOffset = remember { Animatable(0f) }
 
-    fun currentPillBounds() = controller.state.value.exercises.map { bounds[it.id] ?: PillBounds(0f, 0f) }
+    fun currentPillBounds() =
+        controller.state.value.exercises.map { bounds[it.id] ?: PillBounds(0f, 0f) }
 
     fun dragBy(delta: Float) {
         val current = drag ?: return
         val translation = current.translation + delta
-        val target = ExerciseReorderLayout.targetIndex(current.sourceIndex, translation, currentPillBounds())
-        if (target != current.targetIndex) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        val target =
+            ExerciseReorderLayout.targetIndex(current.sourceIndex, translation, currentPillBounds())
+        if (target != current.targetIndex)
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         drag = current.copy(translation = translation, targetIndex = target)
     }
 
@@ -153,7 +161,9 @@ fun ExercisePillStrip(
         }
         controller.moveExercise(finished.sourceIndex, finished.targetIndex)
         if (reduceMotion) return
-        val slotLeft = if (finished.targetIndex > finished.sourceIndex) target.right - source.width else target.left
+        val slotLeft =
+            if (finished.targetIndex > finished.sourceIndex) target.right - source.width
+            else target.left
         settlingItemId = finished.itemId
         scope.launch {
             settleOffset.snapTo(source.left + finished.translation - slotLeft)
@@ -173,10 +183,10 @@ fun ExercisePillStrip(
     }
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(scrollState)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .horizontalScroll(scrollState)
+                .padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(PILL_SPACING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -185,38 +195,44 @@ fun ExercisePillStrip(
                 val currentIndex by rememberUpdatedState(index)
                 val activeDrag = drag
                 val isDragged = activeDrag?.itemId == item.id
-                val shift by animateFloatAsState(
-                    targetValue = if (activeDrag == null || isDragged) {
-                        0f
-                    } else {
-                        ExerciseReorderLayout.displacement(
-                            index = index,
-                            source = activeDrag.sourceIndex,
-                            target = activeDrag.targetIndex,
-                            draggedWidth = bounds[activeDrag.itemId]?.width ?: 0f,
-                            spacing = spacingPx,
-                        )
-                    },
-                    animationSpec = if (activeDrag == null || reduceMotion) snap() else tween(SHIFT_MILLIS),
-                    label = "pillShift",
-                )
+                val shift by
+                    animateFloatAsState(
+                        targetValue =
+                            if (activeDrag == null || isDragged) {
+                                0f
+                            } else {
+                                ExerciseReorderLayout.displacement(
+                                    index = index,
+                                    source = activeDrag.sourceIndex,
+                                    target = activeDrag.targetIndex,
+                                    draggedWidth = bounds[activeDrag.itemId]?.width ?: 0f,
+                                    spacing = spacingPx,
+                                )
+                            },
+                        animationSpec =
+                            if (activeDrag == null || reduceMotion) snap() else tween(SHIFT_MILLIS),
+                        label = "pillShift",
+                    )
 
                 val isSelected = index == workout.selectedExerciseIndex
                 val workingSets = item.sets.filter { it.type == SetType.working }
                 val doneCount = workingSets.count { it.isCompleted }
                 val isDone = workingSets.isNotEmpty() && doneCount == workingSets.size
-                val background = when {
-                    isSelected -> MaterialTheme.colorScheme.primary
-                    isDone -> completedBackground
-                    else -> MaterialTheme.colorScheme.surface
-                }
-                val foreground = when {
-                    isSelected -> MaterialTheme.colorScheme.onPrimary
-                    isDone -> completedForeground
-                    else -> MaterialTheme.colorScheme.onSurface
-                }
-                val isLinkedToPrevious = item.supersetGroup != null &&
-                    exercises.getOrNull(index - 1)?.supersetGroup == item.supersetGroup
+                val background =
+                    when {
+                        isSelected -> MaterialTheme.colorScheme.primary
+                        isDone -> completedBackground
+                        else -> MaterialTheme.colorScheme.surface
+                    }
+                val foreground =
+                    when {
+                        isSelected -> MaterialTheme.colorScheme.onPrimary
+                        isDone -> completedForeground
+                        else -> MaterialTheme.colorScheme.onSurface
+                    }
+                val isLinkedToPrevious =
+                    item.supersetGroup != null &&
+                        exercises.getOrNull(index - 1)?.supersetGroup == item.supersetGroup
 
                 val skippedText = stringResource(R.string.workout_skipped)
                 val earlier = exercises.stepTarget(index, later = false)
@@ -227,77 +243,119 @@ fun ExercisePillStrip(
                 val remove = stringResource(R.string.workout_remove_exercise)
 
                 Box(
-                    modifier = Modifier
-                        .onPlaced {
-                            val left = it.positionInParent().x
-                            val placed = PillBounds(left, left + it.size.width)
-                            if (bounds[item.id] != placed) bounds[item.id] = placed
-                        }
-                        .zIndex(if (isDragged || settlingItemId == item.id) 1f else 0f)
-                        .offset {
-                            val x = when {
-                                isDragged -> drag?.translation ?: 0f
-                                drag != null -> shift
-                                settlingItemId == item.id -> settleOffset.value
-                                else -> 0f
+                    modifier =
+                        Modifier.onPlaced {
+                                val left = it.positionInParent().x
+                                val placed = PillBounds(left, left + it.size.width)
+                                if (bounds[item.id] != placed) bounds[item.id] = placed
                             }
-                            IntOffset(x.roundToInt(), 0)
-                        },
+                            .zIndex(if (isDragged || settlingItemId == item.id) 1f else 0f)
+                            .offset {
+                                val x =
+                                    when {
+                                        isDragged -> drag?.translation ?: 0f
+                                        drag != null -> shift
+                                        settlingItemId == item.id -> settleOffset.value
+                                        else -> 0f
+                                    }
+                                IntOffset(x.roundToInt(), 0)
+                            }
                 ) {
                     Row(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable { onSelect(index) }
-                            .semantics {
-                                selected = isSelected
-                                stateDescription = if (item.isSkipped) skippedText else "$doneCount/${workingSets.size}"
-                                customActions = buildList {
-                                    earlier?.let {
-                                        add(CustomAccessibilityAction(moveEarlier) { controller.moveExercise(index, it); true })
+                        modifier =
+                            Modifier.clip(CircleShape)
+                                .clickable { onSelect(index) }
+                                .semantics {
+                                    selected = isSelected
+                                    stateDescription =
+                                        if (item.isSkipped) skippedText
+                                        else "$doneCount/${workingSets.size}"
+                                    customActions = buildList {
+                                        earlier?.let {
+                                            add(
+                                                CustomAccessibilityAction(moveEarlier) {
+                                                    controller.moveExercise(index, it)
+                                                    true
+                                                }
+                                            )
+                                        }
+                                        later?.let {
+                                            add(
+                                                CustomAccessibilityAction(moveLater) {
+                                                    controller.moveExercise(index, it)
+                                                    true
+                                                }
+                                            )
+                                        }
+                                        add(
+                                            CustomAccessibilityAction(superset) {
+                                                onLinkSuperset(index)
+                                                true
+                                            }
+                                        )
+                                        add(
+                                            CustomAccessibilityAction(remove) {
+                                                onRemove(index)
+                                                true
+                                            }
+                                        )
                                     }
-                                    later?.let {
-                                        add(CustomAccessibilityAction(moveLater) { controller.moveExercise(index, it); true })
-                                    }
-                                    add(CustomAccessibilityAction(superset) { onLinkSuperset(index); true })
-                                    add(CustomAccessibilityAction(remove) { onRemove(index); true })
                                 }
-                            }
-                            // Inside the clickable so that the end of a drag does not count as a tap.
-                            .pointerInput(item.id) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = { position ->
-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        drag = PillDrag(item.id, currentIndex, grabX = position.x)
-                                    },
-                                    onDrag = { _, amount -> dragBy(amount.x) },
-                                    onDragEnd = { drop(viewConfiguration.touchSlop) },
-                                    onDragCancel = { drag = null },
-                                )
-                            }
-                            .graphicsLayer {
-                                val scale = if (isDragged && !reduceMotion) 1.05f else 1f
-                                scaleX = scale
-                                scaleY = scale
-                            }
-                            .background(background, CircleShape)
-                            .widthIn(max = pillMaxWidth)
-                            .heightIn(min = 48.dp)
-                            .padding(horizontal = 18.dp, vertical = 7.dp),
+                                // Inside the clickable so that the end of a drag does not count as
+                                // a tap.
+                                .pointerInput(item.id) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = { position ->
+                                            haptics.performHapticFeedback(
+                                                HapticFeedbackType.LongPress
+                                            )
+                                            drag =
+                                                PillDrag(item.id, currentIndex, grabX = position.x)
+                                        },
+                                        onDrag = { _, amount -> dragBy(amount.x) },
+                                        onDragEnd = { drop(viewConfiguration.touchSlop) },
+                                        onDragCancel = { drag = null },
+                                    )
+                                }
+                                .graphicsLayer {
+                                    val scale = if (isDragged && !reduceMotion) 1.05f else 1f
+                                    scaleX = scale
+                                    scaleY = scale
+                                }
+                                .background(background, CircleShape)
+                                .widthIn(max = pillMaxWidth)
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 18.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         if (isLinkedToPrevious) {
-                            Icon(Icons.Filled.Link, contentDescription = superset, tint = foreground, modifier = Modifier.size(16.dp))
+                            Icon(
+                                Icons.Filled.Link,
+                                contentDescription = superset,
+                                tint = foreground,
+                                modifier = Modifier.size(16.dp),
+                            )
                         }
                         if (isDone) {
-                            Icon(Icons.Filled.Check, contentDescription = null, tint = foreground, modifier = Modifier.size(16.dp))
+                            Icon(
+                                Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = foreground,
+                                modifier = Modifier.size(16.dp),
+                            )
                         }
                         Column {
                             Text(
-                                text = "${controller.pillLabel(index)}. ${exerciseNames[item.exerciseId] ?: "—"}",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                text =
+                                    "${controller.pillLabel(index)}. ${exerciseNames[item.exerciseId] ?: "—"}",
+                                style =
+                                    MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.Bold
+                                    ),
                                 color = foreground,
-                                textDecoration = if (item.isSkipped) TextDecoration.LineThrough else null,
+                                textDecoration =
+                                    if (item.isSkipped) TextDecoration.LineThrough else null,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -313,10 +371,15 @@ fun ExercisePillStrip(
                         }
                     }
 
-                    DropdownMenu(expanded = menuItemId == item.id, onDismissRequest = { menuItemId = null }) {
+                    DropdownMenu(
+                        expanded = menuItemId == item.id,
+                        onDismissRequest = { menuItemId = null },
+                    ) {
                         DropdownMenuItem(
                             text = { Text(moveEarlier) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) },
+                            leadingIcon = {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                            },
                             enabled = earlier != null,
                             onClick = {
                                 menuItemId = null
@@ -325,7 +388,12 @@ fun ExercisePillStrip(
                         )
                         DropdownMenuItem(
                             text = { Text(moveLater) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null) },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                )
+                            },
                             enabled = later != null,
                             onClick = {
                                 menuItemId = null
@@ -358,7 +426,10 @@ fun ExercisePillStrip(
     }
 }
 
-/** Scrolls the strip while the finger rests near one of its edges and reports the distance the content moved. */
+/**
+ * Scrolls the strip while the finger rests near one of its edges and reports the distance the
+ * content moved.
+ */
 @Composable
 private fun AutoScrollWhileDragging(
     drag: PillDrag?,
@@ -369,18 +440,19 @@ private fun AutoScrollWhileDragging(
     val latestOnScrolled by rememberUpdatedState(onScrolled)
     val density = LocalDensity.current
     val left = drag?.let { bounds[it.itemId]?.left }
-    val direction by remember(drag, left) {
-        derivedStateOf {
-            if (drag == null || left == null) return@derivedStateOf 0
-            val edge = with(density) { AUTO_SCROLL_EDGE.toPx() }
-            val fingerX = left + drag.grabX + drag.translation - scrollState.value
-            when {
-                fingerX > scrollState.viewportSize - edge -> 1
-                fingerX < edge -> -1
-                else -> 0
+    val direction by
+        remember(drag, left) {
+            derivedStateOf {
+                if (drag == null || left == null) return@derivedStateOf 0
+                val edge = with(density) { AUTO_SCROLL_EDGE.toPx() }
+                val fingerX = left + drag.grabX + drag.translation - scrollState.value
+                when {
+                    fingerX > scrollState.viewportSize - edge -> 1
+                    fingerX < edge -> -1
+                    else -> 0
+                }
             }
         }
-    }
     LaunchedEffect(direction) {
         if (direction == 0) return@LaunchedEffect
         val step = with(density) { AUTO_SCROLL_STEP.toPx() } * direction
@@ -388,7 +460,7 @@ private fun AutoScrollWhileDragging(
             val scrolled = scrollState.scrollBy(step)
             if (scrolled == 0f) break
             latestOnScrolled(scrolled)
-            withFrameNanos { }
+            withFrameNanos {}
         }
     }
 }
