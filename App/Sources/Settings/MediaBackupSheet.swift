@@ -17,7 +17,9 @@ struct MediaBackupSheet: View {
     @State private var totalSize = 0
     @State private var progress: Double?
     @State private var export: Task<Void, Never>?
+    /// Kept until this view closes or the options change, so that a canceled share sheet can be opened again.
     @State private var createdBackup: CreatedBackup?
+    @State private var sharedBackup: CreatedBackup?
     @State private var problem: String?
 
     var body: some View {
@@ -72,6 +74,10 @@ struct MediaBackupSheet: View {
                         ProgressView(value: progress) {
                             Text(String(appLocalized: "Creating backup…"))
                         }
+                    } else if let createdBackup {
+                        Button(String(appLocalized: "Share or save backup")) {
+                            sharedBackup = createdBackup
+                        }
                     } else {
                         Button(String(appLocalized: "Create backup")) { create() }
                     }
@@ -83,7 +89,7 @@ struct MediaBackupSheet: View {
                 }
             }
             .disabled(progress != nil)
-            .navigationTitle(String(appLocalized: "Backup with photos and videos"))
+            .navigationTitle(String(appLocalized: "Create backup"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -97,19 +103,17 @@ struct MediaBackupSheet: View {
             media = store.storedMediaFiles
             totalSize = media.reduce(0) { $0 + MediaConverter.size(of: $1.url) }
         }
+        .onChange(of: options) { createdBackup = nil }
         .onDisappear {
             // Also reached while the share sheet covers this view, when the file is still needed.
-            guard createdBackup == nil else { return }
+            guard sharedBackup == nil else { return }
             export?.cancel()
+            createdBackup = nil
+            try? FileManager.default.removeItem(at: MediaBackupArchive.exportDirectory)
         }
-        .sheet(
-            item: $createdBackup,
-            onDismiss: {
-                try? FileManager.default.removeItem(at: MediaBackupArchive.exportDirectory)
-            }
-        ) { backup in
+        .sheet(item: $sharedBackup) { backup in
             FileShareSheet(url: backup.url) { completed in
-                createdBackup = nil
+                sharedBackup = nil
                 if completed {
                     preferences.lastBackupAt = store.now()
                     dismiss()
@@ -135,7 +139,9 @@ struct MediaBackupSheet: View {
                     fileName: name,
                     progress: { progress = $0 }
                 )
-                createdBackup = CreatedBackup(url: url)
+                let backup = CreatedBackup(url: url)
+                createdBackup = backup
+                sharedBackup = backup
             } catch is CancellationError {
                 // The user left the view.
             } catch {

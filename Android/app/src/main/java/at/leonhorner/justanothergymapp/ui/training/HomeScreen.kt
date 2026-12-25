@@ -71,6 +71,7 @@ import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
+import at.leonhorner.justanothergymapp.ui.components.BarFontScale
 import at.leonhorner.justanothergymapp.ui.components.CycleProgress
 import at.leonhorner.justanothergymapp.ui.components.GymChevron
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
@@ -480,13 +481,16 @@ private fun WeekCard(now: Instant, sessions: List<WorkoutSession>, onClick: () -
                                 modifier = Modifier.size(20.dp),
                             )
                         } else {
-                            Text(
-                                text = "${cell.date.dayOfMonth}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color =
-                                    if (cell.isToday) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            // The circle has a fixed size, so the number must not outgrow it.
+                            BarFontScale {
+                                Text(
+                                    text = "${cell.date.dayOfMonth}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color =
+                                        if (cell.isToday) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }

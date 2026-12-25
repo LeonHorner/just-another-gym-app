@@ -8,6 +8,7 @@ struct SetInputOverlayView: View {
     @Environment(\.tracksBodyWeight) private var tracksBodyWeight
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @Bindable var viewModel: ActiveWorkoutViewModel
@@ -27,6 +28,7 @@ struct SetInputOverlayView: View {
     /// The shown value counts as selected until a key is tapped, so typing replaces it.
     @State private var replacesOnNextKey = true
     @State private var didLoad = false
+    @State private var contentHeight: CGFloat = 510
 
     private var row: ActiveSetRow? {
         guard viewModel.exercises.indices.contains(exerciseIndex),
@@ -109,7 +111,10 @@ struct SetInputOverlayView: View {
                 HStack(spacing: 8) {
                     Text(setBadgeLabel)
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(row?.type == .warmUp ? Color.orange : Color.accentColor)
+                        .foregroundStyle(
+                            row?.type == .warmUp
+                                ? AppTheme.warningText(for: colorScheme) : Color.accentColor
+                        )
                         .padding(.horizontal, 8)
                         .padding(.vertical, 5)
                         .background(
@@ -305,10 +310,16 @@ struct SetInputOverlayView: View {
                 }
             }
             .padding(16)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                contentHeight = $0
+            }
         }
         .scrollBounceBehavior(.basedOnSize)
+        // As high as the content: `.medium` hides the confirm button on small iPhones.
         .presentationDetents(
-            dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(510), .medium, .large]
+            dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(contentHeight), .large]
         )
         .presentationBackground(Color(.systemBackground))
         .presentationBackgroundInteraction(.enabled)

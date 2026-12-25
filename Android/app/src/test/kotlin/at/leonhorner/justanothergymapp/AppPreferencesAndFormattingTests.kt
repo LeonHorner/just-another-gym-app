@@ -160,4 +160,11 @@ class AppPreferencesAndFormattingTests {
         assertEquals("1:30", AppFormatting.formatCountdown(90))
         assertEquals(62.5, AppFormatting.parseDecimalInput("62,5"))
     }
+
+    @Test
+    fun weeklySetsHaveOneDecimalAndRoundHalvesUp() {
+        assertEquals(1.1, AppFormatting.roundSetCount(1.12), 0.0)
+        assertEquals(2.3, AppFormatting.roundSetCount(2.25), 0.0)
+        assertEquals(1.0, AppFormatting.roundSetCount(1.04), 0.0)
+    }
 }

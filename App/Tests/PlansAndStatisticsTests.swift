@@ -113,4 +113,14 @@ struct PlansAndStatisticsTests {
                 != AppFormatting.restartMessage(.alreadyTrained, cycleNumber: 7)
         )
     }
+
+    @Test("Weekly sets have one decimal, and the singular follows the shown number")
+    func weeklySetCount() {
+        let one = String(appLocalized: "1 set")
+        #expect(AppFormatting.formatSetCount(1.0) == one)
+        #expect(AppFormatting.formatSetCount(1.04) == one)
+        #expect(AppFormatting.formatSetCount(1.12).hasPrefix(AppFormatting.formatNumber(1.1)))
+        #expect(AppFormatting.formatSetCount(2.25).hasPrefix(AppFormatting.formatNumber(2.3)))
+        #expect(!AppFormatting.formatSetCount(1.12).contains(AppFormatting.formatNumber(1.12)))
+    }
 }

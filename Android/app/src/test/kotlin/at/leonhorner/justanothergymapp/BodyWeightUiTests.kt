@@ -2,11 +2,14 @@ package at.leonhorner.justanothergymapp
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,6 +33,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 /** Logs, changes and deletes body weights from the statistics tab. */
 @RunWith(RobolectricTestRunner::class)
@@ -92,5 +96,54 @@ class BodyWeightUiTests {
         compose.onNodeWithText("Delete").tap()
         assertEquals(listOf(78.2), weights())
         assertTrue(store.state.value.lastError == null)
+    }
+
+    @Test
+    fun closingAChangedWeightAsksBeforeItIsLost() {
+        store.saveBodyWeight(BodyWeightEntry(measuredAt = now, weight = 78.2))
+        val close = SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)
+        compose.onNodeWithContentDescription("Log weight").performClick()
+        compose.onNodeWithContentDescription("Increase: Weight").tap()
+
+        compose.onAllNodes(close).onFirst().performSemanticsAction(SemanticsActions.Dismiss)
+        compose.waitForIdle()
+        compose.onNodeWithText("Discard changes?").assertExists()
+        compose.onNodeWithText("Save").assertExists()
+
+        compose.onNodeWithText("Discard").tap()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        assertEquals(listOf(78.2), weights())
+    }
+
+    @Test
+    fun goingBackAlsoAsksBeforeAChangedWeightIsLost() {
+        store.saveBodyWeight(BodyWeightEntry(measuredAt = now, weight = 78.2))
+        compose.onNodeWithContentDescription("Log weight").performClick()
+        compose.onNodeWithContentDescription("Increase: Weight").tap()
+
+        goBack()
+        compose.onNodeWithText("Discard changes?").assertExists()
+
+        compose.onNodeWithText("Keep editing").tap()
+        compose.onNodeWithText("Save").assertExists()
+    }
+
+    @Test
+    fun goingBackClosesAnUnchangedWeightWithoutAsking() {
+        store.saveBodyWeight(BodyWeightEntry(measuredAt = now, weight = 78.2))
+        compose.onNodeWithContentDescription("Log weight").performClick()
+
+        goBack()
+
+        compose.onNodeWithText("Discard changes?").assertDoesNotExist()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+    }
+
+    /** The sheet has its own window, which receives the back button. */
+    private fun goBack() {
+        compose.waitForIdle()
+        val sheet = ShadowDialog.getLatestDialog() as ComponentDialog
+        compose.runOnUiThread { sheet.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
     }
 }

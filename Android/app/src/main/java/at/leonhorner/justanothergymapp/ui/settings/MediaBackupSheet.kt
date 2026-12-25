@@ -98,7 +98,7 @@ fun MediaBackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: ()
         }
 
     GymFullScreenSheet(
-        title = stringResource(R.string.media_backup_title),
+        title = stringResource(R.string.media_backup_create),
         onDismiss = onDismiss,
         closeLabel = stringResource(R.string.common_cancel),
     ) { padding ->

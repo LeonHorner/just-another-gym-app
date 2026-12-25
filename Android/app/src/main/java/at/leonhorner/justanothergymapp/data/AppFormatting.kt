@@ -15,6 +15,7 @@ import at.leonhorner.justanothergymapp.core.statistics.WorkoutImprovement
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.round
 
@@ -171,6 +172,9 @@ object AppFormatting {
             }
         return formatter.format(value)
     }
+
+    /** Weekly sets with one decimal, because secondary muscles count half. */
+    fun roundSetCount(sets: Double): Double = floor(sets * 10 + 0.5) / 10
 
     fun formatDuration(seconds: Int?): String {
         if (seconds == null || seconds <= 0) return "—"
