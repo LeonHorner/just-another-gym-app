@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -166,7 +167,8 @@ class BodyWeightSettingUiTests {
 
         tap("More")
         switch.tap()
-        tap("Training")
+        // The settings also have a section with this name.
+        compose.onNode(hasText("Training") and hasClickAction()).tap()
         tap("This week")
         compose.onNodeWithTag(CALENDAR_LEGEND_TAG).assertDoesNotExist()
     }
