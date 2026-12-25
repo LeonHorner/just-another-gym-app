@@ -60,7 +60,6 @@ import at.leonhorner.justanothergymapp.data.AppAppearance
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.AppLanguage
 import at.leonhorner.justanothergymapp.data.AppPreferences
-import at.leonhorner.justanothergymapp.data.BackupSharing
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.MediaBackupArchive
 import at.leonhorner.justanothergymapp.data.UnpackedMediaBackup
