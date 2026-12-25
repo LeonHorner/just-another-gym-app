@@ -1,0 +1,6 @@
+// Build settings that a local file may override. See docs/development.md.
+
+APP_BUNDLE_IDENTIFIER = at.leonhorner.justanothergymapp
+
+// Optional and not committed: the signing team and bundle identifier of one machine.
+#include? "Local.xcconfig"

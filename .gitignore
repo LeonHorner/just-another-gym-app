@@ -24,6 +24,7 @@ DerivedData/
 *.p12
 *.mobileprovision
 *.p8
+App/Config/Local.xcconfig
 
 # Tooling
 node_modules/

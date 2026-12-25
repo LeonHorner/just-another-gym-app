@@ -72,6 +72,29 @@ on the runners that slows the build down by more than the boot takes.
 
 `pr-title` checks the Conventional Commit title of pull requests.
 
+## Signing for a device
+
+Without further settings, choose a team in Xcode after every generation of the
+project. To keep the choice, create `App/Config/Local.xcconfig`, which Git ignores:
+
+```
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+```
+
+Then generate the project again.
+
+SideStore appends the team ID to the bundle identifier, so iOS treats its
+installation and one from Xcode as two apps with separate data. To let Xcode
+update the installation of SideStore, use the team that SideStore signs with and
+add this line:
+
+```
+APP_BUNDLE_IDENTIFIER = at.leonhorner.justanothergymapp.$(DEVELOPMENT_TEAM)
+```
+
+Create a backup in the app first. Compare the identifier with the installed app
+in Xcode under **Window → Devices and Simulators**.
+
 ## Building an unsigned IPA for sideloading
 
 Released builds are attached to the
