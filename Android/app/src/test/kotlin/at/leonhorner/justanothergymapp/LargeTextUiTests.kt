@@ -125,7 +125,7 @@ class LargeTextUiTests {
                     node.config
                         .getOrNull(SemanticsActions.GetTextLayoutResult)
                         ?.action
-                        ?.invoke(this)
+                        ?.let { read -> read(this) }
                 }
             }
 
