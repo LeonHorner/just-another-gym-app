@@ -61,7 +61,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   confirmation lists the changes; confirming takes over all of them as a new
   version of the plan, cancelling leaves the plan as it is.
   Nothing is offered for free workouts or when the day was edited during the
-  workout.
+  workout. The details of the last 20 workouts offer the same, so that the update
+  can be made up for later. Editing the workout or a change of the day ends the
+  offer.
 
 ## Gyms and exercise variants
 

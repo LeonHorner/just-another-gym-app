@@ -11,16 +11,10 @@ struct CompletedWorkout {
     let planUpdate: PlanUpdate?
 
     @MainActor
-    init(session: WorkoutSession, title: String, store: GymStore, layout: [WorkoutLayoutEntry] = [])
-    {
+    init(session: WorkoutSession, title: String, store: GymStore) {
         self.title = title
         startedAt = session.startedAt
-        planUpdate = PlanUpdate.detect(
-            planVersionId: session.planVersionId,
-            trainingDayId: session.trainingDayId,
-            workout: layout,
-            plans: store.snapshot.plans
-        )
+        planUpdate = store.planUpdate(for: session)
         weightUnit = store.weightUnit(forGym: session.gymId)
         summary = WorkoutSummaryEngine.summarize(
             session,

@@ -120,7 +120,7 @@ class ActiveWorkoutSessionManager(
                 session = session,
                 title = controller.state.value.title,
                 snapshot = store.state.value.snapshot,
-                layout = controller.workoutLayout(),
+                planUpdate = store.planUpdate(session),
             )
     }
 

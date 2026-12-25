@@ -328,3 +328,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   nearest step returned the working weight itself for light loads, for example
   7.5 kg with steps of 2.5 kg. The reset now goes at least one step lower, and
   none is suggested if there is no lighter load.
+- **2026-12-25 — The arrangement of the last workouts is kept on the device.** A
+  saved workout says neither which plan position an exercise comes from nor which
+  sets were left open, so it cannot be compared with its plan. The app keeps this
+  for the last 20 workouts next to its settings. It is only needed for a short
+  time and can be lost without harm, so it is part of neither the database schema
+  nor the backup. An edited workout loses it, because it would no longer match.

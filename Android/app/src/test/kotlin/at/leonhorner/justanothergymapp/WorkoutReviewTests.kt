@@ -3,13 +3,17 @@ package at.leonhorner.justanothergymapp
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
+import at.leonhorner.justanothergymapp.core.model.PlanChange
+import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
+import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.SessionExercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.WorkoutLayoutEntry
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutImprovement
@@ -17,6 +21,7 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
+import at.leonhorner.justanothergymapp.data.RecentWorkoutLayout
 import at.leonhorner.justanothergymapp.data.search
 import at.leonhorner.justanothergymapp.data.variantOptions
 import at.leonhorner.justanothergymapp.training.CompletedWorkout
@@ -204,6 +209,74 @@ class WorkoutReviewTests {
             WorkoutImprovement.MoreWeight(from = 60.0, to = 62.5),
             summary.exercises.first().improvements.first(),
         )
+    }
+
+    /** A store with a plan day of two exercises, and a workout that trained only the first one. */
+    private fun storeWithShortenedWorkout(dir: File): Pair<GymStore, WorkoutSession> {
+        val store = makeStore(dir)
+        val exercises = listOf("Squat", "Row").map { store.saveExercise(Exercise(name = it)) }
+        val day =
+            TrainingDay(
+                name = "Legs",
+                exercises =
+                    exercises.map {
+                        PlanExercise(exerciseId = it.id, sets = 3, repRange = RepRange(8, 12))
+                    },
+            )
+        val version = PlanVersion(createdAt = fixedNow, days = listOf(day))
+        store.createPlan("Plan", version)
+        val session = makeSession().copy(planVersionId = version.id, trainingDayId = day.id)
+        store.saveSession(session, layout(exercises.first().id))
+        return store to session
+    }
+
+    private fun layout(exerciseId: UUID) =
+        listOf(
+            WorkoutLayoutEntry(
+                planIndex = 0,
+                exerciseId = exerciseId,
+                workingSets = 3,
+                hasLoggedWorkingSet = true,
+                repRange = RepRange(8, 12),
+                restSeconds = 90,
+            )
+        )
+
+    @Test
+    fun aSavedWorkoutOffersThePlanUpdateAlsoAfterARestart(@TempDir dir: File) {
+        val (_, session) = storeWithShortenedWorkout(dir)
+
+        val update = makeStore(dir).planUpdate(session)
+
+        val removed = update?.changes?.single() as PlanChange.Removed
+        assertEquals("Row", makeStore(dir).exerciseName(removed.exerciseId))
+    }
+
+    private fun GymStore.exerciseName(id: UUID) =
+        state.value.snapshot.exercises.single { it.id == id }.name
+
+    @Test
+    fun anEditedOrDeletedWorkoutNoLongerOffersThePlanUpdate(@TempDir dir: File) {
+        val (store, session) = storeWithShortenedWorkout(dir)
+
+        store.saveSession(session.copy(durationSeconds = 60))
+        assertNull(store.planUpdate(session))
+
+        store.saveSession(session, layout(UUID.randomUUID()))
+        store.deleteSession(session.id)
+        assertTrue(store.state.value.recentWorkoutLayouts.isEmpty())
+    }
+
+    @Test
+    fun onlyTheLastWorkoutsKeepTheirArrangement(@TempDir dir: File) {
+        val (store, first) = storeWithShortenedWorkout(dir)
+
+        repeat(RecentWorkoutLayout.LIMIT) {
+            store.saveSession(first.copy(id = UUID.randomUUID()), layout(UUID.randomUUID()))
+        }
+
+        assertEquals(RecentWorkoutLayout.LIMIT, store.state.value.recentWorkoutLayouts.size)
+        assertNull(store.planUpdate(first))
     }
 
     @Test
