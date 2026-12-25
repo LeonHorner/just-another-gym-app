@@ -92,8 +92,9 @@ add this line:
 APP_BUNDLE_IDENTIFIER = at.leonhorner.justanothergymapp.$(DEVELOPMENT_TEAM)
 ```
 
-Create a backup in the app first. Compare the identifier with the installed app
-in Xcode under **Window → Devices and Simulators**.
+The Apple account of that team must be signed in to Xcode. Create a backup in the
+app first, and compare the identifier with the one that Xcode's device window
+shows for the installed app.
 
 ## Building an unsigned IPA for sideloading
 
