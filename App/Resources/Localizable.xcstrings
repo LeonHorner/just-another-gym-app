@@ -3225,16 +3225,6 @@
         }
       }
     },
-    "Export JSON backup": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "JSON-Backup exportieren"
-          }
-        }
-      }
-    },
     "Export for AI": {
       "localizations": {
         "de": {
@@ -5898,26 +5888,6 @@
         }
       }
     },
-    "Share JSON backup": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "JSON-Backup teilen"
-          }
-        }
-      }
-    },
-    "Share or save backup": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Backup teilen oder sichern"
-          }
-        }
-      }
-    },
     "Share your plan and recent history with any AI assistant you choose. The app never sends data automatically.": {
       "localizations": {
         "de": {
@@ -7900,12 +7870,12 @@
         }
       }
     },
-    "Backup with photos and videos": {
+    "Content": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Backup mit Fotos und Videos"
+            "value": "Inhalt"
           }
         }
       }
@@ -7936,6 +7906,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Backup wird erstellt …"
+          }
+        }
+      }
+    },
+    "Data only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Daten"
           }
         }
       }
@@ -8028,6 +8008,26 @@
         }
       }
     },
+    "Save to Files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Dateien sichern"
+          }
+        }
+      }
+    },
+    "Share": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen"
+          }
+        }
+      }
+    },
     "Size of the originals": {
       "localizations": {
         "de": {
@@ -8058,6 +8058,16 @@
         }
       }
     },
+    "The backup is ready.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Backup ist fertig."
+          }
+        }
+      }
+    },
     "The backup was made by a newer version of the app. Update the app and try again.": {
       "localizations": {
         "de": {
@@ -8078,16 +8088,6 @@
         }
       }
     },
-    "The JSON backup has no photos and videos. The backup with photos and videos holds everything and can be much larger.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das JSON-Backup enthält keine Fotos und Videos. Das Backup mit Fotos und Videos enthält alles und kann viel größer sein."
-          }
-        }
-      }
-    },
     "This ZIP file is compressed or uses another variant of the format. Import the file as the app created it.": {
       "localizations": {
         "de": {
@@ -8104,6 +8104,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Videos werden mit höchstens 1280 × 720 Pixeln gespeichert. Das Backup wird kleiner, das Erstellen dauert länger."
+          }
+        }
+      }
+    },
+    "With photos and videos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Fotos und Videos"
+          }
+        }
+      }
+    },
+    "Workouts, plans, exercises, gyms and body weights. Photos and videos are not included.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainings, Pläne, Übungen, Gyms und Körpergewichte. Fotos und Videos sind nicht enthalten."
           }
         }
       }

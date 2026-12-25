@@ -2,24 +2,6 @@ import GymCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Value-type `FileDocument` wrapper for exporting versioned JSON backups via `.fileExporter`.
-struct JSONBackupDocument: FileDocument, Sendable {
-    static let readableContentTypes: [UTType] = [.json]
-    var data: Data
-
-    init(data: Data) {
-        self.data = data
-    }
-
-    init(configuration: ReadConfiguration) throws {
-        data = configuration.file.regularFileContents ?? Data()
-    }
-
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
-    }
-}
-
 /// Settings tab using inset-grouped native `Form`.
 struct SettingsView: View {
     @Environment(GymStore.self) private var store
@@ -27,12 +9,9 @@ struct SettingsView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var openBackupImportTrigger: Bool
 
-    @State private var showBackupExporter = false
     @State private var showBackupImporter = false
-    @State private var backupExportDoc: JSONBackupDocument?
-    @State private var sharedBackup: SharedBackup?
     @State private var backupPreview: PendingBackupImport?
-    @State private var showMediaBackup = false
+    @State private var showBackupSheet = false
     @State private var isReadingBackup = false
     @State private var backupError: String?
     @State private var showDeleteWorkoutsDialog = false
@@ -174,11 +153,11 @@ struct SettingsView: View {
                     }
 
                     Button {
-                        prepareBackupExport()
+                        showBackupSheet = true
                     } label: {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(String(appLocalized: "Export JSON backup"))
+                                Text(String(appLocalized: "Create backup"))
                                 Text(backupStatusText)
                                     .font(.caption)
                                     .foregroundStyle(.secondaryText)
@@ -186,24 +165,6 @@ struct SettingsView: View {
                         } icon: {
                             Image(systemName: "square.and.arrow.up")
                         }
-                    }
-
-                    Button {
-                        shareBackup()
-                    } label: {
-                        Label(
-                            String(appLocalized: "Share JSON backup"),
-                            systemImage: "square.and.arrow.up.on.square"
-                        )
-                    }
-
-                    Button {
-                        showMediaBackup = true
-                    } label: {
-                        Label(
-                            String(appLocalized: "Backup with photos and videos"),
-                            systemImage: "photo.on.rectangle.angled"
-                        )
                     }
 
                     Button {
@@ -223,13 +184,6 @@ struct SettingsView: View {
                     .disabled(isReadingBackup)
                 } header: {
                     Text(String(appLocalized: "Backup & Data"))
-                } footer: {
-                    Text(
-                        String(
-                            appLocalized:
-                                "The JSON backup has no photos and videos. The backup with photos and videos holds everything and can be much larger."
-                        )
-                    )
                 }
 
                 Section(String(appLocalized: "Delete data")) {
@@ -284,36 +238,14 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle(String(appLocalized: "Settings"))
-            .sheet(item: $sharedBackup) { backup in
-                FileShareSheet(url: backup.url) { completed in
-                    if completed {
-                        preferences.lastBackupAt = store.now()
-                    }
-                    sharedBackup = nil
-                }
-                .presentationDetents([.medium, .large])
-            }
-            .fileExporter(
-                isPresented: $showBackupExporter,
-                document: backupExportDoc,
-                contentType: .json,
-                defaultFilename: BackupFile.name(at: store.now())
-            ) { result in
-                switch result {
-                case .success:
-                    preferences.lastBackupAt = store.now()
-                case .failure(let error):
-                    backupError = error.localizedDescription
-                }
-            }
             .fileImporter(
                 isPresented: $showBackupImporter,
                 allowedContentTypes: [.json, .zip]
             ) { result in
                 handleBackupFileSelection(result)
             }
-            .sheet(isPresented: $showMediaBackup) {
-                MediaBackupSheet()
+            .sheet(isPresented: $showBackupSheet) {
+                BackupSheet()
             }
             .sheet(
                 item: $backupPreview,
@@ -528,26 +460,6 @@ struct SettingsView: View {
         )
     }
 
-    private func shareBackup() {
-        do {
-            sharedBackup = SharedBackup(
-                url: try BackupFile.writeTemporary(store.exportBackupJSON(), at: store.now())
-            )
-        } catch {
-            backupError = error.localizedDescription
-        }
-    }
-
-    private func prepareBackupExport() {
-        do {
-            let data = try store.exportBackupJSON()
-            backupExportDoc = JSONBackupDocument(data: data)
-            showBackupExporter = true
-        } catch {
-            backupError = error.localizedDescription
-        }
-    }
-
     private func handleBackupFileSelection(_ result: Result<URL, Error>) {
         do {
             let url = try result.get()
@@ -582,11 +494,6 @@ struct SettingsView: View {
         )
         return PendingBackupImport(preview: try store.previewBackup(media.document), media: media)
     }
-}
-
-private struct SharedBackup: Identifiable {
-    let id = UUID()
-    let url: URL
 }
 
 /// A backup that was read and waits for the confirmation of the user.
