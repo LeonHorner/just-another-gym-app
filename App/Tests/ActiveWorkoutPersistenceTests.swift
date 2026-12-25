@@ -59,14 +59,33 @@ struct ActiveWorkoutPersistenceTests {
                     rationale: .stagnationDetected(sessionsWithoutProgress: 3),
                     sets: [
                         ActiveSetRow(type: .warmUp, weight: 30, reps: 8, isCompleted: true),
-                        ActiveSetRow(type: .working, weight: 60, reps: 10, rir: 2, suggestedWeight: 60, suggestedReps: 10, isCompleted: true),
-                        ActiveSetRow(type: .working, weight: 60, reps: 9, suggestedWeight: 60, suggestedReps: 10, isCompleted: false),
+                        ActiveSetRow(
+                            type: .working,
+                            weight: 60,
+                            reps: 10,
+                            rir: 2,
+                            suggestedWeight: 60,
+                            suggestedReps: 10,
+                            isCompleted: true
+                        ),
+                        ActiveSetRow(
+                            type: .working,
+                            weight: 60,
+                            reps: 9,
+                            suggestedWeight: 60,
+                            suggestedReps: 10,
+                            isCompleted: false
+                        ),
                     ],
                     previousSets: [WorkoutSet(type: .working, weight: 57.5, reps: 10)]
                 )
             ],
             restTimerState: .running(
-                context: RestTimerContext(exerciseName: "Bench Press", setLabel: "Set 2", targetSummary: "60 kg × 10"),
+                context: RestTimerContext(
+                    exerciseName: "Bench Press",
+                    setLabel: "Set 2",
+                    targetSummary: "60 kg × 10"
+                ),
                 endDate: end,
                 totalSeconds: 90
             )
@@ -80,19 +99,45 @@ struct ActiveWorkoutPersistenceTests {
         #expect(draftStore.load() == nil)
     }
 
-    @Test("reopening workout preserves elapsed duration and restores running or expired rest timer by timestamp")
+    @Test(
+        "reopening workout preserves elapsed duration and restores running or expired rest timer by timestamp"
+    )
     func restoreWorkoutDurationAndRestTimer() throws {
         let clock = DraftTestClock(Date(timeIntervalSince1970: 1_800_000_000))
         let container = try ModelContainerFactory.makeContainer(inMemory: true)
         let store = GymStore(modelContainer: container, now: { clock.now() })
         let ex = store.saveExercise(Exercise(name: "Chest Press", primaryMuscles: ["Chest"]))
-        _ = store.saveVariant(Variant(exerciseId: ex.id, gymAvailability: .allGyms, equipment: "Machine"))
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: ex.id, sets: 2, repRange: .hypertrophy, restSeconds: 90)])
+        _ = store.saveVariant(
+            Variant(exerciseId: ex.id, gymAvailability: .allGyms, equipment: "Machine")
+        )
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [
+                PlanExercise(exerciseId: ex.id, sets: 2, repRange: .hypertrophy, restSeconds: 90)
+            ]
+        )
 
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: nil, store: store)
-        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: nil,
+            store: store
+        )
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 0,
+            weight: 60,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
 
-        let runningContext = RestTimerContext(exerciseName: "Chest Press", setLabel: "Set 2", targetSummary: "60 kg × 10")
+        let runningContext = RestTimerContext(
+            exerciseName: "Chest Press",
+            setLabel: "Set 2",
+            targetSummary: "60 kg × 10"
+        )
         let runningEnd = clock.now().addingTimeInterval(90)
         let draftWhileRunning = vm.makeDraft(
             restTimerState: .running(context: runningContext, endDate: runningEnd, totalSeconds: 90)
@@ -100,9 +145,18 @@ struct ActiveWorkoutPersistenceTests {
 
         // Simulate app closed for 30 seconds: timer should still have 60 s left and workout elapsed = 30 s.
         clock.advance(by: 30)
-        let restoredVM = ActiveWorkoutViewModel.restore(from: draftWhileRunning, now: { clock.now() })
-        let restoredTimer = RestTimerController(now: { clock.now() }, scheduler: FakeNotificationScheduler())
-        restoredTimer.restorePersistedState(draftWhileRunning.restTimerState, sessionId: restoredVM.sessionId)
+        let restoredVM = ActiveWorkoutViewModel.restore(
+            from: draftWhileRunning,
+            now: { clock.now() }
+        )
+        let restoredTimer = RestTimerController(
+            now: { clock.now() },
+            scheduler: FakeNotificationScheduler()
+        )
+        restoredTimer.restorePersistedState(
+            draftWhileRunning.restTimerState,
+            sessionId: restoredVM.sessionId
+        )
 
         #expect(restoredVM.exercises[0].sets[0].isCompleted == true)
         #expect(restoredVM.exercises[0].sets[0].weight == 60)
@@ -116,8 +170,14 @@ struct ActiveWorkoutPersistenceTests {
 
         // Simulate app closed past rest end (total 120 s elapsed): rest timer transitions to .finished, duration = 120 s.
         clock.advance(by: 90)
-        let expiredTimer = RestTimerController(now: { clock.now() }, scheduler: FakeNotificationScheduler())
-        expiredTimer.restorePersistedState(draftWhileRunning.restTimerState, sessionId: restoredVM.sessionId)
+        let expiredTimer = RestTimerController(
+            now: { clock.now() },
+            scheduler: FakeNotificationScheduler()
+        )
+        expiredTimer.restorePersistedState(
+            draftWhileRunning.restTimerState,
+            sessionId: restoredVM.sessionId
+        )
         #expect(restoredVM.buildSession().durationSeconds == 120)
         #expect(expiredTimer.state == .finished(context: runningContext))
         #expect(expiredTimer.remainingSeconds == 0)
@@ -135,7 +195,13 @@ struct ActiveWorkoutPersistenceTests {
             startedAt: now,
             selectedExerciseIndex: 5,
             exercises: [
-                ActiveExerciseItem(exerciseId: UUID(), variantId: nil, repRange: .hypertrophy, plannedSets: 1, restSeconds: 90)
+                ActiveExerciseItem(
+                    exerciseId: UUID(),
+                    variantId: nil,
+                    repRange: .hypertrophy,
+                    plannedSets: 1,
+                    restSeconds: 90
+                )
             ],
             restTimerState: .idle
         )
@@ -143,15 +209,24 @@ struct ActiveWorkoutPersistenceTests {
         #expect(restored.selectedExerciseIndex == 0)
     }
 
-    @Test("rest timer emits state changes on start, adjust, finish, and cancel, but not on endWorkoutLiveActivity")
+    @Test(
+        "rest timer emits state changes on start, adjust, finish, and cancel, but not on endWorkoutLiveActivity"
+    )
     func restTimerEmitsStateChangesForPersistence() {
         let clock = DraftTestClock(Date(timeIntervalSince1970: 1_800_000_000))
-        let timer = RestTimerController(now: { clock.now() }, scheduler: FakeNotificationScheduler())
+        let timer = RestTimerController(
+            now: { clock.now() },
+            scheduler: FakeNotificationScheduler()
+        )
         var recorded: [RestTimerState] = []
         timer.onStateChanged = { recorded.append($0) }
 
         let sessionId = UUID()
-        let context = RestTimerContext(exerciseName: "Squat", setLabel: "Set 2", targetSummary: "100 kg × 5")
+        let context = RestTimerContext(
+            exerciseName: "Squat",
+            setLabel: "Set 2",
+            targetSummary: "100 kg × 5"
+        )
 
         timer.startTimer(sessionId: sessionId, context: context, seconds: 60)
         #expect(recorded.count == 1)

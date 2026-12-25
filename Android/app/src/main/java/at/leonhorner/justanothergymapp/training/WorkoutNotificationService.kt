@@ -18,7 +18,9 @@ import at.leonhorner.justanothergymapp.MainActivity
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 
-/** In-process callback bridge connecting notification action buttons to the active workout manager. */
+/**
+ * In-process callback bridge connecting notification action buttons to the active workout manager.
+ */
 object WorkoutNotificationBridge {
     var onExtendRest: ((Int) -> Unit)? = null
     var onSkipRest: (() -> Unit)? = null
@@ -36,14 +38,15 @@ object WorkoutNotificationBridge {
 }
 
 /**
- * Persistent ongoing Foreground Service notification serving as the Android counterpart
- * to the iOS Live Activity: shows active exercise, set progress, live countdown chronometer,
- * and direct action buttons (extend, skip or dismiss the rest, check off the next set
- * with its entered or its suggested values).
- * On Android 16 and later it is a Live Update with a chip in the status bar.
+ * Persistent ongoing Foreground Service notification serving as the Android counterpart to the iOS
+ * Live Activity: shows active exercise, set progress, live countdown chronometer, and direct action
+ * buttons (extend, skip or dismiss the rest, check off the next set with its entered or its
+ * suggested values). On Android 16 and later it is a Live Update with a chip in the status bar.
  */
 class WorkoutNotificationService : Service() {
-    /** Whether the user dismissed the Live Update of this workout. It must not come back on its own. */
+    /**
+     * Whether the user dismissed the Live Update of this workout. It must not come back on its own.
+     */
     private var liveUpdateDismissed = false
 
     /** Texts in the app language, which a service does not get on its own before Android 13. */
@@ -114,17 +117,25 @@ class WorkoutNotificationService : Service() {
         return START_STICKY
     }
 
-    private fun presentationFor(intent: Intent) = WorkoutNotificationPresentation.of(
-        phase = intent.getStringExtra(EXTRA_PHASE) ?: PHASE_READY,
-        completedSets = intent.getIntExtra(EXTRA_COMPLETED_SETS, 0),
-        totalSets = intent.getIntExtra(EXTRA_TOTAL_SETS, 0),
-        canPostLiveUpdates = NotificationManagerCompat.from(this).canPostPromotedNotifications(),
-        wasDismissed = liveUpdateDismissed,
-    )
+    private fun presentationFor(intent: Intent) =
+        WorkoutNotificationPresentation.of(
+            phase = intent.getStringExtra(EXTRA_PHASE) ?: PHASE_READY,
+            completedSets = intent.getIntExtra(EXTRA_COMPLETED_SETS, 0),
+            totalSets = intent.getIntExtra(EXTRA_TOTAL_SETS, 0),
+            canPostLiveUpdates =
+                NotificationManagerCompat.from(this).canPostPromotedNotifications(),
+            wasDismissed = liveUpdateDismissed,
+        )
 
-    private fun buildNotification(intent: Intent, presentation: WorkoutNotificationPresentation): Notification {
+    private fun buildNotification(
+        intent: Intent,
+        presentation: WorkoutNotificationPresentation,
+    ): Notification {
         val phase = intent.getStringExtra(EXTRA_PHASE) ?: PHASE_READY
-        val exerciseName = intent.getStringExtra(EXTRA_EXERCISE_NAME).orEmpty().ifEmpty { localized.getString(R.string.app_name) }
+        val exerciseName =
+            intent.getStringExtra(EXTRA_EXERCISE_NAME).orEmpty().ifEmpty {
+                localized.getString(R.string.app_name)
+            }
         val setLabel = intent.getStringExtra(EXTRA_SET_LABEL).orEmpty()
         val targetSummary = intent.getStringExtra(EXTRA_TARGET_SUMMARY).orEmpty()
         val suggestionSummary = intent.getStringExtra(EXTRA_SUGGESTION_SUMMARY)
@@ -133,65 +144,83 @@ class WorkoutNotificationService : Service() {
         val canCheckOff = intent.getBooleanExtra(EXTRA_CAN_CHECK_OFF, false)
         val endTimeMillis = intent.getLongExtra(EXTRA_END_TIME_MILLIS, 0L)
 
-        val openAppIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val contentPending = PendingIntent.getActivity(
-            this,
-            0,
-            openAppIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val openAppIntent =
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+        val contentPending =
+            PendingIntent.getActivity(
+                this,
+                0,
+                openAppIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
         val title = if (setLabel.isNotBlank()) "$exerciseName · $setLabel" else exerciseName
-        val progressText = if (totalSets > 0) localized.getString(R.string.notif_sets_progress, completedSets, totalSets) else ""
+        val progressText =
+            if (totalSets > 0)
+                localized.getString(R.string.notif_sets_progress, completedSets, totalSets)
+            else ""
 
-        val body = when (phase) {
-            PHASE_RESTING -> if (targetSummary.isNotBlank()) {
-                localized.getString(R.string.notif_resting_body, targetSummary)
-            } else {
-                localized.getString(R.string.notif_resting_short)
+        val body =
+            when (phase) {
+                PHASE_RESTING ->
+                    if (targetSummary.isNotBlank()) {
+                        localized.getString(R.string.notif_resting_body, targetSummary)
+                    } else {
+                        localized.getString(R.string.notif_resting_short)
+                    }
+                PHASE_REST_FINISHED ->
+                    if (targetSummary.isNotBlank()) {
+                        localized.getString(R.string.notif_rest_finished_status, targetSummary)
+                    } else {
+                        localized.getString(R.string.workout_rest_finished)
+                    }
+                PHASE_WORKOUT_COMPLETE -> localized.getString(R.string.notif_workout_complete)
+                else ->
+                    if (targetSummary.isNotBlank()) {
+                        localized.getString(R.string.notif_ready_body, targetSummary)
+                    } else {
+                        localized.getString(R.string.notif_ready_fallback)
+                    }
             }
-            PHASE_REST_FINISHED -> if (targetSummary.isNotBlank()) {
-                localized.getString(R.string.notif_rest_finished_status, targetSummary)
-            } else {
-                localized.getString(R.string.workout_rest_finished)
-            }
-            PHASE_WORKOUT_COMPLETE -> localized.getString(R.string.notif_workout_complete)
-            else -> if (targetSummary.isNotBlank()) {
-                localized.getString(R.string.notif_ready_body, targetSummary)
-            } else {
-                localized.getString(R.string.notif_ready_fallback)
-            }
+        val suggestion = suggestionSummary?.let {
+            localized.getString(R.string.notif_suggestion, it)
         }
-        val suggestion = suggestionSummary?.let { localized.getString(R.string.notif_suggestion, it) }
         // Each state has its own icon, because color alone does not tell them apart.
-        val icon = when (phase) {
-            PHASE_RESTING -> R.drawable.ic_notification_rest
-            PHASE_REST_FINISHED -> R.drawable.ic_notification_rest_finished
-            else -> R.drawable.ic_notification
-        }
+        val icon =
+            when (phase) {
+                PHASE_RESTING -> R.drawable.ic_notification_rest
+                PHASE_REST_FINISHED -> R.drawable.ic_notification_rest_finished
+                else -> R.drawable.ic_notification
+            }
 
-        val builder = NotificationCompat.Builder(this, CHANNEL_ONGOING_ID)
-            .setSmallIcon(icon)
-            .setContentTitle(title)
-            .setContentText(listOfNotNull(body, suggestion).joinToString(" · "))
-            // The expanded notification has room for a second line, so that the suggestion is not cut off.
-            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(body, suggestion).joinToString("\n")))
-            .setSubText(progressText.ifBlank { null })
-            .setContentIntent(contentPending)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setCategory(NotificationCompat.CATEGORY_WORKOUT)
-            .setRequestPromotedOngoing(presentation.requestsPromotion)
-            .setShortCriticalText(presentation.chipText)
+        val builder =
+            NotificationCompat.Builder(this, CHANNEL_ONGOING_ID)
+                .setSmallIcon(icon)
+                .setContentTitle(title)
+                .setContentText(listOfNotNull(body, suggestion).joinToString(" · "))
+                // The expanded notification has room for a second line, so that the suggestion is
+                // not cut off.
+                .setStyle(
+                    NotificationCompat.BigTextStyle()
+                        .bigText(listOfNotNull(body, suggestion).joinToString("\n"))
+                )
+                .setSubText(progressText.ifBlank { null })
+                .setContentIntent(contentPending)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setCategory(NotificationCompat.CATEGORY_WORKOUT)
+                .setRequestPromotedOngoing(presentation.requestsPromotion)
+                .setShortCriticalText(presentation.chipText)
 
         if (presentation.requestsPromotion) {
             builder.setDeleteIntent(serviceActionPending(6, ACTION_LIVE_UPDATE_DISMISSED))
         }
 
         if (phase == PHASE_RESTING && endTimeMillis > 0L) {
-            builder.setShowWhen(true)
+            builder
+                .setShowWhen(true)
                 .setWhen(endTimeMillis)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
@@ -212,29 +241,50 @@ class WorkoutNotificationService : Service() {
 
     private fun NotificationCompat.Builder.addAction(action: WorkoutNotificationAction) {
         when (action) {
-            WorkoutNotificationAction.Extend15 -> addAction(0, "+15 s", serviceActionPending(1, ACTION_EXTEND_15))
-            WorkoutNotificationAction.Extend30 -> addAction(0, "+30 s", serviceActionPending(2, ACTION_EXTEND_30))
+            WorkoutNotificationAction.Extend15 ->
+                addAction(0, "+15 s", serviceActionPending(1, ACTION_EXTEND_15))
+            WorkoutNotificationAction.Extend30 ->
+                addAction(0, "+30 s", serviceActionPending(2, ACTION_EXTEND_30))
             WorkoutNotificationAction.SkipRest ->
-                addAction(0, localized.getString(R.string.workout_skip), serviceActionPending(3, ACTION_SKIP_REST))
+                addAction(
+                    0,
+                    localized.getString(R.string.workout_skip),
+                    serviceActionPending(3, ACTION_SKIP_REST),
+                )
             WorkoutNotificationAction.DismissFinished ->
-                addAction(0, localized.getString(R.string.workout_dismiss), serviceActionPending(4, ACTION_DISMISS_FINISHED))
+                addAction(
+                    0,
+                    localized.getString(R.string.workout_dismiss),
+                    serviceActionPending(4, ACTION_DISMISS_FINISHED),
+                )
             WorkoutNotificationAction.UseSuggestion ->
-                addAction(0, localized.getString(R.string.notif_use_suggestion), serviceActionPending(7, ACTION_USE_SUGGESTION))
+                addAction(
+                    0,
+                    localized.getString(R.string.notif_use_suggestion),
+                    serviceActionPending(7, ACTION_USE_SUGGESTION),
+                )
             WorkoutNotificationAction.CheckOff ->
-                addAction(0, localized.getString(R.string.notif_check_off), serviceActionPending(5, ACTION_CHECK_OFF))
+                addAction(
+                    0,
+                    localized.getString(R.string.notif_check_off),
+                    serviceActionPending(5, ACTION_CHECK_OFF),
+                )
         }
     }
 
     private fun postFinishedAlert(title: String, target: String) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val text = if (target.isNotBlank()) localized.getString(R.string.notif_rest_finished_body, target) else title
-        val alert = NotificationCompat.Builder(this, CHANNEL_ALERT_ID)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(localized.getString(R.string.workout_rest_finished))
-            .setContentText(text)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .build()
+        val text =
+            if (target.isNotBlank()) localized.getString(R.string.notif_rest_finished_body, target)
+            else title
+        val alert =
+            NotificationCompat.Builder(this, CHANNEL_ALERT_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(localized.getString(R.string.workout_rest_finished))
+                .setContentText(text)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .build()
         manager.notify(ALERT_NOTIFICATION_ID, alert)
     }
 
@@ -243,7 +293,8 @@ class WorkoutNotificationService : Service() {
     }
 
     private fun serviceActionPending(requestCode: Int, action: String): PendingIntent {
-        val intent = Intent(this, WorkoutNotificationService::class.java).apply { this.action = action }
+        val intent =
+            Intent(this, WorkoutNotificationService::class.java).apply { this.action = action }
         return PendingIntent.getService(
             this,
             requestCode,
@@ -257,24 +308,27 @@ class WorkoutNotificationService : Service() {
         // An app cannot raise the importance of an existing channel, so the silent one is replaced.
         manager.deleteNotificationChannel(LEGACY_CHANNEL_ONGOING_ID)
         if (manager.getNotificationChannel(CHANNEL_ONGOING_ID) == null) {
-            val ongoing = NotificationChannel(
-                CHANNEL_ONGOING_ID,
-                localized.getString(R.string.notif_channel_ongoing),
-                // Android can hide channels of low importance on the lock screen.
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply {
-                setShowBadge(false)
-                setSound(null, null)
-                enableVibration(false)
-            }
+            val ongoing =
+                NotificationChannel(
+                        CHANNEL_ONGOING_ID,
+                        localized.getString(R.string.notif_channel_ongoing),
+                        // Android can hide channels of low importance on the lock screen.
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    )
+                    .apply {
+                        setShowBadge(false)
+                        setSound(null, null)
+                        enableVibration(false)
+                    }
             manager.createNotificationChannel(ongoing)
         }
         if (manager.getNotificationChannel(CHANNEL_ALERT_ID) == null) {
-            val alert = NotificationChannel(
-                CHANNEL_ALERT_ID,
-                localized.getString(R.string.notif_channel_alert),
-                NotificationManager.IMPORTANCE_HIGH,
-            )
+            val alert =
+                NotificationChannel(
+                    CHANNEL_ALERT_ID,
+                    localized.getString(R.string.notif_channel_alert),
+                    NotificationManager.IMPORTANCE_HIGH,
+                )
             manager.createNotificationChannel(alert)
         }
     }
@@ -291,10 +345,12 @@ class WorkoutNotificationService : Service() {
         const val ACTION_EXTEND_15 = "at.leonhorner.justanothergymapp.ACTION_EXTEND_15"
         const val ACTION_EXTEND_30 = "at.leonhorner.justanothergymapp.ACTION_EXTEND_30"
         const val ACTION_SKIP_REST = "at.leonhorner.justanothergymapp.ACTION_SKIP_REST"
-        const val ACTION_DISMISS_FINISHED = "at.leonhorner.justanothergymapp.ACTION_DISMISS_FINISHED"
+        const val ACTION_DISMISS_FINISHED =
+            "at.leonhorner.justanothergymapp.ACTION_DISMISS_FINISHED"
         const val ACTION_CHECK_OFF = "at.leonhorner.justanothergymapp.ACTION_CHECK_OFF"
         const val ACTION_USE_SUGGESTION = "at.leonhorner.justanothergymapp.ACTION_USE_SUGGESTION"
-        const val ACTION_LIVE_UPDATE_DISMISSED = "at.leonhorner.justanothergymapp.ACTION_LIVE_UPDATE_DISMISSED"
+        const val ACTION_LIVE_UPDATE_DISMISSED =
+            "at.leonhorner.justanothergymapp.ACTION_LIVE_UPDATE_DISMISSED"
 
         const val PHASE_READY = "ready"
         const val PHASE_RESTING = "resting"
@@ -318,33 +374,36 @@ class WorkoutNotificationService : Service() {
             timerState: RestTimerState,
             playFinishedAlert: Boolean = false,
         ) {
-            val phase = when {
-                timerState is RestTimerState.Running -> PHASE_RESTING
-                timerState is RestTimerState.Finished -> PHASE_REST_FINISHED
-                snapshot.isWorkoutComplete -> PHASE_WORKOUT_COMPLETE
-                else -> PHASE_READY
-            }
+            val phase =
+                when {
+                    timerState is RestTimerState.Running -> PHASE_RESTING
+                    timerState is RestTimerState.Finished -> PHASE_REST_FINISHED
+                    snapshot.isWorkoutComplete -> PHASE_WORKOUT_COMPLETE
+                    else -> PHASE_READY
+                }
             val endMillis = (timerState as? RestTimerState.Running)?.endTime?.toEpochMilli() ?: 0L
-            val intent = Intent(context, WorkoutNotificationService::class.java).apply {
-                action = ACTION_UPDATE
-                putExtra(EXTRA_PHASE, phase)
-                putExtra(EXTRA_EXERCISE_NAME, snapshot.exerciseName)
-                putExtra(EXTRA_SET_LABEL, snapshot.setLabel)
-                putExtra(EXTRA_TARGET_SUMMARY, snapshot.targetSummary)
-                putExtra(EXTRA_SUGGESTION_SUMMARY, snapshot.suggestionSummary)
-                putExtra(EXTRA_COMPLETED_SETS, snapshot.completedSets)
-                putExtra(EXTRA_TOTAL_SETS, snapshot.totalSets)
-                putExtra(EXTRA_CAN_CHECK_OFF, snapshot.canCheckOff)
-                putExtra(EXTRA_END_TIME_MILLIS, endMillis)
-                putExtra(EXTRA_PLAY_FINISHED_ALERT, playFinishedAlert)
-            }
+            val intent =
+                Intent(context, WorkoutNotificationService::class.java).apply {
+                    action = ACTION_UPDATE
+                    putExtra(EXTRA_PHASE, phase)
+                    putExtra(EXTRA_EXERCISE_NAME, snapshot.exerciseName)
+                    putExtra(EXTRA_SET_LABEL, snapshot.setLabel)
+                    putExtra(EXTRA_TARGET_SUMMARY, snapshot.targetSummary)
+                    putExtra(EXTRA_SUGGESTION_SUMMARY, snapshot.suggestionSummary)
+                    putExtra(EXTRA_COMPLETED_SETS, snapshot.completedSets)
+                    putExtra(EXTRA_TOTAL_SETS, snapshot.totalSets)
+                    putExtra(EXTRA_CAN_CHECK_OFF, snapshot.canCheckOff)
+                    putExtra(EXTRA_END_TIME_MILLIS, endMillis)
+                    putExtra(EXTRA_PLAY_FINISHED_ALERT, playFinishedAlert)
+                }
             runCatching { context.startForegroundService(intent) }
         }
 
         fun stop(context: Context) {
-            val intent = Intent(context, WorkoutNotificationService::class.java).apply {
-                action = ACTION_STOP
-            }
+            val intent =
+                Intent(context, WorkoutNotificationService::class.java).apply {
+                    action = ACTION_STOP
+                }
             runCatching { context.startService(intent) }
         }
     }

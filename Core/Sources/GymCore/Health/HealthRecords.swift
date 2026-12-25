@@ -11,7 +11,12 @@ public struct HealthWorkout: Sendable, Equatable {
     public let activeKilocalories: Int?
 
     /// Nil for a session without a duration, because its end is unknown.
-    public init?(session: WorkoutSession, title: String, estimatesCalories: Bool, bodyWeights: [BodyWeightEntry]) {
+    public init?(
+        session: WorkoutSession,
+        title: String,
+        estimatesCalories: Bool,
+        bodyWeights: [BodyWeightEntry]
+    ) {
         guard let duration = session.durationSeconds, duration > 0 else { return nil }
         let end = session.startedAt.addingTimeInterval(Double(duration))
         recordId = HealthRecordId.workout(session.id)
@@ -79,7 +84,10 @@ public enum HealthBodyWeightImport {
         existing: [BodyWeightEntry],
         ignoredIds: Set<UUID>
     ) -> [BodyWeightEntry] {
-        var entries = Dictionary(existing.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var entries = Dictionary(
+            existing.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         var changes: [BodyWeightEntry] = []
         for record in records.sorted(by: { $0.measuredAt < $1.measuredAt }) {
             let ownId = HealthRecordId.bodyWeightEntryId(from: record.recordId)
@@ -89,7 +97,8 @@ public enum HealthBodyWeightImport {
                 weight: record.weight,
                 source: ownId == nil ? .health : nil
             )
-            guard BodyWeightEntry.isValid(weight: entry.weight), !ignoredIds.contains(entry.id) else { continue }
+            guard BodyWeightEntry.isValid(weight: entry.weight), !ignoredIds.contains(entry.id)
+            else { continue }
             if let known = entries[entry.id] {
                 // The app is the source of its own entries; records of other apps can change.
                 guard ownId == nil, known != entry else { continue }
@@ -102,7 +111,9 @@ public enum HealthBodyWeightImport {
         return changes
     }
 
-    private static func isSameMeasurement(_ first: BodyWeightEntry, _ second: BodyWeightEntry) -> Bool {
+    private static func isSameMeasurement(_ first: BodyWeightEntry, _ second: BodyWeightEntry)
+        -> Bool
+    {
         abs(first.measuredAt.timeIntervalSince(second.measuredAt)) <= duplicateInterval
             && abs(first.weight - second.weight) < duplicateWeight
     }

@@ -13,7 +13,9 @@ enum SecondaryText {
     static var uiColor: UIColor {
         UIColor { traits in
             UIColor.label.resolvedColor(with: traits)
-                .withAlphaComponent(opacity(increasedContrast: traits.accessibilityContrast == .high))
+                .withAlphaComponent(
+                    opacity(increasedContrast: traits.accessibilityContrast == .high)
+                )
         }
     }
 }

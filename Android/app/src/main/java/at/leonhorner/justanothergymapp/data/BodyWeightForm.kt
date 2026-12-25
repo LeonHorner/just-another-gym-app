@@ -28,10 +28,17 @@ data class BodyWeightForm(
         return BodyWeightEntry(id = id, measuredAt = measuredAt, weight = kilograms)
     }
 
-    /** Changes the weight by [steps] of 0.1 kg or 0.2 lb. Without a weight the first step shows a usual one to go on from. */
+    /**
+     * Changes the weight by [steps] of 0.1 kg or 0.2 lb. Without a weight the first step shows a
+     * usual one to go on from.
+     */
     fun moved(steps: Int): BodyWeightForm {
-        val current = AppFormatting.parseDecimalInput(weightText)
-            ?: return copy(weightText = AppFormatting.formatNumber(if (unit == WeightUnit.kg) 70.0 else 150.0))
+        val current =
+            AppFormatting.parseDecimalInput(weightText)
+                ?: return copy(
+                    weightText =
+                        AppFormatting.formatNumber(if (unit == WeightUnit.kg) 70.0 else 150.0)
+                )
         val next = max(0.0, current + steps * if (unit == WeightUnit.kg) 0.1 else 0.2)
         return copy(weightText = AppFormatting.formatNumber(round(next * 10) / 10))
     }
@@ -44,13 +51,20 @@ data class BodyWeightForm(
 
     companion object {
         /** Starts with [entry], or for a new one with the weight of [latest]. */
-        fun start(entry: BodyWeightEntry?, latest: BodyWeightEntry?, unit: WeightUnit, now: Instant): BodyWeightForm {
+        fun start(
+            entry: BodyWeightEntry?,
+            latest: BodyWeightEntry?,
+            unit: WeightUnit,
+            now: Instant,
+        ): BodyWeightForm {
             val weight = (entry ?: latest)?.weight
             return BodyWeightForm(
-                weightText = weight?.let { AppFormatting.formatNumber(unit.fromKilograms(it)) }.orEmpty(),
+                weightText =
+                    weight?.let { AppFormatting.formatNumber(unit.fromKilograms(it)) }.orEmpty(),
                 measuredAt = entry?.measuredAt ?: now,
                 unit = unit,
-                // Only the app that wrote a record of Health Connect can change it, so a changed one is a new entry.
+                // Only the app that wrote a record of Health Connect can change it, so a changed
+                // one is a new entry.
                 id = entry?.takeIf { it.source == null }?.id ?: UUID.randomUUID(),
                 startWeight = weight,
             )

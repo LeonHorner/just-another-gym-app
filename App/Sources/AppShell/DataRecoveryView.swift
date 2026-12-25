@@ -28,7 +28,12 @@ struct DataRecoveryView: View {
                 Text(String(appLocalized: "Your data could not be read"))
                     .font(.title2.bold())
                     .accessibilityAddTraits(.isHeader)
-                Text(String(appLocalized: "The app found your saved data but cannot read it. Nothing was changed or deleted. Keep a copy of the data files outside the app, because deleting the app deletes them too. An update of the app may be able to read the data again."))
+                Text(
+                    String(
+                        appLocalized:
+                            "The app found your saved data but cannot read it. Nothing was changed or deleted. Keep a copy of the data files outside the app, because deleting the app deletes them too. An update of the app may be able to read the data again."
+                    )
+                )
                 Text(String(appLocalized: "Details: \(details)"))
                     .font(.footnote)
                     .textSelection(.enabled)
@@ -84,7 +89,12 @@ struct DataRecoveryView: View {
             }
             Button(String(appLocalized: "Cancel"), role: .cancel) {}
         } message: {
-            Text(String(appLocalized: "The app starts without your workouts, plans, exercises, gyms and body weights. The unreadable data files stay on this device, but the app no longer uses them. Share a copy first if you want to keep them outside the app."))
+            Text(
+                String(
+                    appLocalized:
+                        "The app starts without your workouts, plans, exercises, gyms and body weights. The unreadable data files stay on this device, but the app no longer uses them. Share a copy first if you want to keep them outside the app."
+                )
+            )
         }
         .alert(
             String(appLocalized: "Something went wrong"),

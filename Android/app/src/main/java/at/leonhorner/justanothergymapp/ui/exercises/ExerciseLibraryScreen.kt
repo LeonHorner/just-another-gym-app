@@ -34,9 +34,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
@@ -62,11 +62,14 @@ fun ExerciseLibraryScreen(store: GymStore) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var newExerciseName by remember { mutableStateOf("") }
 
-    val filtered = remember(state.snapshot.exercises, query, selectedMuscle) {
-        ExerciseSearch.filter(state.snapshot.exercises, query, isGerman).filter { ex ->
-            selectedMuscle == null || selectedMuscle in ex.primaryMuscles || selectedMuscle in ex.secondaryMuscles
+    val filtered =
+        remember(state.snapshot.exercises, query, selectedMuscle) {
+            ExerciseSearch.filter(state.snapshot.exercises, query, isGerman).filter { ex ->
+                selectedMuscle == null ||
+                    selectedMuscle in ex.primaryMuscles ||
+                    selectedMuscle in ex.secondaryMuscles
+            }
         }
-    }
 
     Scaffold(
         // The surrounding screen already keeps the content clear of the system bars.
@@ -82,18 +85,18 @@ fun ExerciseLibraryScreen(store: GymStore) {
             }
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            GymSearchField(query, onValueChange = { query = it }, modifier = Modifier.padding(horizontal = 16.dp))
+        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            GymSearchField(
+                query,
+                onValueChange = { query = it },
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilterChip(
@@ -104,7 +107,9 @@ fun ExerciseLibraryScreen(store: GymStore) {
                 MuscleCatalog.all.forEach { muscle ->
                     FilterChip(
                         selected = selectedMuscle == muscle,
-                        onClick = { selectedMuscle = if (selectedMuscle == muscle) null else muscle },
+                        onClick = {
+                            selectedMuscle = if (selectedMuscle == muscle) null else muscle
+                        },
                         label = { Text(AppFormatting.localizedMuscle(muscle, isGerman)) },
                     )
                 }
@@ -122,7 +127,8 @@ fun ExerciseLibraryScreen(store: GymStore) {
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                    contentPadding =
+                        PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (filtered.isEmpty()) {
@@ -140,13 +146,25 @@ fun ExerciseLibraryScreen(store: GymStore) {
                         }
                     }
                     items(filtered, key = { it.id }) { exercise ->
-                        val variantCount = state.snapshot.variants.count { it.exerciseId == exercise.id }
-                        val muscles = exercise.primaryMuscles.joinToString(", ") { AppFormatting.localizedMuscle(it, isGerman) }
-                        val variants = pluralStringResource(R.plurals.exercise_variant_count, variantCount, variantCount)
+                        val variantCount =
+                            state.snapshot.variants.count { it.exerciseId == exercise.id }
+                        val muscles =
+                            exercise.primaryMuscles.joinToString(", ") {
+                                AppFormatting.localizedMuscle(it, isGerman)
+                            }
+                        val variants =
+                            pluralStringResource(
+                                R.plurals.exercise_variant_count,
+                                variantCount,
+                                variantCount,
+                            )
                         GymSectionCard(contentPadding = PaddingValues(0.dp)) {
                             GymListRow(
                                 title = exercise.name,
-                                subtitle = listOf(muscles, variants).filter { it.isNotEmpty() }.joinToString(" · "),
+                                subtitle =
+                                    listOf(muscles, variants)
+                                        .filter { it.isNotEmpty() }
+                                        .joinToString(" · "),
                                 onClick = { selectedExercise = exercise },
                                 leading = { GymIconBadge(Icons.Filled.FitnessCenter) },
                             )
@@ -204,7 +222,7 @@ fun ExerciseLibraryScreen(store: GymStore) {
                     onClick = {
                         showCreateDialog = false
                         newExerciseName = ""
-                    },
+                    }
                 ) {
                     Text(stringResource(R.string.common_cancel))
                 }

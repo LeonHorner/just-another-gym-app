@@ -7,12 +7,25 @@ import Testing
 struct AIExchangeTests {
     private let fixedNow = Date(timeIntervalSince1970: 1_800_000_000)
 
-    private func makeFixtureSnapshot() -> (GymDataSnapshot, Plan, Exercise, Exercise, Variant, Variant) {
+    private func makeFixtureSnapshot() -> (
+        GymDataSnapshot, Plan, Exercise, Exercise, Variant, Variant
+    ) {
         let gym = Gym(name: "Main Gym")
         let press = Exercise(name: "Chest Press", primaryMuscles: ["Chest"])
         let row = Exercise(name: "Cable Row", primaryMuscles: ["Back"])
-        let pressVariant = Variant(exerciseId: press.id, gymAvailability: .selectedGyms, gymIds: [gym.id], equipment: "Machine", weightStep: 2.5)
-        let rowVariant = Variant(exerciseId: row.id, gymAvailability: .allGyms, equipment: "Cable", weightStep: 2.5)
+        let pressVariant = Variant(
+            exerciseId: press.id,
+            gymAvailability: .selectedGyms,
+            gymIds: [gym.id],
+            equipment: "Machine",
+            weightStep: 2.5
+        )
+        let rowVariant = Variant(
+            exerciseId: row.id,
+            gymAvailability: .allGyms,
+            equipment: "Cable",
+            weightStep: 2.5
+        )
 
         let version = PlanVersion(
             createdAt: fixedNow.addingTimeInterval(-30 * 86_400),
@@ -21,8 +34,18 @@ struct AIExchangeTests {
                 TrainingDay(
                     name: "Upper A",
                     exercises: [
-                        PlanExercise(exerciseId: press.id, sets: 3, repRange: .hypertrophy, restSeconds: 120),
-                        PlanExercise(exerciseId: row.id, sets: 3, repRange: .hypertrophy, restSeconds: 90),
+                        PlanExercise(
+                            exerciseId: press.id,
+                            sets: 3,
+                            repRange: .hypertrophy,
+                            restSeconds: 120
+                        ),
+                        PlanExercise(
+                            exerciseId: row.id,
+                            sets: 3,
+                            repRange: .hypertrophy,
+                            restSeconds: 90
+                        ),
                     ]
                 )
             ]
@@ -91,44 +114,46 @@ struct AIExchangeTests {
         #expect(!text.contains("\"weight\":40"))
     }
 
-    @Test("validator parses valid proposal (including code fences), diffs all change kinds and applies new PlanVersion")
+    @Test(
+        "validator parses valid proposal (including code fences), diffs all change kinds and applies new PlanVersion"
+    )
     func parseDiffAndApply() throws {
         let (snapshot, plan, _, _, _, _) = makeFixtureSnapshot()
         let json = """
-        ```json
-        {
-          "formatVersion": 1,
-          "summary": "Add lateral raises and superset with rows",
-          "days": [
+            ```json
             {
-              "name": "Upper A",
-              "exercises": [
+              "formatVersion": 1,
+              "summary": "Add lateral raises and superset with rows",
+              "days": [
                 {
-                  "exerciseName": "Chest Press",
-                  "sets": 4,
-                  "repMin": 6,
-                  "repMax": 10,
-                  "restSeconds": 120,
-                  "supersetGroup": null,
-                  "note": "Pause 1s",
-                  "reason": "Increase chest intensity"
-                },
-                {
-                  "exerciseName": "Lateral Raise",
-                  "sets": 3,
-                  "repMin": 12,
-                  "repMax": 15,
-                  "restSeconds": 60,
-                  "supersetGroup": 1,
-                  "note": null,
-                  "reason": "More side delt volume"
+                  "name": "Upper A",
+                  "exercises": [
+                    {
+                      "exerciseName": "Chest Press",
+                      "sets": 4,
+                      "repMin": 6,
+                      "repMax": 10,
+                      "restSeconds": 120,
+                      "supersetGroup": null,
+                      "note": "Pause 1s",
+                      "reason": "Increase chest intensity"
+                    },
+                    {
+                      "exerciseName": "Lateral Raise",
+                      "sets": 3,
+                      "repMin": 12,
+                      "repMax": 15,
+                      "restSeconds": 60,
+                      "supersetGroup": 1,
+                      "note": null,
+                      "reason": "More side delt volume"
+                    }
+                  ]
                 }
               ]
             }
-          ]
-        }
-        ```
-        """
+            ```
+            """
 
         let proposal = try AIPlanProposalValidator.parseAndValidate(json)
         let diff = AIPlanProposalValidator.diff(
@@ -162,23 +187,30 @@ struct AIExchangeTests {
         }
 
         let unsupportedVersion = """
-        {"formatVersion":99,"summary":"Test","days":[{"name":"A","exercises":[]}]}
-        """
+            {"formatVersion":99,"summary":"Test","days":[{"name":"A","exercises":[]}]}
+            """
         #expect(throws: AIPlanProposalError.unsupportedFormatVersion(99)) {
             _ = try AIPlanProposalValidator.parseAndValidate(unsupportedVersion)
         }
 
         let missingReason = """
-        {"formatVersion":1,"summary":"Test","days":[{"name":"A","exercises":[{"exerciseName":"Squat","sets":3,"repMin":6,"repMax":10,"reason":" "}]}]}
-        """
+            {"formatVersion":1,"summary":"Test","days":[{"name":"A","exercises":[{"exerciseName":"Squat","sets":3,"repMin":6,"repMax":10,"reason":" "}]}]}
+            """
         #expect(throws: AIPlanProposalError.missingReason(dayName: "A", exerciseName: "Squat")) {
             _ = try AIPlanProposalValidator.parseAndValidate(missingReason)
         }
 
         let badRange = """
-        {"formatVersion":1,"summary":"Test","days":[{"name":"A","exercises":[{"exerciseName":"Squat","sets":3,"repMin":12,"repMax":8,"reason":"Typo"}]}]}
-        """
-        #expect(throws: AIPlanProposalError.invalidRepRange(dayName: "A", exerciseName: "Squat", repMin: 12, repMax: 8)) {
+            {"formatVersion":1,"summary":"Test","days":[{"name":"A","exercises":[{"exerciseName":"Squat","sets":3,"repMin":12,"repMax":8,"reason":"Typo"}]}]}
+            """
+        #expect(
+            throws: AIPlanProposalError.invalidRepRange(
+                dayName: "A",
+                exerciseName: "Squat",
+                repMin: 12,
+                repMax: 8
+            )
+        ) {
             _ = try AIPlanProposalValidator.parseAndValidate(badRange)
         }
     }

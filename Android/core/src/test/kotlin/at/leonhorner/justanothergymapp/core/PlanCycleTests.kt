@@ -9,6 +9,9 @@ import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.SkippedTrainingDay
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -16,9 +19,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
 
 class PlanCycleTests {
     private val start = Instant.parse("2027-01-15T08:00:00Z")
@@ -29,7 +29,9 @@ class PlanCycleTests {
 
     private sealed interface Step {
         data class Train(val day: TrainingDay) : Step
+
         data class Skip(val day: TrainingDay) : Step
+
         data object Free : Step
     }
 
@@ -45,12 +47,15 @@ class PlanCycleTests {
         steps.forEachIndexed { index, step ->
             val date = date(index + 1)
             when (step) {
-                is Step.Train -> sessions += WorkoutSession(
-                    planVersionId = plan.versions.first().id,
-                    trainingDayId = step.day.id,
-                    startedAt = date,
-                )
-                is Step.Skip -> skips += SkippedTrainingDay(trainingDayId = step.day.id, skippedAt = date)
+                is Step.Train ->
+                    sessions +=
+                        WorkoutSession(
+                            planVersionId = plan.versions.first().id,
+                            trainingDayId = step.day.id,
+                            startedAt = date,
+                        )
+                is Step.Skip ->
+                    skips += SkippedTrainingDay(trainingDayId = step.day.id, skippedAt = date)
                 Step.Free -> sessions += WorkoutSession(startedAt = date)
             }
         }
@@ -128,7 +133,11 @@ class PlanCycleTests {
         val skipped = PlanCycle.status(plan, sessions)!!
         assertEquals(2, skipped.number)
 
-        val undone = PlanCycle.status(plan.copy(skippedDays = plan.skippedDays - skipped.undoableSkip!!), sessions)!!
+        val undone =
+            PlanCycle.status(
+                plan.copy(skippedDays = plan.skippedDays - skipped.undoableSkip!!),
+                sessions,
+            )!!
         assertEquals(1, undone.number)
         assertEquals(pull, undone.nextDay)
     }
@@ -153,7 +162,11 @@ class PlanCycleTests {
 
     @Test
     fun everySessionAfterASkipCountsWithASingleTrainingDay() {
-        val single = Plan(name = "Full body", versions = listOf(PlanVersion(createdAt = start, days = listOf(push))))
+        val single =
+            Plan(
+                name = "Full body",
+                versions = listOf(PlanVersion(createdAt = start, days = listOf(push))),
+            )
         val (plan, sessions) = run(Step.Skip(push), Step.Train(push), plan = single)
         assertEquals(3, PlanCycle.status(plan, sessions)?.number)
     }
@@ -177,12 +190,18 @@ class PlanCycleTests {
     @Test
     fun startingATrainedDayAgainDoesNotAdvanceTheCycle() {
         assertEquals(PlanDayRestart.ALREADY_TRAINED, status(Step.Train(push)).restart(push.id))
-        assertEquals(PlanDayRestart.ALREADY_TRAINED, status(Step.Skip(push), Step.Train(push)).restart(push.id))
+        assertEquals(
+            PlanDayRestart.ALREADY_TRAINED,
+            status(Step.Skip(push), Step.Train(push)).restart(push.id),
+        )
     }
 
     @Test
     fun startingASkippedDayMakesItUp() {
-        assertEquals(PlanDayRestart.MAKES_UP_SKIP, status(Step.Train(push), Step.Skip(legs)).restart(legs.id))
+        assertEquals(
+            PlanDayRestart.MAKES_UP_SKIP,
+            status(Step.Train(push), Step.Skip(legs)).restart(legs.id),
+        )
     }
 
     @Test
@@ -192,7 +211,8 @@ class PlanCycleTests {
         assertEquals(PlanDayState.OPEN, completed.dayState(pull.id))
         assertNull(completed.restart(push.id))
 
-        val continued = status(Step.Train(push), Step.Train(legs), Step.Skip(pull), Step.Train(push))
+        val continued =
+            status(Step.Train(push), Step.Train(legs), Step.Skip(pull), Step.Train(push))
         assertNull(continued.restart(pull.id))
     }
 
@@ -205,7 +225,11 @@ class PlanCycleTests {
 
     @Test
     fun aSingleTrainingDayIsNeverMadeUp() {
-        val single = Plan(name = "Full body", versions = listOf(PlanVersion(createdAt = start, days = listOf(push))))
+        val single =
+            Plan(
+                name = "Full body",
+                versions = listOf(PlanVersion(createdAt = start, days = listOf(push))),
+            )
         val (plan, sessions) = run(Step.Skip(push), plan = single)
         assertNull(PlanCycle.status(plan, sessions)!!.restart(push.id))
     }
@@ -214,17 +238,22 @@ class PlanCycleTests {
     fun editingAPlanKeepsTheCycle() {
         val (plan, sessions) = run(Step.Train(push), Step.Train(legs))
         val arms = TrainingDay(name = "Arms")
-        val longer = plan.copy(
-            versions = plan.versions + PlanVersion(createdAt = date(10), days = listOf(push, legs, pull, arms)),
-        )
+        val longer =
+            plan.copy(
+                versions =
+                    plan.versions +
+                        PlanVersion(createdAt = date(10), days = listOf(push, legs, pull, arms))
+            )
         val extended = PlanCycle.status(longer, sessions)!!
         assertEquals(1, extended.number)
         assertEquals(pull, extended.nextDay)
         assertEquals(4, extended.totalDayCount)
 
-        val shorter = longer.copy(
-            versions = longer.versions + PlanVersion(createdAt = date(11), days = listOf(push, legs)),
-        )
+        val shorter =
+            longer.copy(
+                versions =
+                    longer.versions + PlanVersion(createdAt = date(11), days = listOf(push, legs))
+            )
         val shortened = PlanCycle.status(shorter, sessions)!!
         assertEquals(2, shortened.number)
         assertEquals(push, shortened.nextDay)
@@ -246,11 +275,14 @@ class PlanCycleTests {
         assertEquals(1, open.durationCycles)
         assertFalse(open.isDurationCompleted)
 
-        val (donePlan, doneSessions) = run(Step.Train(push), Step.Train(legs), Step.Skip(pull), plan = plan)
+        val (donePlan, doneSessions) =
+            run(Step.Train(push), Step.Train(legs), Step.Skip(pull), plan = plan)
         val done = PlanCycle.status(donePlan, doneSessions)!!
         assertTrue(done.isDurationCompleted)
         assertEquals(push, done.nextDay)
-        assertFalse(PlanCycle.status(donePlan.copy(durationCycles = 2), doneSessions)!!.isDurationCompleted)
+        assertFalse(
+            PlanCycle.status(donePlan.copy(durationCycles = 2), doneSessions)!!.isDurationCompleted
+        )
     }
 
     @Test

@@ -50,14 +50,13 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "en-rUS-w393dp-h852dp-xhdpi")
 class TrainingCalendarUiTests {
-    @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @get:Rule
-    val folder = TemporaryFolder()
+    @get:Rule val folder = TemporaryFolder()
 
     /** The day also offers to log a weight. */
-    private val inWorkouts = hasAnyAncestor(hasTestTag(CALENDAR_DAY_TAG)) and hasClickAction() and !hasText("Log weight")
+    private val inWorkouts =
+        hasAnyAncestor(hasTestTag(CALENDAR_DAY_TAG)) and hasClickAction() and !hasText("Log weight")
 
     @Before
     fun openCalendar() {
@@ -67,13 +66,23 @@ class TrainingCalendarUiTests {
         listOf(7 to 1, 8 to 2, 9 to 4).forEach { (day, count) ->
             repeat(count) { index ->
                 store.saveSession(
-                    WorkoutSession(startedAt = noon(2026, 12, day).plusSeconds(3600L * index), durationSeconds = 60 * (30 + index)),
+                    WorkoutSession(
+                        startedAt = noon(2026, 12, day).plusSeconds(3600L * index),
+                        durationSeconds = 60 * (30 + index),
+                    )
                 )
             }
         }
-        val manager = ActiveWorkoutSessionManager(compose.activity, store, ActiveWorkoutDraftStore(File(folder.root, "draft.json")))
+        val manager =
+            ActiveWorkoutSessionManager(
+                compose.activity,
+                store,
+                ActiveWorkoutDraftStore(File(folder.root, "draft.json")),
+            )
         compose.setContent {
-            JustAnotherGymAppTheme { AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager) }
+            JustAnotherGymAppTheme {
+                AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager)
+            }
         }
         compose.onNodeWithText("This week").performClick()
         compose.waitForIdle()
@@ -102,7 +111,9 @@ class TrainingCalendarUiTests {
 
     @Test
     fun theNextMonthCanBeReached() {
-        compose.onNodeWithTag(CALENDAR_LIST_TAG).performScrollToNode(hasContentDescription("January 31, 2027", substring = true))
+        compose
+            .onNodeWithTag(CALENDAR_LIST_TAG)
+            .performScrollToNode(hasContentDescription("January 31, 2027", substring = true))
 
         day("January 31, 2027").assertIsDisplayed()
     }
@@ -125,14 +136,21 @@ class TrainingCalendarUiTests {
         selectDay("December 9, 2026")
 
         compose.onAllNodes(inWorkouts).assertCountEquals(4)
-        compose.onNode(inWorkouts and hasText("12:00", substring = true)).performScrollTo().assertIsDisplayed()
+        compose
+            .onNode(inWorkouts and hasText("12:00", substring = true))
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
     fun theWorkoutsNeverCoverTheSelectedDay() {
         // December 8 moves to the bottom edge, where its workouts will appear.
-        compose.onNodeWithTag(CALENDAR_LIST_TAG).performScrollToNode(hasContentDescription("October 1, 2026", substring = true))
-        compose.onNodeWithTag(CALENDAR_LIST_TAG).performScrollToNode(hasContentDescription("December 8, 2026", substring = true))
+        compose
+            .onNodeWithTag(CALENDAR_LIST_TAG)
+            .performScrollToNode(hasContentDescription("October 1, 2026", substring = true))
+        compose
+            .onNodeWithTag(CALENDAR_LIST_TAG)
+            .performScrollToNode(hasContentDescription("December 8, 2026", substring = true))
 
         selectDay("December 8, 2026")
 

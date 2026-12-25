@@ -10,24 +10,26 @@ import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
 import at.leonhorner.justanothergymapp.data.WeightIncrementForm
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
+import java.io.File
+import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
-import java.time.Instant
 
 class VariantConfigurationTests {
     private val fixedNow = Instant.ofEpochSecond(1_800_000_000)
 
-    @TempDir
-    lateinit var tempDir: File
+    @TempDir lateinit var tempDir: File
 
     @Test
     fun onlyTheSelectedIncrementModeIsStored() {
-        val form = WeightIncrementForm(weightStep = 5.0).addEntry().let { it.changeEntry(it.entries[0].id, "20") }
+        val form =
+            WeightIncrementForm(weightStep = 5.0).addEntry().let {
+                it.changeEntry(it.entries[0].id, "20")
+            }
 
         assertEquals(5.0, form.weightStep)
         assertNull(form.availableWeights)
@@ -48,7 +50,8 @@ class VariantConfigurationTests {
 
     @Test
     fun fixedWeightsCanBeAddedAndRemovedAndNeedAtLeastOne() {
-        val added = WeightIncrementForm(weightStep = null, availableWeights = listOf(20.0)).addEntry()
+        val added =
+            WeightIncrementForm(weightStep = null, availableWeights = listOf(20.0)).addEntry()
         assertEquals(added, added.addEntry(), "an empty entry is reused")
         assertEquals(listOf(20.0), added.availableWeights, "an empty entry is ignored")
 
@@ -81,7 +84,10 @@ class VariantConfigurationTests {
     fun typedNamesReuseAPresetOrAnExistingCustomType() {
         assertEquals("Barbell", EquipmentCatalog.resolve(" barbell "))
         assertEquals("Barbell", EquipmentCatalog.resolve("Langhantel"))
-        assertEquals("Landmine", EquipmentCatalog.resolve("LANDMINE", existing = listOf("Landmine")))
+        assertEquals(
+            "Landmine",
+            EquipmentCatalog.resolve("LANDMINE", existing = listOf("Landmine")),
+        )
         assertEquals("Sled", EquipmentCatalog.resolve("Sled", existing = listOf("Landmine")))
     }
 
@@ -95,18 +101,27 @@ class VariantConfigurationTests {
 
     @Test
     fun everyPresetHasItsOwnGermanName() {
-        val names = EquipmentCatalog.presets.map { AppFormatting.localizedEquipment(it, isGerman = true) }
+        val names =
+            EquipmentCatalog.presets.map { AppFormatting.localizedEquipment(it, isGerman = true) }
 
         assertEquals(names.size, names.toSet().size)
-        assertEquals("Körpergewicht", AppFormatting.localizedEquipment(EquipmentCatalog.BODYWEIGHT, isGerman = true))
+        assertEquals(
+            "Körpergewicht",
+            AppFormatting.localizedEquipment(EquipmentCatalog.BODYWEIGHT, isGerman = true),
+        )
     }
 
     @Test
     fun notificationNamesTheVariantOfTheCurrentExercise() {
-        val store = GymStore(GymLocalStorage(tempDir), LocalMediaStorage(tempDir), now = { fixedNow })
+        val store =
+            GymStore(GymLocalStorage(tempDir), LocalMediaStorage(tempDir), now = { fixedNow })
         val exercise = store.saveExercise(Exercise(name = "Row"))
         store.saveVariant(
-            Variant(exerciseId = exercise.id, gymAvailability = GymAvailability.allGyms, equipment = "Landmine"),
+            Variant(
+                exerciseId = exercise.id,
+                gymAvailability = GymAvailability.allGyms,
+                equipment = "Landmine",
+            )
         )
         val controller = ActiveWorkoutController.startFreeWorkout("Free", null, store)
         controller.addExerciseToSession(exercise.id, store)

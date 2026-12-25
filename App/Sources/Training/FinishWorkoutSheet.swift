@@ -17,10 +17,17 @@ struct FinishWorkoutSheet: View {
                     LabeledContent(String(appLocalized: "Workout"), value: viewModel.title)
                     LabeledContent(
                         String(appLocalized: "Working sets"),
-                        value: "\(viewModel.completedWorkingSetCount)/\(viewModel.totalWorkingSetCount)"
+                        value:
+                            "\(viewModel.completedWorkingSetCount)/\(viewModel.totalWorkingSetCount)"
                     )
-                    let elapsed = max(0, Int(viewModel.now().timeIntervalSince(viewModel.startedAt)))
-                    LabeledContent(String(appLocalized: "Duration"), value: AppFormatting.formatDuration(seconds: elapsed))
+                    let elapsed = max(
+                        0,
+                        Int(viewModel.now().timeIntervalSince(viewModel.startedAt))
+                    )
+                    LabeledContent(
+                        String(appLocalized: "Duration"),
+                        value: AppFormatting.formatDuration(seconds: elapsed)
+                    )
                 }
 
                 Section {
@@ -62,7 +69,12 @@ struct FinishWorkoutSheet: View {
                     }
                 } footer: {
                     if viewModel.completedSetCount == 0 {
-                        Text(String(appLocalized: "Log at least one set before saving, or discard this workout."))
+                        Text(
+                            String(
+                                appLocalized:
+                                    "Log at least one set before saving, or discard this workout."
+                            )
+                        )
                     }
                 }
             }
@@ -71,7 +83,9 @@ struct FinishWorkoutSheet: View {
                 Button(String(appLocalized: "Discard"), role: .destructive) { discard() }
                 Button(String(appLocalized: "Cancel"), role: .cancel) {}
             } message: {
-                Text(String(appLocalized: "\(viewModel.completedSetCount) logged sets will be lost."))
+                Text(
+                    String(appLocalized: "\(viewModel.completedSetCount) logged sets will be lost.")
+                )
             }
         }
     }

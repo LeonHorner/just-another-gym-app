@@ -77,7 +77,11 @@ import at.leonhorner.justanothergymapp.ui.components.UndoBanner
 private const val MAX_DURATION_CYCLES = 52
 
 /** Offered until the days change again, so that undoing never overwrites later edits. */
-private data class PlanRemoval(val messageId: Int, val before: List<PlanDraft.Day>, val after: List<PlanDraft.Day>)
+private data class PlanRemoval(
+    val messageId: Int,
+    val before: List<PlanDraft.Day>,
+    val after: List<PlanDraft.Day>,
+)
 
 @Composable
 fun PlanEditorSheet(
@@ -87,7 +91,9 @@ fun PlanEditorSheet(
 ) {
     val state by store.state.collectAsState()
     val context = LocalContext.current
-    val initial = remember { PlanDraft.of(existingPlan, context.getString(R.string.plans_day_header, 1)) }
+    val initial = remember {
+        PlanDraft.of(existingPlan, context.getString(R.string.plans_day_header, 1))
+    }
     var draft by remember { mutableStateOf(initial) }
     var removal by remember { mutableStateOf<PlanRemoval?>(null) }
     var pickExerciseForDayIndex by remember { mutableStateOf<Int?>(null) }
@@ -98,13 +104,16 @@ fun PlanEditorSheet(
     }
 
     fun save() {
-        val version = draft.toVersion(
-            createdAt = store.now(),
-            reasonFallback = context.getString(
-                if (existingPlan == null) R.string.plans_reason_initial else R.string.plans_reason_edited,
-            ),
-            dayFallback = { context.getString(R.string.plans_day_header, it + 1) },
-        )
+        val version =
+            draft.toVersion(
+                createdAt = store.now(),
+                reasonFallback =
+                    context.getString(
+                        if (existingPlan == null) R.string.plans_reason_initial
+                        else R.string.plans_reason_edited
+                    ),
+                dayFallback = { context.getString(R.string.plans_day_header, it + 1) },
+            )
         if (existingPlan == null) {
             val created = store.createPlan(draft.name.trim(), version, draft.durationCycles)
             store.setActivePlan(created.id)
@@ -118,7 +127,10 @@ fun PlanEditorSheet(
     }
 
     GymFullScreenSheet(
-        title = stringResource(if (existingPlan == null) R.string.plans_new else R.string.plans_edit_title),
+        title =
+            stringResource(
+                if (existingPlan == null) R.string.plans_new else R.string.plans_edit_title
+            ),
         onDismiss = onDismiss,
         hasUnsavedChanges = draft != initial,
         closeLabel = stringResource(R.string.common_cancel),
@@ -128,24 +140,24 @@ fun PlanEditorSheet(
             }
         },
         bottomBar = {
-            removal?.takeIf { it.after == draft.days }?.let { current ->
-                Box(modifier = Modifier.navigationBarsPadding()) {
-                    UndoBanner(
-                        message = stringResource(current.messageId),
-                        onUndo = {
-                            draft = draft.copy(days = current.before)
-                            removal = null
-                        },
-                        onDismiss = { removal = null },
-                    )
+            removal
+                ?.takeIf { it.after == draft.days }
+                ?.let { current ->
+                    Box(modifier = Modifier.navigationBarsPadding()) {
+                        UndoBanner(
+                            message = stringResource(current.messageId),
+                            onUndo = {
+                                draft = draft.copy(days = current.before)
+                                removal = null
+                            },
+                            onDismiss = { removal = null },
+                        )
+                    }
                 }
-            }
         },
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -159,7 +171,9 @@ fun PlanEditorSheet(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(8.dp))
-                    DurationSelector(draft.durationCycles) { draft = draft.copy(durationCycles = it) }
+                    DurationSelector(draft.durationCycles) {
+                        draft = draft.copy(durationCycles = it)
+                    }
                     if (existingPlan != null) {
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
@@ -175,10 +189,15 @@ fun PlanEditorSheet(
 
             itemsIndexed(draft.days, key = { _, day -> day.id }) { dayIndex, day ->
                 GymSectionCard(header = stringResource(R.string.plans_day_header, dayIndex + 1)) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         OutlinedTextField(
                             value = day.name,
-                            onValueChange = { name -> draft = draft.updateDay(dayIndex) { it.copy(name = name) } },
+                            onValueChange = { name ->
+                                draft = draft.updateDay(dayIndex) { it.copy(name = name) }
+                            },
                             label = { Text(stringResource(R.string.plans_day_name_label)) },
                             singleLine = true,
                             modifier = Modifier.weight(1f),
@@ -188,22 +207,32 @@ fun PlanEditorSheet(
                             count = draft.days.size,
                             canRemove = draft.days.size > 1,
                             onMove = { draft = draft.moveDay(dayIndex, it) },
-                            onRemove = { remove(R.string.plans_day_removed, draft.removeDay(dayIndex)) },
+                            onRemove = {
+                                remove(R.string.plans_day_removed, draft.removeDay(dayIndex))
+                            },
                         )
                     }
 
                     val labels = day.exercises.supersetLabels()
                     day.exercises.forEachIndexed { exerciseIndex, exercise ->
-                        val name = state.snapshot.exercises.firstOrNull { it.id == exercise.exerciseId }?.name ?: "—"
+                        val name =
+                            state.snapshot.exercises
+                                .firstOrNull { it.id == exercise.exerciseId }
+                                ?.name ?: "—"
                         if (exerciseIndex == 0) {
                             GymSectionDivider()
                         } else {
-                            SupersetLink(isLinked = day.exercises.isLinkedToNext(exerciseIndex - 1)) {
+                            SupersetLink(
+                                isLinked = day.exercises.isLinkedToNext(exerciseIndex - 1)
+                            ) {
                                 draft = draft.toggleSupersetWithNext(dayIndex, exerciseIndex - 1)
                             }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 Text(
                                     text = "${labels[exerciseIndex]}. $name",
                                     style = MaterialTheme.typography.titleSmall,
@@ -213,9 +242,19 @@ fun PlanEditorSheet(
                                     index = exerciseIndex,
                                     count = day.exercises.size,
                                     canRemove = true,
-                                    onMove = { draft = draft.moveExercise(dayIndex, exerciseIndex, later = it > exerciseIndex) },
+                                    onMove = {
+                                        draft =
+                                            draft.moveExercise(
+                                                dayIndex,
+                                                exerciseIndex,
+                                                later = it > exerciseIndex,
+                                            )
+                                    },
                                     onRemove = {
-                                        remove(R.string.workout_exercise_removed, draft.removeExercise(dayIndex, exerciseIndex))
+                                        remove(
+                                            R.string.workout_exercise_removed,
+                                            draft.removeExercise(dayIndex, exerciseIndex),
+                                        )
                                     },
                                 )
                             }
@@ -255,7 +294,10 @@ fun PlanEditorSheet(
 
     pickExerciseForDayIndex?.let { dayIndex ->
         fun add(exercise: Exercise) {
-            draft = draft.updateDay(dayIndex) { it.copy(exercises = it.exercises + PlanDraft.Exercise(exerciseId = exercise.id)) }
+            draft =
+                draft.updateDay(dayIndex) {
+                    it.copy(exercises = it.exercises + PlanDraft.Exercise(exerciseId = exercise.id))
+                }
             pickExerciseForDayIndex = null
         }
         ExercisePickerSheet(
@@ -274,11 +316,15 @@ private fun DurationSelector(cycles: Int?, onSelect: (Int?) -> Unit) {
 
     @Composable
     fun label(value: Int?) =
-        if (value == null) stringResource(R.string.plans_duration_unlimited) else pluralStringResource(R.plurals.plans_cycle_count, value, value)
+        if (value == null) stringResource(R.string.plans_duration_unlimited)
+        else pluralStringResource(R.plurals.plans_cycle_count, value, value)
 
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.plans_duration), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(R.string.plans_duration),
+                style = MaterialTheme.typography.bodyLarge,
+            )
             Text(
                 text = stringResource(R.string.plans_duration_hint),
                 style = MaterialTheme.typography.bodySmall,
@@ -290,7 +336,8 @@ private fun DurationSelector(cycles: Int?, onSelect: (Int?) -> Unit) {
             OutlinedButton(onClick = { expanded = true }) { Text(label(cycles)) }
             // Opens with the current duration in view, one row below the top edge.
             val rowHeight = with(LocalDensity.current) { 48.dp.roundToPx() }
-            val scrollState = remember(expanded) { ScrollState(rowHeight * ((cycles ?: 0) - 1).coerceAtLeast(0)) }
+            val scrollState =
+                remember(expanded) { ScrollState(rowHeight * ((cycles ?: 0) - 1).coerceAtLeast(0)) }
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
@@ -302,7 +349,11 @@ private fun DurationSelector(cycles: Int?, onSelect: (Int?) -> Unit) {
                         text = { Text(label(value)) },
                         trailingIcon = {
                             if (value == cycles) {
-                                Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Icon(
+                                    Icons.Filled.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
                             }
                         },
                         modifier = Modifier.semantics { selected = value == cycles },
@@ -318,12 +369,21 @@ private fun DurationSelector(cycles: Int?, onSelect: (Int?) -> Unit) {
 }
 
 @Composable
-private fun MoveAndRemoveButtons(index: Int, count: Int, canRemove: Boolean, onMove: (Int) -> Unit, onRemove: () -> Unit) {
+private fun MoveAndRemoveButtons(
+    index: Int,
+    count: Int,
+    canRemove: Boolean,
+    onMove: (Int) -> Unit,
+    onRemove: () -> Unit,
+) {
     IconButton(enabled = index > 0, onClick = { onMove(index - 1) }) {
         Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.common_move_up))
     }
     IconButton(enabled = index < count - 1, onClick = { onMove(index + 1) }) {
-        Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.common_move_down))
+        Icon(
+            Icons.Filled.ArrowDownward,
+            contentDescription = stringResource(R.string.common_move_down),
+        )
     }
     IconButton(enabled = canRemove, onClick = onRemove) {
         Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.common_delete))
@@ -332,18 +392,30 @@ private fun MoveAndRemoveButtons(index: Int, count: Int, canRemove: Boolean, onM
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlanExerciseFields(exercise: PlanDraft.Exercise, onChange: (PlanDraft.Exercise) -> Unit) {
+private fun PlanExerciseFields(
+    exercise: PlanDraft.Exercise,
+    onChange: (PlanDraft.Exercise) -> Unit,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = pluralStringResource(R.plurals.plans_sets_count, exercise.sets, exercise.sets),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f),
         )
-        FilledTonalIconButton(enabled = exercise.sets > 1, onClick = { onChange(exercise.copy(sets = exercise.sets - 1)) }) {
-            Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.plans_fewer_sets))
+        FilledTonalIconButton(
+            enabled = exercise.sets > 1,
+            onClick = { onChange(exercise.copy(sets = exercise.sets - 1)) },
+        ) {
+            Icon(
+                Icons.Filled.Remove,
+                contentDescription = stringResource(R.string.plans_fewer_sets),
+            )
         }
         Spacer(Modifier.width(8.dp))
-        FilledTonalIconButton(enabled = exercise.sets < 20, onClick = { onChange(exercise.copy(sets = exercise.sets + 1)) }) {
+        FilledTonalIconButton(
+            enabled = exercise.sets < 20,
+            onClick = { onChange(exercise.copy(sets = exercise.sets + 1)) },
+        ) {
             Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.plans_more_sets))
         }
     }
@@ -352,7 +424,14 @@ private fun PlanExerciseFields(exercise: PlanDraft.Exercise, onChange: (PlanDraf
         RepRange.presets.forEach { preset ->
             FilterChip(
                 selected = exercise.repRange == preset,
-                onClick = { onChange(exercise.copy(repMinText = preset.min.toString(), repMaxText = preset.max.toString())) },
+                onClick = {
+                    onChange(
+                        exercise.copy(
+                            repMinText = preset.min.toString(),
+                            repMaxText = preset.max.toString(),
+                        )
+                    )
+                },
                 label = { Text("${preset.min}–${preset.max}") },
             )
         }
@@ -422,7 +501,10 @@ private fun NumberTextField(
 @Composable
 private fun SupersetLink(isLinked: Boolean, onToggle: () -> Unit) {
     if (isLinked) {
-        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             FilledTonalButton(onClick = onToggle) {
                 Icon(Icons.Filled.LinkOff, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
@@ -430,14 +512,23 @@ private fun SupersetLink(isLinked: Boolean, onToggle: () -> Unit) {
             }
         }
     } else {
-        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HorizontalDivider(
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
             TextButton(onClick = onToggle) {
                 Icon(Icons.Filled.Link, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.plans_superset_with_next))
             }
-            HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
         }
     }
 }

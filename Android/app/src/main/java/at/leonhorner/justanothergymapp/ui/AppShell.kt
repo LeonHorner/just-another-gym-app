@@ -71,8 +71,8 @@ import at.leonhorner.justanothergymapp.data.AppAppearance
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.AppPreferences
 import at.leonhorner.justanothergymapp.data.GymStore
-import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.health.HealthSync
+import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
 import at.leonhorner.justanothergymapp.training.PendingWorkoutStart
 import at.leonhorner.justanothergymapp.training.RestTimerState
@@ -82,9 +82,9 @@ import at.leonhorner.justanothergymapp.ui.components.GymFullScreen
 import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import at.leonhorner.justanothergymapp.ui.components.gymTopBarColors
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseLibraryScreen
-import at.leonhorner.justanothergymapp.ui.plans.PlansTopBarActions
 import at.leonhorner.justanothergymapp.ui.plans.PlansScreen
 import at.leonhorner.justanothergymapp.ui.plans.PlansScreenState
+import at.leonhorner.justanothergymapp.ui.plans.PlansTopBarActions
 import at.leonhorner.justanothergymapp.ui.settings.SettingsScreen
 import at.leonhorner.justanothergymapp.ui.statistics.StatisticsScreen
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
@@ -118,7 +118,8 @@ fun AppShell(
     val prefState by preferences.state.collectAsState()
     val loadFailure = store.state.collectAsState().value.loadFailure
     if (loadFailure != null) {
-        // Every screen would show an empty app, and nothing can be saved until the data is readable.
+        // Every screen would show an empty app, and nothing can be saved until the data is
+        // readable.
         DataRecoveryScreen(store = store, failure = loadFailure)
         return
     }
@@ -151,21 +152,22 @@ private fun AppContent(
         signaledRestCount = restFinishedCount
     }
 
-    val darkTheme = when (prefState.appearance) {
-        AppAppearance.SYSTEM -> isSystemInDarkTheme()
-        AppAppearance.LIGHT -> false
-        AppAppearance.DARK -> true
-    }
+    val darkTheme =
+        when (prefState.appearance) {
+            AppAppearance.SYSTEM -> isSystemInDarkTheme()
+            AppAppearance.LIGHT -> false
+            AppAppearance.DARK -> true
+        }
 
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.TRAINING) }
     val plansScreenState = remember { PlansScreenState() }
     var openBackupImport by rememberSaveable { mutableStateOf(false) }
 
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { _ ->
-        sessionManager.syncNotificationNow()
-    }
+    val notificationPermissionLauncher =
+        rememberLauncherForActivityResult(contract = ActivityResultContracts.RequestPermission()) {
+            _ ->
+            sessionManager.syncNotificationNow()
+        }
 
     Scaffold(
         modifier = Modifier.dismissesKeyboard(),
@@ -178,7 +180,9 @@ private fun AppContent(
                         modifier = Modifier.semantics { heading() },
                     )
                 },
-                actions = { if (selectedTab == AppTab.PLANS) PlansTopBarActions(store, plansScreenState) },
+                actions = {
+                    if (selectedTab == AppTab.PLANS) PlansTopBarActions(store, plansScreenState)
+                },
                 colors = gymTopBarColors(),
             )
         },
@@ -203,15 +207,20 @@ private fun AppContent(
                             selected = tab == selectedTab,
                             onClick = { selectedTab = tab },
                             icon = { Icon(imageVector = tab.icon, contentDescription = null) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                            ),
+                            colors =
+                                NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                ),
                             label = {
                                 Text(
                                     text = label,
-                                    // Without letter spacing the longest German label fits on narrow phones.
-                                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
+                                    // Without letter spacing the longest German label fits on
+                                    // narrow phones.
+                                    style =
+                                        MaterialTheme.typography.labelSmall.copy(
+                                            letterSpacing = 0.sp
+                                        ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -222,55 +231,55 @@ private fun AppContent(
             }
         },
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
+        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             when (selectedTab) {
-                AppTab.TRAINING -> HomeScreen(
-                    store = store,
-                    activeWorkoutTitle = activeController?.state?.collectAsState()?.value?.title,
-                    onResumeWorkout = { sessionManager.openWorkoutScreen() },
-                    onOpenCreatePlan = {
-                        plansScreenState.isCreating = true
-                        selectedTab = AppTab.PLANS
-                    },
-                    onOpenBackupImport = {
-                        openBackupImport = true
-                        selectedTab = AppTab.SETTINGS
-                    },
-                    onStartPlanDay = { planVersion, day, gymId ->
-                        sessionManager.requestStart(
-                            PendingWorkoutStart.PlanDay(
-                                planVersionId = planVersion.id,
-                                day = day,
-                                gymId = gymId,
-                            ),
-                        )
-                    },
-                    onStartFreeWorkout = { gymId ->
-                        sessionManager.requestStart(
-                            PendingWorkoutStart.Free(
-                                gymId = gymId,
-                                title = context.getString(R.string.home_free_short),
-                            ),
-                        )
-                    },
-                )
+                AppTab.TRAINING ->
+                    HomeScreen(
+                        store = store,
+                        activeWorkoutTitle =
+                            activeController?.state?.collectAsState()?.value?.title,
+                        onResumeWorkout = { sessionManager.openWorkoutScreen() },
+                        onOpenCreatePlan = {
+                            plansScreenState.isCreating = true
+                            selectedTab = AppTab.PLANS
+                        },
+                        onOpenBackupImport = {
+                            openBackupImport = true
+                            selectedTab = AppTab.SETTINGS
+                        },
+                        onStartPlanDay = { planVersion, day, gymId ->
+                            sessionManager.requestStart(
+                                PendingWorkoutStart.PlanDay(
+                                    planVersionId = planVersion.id,
+                                    day = day,
+                                    gymId = gymId,
+                                )
+                            )
+                        },
+                        onStartFreeWorkout = { gymId ->
+                            sessionManager.requestStart(
+                                PendingWorkoutStart.Free(
+                                    gymId = gymId,
+                                    title = context.getString(R.string.home_free_short),
+                                )
+                            )
+                        },
+                    )
                 AppTab.PLANS -> PlansScreen(store = store, screenState = plansScreenState)
                 AppTab.EXERCISES -> ExerciseLibraryScreen(store = store)
-                AppTab.SETTINGS -> SettingsScreen(
-                    store = store,
-                    preferences = preferences,
-                    health = health,
-                    openBackupImportTrigger = openBackupImport,
-                    onConsumeBackupImportTrigger = { openBackupImport = false },
-                )
-                AppTab.STATISTICS -> StatisticsScreen(
-                    store = store,
-                    darkTheme = darkTheme,
-                )
+                AppTab.SETTINGS ->
+                    SettingsScreen(
+                        store = store,
+                        preferences = preferences,
+                        health = health,
+                        openBackupImportTrigger = openBackupImport,
+                        onConsumeBackupImportTrigger = { openBackupImport = false },
+                    )
+                AppTab.STATISTICS ->
+                    StatisticsScreen(
+                        store = store,
+                        darkTheme = darkTheme,
+                    )
             }
         }
     }
@@ -315,10 +324,14 @@ private fun AppContent(
             text = {
                 Text(
                     listOfNotNull(
-                        stringResource(R.string.workout_replace_message, current.title),
-                        current.loggedSetCount.takeIf { it > 0 }
-                            ?.let { pluralStringResource(R.plurals.workout_discard_message, it, it) },
-                    ).joinToString("\n\n"),
+                            stringResource(R.string.workout_replace_message, current.title),
+                            current.loggedSetCount
+                                .takeIf { it > 0 }
+                                ?.let {
+                                    pluralStringResource(R.plurals.workout_discard_message, it, it)
+                                },
+                        )
+                        .joinToString("\n\n")
                 )
             },
             confirmButton = {
@@ -352,15 +365,18 @@ private fun AppContent(
                     onClick = {
                         sessionManager.dismissNotificationRationale()
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            val granted = ContextCompat.checkSelfPermission(
-                                context,
-                                Manifest.permission.POST_NOTIFICATIONS,
-                            ) == PackageManager.PERMISSION_GRANTED
+                            val granted =
+                                ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS,
+                                ) == PackageManager.PERMISSION_GRANTED
                             if (!granted) {
-                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                notificationPermissionLauncher.launch(
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                )
                             }
                         }
-                    },
+                    }
                 ) {
                     Text(stringResource(R.string.notif_perm_allow))
                 }
@@ -398,10 +414,12 @@ private fun ActiveWorkoutMiniBar(
     val timerSnap by sessionManager.restTimer.snapshot.collectAsState()
     val storeState by store.state.collectAsState()
 
-    val gymName = workout.gymId?.let { id -> storeState.snapshot.gyms.firstOrNull { it.id == id }?.name }
-    val currentExName = workout.currentExercise?.let { item ->
-        storeState.snapshot.exercises.firstOrNull { it.id == item.exerciseId }?.name
-    }
+    val gymName =
+        workout.gymId?.let { id -> storeState.snapshot.gyms.firstOrNull { it.id == id }?.name }
+    val currentExName =
+        workout.currentExercise?.let { item ->
+            storeState.snapshot.exercises.firstOrNull { it.id == item.exerciseId }?.name
+        }
     val variantLabel = storeState.variantLabel(workout.currentExercise?.variantId)
     val subtitle = listOfNotNull(currentExName, variantLabel, gymName).joinToString(" · ")
     val isRestFinished = timerSnap.state is RestTimerState.Finished
@@ -411,37 +429,41 @@ private fun ActiveWorkoutMiniBar(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shadowElevation = 6.dp,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .attentionPulse(active = isRestFinished),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .attentionPulse(active = isRestFinished),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = if (isRestFinished) Icons.Filled.CheckCircle else Icons.Filled.PlayArrow,
+                imageVector =
+                    if (isRestFinished) Icons.Filled.CheckCircle else Icons.Filled.PlayArrow,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
-                // "Rest finished" replaces the title so that it has the full width in every language.
+                // "Rest finished" replaces the title so that it has the full width in every
+                // language.
                 if (isRestFinished) {
                     Text(
                         text = stringResource(R.string.workout_rest_finished),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        style =
+                            MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                     )
                 } else {
                     Text(
                         text = workout.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        style =
+                            MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.SemiBold
+                            ),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -477,7 +499,10 @@ private fun ActiveWorkoutMiniBar(
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = AppFormatting.formatCountdown(timerSnap.remainingSeconds),
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                style =
+                                    MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.Bold
+                                    ),
                                 color = Color.White,
                             )
                         }
@@ -490,8 +515,12 @@ private fun ActiveWorkoutMiniBar(
                         shape = RoundedCornerShape(999.dp),
                     ) {
                         Text(
-                            text = "${workout.completedWorkingSetCount}/${workout.totalWorkingSetCount}",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            text =
+                                "${workout.completedWorkingSetCount}/${workout.totalWorkingSetCount}",
+                            style =
+                                MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold
+                                ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         )

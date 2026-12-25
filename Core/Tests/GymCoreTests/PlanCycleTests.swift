@@ -25,14 +25,21 @@ struct PlanCycleTests {
     }
 
     /// Runs one step per day, beginning the day after the plan was created.
-    private func run(_ steps: [Step], plan: Plan? = nil) -> (plan: Plan, sessions: [WorkoutSession]) {
+    private func run(_ steps: [Step], plan: Plan? = nil) -> (plan: Plan, sessions: [WorkoutSession])
+    {
         var plan = plan ?? makePlan()
         var sessions: [WorkoutSession] = []
         for (index, step) in steps.enumerated() {
             let date = date(index + 1)
             switch step {
             case .train(let day):
-                sessions.append(WorkoutSession(planVersionId: plan.versions[0].id, trainingDayId: day.id, startedAt: date))
+                sessions.append(
+                    WorkoutSession(
+                        planVersionId: plan.versions[0].id,
+                        trainingDayId: day.id,
+                        startedAt: date
+                    )
+                )
             case .skip(let day):
                 plan.skippedDays.append(SkippedTrainingDay(trainingDayId: day.id, skippedAt: date))
             case .free:
@@ -225,7 +232,10 @@ struct PlanCycleTests {
         #expect(open.durationCycles == 1)
         #expect(!open.isDurationCompleted)
 
-        let (skippedPlan, doneSessions) = run([.train(push), .train(legs), .skip(pull)], plan: plan)
+        let (skippedPlan, doneSessions) = run(
+            [.train(push), .train(legs), .skip(pull)],
+            plan: plan
+        )
         let done = try #require(PlanCycle.status(of: skippedPlan, sessions: doneSessions))
         #expect(done.isDurationCompleted)
         #expect(done.nextDay == push)
@@ -261,7 +271,13 @@ struct PlanCycleTests {
         #expect(shortened.number == 2)
         #expect(shortened.nextDay == push)
 
-        sessions.append(WorkoutSession(planVersionId: plan.versions[2].id, trainingDayId: push.id, startedAt: date(12)))
+        sessions.append(
+            WorkoutSession(
+                planVersionId: plan.versions[2].id,
+                trainingDayId: push.id,
+                startedAt: date(12)
+            )
+        )
         #expect(PlanCycle.status(of: plan, sessions: sessions)?.nextDay == legs)
     }
 

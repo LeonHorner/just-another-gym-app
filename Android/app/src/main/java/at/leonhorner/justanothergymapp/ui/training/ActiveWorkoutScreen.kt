@@ -132,11 +132,17 @@ fun ActiveWorkoutScreen(
     val reduceMotion = rememberReduceMotion()
 
     var elapsedSeconds by remember {
-        mutableIntStateOf(Duration.between(workout.startedAt, controller.now()).seconds.toInt().coerceAtLeast(0))
+        mutableIntStateOf(
+            Duration.between(workout.startedAt, controller.now()).seconds.toInt().coerceAtLeast(0)
+        )
     }
     LaunchedEffect(workout.startedAt) {
         while (true) {
-            elapsedSeconds = Duration.between(workout.startedAt, controller.now()).seconds.toInt().coerceAtLeast(0)
+            elapsedSeconds =
+                Duration.between(workout.startedAt, controller.now())
+                    .seconds
+                    .toInt()
+                    .coerceAtLeast(0)
             delay(1000L)
         }
     }
@@ -156,14 +162,24 @@ fun ActiveWorkoutScreen(
     /** Exercise index and variant id waiting for the decision about the sets already logged. */
     var pendingVariantSwitch by remember { mutableStateOf<Pair<Int, UUID>?>(null) }
     var editingSetsItemId by remember { mutableStateOf<UUID?>(null) }
-    val exerciseNames = remember(storeState.snapshot.exercises) { storeState.snapshot.exercises.associate { it.id to it.name } }
+    val exerciseNames =
+        remember(storeState.snapshot.exercises) {
+            storeState.snapshot.exercises.associate { it.id to it.name }
+        }
 
     /** Logs a set, or asks for the values that are still missing. */
     fun checkOff(exerciseIndex: Int, setIndex: Int) {
         val item = workout.exercises.getOrNull(exerciseIndex) ?: return
         val row = item.sets.getOrNull(setIndex) ?: return
-        val kind = storeState.snapshot.variants.firstOrNull { it.id == item.variantId }?.weightKind ?: WeightKind.absolute
-        val problem = SetInputRules.problem(row.weight ?: row.suggestedWeight, row.reps ?: row.suggestedReps, kind)
+        val kind =
+            storeState.snapshot.variants.firstOrNull { it.id == item.variantId }?.weightKind
+                ?: WeightKind.absolute
+        val problem =
+            SetInputRules.problem(
+                row.weight ?: row.suggestedWeight,
+                row.reps ?: row.suggestedReps,
+                kind,
+            )
         if (!row.isCompleted && problem != null) {
             editingSetTarget = exerciseIndex to setIndex
         } else {
@@ -175,7 +191,12 @@ fun ActiveWorkoutScreen(
     fun useVariant(exerciseIndex: Int, variantId: UUID, includesLoggedSets: Boolean) {
         val item = workout.exercises.getOrNull(exerciseIndex) ?: return
         workout.gymId?.let { gymId ->
-            val adoptable = VariantResolver.adoptableVariants(item.exerciseId, gymId, store.state.value.snapshot.variants)
+            val adoptable =
+                VariantResolver.adoptableVariants(
+                    item.exerciseId,
+                    gymId,
+                    store.state.value.snapshot.variants,
+                )
             if (adoptable.any { it.id == variantId }) store.adoptVariant(variantId, gymId)
         }
         if (includesLoggedSets) {
@@ -190,16 +211,18 @@ fun ActiveWorkoutScreen(
         val item = workout.exercises.getOrNull(exerciseIndex) ?: return
         when {
             item.variantId == variantId -> Unit
-            item.variantId != null && item.hasLoggedSets -> pendingVariantSwitch = exerciseIndex to variantId
+            item.variantId != null && item.hasLoggedSets ->
+                pendingVariantSwitch = exerciseIndex to variantId
             else -> useVariant(exerciseIndex, variantId, includesLoggedSets = true)
         }
     }
 
     val pageCount = workout.exercises.size.coerceAtLeast(1)
-    val pagerState = rememberPagerState(
-        initialPage = workout.selectedExerciseIndex.coerceIn(0, pageCount - 1),
-        pageCount = { workout.exercises.size },
-    )
+    val pagerState =
+        rememberPagerState(
+            initialPage = workout.selectedExerciseIndex.coerceIn(0, pageCount - 1),
+            pageCount = { workout.exercises.size },
+        )
 
     // Keep HorizontalPager and controller.selectedExerciseIndex bi-directionally synchronized.
     val exerciseIds = workout.exercises.map { it.id }
@@ -211,21 +234,29 @@ fun ActiveWorkoutScreen(
         val target = workout.selectedExerciseIndex.coerceIn(0, exerciseIds.lastIndex)
         val isHalfway = !pagerState.isScrollInProgress && pagerState.currentPageOffsetFraction != 0f
         if (pagerState.targetPage == target && !isHalfway) return@LaunchedEffect
-        // After removing or reordering the same exercise only has a new page number, so nothing should slide.
-        if (isSameList && !reduceMotion) pagerState.animateScrollToPage(target) else pagerState.scrollToPage(target)
+        // After removing or reordering the same exercise only has a new page number, so nothing
+        // should slide.
+        if (isSameList && !reduceMotion) pagerState.animateScrollToPage(target)
+        else pagerState.scrollToPage(target)
     }
     LaunchedEffect(workout.selectedExerciseIndex) { editingSetsItemId = null }
-    // The target page, because the current page also changes for every exercise passed on the way to a distant one.
+    // The target page, because the current page also changes for every exercise passed on the way
+    // to a distant one.
     LaunchedEffect(pagerState.targetPage) {
-        if (workout.exercises.isNotEmpty() && pagerState.targetPage != workout.selectedExerciseIndex) {
+        if (
+            workout.exercises.isNotEmpty() && pagerState.targetPage != workout.selectedExerciseIndex
+        ) {
             controller.selectExercise(pagerState.targetPage)
         }
     }
 
-    val completedBg = if (darkTheme) GymThemeTokens.CompletedRowDark else GymThemeTokens.CompletedRowLight
-    val completedFg = if (darkTheme) GymThemeTokens.CompletedTextDark else GymThemeTokens.CompletedTextLight
+    val completedBg =
+        if (darkTheme) GymThemeTokens.CompletedRowDark else GymThemeTokens.CompletedRowLight
+    val completedFg =
+        if (darkTheme) GymThemeTokens.CompletedTextDark else GymThemeTokens.CompletedTextLight
     val warningBg = if (darkTheme) GymThemeTokens.WarningBgDark else GymThemeTokens.WarningBgLight
-    val warningFg = if (darkTheme) GymThemeTokens.WarningTextDark else GymThemeTokens.WarningTextLight
+    val warningFg =
+        if (darkTheme) GymThemeTokens.WarningTextDark else GymThemeTokens.WarningTextLight
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -240,7 +271,8 @@ fun ActiveWorkoutScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "${AppFormatting.formatCountdown(elapsedSeconds)} · ${
+                            text =
+                                "${AppFormatting.formatCountdown(elapsedSeconds)} · ${
                                 stringResource(R.string.notif_sets_progress, workout.completedWorkingSetCount, workout.totalWorkingSetCount)
                             }",
                             style = MaterialTheme.typography.bodySmall,
@@ -250,19 +282,27 @@ fun ActiveWorkoutScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onMinimize) {
-                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.workout_minimize))
+                        Icon(
+                            Icons.Filled.KeyboardArrowDown,
+                            contentDescription = stringResource(R.string.workout_minimize),
+                        )
                     }
                 },
                 actions = {
                     IconButton(onClick = { showOverviewSheet = true }) {
-                        Icon(Icons.AutoMirrored.Filled.FormatListBulleted, contentDescription = stringResource(R.string.workout_overview_title))
+                        Icon(
+                            Icons.AutoMirrored.Filled.FormatListBulleted,
+                            contentDescription = stringResource(R.string.workout_overview_title),
+                        )
                     }
                 },
                 colors = gymTopBarColors(),
             )
         },
         bottomBar = {
-            Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp)
+            ) {
                 if (workout.undoDeletedSet != null) {
                     UndoBanner(
                         message = stringResource(R.string.workout_set_deleted),
@@ -279,8 +319,12 @@ fun ActiveWorkoutScreen(
 
                 RestTimerBar(
                     snapshot = timerSnap,
-                    // Offered after the first logged set so that a skipped rest can be started again.
-                    manualRestSeconds = workout.currentExercise?.restSeconds?.takeIf { workout.hasLoggedSet && it > 0 },
+                    // Offered after the first logged set so that a skipped rest can be started
+                    // again.
+                    manualRestSeconds =
+                        workout.currentExercise?.restSeconds?.takeIf {
+                            workout.hasLoggedSet && it > 0
+                        },
                     onStart = onStartRest,
                     onAdjust = restTimer::adjust,
                     onDismiss = restTimer::cancelAndDismiss,
@@ -294,23 +338,36 @@ fun ActiveWorkoutScreen(
                     )
                 } else {
                     val exerciseIndex = workout.selectedExerciseIndex
-                    // Indices come from the drawn state, because the controller can already be one step ahead.
-                    val setIndex = workout.currentExercise?.takeUnless { it.isSkipped }?.nextUnloggedSetIndex
+                    // Indices come from the drawn state, because the controller can already be one
+                    // step ahead.
+                    val setIndex =
+                        workout.currentExercise?.takeUnless { it.isSkipped }?.nextUnloggedSetIndex
                     val nextExerciseIndex = workout.nextOpenExerciseIndex(exerciseIndex)
                     if (setIndex == null && nextExerciseIndex != null) {
                         PrimaryWorkoutButton(
                             icon = Icons.AutoMirrored.Filled.ArrowForward,
-                            label = stringResource(
-                                R.string.workout_continue_to,
-                                exerciseNames[workout.exercises[nextExerciseIndex].exerciseId] ?: "—",
-                            ),
+                            label =
+                                stringResource(
+                                    R.string.workout_continue_to,
+                                    exerciseNames[workout.exercises[nextExerciseIndex].exerciseId]
+                                        ?: "—",
+                                ),
                             onClick = { controller.selectExercise(nextExerciseIndex) },
                         )
-                    } else if (setIndex != null && controller.isSetCheckOffEnabled(exerciseIndex, setIndex)) {
+                    } else if (
+                        setIndex != null && controller.isSetCheckOffEnabled(exerciseIndex, setIndex)
+                    ) {
                         val item = workout.exercises[exerciseIndex]
                         val row = item.sets[setIndex]
-                        val kind = storeState.snapshot.variants.firstOrNull { it.id == item.variantId }?.weightKind
-                        if (row.weight == null && row.suggestedWeight == null && kind != WeightKind.bodyweight) {
+                        val kind =
+                            storeState.snapshot.variants
+                                .firstOrNull { it.id == item.variantId }
+                                ?.weightKind
+                        if (
+                            row.weight == null &&
+                                row.suggestedWeight == null &&
+                                kind != WeightKind.bodyweight
+                        ) {
                             // Without a weight the set would not count for the next suggestion.
                             PrimaryWorkoutButton(
                                 icon = Icons.Filled.Edit,
@@ -329,11 +386,7 @@ fun ActiveWorkoutScreen(
             }
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
+        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             if (workout.exercises.isNotEmpty()) {
                 ExercisePillStrip(
                     controller = controller,
@@ -353,13 +406,32 @@ fun ActiveWorkoutScreen(
                     modifier = Modifier.weight(1f),
                 ) { pageIdx ->
                     val item = workout.exercises.getOrNull(pageIdx) ?: return@HorizontalPager
-                    val exercise = storeState.snapshot.exercises.firstOrNull { it.id == item.exerciseId }
-                    val variant = item.variantId?.let { vid -> storeState.snapshot.variants.firstOrNull { it.id == vid } }
-                    val matchingVariants = VariantResolver.matchingVariants(item.exerciseId, workout.gymId, storeState.snapshot.variants)
-                    val adoptableVariants = workout.gymId?.let { gymId ->
-                        VariantResolver.adoptableVariants(item.exerciseId, gymId, storeState.snapshot.variants)
-                    }.orEmpty()
-                    val gymName = workout.gymId?.let { gid -> storeState.snapshot.gyms.firstOrNull { it.id == gid }?.name }
+                    val exercise =
+                        storeState.snapshot.exercises.firstOrNull { it.id == item.exerciseId }
+                    val variant =
+                        item.variantId?.let { vid ->
+                            storeState.snapshot.variants.firstOrNull { it.id == vid }
+                        }
+                    val matchingVariants =
+                        VariantResolver.matchingVariants(
+                            item.exerciseId,
+                            workout.gymId,
+                            storeState.snapshot.variants,
+                        )
+                    val adoptableVariants =
+                        workout.gymId
+                            ?.let { gymId ->
+                                VariantResolver.adoptableVariants(
+                                    item.exerciseId,
+                                    gymId,
+                                    storeState.snapshot.variants,
+                                )
+                            }
+                            .orEmpty()
+                    val gymName =
+                        workout.gymId?.let { gid ->
+                            storeState.snapshot.gyms.firstOrNull { it.id == gid }?.name
+                        }
                     var showVariantMenu by remember { mutableStateOf(false) }
 
                     LazyColumn(
@@ -372,11 +444,13 @@ fun ActiveWorkoutScreen(
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(MaterialTheme.shapes.small)
-                                        .clickable(role = Role.Button) { detailExerciseIndex = pageIdx }
-                                        .heightIn(min = 48.dp),
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .clip(MaterialTheme.shapes.small)
+                                            .clickable(role = Role.Button) {
+                                                detailExerciseIndex = pageIdx
+                                            }
+                                            .heightIn(min = 48.dp),
                                 ) {
                                     Text(
                                         text = exercise?.name ?: "—",
@@ -385,7 +459,8 @@ fun ActiveWorkoutScreen(
                                     )
                                     Icon(
                                         Icons.Outlined.Info,
-                                        contentDescription = stringResource(R.string.exercises_details_header),
+                                        contentDescription =
+                                            stringResource(R.string.exercises_details_header),
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -402,22 +477,41 @@ fun ActiveWorkoutScreen(
                                         Box {
                                             FilledTonalButton(
                                                 onClick = { showVariantMenu = true },
-                                                contentPadding = PaddingValues(start = 16.dp, end = 10.dp),
+                                                contentPadding =
+                                                    PaddingValues(start = 16.dp, end = 10.dp),
                                             ) {
                                                 Text(
-                                                    variant?.equipment?.let { AppFormatting.localizedEquipment(it, isGerman) }
-                                                        ?: stringResource(R.string.workout_choose_variant),
+                                                    variant?.equipment?.let {
+                                                        AppFormatting.localizedEquipment(
+                                                            it,
+                                                            isGerman,
+                                                        )
+                                                    }
+                                                        ?: stringResource(
+                                                            R.string.workout_choose_variant
+                                                        )
                                                 )
                                                 Icon(
                                                     Icons.Filled.UnfoldMore,
                                                     contentDescription = null,
-                                                    modifier = Modifier.padding(start = 4.dp).size(16.dp),
+                                                    modifier =
+                                                        Modifier.padding(start = 4.dp).size(16.dp),
                                                 )
                                             }
-                                            DropdownMenu(expanded = showVariantMenu, onDismissRequest = { showVariantMenu = false }) {
+                                            DropdownMenu(
+                                                expanded = showVariantMenu,
+                                                onDismissRequest = { showVariantMenu = false },
+                                            ) {
                                                 matchingVariants.forEach { v ->
                                                     DropdownMenuItem(
-                                                        text = { Text(AppFormatting.localizedEquipment(v.equipment, isGerman)) },
+                                                        text = {
+                                                            Text(
+                                                                AppFormatting.localizedEquipment(
+                                                                    v.equipment,
+                                                                    isGerman,
+                                                                )
+                                                            )
+                                                        },
                                                         onClick = {
                                                             showVariantMenu = false
                                                             chooseVariant(pageIdx, v.id)
@@ -430,8 +524,12 @@ fun ActiveWorkoutScreen(
                                                             Text(
                                                                 stringResource(
                                                                     R.string.workout_adopt_variant,
-                                                                    AppFormatting.localizedEquipment(v.equipment, isGerman),
-                                                                ),
+                                                                    AppFormatting
+                                                                        .localizedEquipment(
+                                                                            v.equipment,
+                                                                            isGerman,
+                                                                        ),
+                                                                )
                                                             )
                                                         },
                                                         onClick = {
@@ -443,14 +541,28 @@ fun ActiveWorkoutScreen(
                                                 DropdownMenuItem(
                                                     text = {
                                                         Text(
-                                                            if (gymName != null) stringResource(R.string.workout_create_variant_gym, gymName)
-                                                            else stringResource(R.string.variants_add),
+                                                            if (gymName != null)
+                                                                stringResource(
+                                                                    R.string
+                                                                        .workout_create_variant_gym,
+                                                                    gymName,
+                                                                )
+                                                            else
+                                                                stringResource(
+                                                                    R.string.variants_add
+                                                                )
                                                         )
                                                     },
-                                                    leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            Icons.Filled.Add,
+                                                            contentDescription = null,
+                                                        )
+                                                    },
                                                     onClick = {
                                                         showVariantMenu = false
-                                                        createVariantForExercise = pageIdx to item.exerciseId
+                                                        createVariantForExercise =
+                                                            pageIdx to item.exerciseId
                                                     },
                                                 )
                                             }
@@ -461,17 +573,19 @@ fun ActiveWorkoutScreen(
                                         ) {
                                             Text(
                                                 style = MaterialTheme.typography.labelMedium,
-                                                text = stringResource(
-                                                    R.string.workout_target_range,
-                                                    AppFormatting.formatRepRange(item.repRange),
-                                                ),
+                                                text =
+                                                    stringResource(
+                                                        R.string.workout_target_range,
+                                                        AppFormatting.formatRepRange(item.repRange),
+                                                    ),
                                             )
                                         }
                                     }
                                     IconButton(onClick = { supersetIndex = pageIdx }) {
                                         Icon(
                                             Icons.Filled.Link,
-                                            contentDescription = stringResource(R.string.workout_superset_title),
+                                            contentDescription =
+                                                stringResource(R.string.workout_superset_title),
                                             tint = MaterialTheme.colorScheme.primary,
                                         )
                                     }
@@ -501,11 +615,16 @@ fun ActiveWorkoutScreen(
                                     }
                                 }
 
-                                val nextWeight = item.sets.firstOrNull { it.type == SetType.working && !it.isCompleted }
-                                    ?.let { it.weight ?: it.suggestedWeight }
+                                val nextWeight =
+                                    item.sets
+                                        .firstOrNull {
+                                            it.type == SetType.working && !it.isCompleted
+                                        }
+                                        ?.let { it.weight ?: it.suggestedWeight }
                                 if (variant != null && gym != null && variant.usesPlateCalculator) {
-                                    val nextSet = item.nextUnloggedSetIndex?.let(item.sets::get)
-                                        ?: item.sets.lastOrNull { it.type == SetType.working }
+                                    val nextSet =
+                                        item.nextUnloggedSetIndex?.let(item.sets::get)
+                                            ?: item.sets.lastOrNull { it.type == SetType.working }
                                     Spacer(Modifier.height(8.dp))
                                     PlateLoadButton(
                                         variant = variant,
@@ -518,7 +637,14 @@ fun ActiveWorkoutScreen(
                                 } else {
                                     variant?.machineLoadBreakdown(nextWeight)?.let { breakdown ->
                                         Spacer(Modifier.height(6.dp))
-                                        GymTagPill(text = AppFormatting.formatMachineLoadCue(breakdown, weightUnit, isGerman))
+                                        GymTagPill(
+                                            text =
+                                                AppFormatting.formatMachineLoadCue(
+                                                    breakdown,
+                                                    weightUnit,
+                                                    isGerman,
+                                                )
+                                        )
                                     }
                                 }
 
@@ -526,19 +652,31 @@ fun ActiveWorkoutScreen(
                                 // The reset suggestion names the reason itself.
                                 if (!item.isStagnating || item.resetWeight == null) {
                                     Text(
-                                        text = AppFormatting.rationaleText(item.rationale, isGerman),
+                                        text =
+                                            AppFormatting.rationaleText(item.rationale, isGerman),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 } else {
-                                    Surface(color = warningBg, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                    Surface(
+                                        color = warningBg,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
                                         StagnationHint(
-                                            text = stringResource(
-                                                R.string.workout_stagnation_reset,
-                                                AppFormatting.formatWeight(item.resetWeight, variant?.weightKind ?: WeightKind.absolute, weightUnit),
-                                            ),
+                                            text =
+                                                stringResource(
+                                                    R.string.workout_stagnation_reset,
+                                                    AppFormatting.formatWeight(
+                                                        item.resetWeight,
+                                                        variant?.weightKind ?: WeightKind.absolute,
+                                                        weightUnit,
+                                                    ),
+                                                ),
                                             color = warningFg,
-                                            onApply = { controller.applyManualStagnationReset(pageIdx) },
+                                            onApply = {
+                                                controller.applyManualStagnationReset(pageIdx)
+                                            },
                                             onKeep = { controller.dismissStagnation(pageIdx) },
                                         )
                                     }
@@ -550,39 +688,54 @@ fun ActiveWorkoutScreen(
                             item {
                                 MissingVariantCard(
                                     hasGym = workout.gymId != null,
-                                    // Without a gym every variant matches, for example after the chosen one was deleted.
+                                    // Without a gym every variant matches, for example after the
+                                    // chosen one was deleted.
                                     choices = matchingVariants + adoptableVariants,
                                     onChoose = { chooseVariant(pageIdx, it.id) },
-                                    onCreate = { createVariantForExercise = pageIdx to item.exerciseId },
+                                    onCreate = {
+                                        createVariantForExercise = pageIdx to item.exerciseId
+                                    },
                                 )
                             }
                         }
 
                         // Tabular set list
-                        if (variant != null || item.sets.any { it.isCompleted }) item {
-                            GymSectionCard {
-                                SetTable(
-                                    item = item,
-                                    weightKind = variant?.weightKind ?: WeightKind.absolute,
-                                    weightUnit = weightUnit,
-                                    showRir = storeState.showRIRColumn,
-                                    isEditing = editingSetsItemId == item.id,
-                                    completedBackground = completedBg,
-                                    completedForeground = completedFg,
-                                    onEditingChange = { editingSetsItemId = if (it) item.id else null },
-                                    canCheckOff = { controller.isSetCheckOffEnabled(pageIdx, it) },
-                                    onCheckOff = { checkOff(pageIdx, it) },
-                                    onDelete = { controller.deleteSet(pageIdx, it, store) },
-                                    onEditValues = { editingSetTarget = pageIdx to it },
-                                )
+                        if (variant != null || item.sets.any { it.isCompleted })
+                            item {
+                                GymSectionCard {
+                                    SetTable(
+                                        item = item,
+                                        weightKind = variant?.weightKind ?: WeightKind.absolute,
+                                        weightUnit = weightUnit,
+                                        showRir = storeState.showRIRColumn,
+                                        isEditing = editingSetsItemId == item.id,
+                                        completedBackground = completedBg,
+                                        completedForeground = completedFg,
+                                        onEditingChange = {
+                                            editingSetsItemId = if (it) item.id else null
+                                        },
+                                        canCheckOff = {
+                                            controller.isSetCheckOffEnabled(pageIdx, it)
+                                        },
+                                        onCheckOff = { checkOff(pageIdx, it) },
+                                        onDelete = { controller.deleteSet(pageIdx, it, store) },
+                                        onEditValues = { editingSetTarget = pageIdx to it },
+                                    )
 
-                                Spacer(Modifier.height(12.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    AddSetButton(R.string.workout_warmup, Modifier.weight(1f)) { controller.addWarmUpSet(pageIdx, store) }
-                                    AddSetButton(R.string.workout_add_set, Modifier.weight(1f)) { controller.addWorkingSet(pageIdx) }
+                                    Spacer(Modifier.height(12.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        AddSetButton(R.string.workout_warmup, Modifier.weight(1f)) {
+                                            controller.addWarmUpSet(pageIdx, store)
+                                        }
+                                        AddSetButton(
+                                            R.string.workout_add_set,
+                                            Modifier.weight(1f),
+                                        ) {
+                                            controller.addWorkingSet(pageIdx)
+                                        }
+                                    }
                                 }
                             }
-                        }
 
                         item {
                             GymSectionCard(contentPadding = PaddingValues(0.dp)) {
@@ -594,7 +747,11 @@ fun ActiveWorkoutScreen(
                                         noteEditingIndex = pageIdx
                                     },
                                     leading = {
-                                        Icon(Icons.Filled.EditNote, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Icon(
+                                            Icons.Filled.EditNote,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
                                     },
                                 )
                             }
@@ -619,8 +776,12 @@ fun ActiveWorkoutScreen(
         val item = workout.exercises.getOrNull(exIdx)
         val row = item?.sets?.getOrNull(setIdx)
         if (item != null && row != null) {
-            val variant = item.variantId?.let { vid -> storeState.snapshot.variants.firstOrNull { it.id == vid } }
-            val isNextUnlogged = !row.isCompleted && controller.nextUnloggedSetIndex(exIdx) == setIdx
+            val variant =
+                item.variantId?.let { vid ->
+                    storeState.snapshot.variants.firstOrNull { it.id == vid }
+                }
+            val isNextUnlogged =
+                !row.isCompleted && controller.nextUnloggedSetIndex(exIdx) == setIdx
             SetInputBottomSheet(
                 row = row,
                 variant = variant,
@@ -630,10 +791,20 @@ fun ActiveWorkoutScreen(
                 showRIR = storeState.showRIRColumn,
                 isNextUnlogged = isNextUnlogged,
                 referenceWeight = controller.referenceWeight(exIdx, setIdx),
-                bodyWeight = BodyWeightLog.latest(storeState.snapshot.bodyWeights)?.weight
-                    .takeIf { LocalTracksBodyWeight.current },
+                bodyWeight =
+                    BodyWeightLog.latest(storeState.snapshot.bodyWeights)?.weight.takeIf {
+                        LocalTracksBodyWeight.current
+                    },
                 onSave = { w, r, rir, checkOff ->
-                    controller.updateSet(exIdx, setIdx, w, r, rir, confirmCheckOff = checkOff, store = store)
+                    controller.updateSet(
+                        exIdx,
+                        setIdx,
+                        w,
+                        r,
+                        rir,
+                        confirmCheckOff = checkOff,
+                        store = store,
+                    )
                 },
                 onDismiss = { editingSetTarget = null },
             )
@@ -642,16 +813,34 @@ fun ActiveWorkoutScreen(
 
     plateSetVariantId?.let { variantId ->
         if (gym != null) {
-            PlateSetPickerSheet(store, gym, variantId, weightUnit, onDismiss = { plateSetVariantId = null })
+            PlateSetPickerSheet(
+                store,
+                gym,
+                variantId,
+                weightUnit,
+                onDismiss = { plateSetVariantId = null },
+            )
         }
     }
 
     detailExerciseIndex?.let { idx ->
         val item = workout.exercises.getOrNull(idx)
-        val ex = item?.let { itItem -> storeState.snapshot.exercises.firstOrNull { it.id == itItem.exerciseId } }
-        val variant = item?.variantId?.let { vid -> storeState.snapshot.variants.firstOrNull { it.id == vid } }
+        val ex = item?.let { itItem ->
+            storeState.snapshot.exercises.firstOrNull { it.id == itItem.exerciseId }
+        }
+        val variant =
+            item?.variantId?.let { vid ->
+                storeState.snapshot.variants.firstOrNull { it.id == vid }
+            }
         if (item != null && ex != null) {
-            ActiveExerciseDetailSheet(ex, variant, item, weightUnit, store, onDismiss = { detailExerciseIndex = null })
+            ActiveExerciseDetailSheet(
+                ex,
+                variant,
+                item,
+                weightUnit,
+                store,
+                onDismiss = { detailExerciseIndex = null },
+            )
         }
     }
 
@@ -726,13 +915,19 @@ fun ActiveWorkoutScreen(
                 )
             },
             confirmButton = {
-                Button(onClick = {
-                    controller.updateNote(idx, noteDraft)
-                    noteEditingIndex = null
-                }) { Text(stringResource(R.string.common_save)) }
+                Button(
+                    onClick = {
+                        controller.updateNote(idx, noteDraft)
+                        noteEditingIndex = null
+                    }
+                ) {
+                    Text(stringResource(R.string.common_save))
+                }
             },
             dismissButton = {
-                TextButton(onClick = { noteEditingIndex = null }) { Text(stringResource(R.string.common_cancel)) }
+                TextButton(onClick = { noteEditingIndex = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             },
         )
     }
@@ -763,7 +958,11 @@ fun ActiveWorkoutScreen(
 
     pendingVariantSwitch?.let { (exIdx, variantId) ->
         val currentVariantId = workout.exercises.getOrNull(exIdx)?.variantId
-        val equipment = storeState.snapshot.variants.firstOrNull { it.id == currentVariantId }?.equipment.orEmpty()
+        val equipment =
+            storeState.snapshot.variants
+                .firstOrNull { it.id == currentVariantId }
+                ?.equipment
+                .orEmpty()
         SwitchVariantDialog(
             currentEquipment = AppFormatting.localizedEquipment(equipment, isGerman),
             onSwitch = { includesLoggedSets ->
@@ -795,10 +994,10 @@ fun ActiveWorkoutScreen(
 private fun PrimaryWorkoutButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .heightIn(min = 56.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .heightIn(min = 56.dp),
     ) {
         Icon(icon, contentDescription = null)
         Spacer(Modifier.width(8.dp))
@@ -822,24 +1021,42 @@ private fun AddSetButton(@StringRes label: Int, modifier: Modifier, onClick: () 
 /** Suggested reset with its two answers. With large text the answers move below the reason. */
 @Composable
 private fun StagnationHint(text: String, color: Color, onApply: () -> Unit, onKeep: () -> Unit) {
-    val hint = @Composable { modifier: Modifier ->
-        Text(text = text, color = color, style = MaterialTheme.typography.bodySmall, modifier = modifier)
-    }
-    val answers = @Composable {
-        TextButton(onClick = onApply) {
-            Text(stringResource(R.string.workout_apply_reset), color = color, fontWeight = FontWeight.Bold)
+    val hint =
+        @Composable { modifier: Modifier ->
+            Text(
+                text = text,
+                color = color,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = modifier,
+            )
         }
-        IconButton(onClick = onKeep) {
-            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.workout_keep_weight), tint = color)
+    val answers =
+        @Composable {
+            TextButton(onClick = onApply) {
+                Text(
+                    stringResource(R.string.workout_apply_reset),
+                    color = color,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            IconButton(onClick = onKeep) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.workout_keep_weight),
+                    tint = color,
+                )
+            }
         }
-    }
     if (LocalDensity.current.fontScale > 1.2f) {
         Column(modifier = Modifier.padding(start = 12.dp, top = 8.dp)) {
             hint(Modifier.padding(end = 12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) { answers() }
         }
     } else {
-        Row(modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             hint(Modifier.weight(1f))
             answers()
         }
@@ -858,7 +1075,10 @@ private fun MissingVariantCard(
     GymSectionCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                stringResource(if (hasGym) R.string.workout_missing_variant_gym_title else R.string.workout_missing_variant_title),
+                stringResource(
+                    if (hasGym) R.string.workout_missing_variant_gym_title
+                    else R.string.workout_missing_variant_title
+                ),
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
@@ -875,7 +1095,7 @@ private fun MissingVariantCard(
                         stringResource(
                             R.string.workout_adopt_variant,
                             AppFormatting.localizedEquipment(variant.equipment, isGerman),
-                        ),
+                        )
                     )
                 }
             }
@@ -890,14 +1110,25 @@ private fun MissingVariantCard(
 
 /** Names the set and its values, for example "Check off set 2 (70 kg × 8)". */
 @Composable
-private fun checkOffLabel(item: ActiveExerciseItem, setIndex: Int, state: GymStoreState, unit: WeightUnit): String {
+private fun checkOffLabel(
+    item: ActiveExerciseItem,
+    setIndex: Int,
+    state: GymStoreState,
+    unit: WeightUnit,
+): String {
     val row = item.sets[setIndex]
-    val kind = state.snapshot.variants.firstOrNull { it.id == item.variantId }?.weightKind ?: WeightKind.absolute
+    val kind =
+        state.snapshot.variants.firstOrNull { it.id == item.variantId }?.weightKind
+            ?: WeightKind.absolute
     val weight = row.weight ?: row.suggestedWeight
-    val values = listOfNotNull(
-        weight?.takeIf { kind != WeightKind.bodyweight }?.let { AppFormatting.formatWeight(it, kind, unit) },
-        (row.reps ?: row.suggestedReps)?.toString(),
-    ).joinToString(" × ")
+    val values =
+        listOfNotNull(
+                weight
+                    ?.takeIf { kind != WeightKind.bodyweight }
+                    ?.let { AppFormatting.formatWeight(it, kind, unit) },
+                (row.reps ?: row.suggestedReps)?.toString(),
+            )
+            .joinToString(" × ")
     if (values.isEmpty()) return stringResource(R.string.workout_log_set)
     if (row.type == SetType.warmUp) return stringResource(R.string.workout_check_off_warmup, values)
     val number = item.sets.take(setIndex + 1).count { it.type == SetType.working }
@@ -915,13 +1146,26 @@ private fun ExerciseActionsMenu(
     var isOpen by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { isOpen = true }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.workout_exercise_actions))
+            Icon(
+                Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.workout_exercise_actions),
+            )
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             DropdownMenuItem(
-                text = { Text(stringResource(if (isSkipped) R.string.workout_restore_exercise else R.string.workout_skip)) },
+                text = {
+                    Text(
+                        stringResource(
+                            if (isSkipped) R.string.workout_restore_exercise
+                            else R.string.workout_skip
+                        )
+                    )
+                },
                 leadingIcon = {
-                    Icon(if (isSkipped) Icons.AutoMirrored.Filled.Undo else Icons.Filled.SkipNext, contentDescription = null)
+                    Icon(
+                        if (isSkipped) Icons.AutoMirrored.Filled.Undo else Icons.Filled.SkipNext,
+                        contentDescription = null,
+                    )
                 },
                 onClick = {
                     isOpen = false

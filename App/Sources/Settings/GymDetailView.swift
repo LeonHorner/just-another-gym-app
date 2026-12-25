@@ -26,19 +26,31 @@ struct GymDetailView: View {
     private var assignedVariants: [Variant] {
         store.snapshot.variants
             .filter { $0.gymAvailability == .selectedGyms && $0.gymIds.contains(gymId) }
-            .sorted { exerciseName(for: $0.exerciseId).localizedCaseInsensitiveCompare(exerciseName(for: $1.exerciseId)) == .orderedAscending }
+            .sorted {
+                exerciseName(for: $0.exerciseId).localizedCaseInsensitiveCompare(
+                    exerciseName(for: $1.exerciseId)
+                ) == .orderedAscending
+            }
     }
 
     private var assignableVariants: [Variant] {
         store.snapshot.variants
             .filter { $0.gymAvailability == .selectedGyms && !$0.gymIds.contains(gymId) }
-            .sorted { exerciseName(for: $0.exerciseId).localizedCaseInsensitiveCompare(exerciseName(for: $1.exerciseId)) == .orderedAscending }
+            .sorted {
+                exerciseName(for: $0.exerciseId).localizedCaseInsensitiveCompare(
+                    exerciseName(for: $1.exerciseId)
+                ) == .orderedAscending
+            }
     }
 
     private var allGymsVariants: [Variant] {
         store.snapshot.variants
             .filter { $0.gymAvailability == .allGyms }
-            .sorted { exerciseName(for: $0.exerciseId).localizedCaseInsensitiveCompare(exerciseName(for: $1.exerciseId)) == .orderedAscending }
+            .sorted {
+                exerciseName(for: $0.exerciseId).localizedCaseInsensitiveCompare(
+                    exerciseName(for: $1.exerciseId)
+                ) == .orderedAscending
+            }
     }
 
     var body: some View {
@@ -73,7 +85,12 @@ struct GymDetailView: View {
                     }
                     Button(String(appLocalized: "Cancel"), role: .cancel) {}
                 } message: {
-                    Text(String(appLocalized: "Your workouts and exercise history stay intact. Gym-specific variants will only be unassigned from this gym."))
+                    Text(
+                        String(
+                            appLocalized:
+                                "Your workouts and exercise history stay intact. Gym-specific variants will only be unassigned from this gym."
+                        )
+                    )
                 }
             } else {
                 ContentUnavailableView(
@@ -121,13 +138,20 @@ struct GymDetailView: View {
                     set: { store.setWeightUnit($0, ofGym: gym.id) }
                 )
             ) {
-                Text(String(appLocalized: "Default (\(store.weightUnit.rawValue))")).tag(WeightUnit?.none)
+                Text(String(appLocalized: "Default (\(store.weightUnit.rawValue))")).tag(
+                    WeightUnit?.none
+                )
                 ForEach(WeightUnit.allCases, id: \.self) { unit in
                     Text(unit.rawValue).tag(Optional(unit))
                 }
             }
         } footer: {
-            Text(String(appLocalized: "Weights in this gym are shown and entered in this unit. Switching converts them; what you logged stays the same."))
+            Text(
+                String(
+                    appLocalized:
+                        "Weights in this gym are shown and entered in this unit. Switching converts them; what you logged stays the same."
+                )
+            )
         }
     }
 
@@ -168,7 +192,8 @@ struct GymDetailView: View {
                     String(appLocalized: "Default plate set"),
                     selection: Binding(
                         get: { gym.defaultPlateSet?.id },
-                        set: { id in store.updatePlates(ofGym: gym.id) { $0.defaultPlateSetId = id } }
+                        set: { id in store.updatePlates(ofGym: gym.id) { $0.defaultPlateSetId = id }
+                        }
                     )
                 ) {
                     ForEach(gym.plateSets) { plateSet in
@@ -181,7 +206,8 @@ struct GymDetailView: View {
         } footer: {
             Text(
                 String(
-                    appLocalized: "Optional. For variants with the plate calculator, the workout shows which of these plates to load."
+                    appLocalized:
+                        "Optional. For variants with the plate calculator, the workout shows which of these plates to load."
                 )
             )
         }
@@ -199,16 +225,26 @@ struct GymDetailView: View {
             }
             Button(String(appLocalized: "Cancel"), role: .cancel) {}
         } message: { target in
-            Text(String(appLocalized: "Variants that use “\(target.name)” will use the default plate set of the gym."))
+            Text(
+                String(
+                    appLocalized:
+                        "Variants that use “\(target.name)” will use the default plate set of the gym."
+                )
+            )
         }
     }
 
     private func assignedMachinesSection(gym: Gym) -> some View {
         Section(String(appLocalized: "Assigned machines")) {
             if assignedVariants.isEmpty {
-                Text(String(appLocalized: "No gym-specific machines assigned yet. You can assign them here or directly inside your workout."))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondaryText)
+                Text(
+                    String(
+                        appLocalized:
+                            "No gym-specific machines assigned yet. You can assign them here or directly inside your workout."
+                    )
+                )
+                .font(.subheadline)
+                .foregroundStyle(.secondaryText)
             } else {
                 ForEach(assignedVariants) { variant in
                     NavigationLink {
@@ -224,7 +260,10 @@ struct GymDetailView: View {
                         Button(role: .destructive) {
                             store.removeVariant(variant.id, fromGym: gym.id)
                         } label: {
-                            Label(String(appLocalized: "Remove from gym"), systemImage: "minus.circle")
+                            Label(
+                                String(appLocalized: "Remove from gym"),
+                                systemImage: "minus.circle"
+                            )
                         }
                     }
                 }
@@ -281,7 +320,12 @@ struct GymDetailView: View {
                     ContentUnavailableView(
                         String(appLocalized: "No unassigned variants"),
                         systemImage: "dumbbell",
-                        description: Text(String(appLocalized: "All gym-specific variants are already assigned to this gym."))
+                        description: Text(
+                            String(
+                                appLocalized:
+                                    "All gym-specific variants are already assigned to this gym."
+                            )
+                        )
                     )
                 } else {
                     ForEach(assignableVariants) { variant in
@@ -326,9 +370,14 @@ struct GymDetailView: View {
                     Text("·")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
-                    Text(String(appLocalized: "Base weight: \(AppFormatting.formatWeightNumber(base, unit: weightUnit)) \(weightUnit.rawValue)"))
-                        .font(.caption)
-                        .foregroundStyle(.secondaryText)
+                    Text(
+                        String(
+                            appLocalized:
+                                "Base weight: \(AppFormatting.formatWeightNumber(base, unit: weightUnit)) \(weightUnit.rawValue)"
+                        )
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondaryText)
                 }
             }
             if !variant.settings.isEmpty {
@@ -342,7 +391,8 @@ struct GymDetailView: View {
     }
 
     private func exerciseName(for exerciseId: UUID) -> String {
-        store.snapshot.exercises.first(where: { $0.id == exerciseId })?.name ?? String(appLocalized: "Exercise")
+        store.snapshot.exercises.first(where: { $0.id == exerciseId })?.name
+            ?? String(appLocalized: "Exercise")
     }
 }
 

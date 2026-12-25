@@ -10,9 +10,9 @@ import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import java.time.Instant
 
 class RepeatedIdTests {
     private val now = Instant.parse("2026-12-20T12:00:00Z")
@@ -25,16 +25,17 @@ class RepeatedIdTests {
         val plan = Plan(name = "First plan")
         val session = WorkoutSession(startedAt = now)
         val bodyWeight = BodyWeightEntry(measuredAt = now, weight = 80.0)
-        val document = BackupDocument(
-            exportedAt = now,
-            weightUnit = WeightUnit.kg,
-            gyms = listOf(gym, gym.copy(name = "Second gym")),
-            exercises = listOf(exercise, exercise.copy(name = "Second exercise")),
-            variants = listOf(variant, variant.copy(equipment = "Machine")),
-            plans = listOf(plan, plan.copy(name = "Second plan")),
-            sessions = listOf(session, session.copy(durationSeconds = 60)),
-            bodyWeights = listOf(bodyWeight, bodyWeight.copy(weight = 90.0)),
-        )
+        val document =
+            BackupDocument(
+                exportedAt = now,
+                weightUnit = WeightUnit.kg,
+                gyms = listOf(gym, gym.copy(name = "Second gym")),
+                exercises = listOf(exercise, exercise.copy(name = "Second exercise")),
+                variants = listOf(variant, variant.copy(equipment = "Machine")),
+                plans = listOf(plan, plan.copy(name = "Second plan")),
+                sessions = listOf(session, session.copy(durationSeconds = 60)),
+                bodyWeights = listOf(bodyWeight, bodyWeight.copy(weight = 90.0)),
+            )
 
         val decoded = BackupCodec.decode(BackupCodec.encode(document))
 
@@ -49,11 +50,12 @@ class RepeatedIdTests {
     @Test
     fun theImportPreviewCountsARepeatedIdOnce() {
         val exercise = Exercise(name = "First exercise")
-        val document = BackupDocument(
-            exportedAt = now,
-            weightUnit = WeightUnit.kg,
-            exercises = listOf(exercise, exercise.copy(name = "Second exercise")),
-        )
+        val document =
+            BackupDocument(
+                exportedAt = now,
+                weightUnit = WeightUnit.kg,
+                exercises = listOf(exercise, exercise.copy(name = "Second exercise")),
+            )
 
         val preview = BackupCodec.previewImport(BackupCodec.encode(document), GymDataSnapshot())
 

@@ -15,13 +15,22 @@ struct DomainAndProgressionTests {
     @Test("roundToNearest rounds exact ties down for availableWeights")
     func roundToNearestTiesDownStack() {
         // 50 lies exactly halfway between 40 and 60.
-        let rounded = WeightMath.roundToNearest(target: 50, step: nil, availableWeights: [60, 40, 80])
+        let rounded = WeightMath.roundToNearest(
+            target: 50,
+            step: nil,
+            availableWeights: [60, 40, 80]
+        )
         #expect(rounded == 40)
     }
 
     @Test("assisted weight cannot go below zero when increasing load")
     func assistedClampsAtZero() {
-        let next = WeightMath.nextLoadWeight(from: 2.5, kind: .assisted, step: 5, availableWeights: nil)
+        let next = WeightMath.nextLoadWeight(
+            from: 2.5,
+            kind: .assisted,
+            step: 5,
+            availableWeights: nil
+        )
         #expect(next == 0)
     }
 
@@ -32,11 +41,13 @@ struct DomainAndProgressionTests {
             variant: variant,
             repRange: .hypertrophy,
             plannedSets: 3,
-            history: [[
-                WorkoutSet(type: .working, reps: 10),
-                WorkoutSet(type: .working, reps: 9),
-                WorkoutSet(type: .working, reps: 8),
-            ]]
+            history: [
+                [
+                    WorkoutSet(type: .working, reps: 10),
+                    WorkoutSet(type: .working, reps: 9),
+                    WorkoutSet(type: .working, reps: 8),
+                ]
+            ]
         )
         #expect(suggestion.action == .hold)
         #expect(suggestion.workingWeight == nil)
@@ -45,9 +56,22 @@ struct DomainAndProgressionTests {
 
     @Test("warm-up suggestion derives 60% x 8 then 75% x 5 rounded to step")
     func warmUpSuggestionDerivation() {
-        let variant = Variant(exerciseId: UUID(), equipment: "Machine", weightKind: .absolute, weightStep: 2.5)
-        let first = ProgressionEngine.suggestWarmUpSet(workingWeight: 60, variant: variant, existingWarmUpCount: 0)
-        let second = ProgressionEngine.suggestWarmUpSet(workingWeight: 60, variant: variant, existingWarmUpCount: 1)
+        let variant = Variant(
+            exerciseId: UUID(),
+            equipment: "Machine",
+            weightKind: .absolute,
+            weightStep: 2.5
+        )
+        let first = ProgressionEngine.suggestWarmUpSet(
+            workingWeight: 60,
+            variant: variant,
+            existingWarmUpCount: 0
+        )
+        let second = ProgressionEngine.suggestWarmUpSet(
+            workingWeight: 60,
+            variant: variant,
+            existingWarmUpCount: 1
+        )
         #expect(first == WarmUpSuggestion(weight: 35, reps: 8))
         #expect(second == WarmUpSuggestion(weight: 45, reps: 5))
     }
@@ -58,17 +82,48 @@ struct DomainAndProgressionTests {
         let gymA = UUID()
         let gymB = UUID()
 
-        let universal = Variant(exerciseId: exerciseID, gymAvailability: .allGyms, equipment: "Dumbbell")
-        let machineA = Variant(exerciseId: exerciseID, gymAvailability: .selectedGyms, gymIds: [gymA], equipment: "Machine A")
-        let sharedAB = Variant(exerciseId: exerciseID, gymAvailability: .selectedGyms, gymIds: [gymA, gymB], equipment: "Shared")
-        let unassigned = Variant(exerciseId: exerciseID, gymAvailability: .selectedGyms, gymIds: [], equipment: "Imported")
+        let universal = Variant(
+            exerciseId: exerciseID,
+            gymAvailability: .allGyms,
+            equipment: "Dumbbell"
+        )
+        let machineA = Variant(
+            exerciseId: exerciseID,
+            gymAvailability: .selectedGyms,
+            gymIds: [gymA],
+            equipment: "Machine A"
+        )
+        let sharedAB = Variant(
+            exerciseId: exerciseID,
+            gymAvailability: .selectedGyms,
+            gymIds: [gymA, gymB],
+            equipment: "Shared"
+        )
+        let unassigned = Variant(
+            exerciseId: exerciseID,
+            gymAvailability: .selectedGyms,
+            gymIds: [],
+            equipment: "Imported"
+        )
 
         let all = [universal, machineA, sharedAB, unassigned]
 
         #expect(VariantResolver.matchingVariants(for: exerciseID, in: nil, from: all).count == 4)
-        #expect(Set(VariantResolver.matchingVariants(for: exerciseID, in: gymA, from: all).map(\.id)) == Set([universal.id, machineA.id, sharedAB.id]))
-        #expect(Set(VariantResolver.matchingVariants(for: exerciseID, in: gymB, from: all).map(\.id)) == Set([universal.id, sharedAB.id]))
-        #expect(Set(VariantResolver.adoptableVariants(for: exerciseID, forGym: gymB, from: all).map(\.id)) == Set([machineA.id, unassigned.id]))
+        #expect(
+            Set(VariantResolver.matchingVariants(for: exerciseID, in: gymA, from: all).map(\.id))
+                == Set([universal.id, machineA.id, sharedAB.id])
+        )
+        #expect(
+            Set(VariantResolver.matchingVariants(for: exerciseID, in: gymB, from: all).map(\.id))
+                == Set([universal.id, sharedAB.id])
+        )
+        #expect(
+            Set(
+                VariantResolver.adoptableVariants(for: exerciseID, forGym: gymB, from: all).map(
+                    \.id
+                )
+            ) == Set([machineA.id, unassigned.id])
+        )
     }
 
     @Test("preselects the variant last trained on the same day, then the last one trained at all")
@@ -76,11 +131,29 @@ struct DomainAndProgressionTests {
         let exerciseID = UUID()
         let gym = UUID()
         let push = UUID()
-        let barbell = Variant(exerciseId: exerciseID, gymAvailability: .allGyms, equipment: "Barbell")
-        let dumbbell = Variant(exerciseId: exerciseID, gymAvailability: .allGyms, equipment: "Dumbbell")
-        let machine = Variant(exerciseId: exerciseID, gymAvailability: .selectedGyms, gymIds: [gym], equipment: "Machine")
+        let barbell = Variant(
+            exerciseId: exerciseID,
+            gymAvailability: .allGyms,
+            equipment: "Barbell"
+        )
+        let dumbbell = Variant(
+            exerciseId: exerciseID,
+            gymAvailability: .allGyms,
+            equipment: "Dumbbell"
+        )
+        let machine = Variant(
+            exerciseId: exerciseID,
+            gymAvailability: .selectedGyms,
+            gymIds: [gym],
+            equipment: "Machine"
+        )
         let all = [barbell, dumbbell, machine]
-        func session(_ variant: Variant, day: UUID?, at seconds: Double, sets: [WorkoutSet] = [WorkoutSet(type: .working, reps: 8)]) -> WorkoutSession {
+        func session(
+            _ variant: Variant,
+            day: UUID?,
+            at seconds: Double,
+            sets: [WorkoutSet] = [WorkoutSet(type: .working, reps: 8)]
+        ) -> WorkoutSession {
             WorkoutSession(
                 trainingDayId: day,
                 startedAt: Date(timeIntervalSince1970: seconds),
@@ -88,15 +161,27 @@ struct DomainAndProgressionTests {
             )
         }
         func preferred(gym: UUID?, day: UUID?, _ sessions: [WorkoutSession]) -> UUID? {
-            VariantResolver.preferredVariant(for: exerciseID, in: gym, trainingDayId: day, from: all, sessions: sessions)?.id
+            VariantResolver.preferredVariant(
+                for: exerciseID,
+                in: gym,
+                trainingDayId: day,
+                from: all,
+                sessions: sessions
+            )?.id
         }
-        let history = [session(barbell, day: nil, at: 300), session(dumbbell, day: push, at: 200), session(machine, day: push, at: 100)]
+        let history = [
+            session(barbell, day: nil, at: 300), session(dumbbell, day: push, at: 200),
+            session(machine, day: push, at: 100),
+        ]
 
         #expect(preferred(gym: gym, day: push, history) == dumbbell.id)
         #expect(preferred(gym: gym, day: UUID(), history) == barbell.id)
         #expect(preferred(gym: gym, day: nil, history) == barbell.id)
         #expect(preferred(gym: UUID(), day: nil, [session(machine, day: nil, at: 1)]) == barbell.id)
-        #expect(preferred(gym: gym, day: nil, [session(dumbbell, day: nil, at: 1, sets: [])]) == machine.id)
+        #expect(
+            preferred(gym: gym, day: nil, [session(dumbbell, day: nil, at: 1, sets: [])])
+                == machine.id
+        )
         #expect(preferred(gym: gym, day: nil, []) == machine.id)
         #expect(preferred(gym: nil, day: nil, []) == barbell.id)
     }
@@ -106,13 +191,13 @@ struct DomainAndProgressionTests {
         let id = UUID()
         let exID = UUID()
         let json = """
-        {
-          "id": "\(id.uuidString)",
-          "exerciseId": "\(exID.uuidString)",
-          "equipment": "Cable",
-          "weightKind": "absolute"
-        }
-        """.data(using: .utf8)!
+            {
+              "id": "\(id.uuidString)",
+              "exerciseId": "\(exID.uuidString)",
+              "equipment": "Cable",
+              "weightKind": "absolute"
+            }
+            """.data(using: .utf8)!
 
         let decoded = try JSONDecoder().decode(Variant.self, from: json)
         #expect(decoded.gymAvailability == .selectedGyms)
@@ -138,20 +223,45 @@ struct DomainAndProgressionTests {
     func machineLoadBreakdownAllKinds() {
         let exID = UUID()
 
-        let assisted = Variant(exerciseId: exID, equipment: "Dip Machine", weightKind: .assisted, weightStep: 2.5, baseWeight: 35)
+        let assisted = Variant(
+            exerciseId: exID,
+            equipment: "Dip Machine",
+            weightKind: .assisted,
+            weightStep: 2.5,
+            baseWeight: 35
+        )
         #expect(
             assisted.machineLoadBreakdown(forLoggedWeight: 25)
-                == Variant.MachineLoadBreakdown(kind: .assistedMachineSetting, value: 60, baseWeight: 35)
+                == Variant.MachineLoadBreakdown(
+                    kind: .assistedMachineSetting,
+                    value: 60,
+                    baseWeight: 35
+                )
         )
         // Progressing load on assisted reduces assistance 25 -> 22.5, so machine pin becomes 35 + 22.5 = 57.5
-        let nextAssistance = WeightMath.nextLoadWeight(from: 25, kind: .assisted, step: 2.5, availableWeights: nil)
+        let nextAssistance = WeightMath.nextLoadWeight(
+            from: 25,
+            kind: .assisted,
+            step: 2.5,
+            availableWeights: nil
+        )
         #expect(nextAssistance == 22.5)
         #expect(
             assisted.machineLoadBreakdown(forLoggedWeight: nextAssistance)
-                == Variant.MachineLoadBreakdown(kind: .assistedMachineSetting, value: 57.5, baseWeight: 35)
+                == Variant.MachineLoadBreakdown(
+                    kind: .assistedMachineSetting,
+                    value: 57.5,
+                    baseWeight: 35
+                )
         )
 
-        let absolute = Variant(exerciseId: exID, equipment: "Barbell", weightKind: .absolute, weightStep: 2.5, baseWeight: 20)
+        let absolute = Variant(
+            exerciseId: exID,
+            equipment: "Barbell",
+            weightKind: .absolute,
+            weightStep: 2.5,
+            baseWeight: 20
+        )
         #expect(
             absolute.machineLoadBreakdown(forLoggedWeight: 60)
                 == Variant.MachineLoadBreakdown(kind: .additionalPlates, value: 40, baseWeight: 20)
@@ -161,19 +271,35 @@ struct DomainAndProgressionTests {
                 == Variant.MachineLoadBreakdown(kind: .additionalPlates, value: 0, baseWeight: 20)
         )
 
-        let added = Variant(exerciseId: exID, equipment: "Weighted Dip", weightKind: .added, weightStep: 2.5, baseWeight: 2)
+        let added = Variant(
+            exerciseId: exID,
+            equipment: "Weighted Dip",
+            weightKind: .added,
+            weightStep: 2.5,
+            baseWeight: 2
+        )
         #expect(
             added.machineLoadBreakdown(forLoggedWeight: 20)
                 == Variant.MachineLoadBreakdown(kind: .totalAddedWithBase, value: 22, baseWeight: 2)
         )
 
-        let bodyweight = Variant(exerciseId: exID, equipment: "Bar", weightKind: .bodyweight, baseWeight: 10)
+        let bodyweight = Variant(
+            exerciseId: exID,
+            equipment: "Bar",
+            weightKind: .bodyweight,
+            baseWeight: 10
+        )
         #expect(bodyweight.machineLoadBreakdown(forLoggedWeight: 0) == nil)
 
         let noBase = Variant(exerciseId: exID, equipment: "Machine", weightKind: .assisted)
         #expect(noBase.machineLoadBreakdown(forLoggedWeight: 25) == nil)
 
-        let zeroBase = Variant(exerciseId: exID, equipment: "Machine", weightKind: .assisted, baseWeight: 0)
+        let zeroBase = Variant(
+            exerciseId: exID,
+            equipment: "Machine",
+            weightKind: .assisted,
+            baseWeight: 0
+        )
         #expect(zeroBase.baseWeight == nil)
         #expect(zeroBase.machineLoadBreakdown(forLoggedWeight: 25) == nil)
     }

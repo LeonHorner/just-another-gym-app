@@ -72,7 +72,8 @@ fun ExerciseDetailSheet(
     var name by remember(exercise.id) { mutableStateOf(exercise.name) }
     var description by remember(exercise.id) { mutableStateOf(exercise.description) }
     var primaryMuscles by remember(exercise.id) { mutableStateOf(exercise.primaryMuscles.toSet()) }
-    var secondaryMuscles by remember(exercise.id) { mutableStateOf(exercise.secondaryMuscles.toSet()) }
+    var secondaryMuscles by
+        remember(exercise.id) { mutableStateOf(exercise.secondaryMuscles.toSet()) }
 
     var editingVariant by remember { mutableStateOf<Variant?>(null) }
     var showCreateVariant by remember { mutableStateOf(false) }
@@ -83,8 +84,11 @@ fun ExerciseDetailSheet(
     val muscles = MuscleCatalog.including(exercise.primaryMuscles + exercise.secondaryMuscles)
     val gymNameById = state.snapshot.gyms.associate { it.id to it.name }
 
-    val hasUnsavedChanges = name != exercise.name || description != exercise.description ||
-        primaryMuscles != exercise.primaryMuscles.toSet() || secondaryMuscles != exercise.secondaryMuscles.toSet()
+    val hasUnsavedChanges =
+        name != exercise.name ||
+            description != exercise.description ||
+            primaryMuscles != exercise.primaryMuscles.toSet() ||
+            secondaryMuscles != exercise.secondaryMuscles.toSet()
 
     GymFullScreenSheet(
         title = exercise.name,
@@ -107,7 +111,7 @@ fun ExerciseDetailSheet(
                             description = description.trim(),
                             primaryMuscles = primaryMuscles.toList(),
                             secondaryMuscles = secondaryMuscles.filter { it !in primaryMuscles },
-                        ),
+                        )
                     )
                     onDismiss()
                 },
@@ -117,9 +121,7 @@ fun ExerciseDetailSheet(
         },
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -134,13 +136,19 @@ fun ExerciseDetailSheet(
             }
 
             items(variants, key = { it.id }) { variant ->
-                val availabilityLabel = when {
-                    variant.gymAvailability == GymAvailability.allGyms -> stringResource(R.string.variants_all_gyms)
-                    variant.gymIds.isEmpty() -> stringResource(R.string.variants_unassigned)
-                    else -> variant.gymIds.mapNotNull { gymNameById[it] }.joinToString(", ").ifEmpty {
-                        stringResource(R.string.variants_unassigned)
+                val availabilityLabel =
+                    when {
+                        variant.gymAvailability == GymAvailability.allGyms ->
+                            stringResource(R.string.variants_all_gyms)
+                        variant.gymIds.isEmpty() -> stringResource(R.string.variants_unassigned)
+                        else ->
+                            variant.gymIds
+                                .mapNotNull { gymNameById[it] }
+                                .joinToString(", ")
+                                .ifEmpty {
+                                    stringResource(R.string.variants_unassigned)
+                                }
                     }
-                }
                 val localMediaCount = state.localMediaByVariant[variant.id]?.size ?: 0
                 GymSectionCard {
                     Row(
@@ -149,7 +157,10 @@ fun ExerciseDetailSheet(
                     ) {
                         Text(
                             text = AppFormatting.localizedEquipment(variant.equipment, isGerman),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            style =
+                                MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.SemiBold
+                                ),
                             modifier = Modifier.weight(1f),
                         )
                         GymTagPill(text = availabilityLabel)
@@ -162,10 +173,14 @@ fun ExerciseDetailSheet(
                     )
                     variant.normalizedBaseWeight?.let { base ->
                         Text(
-                            text = stringResource(
-                                R.string.variants_base_weight_summary,
-                                AppFormatting.formatWeight(base, unit = state.snapshot.weightUnitForVariant(variant)),
-                            ),
+                            text =
+                                stringResource(
+                                    R.string.variants_base_weight_summary,
+                                    AppFormatting.formatWeight(
+                                        base,
+                                        unit = state.snapshot.weightUnitForVariant(variant),
+                                    ),
+                                ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -188,7 +203,12 @@ fun ExerciseDetailSheet(
                     }
                     if (localMediaCount > 0) {
                         Text(
-                            text = pluralStringResource(R.plurals.variants_media_count, localMediaCount, localMediaCount),
+                            text =
+                                pluralStringResource(
+                                    R.plurals.variants_media_count,
+                                    localMediaCount,
+                                    localMediaCount,
+                                ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -213,10 +233,12 @@ fun ExerciseDetailSheet(
                             Text(stringResource(R.string.common_edit))
                         }
                         if (videoLink != null) {
-                            FilledTonalButton(onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(videoLink))
-                                runCatching { context.startActivity(intent) }
-                            }) {
+                            FilledTonalButton(
+                                onClick = {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(videoLink))
+                                    runCatching { context.startActivity(intent) }
+                                }
+                            ) {
                                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
                                 Spacer(Modifier.width(4.dp))
                                 Text(stringResource(R.string.variants_open_video))
@@ -278,7 +300,9 @@ fun ExerciseDetailSheet(
                             FilterChip(
                                 selected = selected,
                                 onClick = {
-                                    primaryMuscles = if (selected) primaryMuscles - muscle else primaryMuscles + muscle
+                                    primaryMuscles =
+                                        if (selected) primaryMuscles - muscle
+                                        else primaryMuscles + muscle
                                     secondaryMuscles = secondaryMuscles - muscle
                                 },
                                 label = { Text(AppFormatting.localizedMuscle(muscle, isGerman)) },
@@ -301,9 +325,13 @@ fun ExerciseDetailSheet(
                                 FilterChip(
                                     selected = selected,
                                     onClick = {
-                                        secondaryMuscles = if (selected) secondaryMuscles - muscle else secondaryMuscles + muscle
+                                        secondaryMuscles =
+                                            if (selected) secondaryMuscles - muscle
+                                            else secondaryMuscles + muscle
                                     },
-                                    label = { Text(AppFormatting.localizedMuscle(muscle, isGerman)) },
+                                    label = {
+                                        Text(AppFormatting.localizedMuscle(muscle, isGerman))
+                                    },
                                 )
                             }
                     }
@@ -347,7 +375,11 @@ fun ExerciseDetailSheet(
 
     variantToDelete?.let { variant ->
         GymConfirmDialog(
-            title = stringResource(R.string.variants_delete_title, AppFormatting.localizedEquipment(variant.equipment, isGerman)),
+            title =
+                stringResource(
+                    R.string.variants_delete_title,
+                    AppFormatting.localizedEquipment(variant.equipment, isGerman),
+                ),
             message = stringResource(R.string.variants_delete_message),
             confirmLabel = stringResource(R.string.common_delete),
             cancelLabel = stringResource(R.string.common_cancel),

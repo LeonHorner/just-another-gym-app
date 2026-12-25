@@ -65,10 +65,11 @@ import java.time.format.FormatStyle
 
 /** Plan day name, or a neutral title for free workouts and deleted plans. */
 @Composable
-fun workoutTitle(session: WorkoutSession, snapshot: GymDataSnapshot): String = when {
-    session.isFreeWorkout -> stringResource(R.string.session_free_title)
-    else -> snapshot.trainingDayName(session) ?: stringResource(R.string.session_generic_title)
-}
+fun workoutTitle(session: WorkoutSession, snapshot: GymDataSnapshot): String =
+    when {
+        session.isFreeWorkout -> stringResource(R.string.session_free_title)
+        else -> snapshot.trainingDayName(session) ?: stringResource(R.string.session_generic_title)
+    }
 
 /** Shows a logged workout read-only. Changing and deleting require the explicit edit mode. */
 @Composable
@@ -86,14 +87,17 @@ fun SessionDetailSheet(
     val exerciseById = state.snapshot.exercises.associateBy { it.id }
     val weightUnit = state.snapshot.weightUnitForGym(session.gymId)
 
-    fun goBack() = when {
-        !editing.isEditing -> onDismiss()
-        editing.hasChanges -> showDiscardConfirmation = true
-        else -> editing = editing.cancel()
-    }
+    fun goBack() =
+        when {
+            !editing.isEditing -> onDismiss()
+            editing.hasChanges -> showDiscardConfirmation = true
+            else -> editing = editing.cancel()
+        }
 
     GymFullScreenSheet(
-        title = if (editing.isEditing) stringResource(R.string.common_edit) else workoutTitle(editing.session, state.snapshot),
+        title =
+            if (editing.isEditing) stringResource(R.string.common_edit)
+            else workoutTitle(editing.session, state.snapshot),
         onDismiss = onDismiss,
         onBack = ::goBack,
         showClose = !editing.isEditing,
@@ -107,7 +111,7 @@ fun SessionDetailSheet(
                         val hasChanges = editing.hasChanges
                         editing = editing.commit()
                         if (hasChanges) store.saveSession(editing.session)
-                    },
+                    }
                 ) {
                     Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold)
                 }
@@ -119,9 +123,7 @@ fun SessionDetailSheet(
         },
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -132,24 +134,46 @@ fun SessionDetailSheet(
                     if (editing.isEditing) {
                         EditableExercise(entry, weightUnit) { changed ->
                             editing = editing.update { current ->
-                                current.copy(exercises = current.exercises.toMutableList().apply { this[index] = changed })
+                                current.copy(
+                                    exercises =
+                                        current.exercises.toMutableList().apply {
+                                            this[index] = changed
+                                        }
+                                )
                             }
                         }
                     } else {
-                        ReadOnlyExercise(entry, variant?.weightKind ?: WeightKind.absolute, weightUnit)
+                        ReadOnlyExercise(
+                            entry,
+                            variant?.weightKind ?: WeightKind.absolute,
+                            weightUnit,
+                        )
                     }
                 }
             }
             if (editing.isEditing) {
                 item {
-                    FilledTonalButton(onClick = { showAddExercise = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    FilledTonalButton(
+                        onClick = { showAddExercise = true },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
                         Icon(Icons.Filled.Add, contentDescription = null)
-                        Text(stringResource(R.string.plans_add_exercise), modifier = Modifier.padding(start = 6.dp))
+                        Text(
+                            stringResource(R.string.plans_add_exercise),
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
                     }
                 }
                 item {
-                    TextButton(onClick = { showDeleteConfirmation = true }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    TextButton(
+                        onClick = { showDeleteConfirmation = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(
+                            Icons.Filled.Delete,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                        )
                         Text(
                             text = stringResource(R.string.session_delete_button),
                             color = MaterialTheme.colorScheme.error,
@@ -164,7 +188,11 @@ fun SessionDetailSheet(
     if (showAddExercise) {
         VariantPickerSheet(
             title = stringResource(R.string.plans_add_exercise),
-            options = state.snapshot.variantOptions(state.snapshot.variants, AppFormatting.isGermanLocale()),
+            options =
+                state.snapshot.variantOptions(
+                    state.snapshot.variants,
+                    AppFormatting.isGermanLocale(),
+                ),
             onPick = {
                 editing = editing.addExercise(it, state.snapshot.sessions)
                 showAddExercise = false
@@ -201,14 +229,16 @@ fun SessionDetailSheet(
 @Composable
 private fun SessionDetails(session: WorkoutSession, snapshot: GymDataSnapshot) {
     val dateFormatter = remember {
-        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withZone(ZoneId.systemDefault())
     }
     GymSectionCard {
         Text(dateFormatter.format(session.startedAt), style = MaterialTheme.typography.titleSmall)
-        val details = listOfNotNull(
-            AppFormatting.formatDuration(session.durationSeconds),
-            snapshot.gyms.firstOrNull { it.id == session.gymId }?.name,
-        )
+        val details =
+            listOfNotNull(
+                AppFormatting.formatDuration(session.durationSeconds),
+                snapshot.gyms.firstOrNull { it.id == session.gymId }?.name,
+            )
         Text(
             text = details.joinToString(" · "),
             style = MaterialTheme.typography.bodyMedium,
@@ -221,22 +251,32 @@ private fun SessionDetails(session: WorkoutSession, snapshot: GymDataSnapshot) {
 @Composable
 private fun ReadOnlyExercise(entry: SessionExercise, kind: WeightKind, unit: WeightUnit) {
     entry.sets.forEachIndexed { index, set ->
-        val title = if (set.type == SetType.warmUp) {
-            stringResource(R.string.workout_warmup)
-        } else {
-            "${stringResource(R.string.workout_add_set)} ${workingOrdinal(entry.sets, index)}"
-        }
+        val title =
+            if (set.type == SetType.warmUp) {
+                stringResource(R.string.workout_warmup)
+            } else {
+                "${stringResource(R.string.workout_add_set)} ${workingOrdinal(entry.sets, index)}"
+            }
         // The value moves below the title when large fonts leave no room beside it.
         FlowRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 6.dp)
-                .semantics(mergeDescendants = true) {},
+            modifier =
+                Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(
+                    mergeDescendants = true
+                ) {},
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                text = listOfNotNull(AppFormatting.formatLoggedSet(set, kind, unit), set.rir?.let { "RIR $it" }).joinToString(" · "),
+                title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text =
+                    listOfNotNull(
+                            AppFormatting.formatLoggedSet(set, kind, unit),
+                            set.rir?.let { "RIR $it" },
+                        )
+                        .joinToString(" · "),
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
             )
         }
@@ -253,7 +293,11 @@ private fun ReadOnlyExercise(entry: SessionExercise, kind: WeightKind, unit: Wei
 }
 
 @Composable
-private fun EditableExercise(entry: SessionExercise, unit: WeightUnit, onChange: (SessionExercise) -> Unit) {
+private fun EditableExercise(
+    entry: SessionExercise,
+    unit: WeightUnit,
+    onChange: (SessionExercise) -> Unit,
+) {
     fun changeSet(index: Int, set: WorkoutSet) =
         onChange(entry.copy(sets = entry.sets.toMutableList().apply { this[index] = set }))
 
@@ -270,15 +314,26 @@ private fun EditableExercise(entry: SessionExercise, unit: WeightUnit, onChange:
                     val shownWeight = remember { set.weight }
                     FilterChip(
                         selected = isWarmUp,
-                        onClick = { changeSet(index, set.copy(type = if (isWarmUp) SetType.working else SetType.warmUp)) },
-                        label = { Text(if (isWarmUp) "W" else "${workingOrdinal(entry.sets, index)}") },
+                        onClick = {
+                            changeSet(
+                                index,
+                                set.copy(type = if (isWarmUp) SetType.working else SetType.warmUp),
+                            )
+                        },
+                        label = {
+                            Text(if (isWarmUp) "W" else "${workingOrdinal(entry.sets, index)}")
+                        },
                     )
                     NumberField(
-                        initialText = shownWeight?.let { AppFormatting.formatWeightNumber(it, unit) } ?: "",
+                        initialText =
+                            shownWeight?.let { AppFormatting.formatWeightNumber(it, unit) } ?: "",
                         label = unit.rawValue,
                         keyboardType = KeyboardType.Decimal,
                         onTextChange = { text ->
-                            val weight = AppFormatting.parseDecimalInput(text)?.let { unit.toKilograms(it, replacing = shownWeight) }
+                            val weight =
+                                AppFormatting.parseDecimalInput(text)?.let {
+                                    unit.toKilograms(it, replacing = shownWeight)
+                                }
                             changeSet(index, set.copy(weight = weight))
                         },
                         modifier = Modifier.weight(1f),
@@ -287,10 +342,18 @@ private fun EditableExercise(entry: SessionExercise, unit: WeightUnit, onChange:
                         initialText = set.reps?.toString() ?: "",
                         label = stringResource(R.string.workout_reps),
                         keyboardType = KeyboardType.Number,
-                        onTextChange = { changeSet(index, set.copy(reps = it.trim().toIntOrNull())) },
+                        onTextChange = {
+                            changeSet(index, set.copy(reps = it.trim().toIntOrNull()))
+                        },
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = { onChange(entry.copy(sets = entry.sets.filterIndexed { i, _ -> i != index })) }) {
+                    IconButton(
+                        onClick = {
+                            onChange(
+                                entry.copy(sets = entry.sets.filterIndexed { i, _ -> i != index })
+                            )
+                        }
+                    ) {
                         Icon(
                             Icons.Filled.Delete,
                             contentDescription = stringResource(R.string.workout_delete_set),
@@ -303,7 +366,17 @@ private fun EditableExercise(entry: SessionExercise, unit: WeightUnit, onChange:
         OutlinedButton(
             onClick = {
                 val last = entry.sets.lastOrNull()
-                onChange(entry.copy(sets = entry.sets + WorkoutSet(SetType.working, weight = last?.weight, reps = last?.reps)))
+                onChange(
+                    entry.copy(
+                        sets =
+                            entry.sets +
+                                WorkoutSet(
+                                    SetType.working,
+                                    weight = last?.weight,
+                                    reps = last?.reps,
+                                )
+                    )
+                )
             },
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -342,4 +415,5 @@ private fun NumberField(
     )
 }
 
-private fun workingOrdinal(sets: List<WorkoutSet>, index: Int): Int = sets.take(index + 1).count { it.type == SetType.working }
+private fun workingOrdinal(sets: List<WorkoutSet>, index: Int): Int =
+    sets.take(index + 1).count { it.type == SetType.working }

@@ -65,7 +65,9 @@ struct HealthSyncTests {
         let fixedNow = now
         defaults = try #require(UserDefaults(suiteName: "health-\(UUID().uuidString)"))
         store = GymStore(
-            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow }, userDefaults: defaults
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow },
+            userDefaults: defaults
         )
     }
 
@@ -185,7 +187,14 @@ struct HealthSyncTests {
     @Test("Body weights of other apps are read once, not written back and stay deleted")
     func readsBodyWeights() async throws {
         let client = FakeHealthClient()
-        client.records = [HealthBodyWeight(id: UUID(), recordId: "scale.1", measuredAt: now.addingTimeInterval(-60), weight: 78.2)]
+        client.records = [
+            HealthBodyWeight(
+                id: UUID(),
+                recordId: "scale.1",
+                measuredAt: now.addingTimeInterval(-60),
+                weight: 78.2
+            )
+        ]
         let health = makeSync(client)
         await health.turnOn(.writeBodyWeight)
         await health.turnOn(.readBodyWeight)
@@ -317,11 +326,16 @@ struct HealthSyncTests {
         #expect(client.weights.isEmpty)
     }
 
-    @Test("Turning off the body weight can also remove it from Apple Health", arguments: [true, false])
+    @Test(
+        "Turning off the body weight can also remove it from Apple Health",
+        arguments: [true, false]
+    )
     func turnsOffBodyWeight(deletesRecords: Bool) async {
         let client = FakeHealthClient()
         let health = makeSync(client)
-        for feature in [HealthFeature.workouts, .calories, .writeBodyWeight] { await health.turnOn(feature) }
+        for feature in [HealthFeature.workouts, .calories, .writeBodyWeight] {
+            await health.turnOn(feature)
+        }
         #expect(!health.hasRecords(of: .writeBodyWeight))
         store.saveBodyWeight(BodyWeightEntry(measuredAt: now, weight: 80))
         await health.sync().value
@@ -358,7 +372,12 @@ struct HealthSyncTests {
         let entry = BodyWeightEntry(measuredAt: now, weight: 80)
         try await client.write(entry)
         client.records = [
-            HealthBodyWeight(id: UUID(), recordId: HealthRecordId.bodyWeight(entry.id), measuredAt: now, weight: 80)
+            HealthBodyWeight(
+                id: UUID(),
+                recordId: HealthRecordId.bodyWeight(entry.id),
+                measuredAt: now,
+                weight: 80
+            )
         ]
         let health = makeSync(client)
         await health.turnOn(.writeBodyWeight)

@@ -37,8 +37,14 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 fun ExerciseInstructionsText(instructions: ExerciseInstructions, modifier: Modifier = Modifier) {
     val isGerman = AppFormatting.isGermanLocale()
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        InstructionBlock(stringResource(R.string.exercises_setup), instructions.setup.text(isGerman))
-        InstructionBlock(stringResource(R.string.exercises_execution), instructions.execution.text(isGerman))
+        InstructionBlock(
+            stringResource(R.string.exercises_setup),
+            instructions.setup.text(isGerman),
+        )
+        InstructionBlock(
+            stringResource(R.string.exercises_execution),
+            instructions.execution.text(isGerman),
+        )
     }
 }
 
@@ -48,13 +54,16 @@ fun ExpandableExerciseInstructions(instructions: ExerciseInstructions) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(
-                    onClickLabel = stringResource(if (expanded) R.string.common_collapse else R.string.common_expand),
+            modifier =
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(
+                    onClickLabel =
+                        stringResource(
+                            if (expanded) R.string.common_collapse else R.string.common_expand
+                        ),
                     role = Role.Button,
-                ) { expanded = !expanded },
+                ) {
+                    expanded = !expanded
+                },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -76,7 +85,8 @@ fun ExpandableExerciseInstructions(instructions: ExerciseInstructions) {
 }
 
 /**
- * Fields for the user's own texts. `null` stands for the [standard] text, which is shown until it is changed.
+ * Fields for the user's own texts. `null` stands for the [standard] text, which is shown until it
+ * is changed.
  */
 @Composable
 fun InstructionFields(
@@ -102,9 +112,11 @@ fun InstructionFields(
         modifier = Modifier.fillMaxWidth(),
     )
     Text(
-        text = stringResource(
-            if (standard == null) R.string.variants_instructions_hint else R.string.variants_instructions_standard_hint,
-        ),
+        text =
+            stringResource(
+                if (standard == null) R.string.variants_instructions_hint
+                else R.string.variants_instructions_standard_hint
+            ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 6.dp),
@@ -120,7 +132,10 @@ fun InstructionFields(
 private fun InstructionBlock(title: String, text: String) {
     if (text.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        )
         Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }

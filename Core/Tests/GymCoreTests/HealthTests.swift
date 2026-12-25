@@ -14,8 +14,20 @@ struct HealthTests {
     @Test("A workout keeps its record id, start, end and title")
     func workout() throws {
         let session = makeSession(duration: 3600)
-        let first = try #require(HealthWorkout(session: session, title: "Push", estimatesCalories: false, bodyWeights: []))
-        let second = HealthWorkout(session: session, title: "Pull", estimatesCalories: false, bodyWeights: [])
+        let first = try #require(
+            HealthWorkout(
+                session: session,
+                title: "Push",
+                estimatesCalories: false,
+                bodyWeights: []
+            )
+        )
+        let second = HealthWorkout(
+            session: session,
+            title: "Pull",
+            estimatesCalories: false,
+            bodyWeights: []
+        )
 
         #expect(first.recordId == "justanothergymapp.workout.\(session.id.uuidString.lowercased())")
         #expect(first.recordId == second?.recordId)
@@ -28,15 +40,23 @@ struct HealthTests {
     @Test("A workout without a duration is not written", arguments: [nil, 0, -5])
     func missingDuration(duration: Int?) {
         let session = makeSession(duration: duration)
-        #expect(HealthWorkout(session: session, title: "Push", estimatesCalories: true, bodyWeights: []) == nil)
+        #expect(
+            HealthWorkout(session: session, title: "Push", estimatesCalories: true, bodyWeights: [])
+                == nil
+        )
     }
 
     @Test("Calories are only estimated when they are turned on and a body weight exists")
     func calories() {
         let weights = [BodyWeightEntry(measuredAt: start, weight: 80)]
         func kilocalories(_ isOn: Bool, _ weights: [BodyWeightEntry]) -> Int? {
-            HealthWorkout(session: makeSession(duration: 3600), title: "", estimatesCalories: isOn, bodyWeights: weights)?
-                .activeKilocalories
+            HealthWorkout(
+                session: makeSession(duration: 3600),
+                title: "",
+                estimatesCalories: isOn,
+                bodyWeights: weights
+            )?
+            .activeKilocalories
         }
         #expect(kilocalories(true, weights) == 200)
         #expect(kilocalories(true, []) == nil)
@@ -62,7 +82,12 @@ struct HealthTests {
 
     @Test("Records of other apps are added once and updated by their id")
     func importsRecords() {
-        let record = HealthBodyWeight(id: UUID(), recordId: "scale.1", measuredAt: start, weight: 78.2)
+        let record = HealthBodyWeight(
+            id: UUID(),
+            recordId: "scale.1",
+            measuredAt: start,
+            weight: 78.2
+        )
         let entry = BodyWeightEntry(id: record.id, measuredAt: start, weight: 78.2, source: .health)
         #expect(changes([record]) == [entry])
         #expect(changes([record], existing: [entry]).isEmpty)
@@ -75,7 +100,10 @@ struct HealthTests {
     func ownRecords() {
         let entry = BodyWeightEntry(measuredAt: start, weight: 78.2)
         let record = HealthBodyWeight(
-            id: UUID(), recordId: HealthRecordId.bodyWeight(entry.id), measuredAt: start, weight: 70
+            id: UUID(),
+            recordId: HealthRecordId.bodyWeight(entry.id),
+            measuredAt: start,
+            weight: 70
         )
         #expect(changes([record], existing: [entry]).isEmpty)
         #expect(changes([record]) == [BodyWeightEntry(id: entry.id, measuredAt: start, weight: 70)])
@@ -86,7 +114,11 @@ struct HealthTests {
     func duplicates() {
         let entry = BodyWeightEntry(measuredAt: start, weight: 78.2)
         func record(after seconds: Double, weight: Double) -> HealthBodyWeight {
-            HealthBodyWeight(id: UUID(), measuredAt: start.addingTimeInterval(seconds), weight: weight)
+            HealthBodyWeight(
+                id: UUID(),
+                measuredAt: start.addingTimeInterval(seconds),
+                weight: weight
+            )
         }
         #expect(changes([record(after: 60, weight: 78.21)], existing: [entry]).isEmpty)
         #expect(changes([record(after: 61, weight: 78.2)], existing: [entry]).count == 1)
@@ -187,6 +219,9 @@ struct HealthTests {
 
         var outbox = HealthOutbox()
         outbox.finishWritingWorkout(id, withCalories: false)
-        #expect(try JSONDecoder().decode(HealthOutbox.self, from: JSONEncoder().encode(outbox)) == outbox)
+        #expect(
+            try JSONDecoder().decode(HealthOutbox.self, from: JSONEncoder().encode(outbox))
+                == outbox
+        )
     }
 }

@@ -32,11 +32,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "en-rUS-w393dp-h852dp-xhdpi")
 class DataRecoveryUiTests {
-    @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @get:Rule
-    val folder = TemporaryFolder()
+    @get:Rule val folder = TemporaryFolder()
 
     private val unreadable = "{ not the data of the app"
     private val now = Instant.parse("2026-12-22T10:00:00Z")
@@ -46,13 +44,23 @@ class DataRecoveryUiTests {
     fun openApp() {
         File(folder.root, "gym-data-v1.json").writeText(unreadable)
         store = GymStore(GymLocalStorage(folder.root), LocalMediaStorage(folder.root), { now })
-        val manager = ActiveWorkoutSessionManager(compose.activity, store, ActiveWorkoutDraftStore(File(folder.root, "draft.json")))
+        val manager =
+            ActiveWorkoutSessionManager(
+                compose.activity,
+                store,
+                ActiveWorkoutDraftStore(File(folder.root, "draft.json")),
+            )
         compose.setContent {
-            JustAnotherGymAppTheme { AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager) }
+            JustAnotherGymAppTheme {
+                AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager)
+            }
         }
     }
 
-    /** Touches do not reach the windows of dialogs in Robolectric, so buttons are triggered directly. */
+    /**
+     * Touches do not reach the windows of dialogs in Robolectric, so buttons are triggered
+     * directly.
+     */
     private fun tap(text: String) {
         compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
@@ -79,6 +87,9 @@ class DataRecoveryUiTests {
 
         compose.onNodeWithText("Your data could not be read").assertDoesNotExist()
         assertNull(store.state.value.loadFailure)
-        assertEquals(unreadable, File(folder.root, "gym-data-v1.unreadable-${now.epochSecond}.json").readText())
+        assertEquals(
+            unreadable,
+            File(folder.root, "gym-data-v1.unreadable-${now.epochSecond}.json").readText(),
+        )
     }
 }

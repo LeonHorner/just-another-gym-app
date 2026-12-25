@@ -18,7 +18,9 @@ struct MuscleVolumeBar: View {
             Capsule()
                 .fill(.tint)
                 // A group with only a few sets still shows a dot.
-                .frame(width: share > 0 ? max(proxy.size.width * CGFloat(share), proxy.size.height) : 0)
+                .frame(
+                    width: share > 0 ? max(proxy.size.width * CGFloat(share), proxy.size.height) : 0
+                )
         }
         .frame(height: 8)
         .background(Capsule().fill(Color(.tertiarySystemFill)))

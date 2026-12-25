@@ -19,13 +19,18 @@ enum ExerciseReorderLayout {
         guard frames.indices.contains(source) else { return source }
         let dragged = frames[source]
         if translation > 0 {
-            return frames.indices.last { $0 > source && dragged.maxX + translation > frames[$0].midX } ?? source
+            return frames.indices.last {
+                $0 > source && dragged.maxX + translation > frames[$0].midX
+            } ?? source
         }
-        return frames.indices.first { $0 < source && dragged.minX + translation < frames[$0].midX } ?? source
+        return frames.indices.first { $0 < source && dragged.minX + translation < frames[$0].midX }
+            ?? source
     }
 
     /// Horizontal offset of the pill at `index` while the pill at `source` hovers over the slot `target`.
-    static func displacement(of index: Int, source: Int, target: Int, draggedWidth: CGFloat) -> CGFloat {
+    static func displacement(of index: Int, source: Int, target: Int, draggedWidth: CGFloat)
+        -> CGFloat
+    {
         if index > source && index <= target {
             return -(draggedWidth + spacing)
         }
@@ -57,7 +62,10 @@ struct ExerciseReorderGesture: UIGestureRecognizerRepresentable {
         return recognizer
     }
 
-    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+    func handleUIGestureRecognizerAction(
+        _ recognizer: UILongPressGestureRecognizer,
+        context: Context
+    ) {
         let phase: Phase
         switch recognizer.state {
         case .began: phase = .began

@@ -38,10 +38,16 @@ import java.time.format.FormatStyle
 @Composable
 fun WorkoutHistorySheet(store: GymStore, onDismiss: () -> Unit) {
     val state by store.state.collectAsState()
-    val sessions = remember(state.snapshot.sessions) { state.snapshot.sessions.sortedByDescending { it.startedAt } }
+    val sessions =
+        remember(state.snapshot.sessions) {
+            state.snapshot.sessions.sortedByDescending { it.startedAt }
+        }
     var openedSession by remember { mutableStateOf<WorkoutSession?>(null) }
 
-    GymFullScreenSheet(title = stringResource(R.string.settings_manage_workouts), onDismiss = onDismiss) { innerPadding ->
+    GymFullScreenSheet(
+        title = stringResource(R.string.settings_manage_workouts),
+        onDismiss = onDismiss,
+    ) { innerPadding ->
         if (sessions.isEmpty()) {
             GymEmptyStateCard(
                 icon = Icons.Filled.CalendarMonth,
@@ -71,13 +77,20 @@ fun WorkoutHistorySheet(store: GymStore, onDismiss: () -> Unit) {
 @Composable
 fun SessionCard(session: WorkoutSession, snapshot: GymDataSnapshot, onClick: () -> Unit) {
     val dateFormatter = remember {
-        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withZone(ZoneId.systemDefault())
     }
-    val exerciseCount = pluralStringResource(R.plurals.exercise_count, session.exercises.size, session.exercises.size)
+    val exerciseCount =
+        pluralStringResource(
+            R.plurals.exercise_count,
+            session.exercises.size,
+            session.exercises.size,
+        )
     GymSectionCard(contentPadding = PaddingValues(0.dp)) {
         GymListRow(
             title = workoutTitle(session, snapshot),
-            subtitle = "${dateFormatter.format(session.startedAt)}\n$exerciseCount · ${AppFormatting.formatDuration(session.durationSeconds)}",
+            subtitle =
+                "${dateFormatter.format(session.startedAt)}\n$exerciseCount · ${AppFormatting.formatDuration(session.durationSeconds)}",
             onClick = onClick,
             leading = {
                 GymIconBadge(

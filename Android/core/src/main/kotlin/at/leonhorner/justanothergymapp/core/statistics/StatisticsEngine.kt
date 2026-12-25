@@ -24,8 +24,7 @@ import kotlin.math.max
 enum class StatisticsPeriod(val dayCount: Int) {
     week(7),
     fourWeeks(28),
-    twelveWeeks(84),
-    ;
+    twelveWeeks(84);
 
     val weekCount: Double
         get() = dayCount / 7.0
@@ -128,12 +127,14 @@ object StatisticsEngine {
 
                 for (muscle in exercise.primaryMuscles) {
                     val current = totalsByMuscle[muscle] ?: (0.0 to 0.0)
-                    totalsByMuscle[muscle] = (current.first + setCount) to (current.second + setTonnage)
+                    totalsByMuscle[muscle] =
+                        (current.first + setCount) to (current.second + setTonnage)
                 }
                 for (muscle in exercise.secondaryMuscles) {
                     if (exercise.primaryMuscles.contains(muscle)) continue
                     val current = totalsByMuscle[muscle] ?: (0.0 to 0.0)
-                    totalsByMuscle[muscle] = (current.first + setCount * 0.5) to (current.second + setTonnage * 0.5)
+                    totalsByMuscle[muscle] =
+                        (current.first + setCount * 0.5) to (current.second + setTonnage * 0.5)
                 }
             }
         }
@@ -156,7 +157,10 @@ object StatisticsEngine {
             }
     }
 
-    /** Returns chronological progress points (top set & Epley 1RM) for one variant across all history. */
+    /**
+     * Returns chronological progress points (top set & Epley 1RM) for one variant across all
+     * history.
+     */
     fun progress(
         variantId: UUID,
         sessions: List<WorkoutSession>,
@@ -165,9 +169,10 @@ object StatisticsEngine {
         val points = ArrayList<VariantProgressPoint>()
 
         for (session in sorted) {
-            val workingSets = session.exercises
-                .filter { it.variantId == variantId }
-                .flatMap { ex -> ex.sets.filter { it.type == SetType.working } }
+            val workingSets =
+                session.exercises
+                    .filter { it.variantId == variantId }
+                    .flatMap { ex -> ex.sets.filter { it.type == SetType.working } }
             val topSet = bestSetByEstimated1RM(workingSets) ?: continue
             points.add(
                 VariantProgressPoint(
@@ -176,7 +181,7 @@ object StatisticsEngine {
                     topSetWeight = WeightMath.normalized(topSet.first),
                     topSetReps = topSet.second,
                     estimated1RM = estimated1RM(topSet.first, topSet.second),
-                ),
+                )
             )
         }
         return points
@@ -203,14 +208,16 @@ object StatisticsEngine {
                     val weight = max(0.0, set.weight ?: 0.0)
                     val e1rm = estimated1RM(weight, reps)
 
-                    if (weight > bestWeight + WeightMath.EPSILON ||
-                        (WeightMath.areEqual(weight, bestWeight) && reps > bestWeightReps)
+                    if (
+                        weight > bestWeight + WeightMath.EPSILON ||
+                            (WeightMath.areEqual(weight, bestWeight) && reps > bestWeightReps)
                     ) {
                         bestWeight = weight
                         bestWeightReps = reps
                     }
-                    if (reps > bestReps ||
-                        (reps == bestReps && weight > bestRepsWeight + WeightMath.EPSILON)
+                    if (
+                        reps > bestReps ||
+                            (reps == bestReps && weight > bestRepsWeight + WeightMath.EPSILON)
                     ) {
                         bestReps = reps
                         bestRepsWeight = weight
@@ -226,15 +233,18 @@ object StatisticsEngine {
         return VariantRecords(
             bestWeight = WeightMath.normalized(bestWeight),
             bestWeightReps = bestWeightReps,
-            bestRepsAtWeight = WeightRepsRecord(
-                weight = WeightMath.normalized(bestRepsWeight),
-                reps = bestReps,
-            ),
+            bestRepsAtWeight =
+                WeightRepsRecord(
+                    weight = WeightMath.normalized(bestRepsWeight),
+                    reps = bestReps,
+                ),
             bestEstimated1RM = WeightMath.normalized(best1RM),
         )
     }
 
-    /** Computes 12-week session frequency (including free workouts) and days since each plan day. */
+    /**
+     * Computes 12-week session frequency (including free workouts) and days since each plan day.
+     */
     fun frequency(
         sessions: List<WorkoutSession>,
         activePlanVersion: PlanVersion?,
@@ -249,20 +259,22 @@ object StatisticsEngine {
         val perWeek = WeightMath.normalized(countInWindow / period.weekCount)
 
         val today = now.atZone(zoneId).toLocalDate()
-        val recencies = (activePlanVersion?.days ?: emptyList()).map { day ->
-            val lastSession = sessions
-                .filter { it.trainingDayId == day.id && !it.startedAt.isAfter(now) }
-                .maxByOrNull { it.startedAt }
-            val daysSince = lastSession?.let { session ->
-                val sessionDay = session.startedAt.atZone(zoneId).toLocalDate()
-                max(0L, ChronoUnit.DAYS.between(sessionDay, today)).toInt()
+        val recencies =
+            (activePlanVersion?.days ?: emptyList()).map { day ->
+                val lastSession =
+                    sessions
+                        .filter { it.trainingDayId == day.id && !it.startedAt.isAfter(now) }
+                        .maxByOrNull { it.startedAt }
+                val daysSince = lastSession?.let { session ->
+                    val sessionDay = session.startedAt.atZone(zoneId).toLocalDate()
+                    max(0L, ChronoUnit.DAYS.between(sessionDay, today)).toInt()
+                }
+                DayRecency(
+                    dayId = day.id,
+                    dayName = day.name,
+                    daysSinceLastSession = daysSince,
+                )
             }
-            DayRecency(
-                dayId = day.id,
-                dayName = day.name,
-                daysSinceLastSession = daysSince,
-            )
-        }
 
         return FrequencySummary(
             sessionsPerWeek = perWeek,
@@ -271,7 +283,9 @@ object StatisticsEngine {
         )
     }
 
-    /** Lists all variants that currently meet the stagnation rule (three sessions without progress). */
+    /**
+     * Lists all variants that currently meet the stagnation rule (three sessions without progress).
+     */
     fun stagnatingVariants(
         variants: List<Variant>,
         sessions: List<WorkoutSession>,
@@ -281,15 +295,21 @@ object StatisticsEngine {
 
         for (variant in variants) {
             val history = sortedSessions.mapNotNull { session ->
-                val working = session.exercises
-                    .filter { it.variantId == variant.id }
-                    .flatMap { ex -> ex.sets.filter { it.type == SetType.working } }
+                val working =
+                    session.exercises
+                        .filter { it.variantId == variant.id }
+                        .flatMap { ex -> ex.sets.filter { it.type == SetType.working } }
                 working.ifEmpty { null }
             }
             val lastWeight = history.lastOrNull()?.firstOrNull()?.weight ?: continue
             val unit = WeightUnit.entryUnit(lastWeight)
-            if (!ProgressionEngine.detectStagnation(history.map { variant.loadableSets(it, unit) })) continue
-            val resetWeight = ProgressionEngine.computeResetWeight(unit.fromKilograms(lastWeight), variant.expressedIn(unit))
+            if (!ProgressionEngine.detectStagnation(history.map { variant.loadableSets(it, unit) }))
+                continue
+            val resetWeight =
+                ProgressionEngine.computeResetWeight(
+                    unit.fromKilograms(lastWeight),
+                    variant.expressedIn(unit),
+                )
             result.add(
                 StagnatingVariant(
                     variantId = variant.id,
@@ -297,7 +317,7 @@ object StatisticsEngine {
                     resetWeight = resetWeight?.let { variant.toKilograms(it, unit) },
                     sessionsWithoutProgress = ProgressionEngine.STAGNATION_SESSION_COUNT,
                     weightUnit = unit,
-                ),
+                )
             )
         }
         return result
@@ -310,9 +330,11 @@ object StatisticsEngine {
             if (reps <= 0) continue
             val weight = max(0.0, set.weight ?: 0.0)
             val score = estimated1RM(weight, reps)
-            if (best == null ||
-                score > best.third + WeightMath.EPSILON ||
-                (WeightMath.areEqual(score, best.third) && weight > best.first + WeightMath.EPSILON)
+            if (
+                best == null ||
+                    score > best.third + WeightMath.EPSILON ||
+                    (WeightMath.areEqual(score, best.third) &&
+                        weight > best.first + WeightMath.EPSILON)
             ) {
                 best = Triple(weight, reps, score)
             }

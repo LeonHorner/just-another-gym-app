@@ -34,18 +34,44 @@ fun BackupImportPreviewSheet(
         title = { Text(stringResource(R.string.backup_preview_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                PreviewRow(stringResource(R.string.settings_gyms), preview.addedGyms.size, preview.skippedGymCount)
-                PreviewRow(stringResource(R.string.tab_exercises), preview.addedExercises.size, preview.skippedExerciseCount)
-                PreviewRow(stringResource(R.string.backup_variants), preview.addedVariants.size, preview.skippedVariantCount)
-                PreviewRow(stringResource(R.string.tab_plans), preview.addedPlans.size, preview.skippedPlanCount)
-                PreviewRow(stringResource(R.string.backup_workouts), preview.addedSessions.size, preview.skippedSessionCount)
+                PreviewRow(
+                    stringResource(R.string.settings_gyms),
+                    preview.addedGyms.size,
+                    preview.skippedGymCount,
+                )
+                PreviewRow(
+                    stringResource(R.string.tab_exercises),
+                    preview.addedExercises.size,
+                    preview.skippedExerciseCount,
+                )
+                PreviewRow(
+                    stringResource(R.string.backup_variants),
+                    preview.addedVariants.size,
+                    preview.skippedVariantCount,
+                )
+                PreviewRow(
+                    stringResource(R.string.tab_plans),
+                    preview.addedPlans.size,
+                    preview.skippedPlanCount,
+                )
+                PreviewRow(
+                    stringResource(R.string.backup_workouts),
+                    preview.addedSessions.size,
+                    preview.skippedSessionCount,
+                )
                 PreviewRow(
                     stringResource(R.string.body_weight_title),
                     preview.addedBodyWeights.size,
                     preview.skippedBodyWeightCount,
                 )
 
-                media?.let { PreviewRow(stringResource(R.string.backup_media), it.files.size, it.skippedCount) }
+                media?.let {
+                    PreviewRow(
+                        stringResource(R.string.backup_media),
+                        it.files.size,
+                        it.skippedCount,
+                    )
+                }
 
                 if (preview.warnings.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))

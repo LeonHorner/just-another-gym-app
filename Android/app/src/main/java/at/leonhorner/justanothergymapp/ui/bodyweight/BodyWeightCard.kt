@@ -35,7 +35,9 @@ import at.leonhorner.justanothergymapp.ui.components.GymIconBadge
 import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 
-/** Latest body weight with its development. Without entries only a short row that offers to log one. */
+/**
+ * Latest body weight with its development. Without entries only a short row that offers to log one.
+ */
 @Composable
 fun BodyWeightCard(store: GymStore) {
     val state by store.state.collectAsState()
@@ -52,7 +54,11 @@ fun BodyWeightCard(store: GymStore) {
                 onClick = { showsEditor = true },
                 leading = { GymIconBadge(Icons.Filled.MonitorWeight) },
                 trailing = {
-                    Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(
+                        Icons.Filled.Add,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
                 },
             )
         }
@@ -61,10 +67,14 @@ fun BodyWeightCard(store: GymStore) {
         val recent = BodyWeightLog.entries(entries, BodyWeightPeriod.TWELVE_WEEKS, now)
         val change = BodyWeightLog.change(entries, BodyWeightPeriod.TWELVE_WEEKS, now)
         GymSectionCard(onClick = { showsHistory = true }) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     text = stringResource(R.string.body_weight_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style =
+                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     modifier = Modifier.weight(1f),
                 )
                 FilledTonalButton(onClick = { showsEditor = true }) {
@@ -81,7 +91,10 @@ fun BodyWeightCard(store: GymStore) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = AppFormatting.formatWeight(latest.weight, unit = state.weightUnit),
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                        style =
+                            MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
                         color = MaterialTheme.colorScheme.primary,
                     )
                     val changeText = change?.let {
@@ -91,13 +104,19 @@ fun BodyWeightCard(store: GymStore) {
                         )
                     }
                     Text(
-                        text = listOfNotNull(bodyWeightDay(latest.measuredAt, now), changeText).joinToString(" · "),
+                        text =
+                            listOfNotNull(bodyWeightDay(latest.measuredAt, now), changeText)
+                                .joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (recent.size > 1) {
-                    BodyWeightLine(recent, showsPoints = false, modifier = Modifier.width(120.dp).height(48.dp))
+                    BodyWeightLine(
+                        recent,
+                        showsPoints = false,
+                        modifier = Modifier.width(120.dp).height(48.dp),
+                    )
                 }
             }
         }

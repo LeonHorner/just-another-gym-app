@@ -4,16 +4,16 @@ import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.BodyWeightForm
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.Locale
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
-import java.util.Locale
 
 class BodyWeightFormTests {
     private val now = Instant.parse("2026-12-24T08:00:00Z")
@@ -26,8 +26,7 @@ class BodyWeightFormTests {
         Locale.setDefault(Locale.US)
     }
 
-    @AfterEach
-    fun restoreLocale() = Locale.setDefault(locale)
+    @AfterEach fun restoreLocale() = Locale.setDefault(locale)
 
     @Test
     fun aNewEntryStartsWithTheLatestWeightAndTheCurrentTime() {
@@ -66,12 +65,18 @@ class BodyWeightFormTests {
         val kilograms = BodyWeightForm.start(null, null, WeightUnit.kg, now)
         assertEquals("70", kilograms.moved(1).weightText)
         assertEquals("70", kilograms.moved(-1).weightText)
-        assertEquals("150", BodyWeightForm.start(null, null, WeightUnit.lb, now).moved(1).weightText)
+        assertEquals(
+            "150",
+            BodyWeightForm.start(null, null, WeightUnit.lb, now).moved(1).weightText,
+        )
     }
 
     @Test
     fun stepsDoNotAccumulateRoundingErrors() {
-        val form = (1..10).fold(BodyWeightForm.start(null, latest, WeightUnit.kg, now)) { form, _ -> form.moved(-1) }
+        val form =
+            (1..10).fold(BodyWeightForm.start(null, latest, WeightUnit.kg, now)) { form, _ ->
+                form.moved(-1)
+            }
         assertEquals("77.2", form.weightText)
     }
 
@@ -82,7 +87,10 @@ class BodyWeightFormTests {
         assertEquals(Instant.parse("2026-12-20T08:00:00Z"), moved.measuredAt)
 
         val earlier = now.minusSeconds(3600)
-        assertEquals(earlier, moved.on(LocalDate.of(2026, 12, 24), earlier, ZoneOffset.UTC).measuredAt)
+        assertEquals(
+            earlier,
+            moved.on(LocalDate.of(2026, 12, 24), earlier, ZoneOffset.UTC).measuredAt,
+        )
     }
 
     @Test

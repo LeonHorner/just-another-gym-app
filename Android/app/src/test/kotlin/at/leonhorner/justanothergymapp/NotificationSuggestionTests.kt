@@ -28,20 +28,25 @@ import at.leonhorner.justanothergymapp.training.WorkoutNotificationService.Compa
 import at.leonhorner.justanothergymapp.training.WorkoutNotificationService.Companion.PHASE_REST_FINISHED
 import at.leonhorner.justanothergymapp.training.WorkoutNotificationService.Companion.PHASE_WORKOUT_COMPLETE
 import at.leonhorner.justanothergymapp.training.workoutNotificationActions
+import java.io.File
+import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
-import java.time.Instant
 
-/** Accepting the suggestion from the workout notification when the entered values differ from it. */
+/**
+ * Accepting the suggestion from the workout notification when the entered values differ from it.
+ */
 class NotificationSuggestionTests {
     private val fixedNow = Instant.parse("2026-12-22T10:00:00Z")
 
-    /** Two sets of one exercise. With history (80 kg × 8, 8) the suggestion is 80 kg × 9 for both sets. */
+    /**
+     * Two sets of one exercise. With history (80 kg × 8, 8) the suggestion is 80 kg × 9 for both
+     * sets.
+     */
     private fun startWorkout(
         dir: File,
         kind: WeightKind = WeightKind.absolute,
@@ -49,34 +54,64 @@ class NotificationSuggestionTests {
     ): Pair<GymStore, ActiveWorkoutController> {
         val store = GymStore(GymLocalStorage(dir), LocalMediaStorage(dir), now = { fixedNow })
         val exercise = store.saveExercise(Exercise(name = "Bench Press"))
-        val variant = store.saveVariant(
-            Variant(
-                exerciseId = exercise.id,
-                gymAvailability = GymAvailability.allGyms,
-                equipment = "Barbell",
-                weightKind = kind,
-                weightStep = 2.5,
-            ),
-        )
+        val variant =
+            store.saveVariant(
+                Variant(
+                    exerciseId = exercise.id,
+                    gymAvailability = GymAvailability.allGyms,
+                    equipment = "Barbell",
+                    weightKind = kind,
+                    weightStep = 2.5,
+                )
+            )
         if (hasHistory) {
             val weight = if (kind == WeightKind.bodyweight) null else 80.0
             val set = WorkoutSet(type = SetType.working, weight = weight, reps = 8)
             store.saveSession(
                 WorkoutSession(
                     startedAt = fixedNow.minusSeconds(86_400),
-                    exercises = listOf(SessionExercise(variantId = variant.id, sets = listOf(set, set))),
-                ),
+                    exercises =
+                        listOf(SessionExercise(variantId = variant.id, sets = listOf(set, set))),
+                )
             )
         }
-        val day = TrainingDay(
-            name = "Push",
-            exercises = listOf(PlanExercise(exerciseId = exercise.id, sets = 2, repRange = RepRange(8, 12), restSeconds = 90)),
-        )
-        return store to ActiveWorkoutController.startPlanDay(day, PlanVersion(createdAt = fixedNow).id, null, store)
+        val day =
+            TrainingDay(
+                name = "Push",
+                exercises =
+                    listOf(
+                        PlanExercise(
+                            exerciseId = exercise.id,
+                            sets = 2,
+                            repRange = RepRange(8, 12),
+                            restSeconds = 90,
+                        )
+                    ),
+            )
+        return store to
+            ActiveWorkoutController.startPlanDay(
+                day,
+                PlanVersion(createdAt = fixedNow).id,
+                null,
+                store,
+            )
     }
 
-    private fun ActiveWorkoutController.enter(setIndex: Int, weight: Double?, reps: Int?, store: GymStore) =
-        updateSet(0, setIndex, weight = weight, reps = reps, rir = null, confirmCheckOff = false, store = store)
+    private fun ActiveWorkoutController.enter(
+        setIndex: Int,
+        weight: Double?,
+        reps: Int?,
+        store: GymStore,
+    ) =
+        updateSet(
+            0,
+            setIndex,
+            weight = weight,
+            reps = reps,
+            rir = null,
+            confirmCheckOff = false,
+            store = store,
+        )
 
     @Test
     fun noSuggestionIsOfferedWhileTheSetStillHasTheSuggestedValues(@TempDir dir: File) {
@@ -165,17 +200,38 @@ class NotificationSuggestionTests {
 
     @Test
     fun theSuggestionTakesThePlaceOfASecondaryRestAction() {
-        assertEquals(listOf(Extend15, UseSuggestion, CheckOff), workoutNotificationActions(PHASE_RESTING, true, true))
-        assertEquals(listOf(Extend15, UseSuggestion, CheckOff), workoutNotificationActions(PHASE_REST_FINISHED, true, true))
-        assertEquals(listOf(UseSuggestion, CheckOff), workoutNotificationActions(PHASE_READY, true, true))
+        assertEquals(
+            listOf(Extend15, UseSuggestion, CheckOff),
+            workoutNotificationActions(PHASE_RESTING, true, true),
+        )
+        assertEquals(
+            listOf(Extend15, UseSuggestion, CheckOff),
+            workoutNotificationActions(PHASE_REST_FINISHED, true, true),
+        )
+        assertEquals(
+            listOf(UseSuggestion, CheckOff),
+            workoutNotificationActions(PHASE_READY, true, true),
+        )
     }
 
     @Test
     fun withoutASuggestionTheActionsStayAsTheyWere() {
-        assertEquals(listOf(Extend15, SkipRest, CheckOff), workoutNotificationActions(PHASE_RESTING, true, false))
-        assertEquals(listOf(Extend15, Extend30, SkipRest), workoutNotificationActions(PHASE_RESTING, false, false))
-        assertEquals(listOf(Extend15, Extend30, CheckOff), workoutNotificationActions(PHASE_REST_FINISHED, true, false))
-        assertEquals(listOf(Extend15, Extend30, DismissFinished), workoutNotificationActions(PHASE_REST_FINISHED, false, false))
+        assertEquals(
+            listOf(Extend15, SkipRest, CheckOff),
+            workoutNotificationActions(PHASE_RESTING, true, false),
+        )
+        assertEquals(
+            listOf(Extend15, Extend30, SkipRest),
+            workoutNotificationActions(PHASE_RESTING, false, false),
+        )
+        assertEquals(
+            listOf(Extend15, Extend30, CheckOff),
+            workoutNotificationActions(PHASE_REST_FINISHED, true, false),
+        )
+        assertEquals(
+            listOf(Extend15, Extend30, DismissFinished),
+            workoutNotificationActions(PHASE_REST_FINISHED, false, false),
+        )
         assertEquals(listOf(CheckOff), workoutNotificationActions(PHASE_READY, true, false))
         assertTrue(workoutNotificationActions(PHASE_READY, false, false).isEmpty())
         assertTrue(workoutNotificationActions(PHASE_WORKOUT_COMPLETE, false, false).isEmpty())

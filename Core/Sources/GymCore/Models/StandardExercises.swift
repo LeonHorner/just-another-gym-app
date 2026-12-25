@@ -103,7 +103,8 @@ public struct StandardExerciseCatalog: Decodable, Sendable {
 
     /// Entries to add to `snapshot`: never one that was offered before (the user may have deleted it)
     /// and never one that already exists under its id, name or another common name.
-    public func missingEntries(in snapshot: GymDataSnapshot, offeredIds: Set<UUID> = []) -> [Entry] {
+    public func missingEntries(in snapshot: GymDataSnapshot, offeredIds: Set<UUID> = []) -> [Entry]
+    {
         let existingIds = Set(snapshot.exercises.map(\.id))
         let existingNames = Set(snapshot.exercises.flatMap { Self.nameKeys($0.name) })
         return exercises.filter { entry in
@@ -121,7 +122,8 @@ public struct StandardExerciseCatalog: Decodable, Sendable {
     /// one can only differ because the user entered it.
     public func localized(_ exercise: Exercise, german: Bool) -> Exercise {
         guard let entry = exercises.first(where: { $0.id == exercise.id }) else { return exercise }
-        let isInTargetLanguage = Self.isWritten(exercise.name, in: entry.name, german: german)
+        let isInTargetLanguage =
+            Self.isWritten(exercise.name, in: entry.name, german: german)
             || Self.isWritten(exercise.description, in: entry.description, german: german)
         guard !isInTargetLanguage else { return exercise }
 
@@ -148,7 +150,11 @@ public struct StandardExerciseCatalog: Decodable, Sendable {
         exerciseName: String,
         equipment: String
     ) -> ExerciseInstructions? {
-        let standard = standardInstructions(for: variant, exerciseName: exerciseName, equipment: equipment)
+        let standard = standardInstructions(
+            for: variant,
+            exerciseName: exerciseName,
+            equipment: equipment
+        )
         let setup = Self.ownCopy(variant.setup) ?? standard?.setup
         let execution = Self.ownCopy(variant.execution) ?? standard?.execution
         guard setup != nil || execution != nil else { return nil }
@@ -168,9 +174,12 @@ public struct StandardExerciseCatalog: Decodable, Sendable {
         equipment: String
     ) -> ExerciseInstructions? {
         let keys = Self.nameKeys(exerciseName)
-        let entry = exercises.first { $0.variants.contains { $0.id == variant.id } }
+        let entry =
+            exercises.first { $0.variants.contains { $0.id == variant.id } }
             ?? exercises.first { $0.id == variant.exerciseId }
-            ?? exercises.first { entry in entry.allNames.contains { keys.contains(Self.nameKey($0)) } }
+            ?? exercises.first { entry in
+                entry.allNames.contains { keys.contains(Self.nameKey($0)) }
+            }
         return entry?.variants.first { candidate in
             candidate.equipment == equipment
                 && (candidate.weightKind == .assisted) == (variant.weightKind == .assisted)
@@ -190,8 +199,14 @@ public struct StandardExerciseCatalog: Decodable, Sendable {
         incoming: GymDataSnapshot,
         keepingVariantIds: Set<UUID> = []
     ) -> GymDataSnapshot {
-        let incomingExercises = Dictionary(incoming.exercises.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let incomingVariants = Dictionary(incoming.variants.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let incomingExercises = Dictionary(
+            incoming.exercises.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let incomingVariants = Dictionary(
+            incoming.variants.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         let supersededIds = supersededExerciseIds(
             existing: existing,
             incoming: incoming,
@@ -208,7 +223,8 @@ public struct StandardExerciseCatalog: Decodable, Sendable {
         base.variants.removeAll { variant in
             if supersededIds.contains(variant.exerciseId) { return true }
             guard let replacement = incomingVariants[variant.id] else { return false }
-            return replacement != variant && isUnchanged(variant) && !keepingVariantIds.contains(variant.id)
+            return replacement != variant && isUnchanged(variant)
+                && !keepingVariantIds.contains(variant.id)
         }
         return base
     }
@@ -221,8 +237,12 @@ public struct StandardExerciseCatalog: Decodable, Sendable {
         let incomingIds = Set(incoming.exercises.map(\.id))
         let incomingNames = Set(incoming.exercises.flatMap { Self.nameKeys($0.name) })
         let plans = existing.plans + incoming.plans
-        let plannedIds = Set(plans.flatMap(\.versions).flatMap(\.days).flatMap(\.exercises).map(\.exerciseId))
-        let loggedIds = Set((existing.sessions + incoming.sessions).flatMap(\.exercises).map(\.variantId))
+        let plannedIds = Set(
+            plans.flatMap(\.versions).flatMap(\.days).flatMap(\.exercises).map(\.exerciseId)
+        )
+        let loggedIds = Set(
+            (existing.sessions + incoming.sessions).flatMap(\.exercises).map(\.variantId)
+        )
         let variantsByExercise = Dictionary(grouping: existing.variants, by: \.exerciseId)
 
         let superseded = exercises.filter { entry in

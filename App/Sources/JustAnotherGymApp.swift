@@ -29,7 +29,9 @@ struct JustAnotherGymApp: App {
                         details: details,
                         copiesOfDataFiles: {
                             try launch.copiesOfDataFiles(
-                                in: FileManager.default.temporaryDirectory.appending(path: "unreadable-data")
+                                in: FileManager.default.temporaryDirectory.appending(
+                                    path: "unreadable-data"
+                                )
                             )
                         },
                         retry: { launch.retry() },

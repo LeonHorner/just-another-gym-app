@@ -24,35 +24,57 @@ class PlanUpdateTests {
 
     private fun name(id: UUID) = id.leastSignificantBits.toInt().toChar()
 
-    private fun day(text: String) = TrainingDay(
-        id = UUID(1, 1),
-        name = "Push",
-        exercises = text.split(" ").map {
-            PlanExercise(id(it[0]), it[1].digitToInt(), planRange, restSeconds = 120, supersetGroup = it.substringAfter('/', "").toIntOrNull(), note = "note ${it[0]}")
-        },
-    )
-
-    /** "0a3" comes from plan position 0, "+x3" was added, a trailing "-" means that no working set was logged. */
-    private fun workout(text: String) = text.split(" ").map {
-        WorkoutLayoutEntry(
-            planIndex = it[0].digitToIntOrNull(),
-            exerciseId = id(it[1]),
-            workingSets = it[2].digitToInt(),
-            hasLoggedWorkingSet = !it.endsWith("-"),
-            repRange = addedRange,
-            restSeconds = 90,
-            supersetGroup = it.removeSuffix("-").substringAfter('/', "").toIntOrNull(),
+    private fun day(text: String) =
+        TrainingDay(
+            id = UUID(1, 1),
+            name = "Push",
+            exercises =
+                text.split(" ").map {
+                    PlanExercise(
+                        id(it[0]),
+                        it[1].digitToInt(),
+                        planRange,
+                        restSeconds = 120,
+                        supersetGroup = it.substringAfter('/', "").toIntOrNull(),
+                        note = "note ${it[0]}",
+                    )
+                },
         )
-    }
 
-    private fun plan(day: TrainingDay) = Plan(
-        name = "Plan",
-        versions = listOf(PlanVersion(createdAt = start, days = listOf(day, TrainingDay(name = "Pull")))),
-    )
+    /**
+     * "0a3" comes from plan position 0, "+x3" was added, a trailing "-" means that no working set
+     * was logged.
+     */
+    private fun workout(text: String) =
+        text.split(" ").map {
+            WorkoutLayoutEntry(
+                planIndex = it[0].digitToIntOrNull(),
+                exerciseId = id(it[1]),
+                workingSets = it[2].digitToInt(),
+                hasLoggedWorkingSet = !it.endsWith("-"),
+                repRange = addedRange,
+                restSeconds = 90,
+                supersetGroup = it.removeSuffix("-").substringAfter('/', "").toIntOrNull(),
+            )
+        }
+
+    private fun plan(day: TrainingDay) =
+        Plan(
+            name = "Plan",
+            versions =
+                listOf(
+                    PlanVersion(createdAt = start, days = listOf(day, TrainingDay(name = "Pull")))
+                ),
+        )
 
     private fun detect(planned: String, trained: String): PlanUpdate? {
         val plan = plan(day(planned))
-        return PlanUpdate.detect(plan.versions[0].id, plan.versions[0].days[0].id, workout(trained), listOf(plan))
+        return PlanUpdate.detect(
+            plan.versions[0].id,
+            plan.versions[0].days[0].id,
+            workout(trained),
+            listOf(plan),
+        )
     }
 
     private fun PlanUpdate.text(): List<String> = changes.map { kind ->
@@ -62,15 +84,23 @@ class PlanUpdateTests {
             is PlanChange.Added -> "+${name(kind.exercise.exerciseId)}${kind.exercise.sets}"
             is PlanChange.Removed -> "-${name(kind.exerciseId)}"
             is PlanChange.Order -> "order " + kind.exerciseIds.map(::name).joinToString("")
-            is PlanChange.Supersets -> "supersets " + kind.groups.joinToString(",") { it.map(::name).joinToString("") }
+            is PlanChange.Supersets ->
+                "supersets " + kind.groups.joinToString(",") { it.map(::name).joinToString("") }
         }
     }
 
-    private fun TrainingDay.text() = exercises.joinToString(" ") { exercise ->
-        "${name(exercise.exerciseId)}${exercise.sets}" + (exercise.supersetGroup?.let { "/$it" } ?: "")
-    }
+    private fun TrainingDay.text() =
+        exercises.joinToString(" ") { exercise ->
+            "${name(exercise.exerciseId)}${exercise.sets}" +
+                (exercise.supersetGroup?.let { "/$it" } ?: "")
+        }
 
-    private fun assertDetected(planned: String, trained: String, changes: List<String>, updated: String) {
+    private fun assertDetected(
+        planned: String,
+        trained: String,
+        changes: List<String>,
+        updated: String,
+    ) {
         val update = detect(planned, trained)!!
         assertEquals(changes, update.text())
         assertEquals(updated, update.updatedDay.text())
@@ -184,25 +214,51 @@ class PlanUpdateTests {
         val plan = plan(day("a3"))
         val trained = workout("0a4")
         assertNull(PlanUpdate.detect(null, null, trained, listOf(plan)))
-        assertNull(PlanUpdate.detect(UUID(9, 9), plan.versions[0].days[0].id, trained, listOf(plan)))
+        assertNull(
+            PlanUpdate.detect(UUID(9, 9), plan.versions[0].days[0].id, trained, listOf(plan))
+        )
         assertNull(PlanUpdate.detect(plan.versions[0].id, UUID(9, 9), trained, listOf(plan)))
-        assertNull(PlanUpdate.detect(plan.versions[0].id, plan.versions[0].days[0].id, workout("5a4"), listOf(plan)))
+        assertNull(
+            PlanUpdate.detect(
+                plan.versions[0].id,
+                plan.versions[0].days[0].id,
+                workout("5a4"),
+                listOf(plan),
+            )
+        )
     }
 
     @Test
     fun aDayThatWasEditedDuringTheWorkoutHasNoUpdate() {
         val plan = plan(day("a3"))
-        val edited = plan.copy(versions = plan.versions + PlanVersion(createdAt = start.plusSeconds(60), days = listOf(day("a5"))))
-        assertNull(PlanUpdate.detect(plan.versions[0].id, plan.versions[0].days[0].id, workout("0a4"), listOf(edited)))
+        val edited =
+            plan.copy(
+                versions =
+                    plan.versions +
+                        PlanVersion(createdAt = start.plusSeconds(60), days = listOf(day("a5")))
+            )
+        assertNull(
+            PlanUpdate.detect(
+                plan.versions[0].id,
+                plan.versions[0].days[0].id,
+                workout("0a4"),
+                listOf(edited),
+            )
+        )
     }
 
     @Test
     fun theNewVersionKeepsTheOtherDaysAndIsBasedOnTheLatestVersion() {
         val day = day("a3")
         val plan = plan(day)
-        val latest = PlanVersion(createdAt = start.plusSeconds(60), days = listOf(TrainingDay(name = "Legs"), day))
+        val latest =
+            PlanVersion(
+                createdAt = start.plusSeconds(60),
+                days = listOf(TrainingDay(name = "Legs"), day),
+            )
         val edited = plan.copy(versions = plan.versions + latest)
-        val update = PlanUpdate.detect(plan.versions[0].id, day.id, workout("0a4"), listOf(edited))!!
+        val update =
+            PlanUpdate.detect(plan.versions[0].id, day.id, workout("0a4"), listOf(edited))!!
         val now = start.plusSeconds(120)
 
         val version = update.newVersion(edited, createdAt = now, reason = "Updated")!!
@@ -217,8 +273,19 @@ class PlanUpdateTests {
     @Test
     fun noVersionAfterTheDayChanged() {
         val plan = plan(day("a3"))
-        val update = PlanUpdate.detect(plan.versions[0].id, plan.versions[0].days[0].id, workout("0a4"), listOf(plan))!!
-        val edited = plan.copy(versions = plan.versions + PlanVersion(createdAt = start.plusSeconds(60), days = listOf(day("a5"))))
+        val update =
+            PlanUpdate.detect(
+                plan.versions[0].id,
+                plan.versions[0].days[0].id,
+                workout("0a4"),
+                listOf(plan),
+            )!!
+        val edited =
+            plan.copy(
+                versions =
+                    plan.versions +
+                        PlanVersion(createdAt = start.plusSeconds(60), days = listOf(day("a5")))
+            )
 
         assertNull(update.newVersion(edited, createdAt = start, reason = ""))
     }

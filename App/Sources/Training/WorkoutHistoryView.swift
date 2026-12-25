@@ -21,7 +21,9 @@ struct WorkoutHistoryView: View {
                 ContentUnavailableView(
                     String(appLocalized: "No workouts yet"),
                     systemImage: "clock",
-                    description: Text(String(appLocalized: "Your completed workouts will appear here."))
+                    description: Text(
+                        String(appLocalized: "Your completed workouts will appear here.")
+                    )
                 )
             } else {
                 List {
@@ -123,7 +125,9 @@ struct WorkoutHistoryView: View {
     }
 
     private func sessionMetadata(_ session: WorkoutSession) -> String {
-        var parts = [AppFormatting.formatDate(session.startedAt, date: .abbreviated, time: .shortened)]
+        var parts = [
+            AppFormatting.formatDate(session.startedAt, date: .abbreviated, time: .shortened)
+        ]
         if let gymId = session.gymId,
             let gym = store.snapshot.gyms.first(where: { $0.id == gymId })
         {

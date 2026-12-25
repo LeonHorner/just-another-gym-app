@@ -19,9 +19,17 @@ struct PlansView: View {
                     PlanContentView(plan: plan, isInPlansTab: true)
                 } else {
                     ContentUnavailableView {
-                        Label(String(appLocalized: "No training plans yet"), systemImage: "list.clipboard")
+                        Label(
+                            String(appLocalized: "No training plans yet"),
+                            systemImage: "list.clipboard"
+                        )
                     } description: {
-                        Text(String(appLocalized: "Create a rotating plan or paste a validated proposal from an AI assistant."))
+                        Text(
+                            String(
+                                appLocalized:
+                                    "Create a rotating plan or paste a validated proposal from an AI assistant."
+                            )
+                        )
                     } actions: {
                         Button(String(appLocalized: "Create a plan")) {
                             showCreatePlan = true
@@ -78,7 +86,8 @@ struct AllPlansView: View {
 
     private var plans: [Plan] {
         let activeId = store.activePlan?.id
-        return store.snapshot.plans.filter { $0.id == activeId } + store.snapshot.plans.filter { $0.id != activeId }
+        return store.snapshot.plans.filter { $0.id == activeId }
+            + store.snapshot.plans.filter { $0.id != activeId }
     }
 
     var body: some View {
@@ -90,9 +99,13 @@ struct AllPlansView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(plan.name)
-                            Text((plan.latestVersion?.days ?? []).map(\.name).joined(separator: " · "))
-                                .font(.caption)
-                                .foregroundStyle(.secondaryText)
+                            Text(
+                                (plan.latestVersion?.days ?? []).map(\.name).joined(
+                                    separator: " · "
+                                )
+                            )
+                            .font(.caption)
+                            .foregroundStyle(.secondaryText)
                         }
                         Spacer()
                         if plan.id == store.activePlan?.id {
@@ -110,7 +123,10 @@ struct AllPlansView: View {
         .overlay {
             // Only after the last plan was deleted from here.
             if plans.isEmpty {
-                ContentUnavailableView(String(appLocalized: "No training plans yet"), systemImage: "list.clipboard")
+                ContentUnavailableView(
+                    String(appLocalized: "No training plans yet"),
+                    systemImage: "list.clipboard"
+                )
             }
         }
         .navigationTitle(String(appLocalized: "All plans"))
@@ -226,15 +242,19 @@ private struct PlanContentView: View {
                         }
                         Text(
                             String(
-                                appLocalized: "Version \(plan.versions.count) · \(AppFormatting.formatDate(version.createdAt, date: .abbreviated, time: .omitted))"
+                                appLocalized:
+                                    "Version \(plan.versions.count) · \(AppFormatting.formatDate(version.createdAt, date: .abbreviated, time: .omitted))"
                             )
                         )
                         .font(.caption)
                         .foregroundStyle(.secondaryText)
                         if isActive {
-                            Label(String(appLocalized: "Active plan"), systemImage: "checkmark.circle.fill")
-                                .font(.subheadline)
-                                .foregroundStyle(.tint)
+                            Label(
+                                String(appLocalized: "Active plan"),
+                                systemImage: "checkmark.circle.fill"
+                            )
+                            .font(.subheadline)
+                            .foregroundStyle(.tint)
                         }
                         if let cycle {
                             Text(AppFormatting.formatCycle(cycle))
@@ -256,7 +276,10 @@ private struct PlanContentView: View {
                         Button {
                             store.setActivePlan(plan.id)
                         } label: {
-                            Label(String(appLocalized: "Use as active plan"), systemImage: "checkmark.circle")
+                            Label(
+                                String(appLocalized: "Use as active plan"),
+                                systemImage: "checkmark.circle"
+                            )
                         }
                     }
 
@@ -285,7 +308,8 @@ private struct PlanContentView: View {
                         } else {
                             let labels = day.exercises.supersetLabels
                             ForEach(Array(day.exercises.enumerated()), id: \.offset) { idx, ex in
-                                let name = store.snapshot.exercises.first { $0.id == ex.exerciseId }?.name
+                                let name =
+                                    store.snapshot.exercises.first { $0.id == ex.exerciseId }?.name
                                     ?? String(appLocalized: "Exercise")
                                 NavigationLink {
                                     ExerciseDetailView(exerciseId: ex.exerciseId)
@@ -303,7 +327,9 @@ private struct PlanContentView: View {
                                             Image(systemName: "link")
                                                 .font(.caption2.weight(.semibold))
                                                 .foregroundStyle(.tint)
-                                                .accessibilityLabel(String(appLocalized: "Superset"))
+                                                .accessibilityLabel(
+                                                    String(appLocalized: "Superset")
+                                                )
                                         }
                                     }
                                     .padding(.vertical, 2)
@@ -336,16 +362,20 @@ private struct PlanContentView: View {
                 }
             }
         } label: {
-            Label(String(appLocalized: "Switch active plan"), systemImage: "arrow.triangle.2.circlepath")
-                .labelStyle(.iconOnly)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+            Label(
+                String(appLocalized: "Switch active plan"),
+                systemImage: "arrow.triangle.2.circlepath"
+            )
+            .labelStyle(.iconOnly)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         // Without this the whole row of the list would act as the button.
         .buttonStyle(.borderless)
     }
 
-    private func dayHeader(_ day: TrainingDay, cycle: PlanCycleStatus?, isActive: Bool) -> some View {
+    private func dayHeader(_ day: TrainingDay, cycle: PlanCycleStatus?, isActive: Bool) -> some View
+    {
         HStack {
             Text(day.name)
             Spacer()
@@ -370,9 +400,11 @@ private struct PlanContentView: View {
 /// Shown once all planned cycles are done. Nothing is blocked, because the user decides what comes next.
 struct PlanDurationCompletedText: View {
     var body: some View {
-        Text(String(appLocalized: "Planned duration completed. You can keep going or switch plans."))
-            .font(.subheadline)
-            .foregroundStyle(.primary)
+        Text(
+            String(appLocalized: "Planned duration completed. You can keep going or switch plans.")
+        )
+        .font(.subheadline)
+        .foregroundStyle(.primary)
     }
 }
 

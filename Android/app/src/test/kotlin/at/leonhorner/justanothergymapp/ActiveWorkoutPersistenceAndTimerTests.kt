@@ -13,6 +13,12 @@ import at.leonhorner.justanothergymapp.training.RestTimerContext
 import at.leonhorner.justanothergymapp.training.RestTimerController
 import at.leonhorner.justanothergymapp.training.RestTimerState
 import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,12 +29,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
-import java.time.Instant
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneId
-import java.util.UUID
 
 class ActiveWorkoutPersistenceAndTimerTests {
     @Test
@@ -38,35 +38,51 @@ class ActiveWorkoutPersistenceAndTimerTests {
         assertNull(draftStore.load())
 
         val start = Instant.parse("2026-12-22T09:00:00Z")
-        val draft = ActiveWorkoutDraft(
-            sessionId = UUID.randomUUID(),
-            title = "Push Day",
-            planVersionId = UUID.randomUUID(),
-            trainingDayId = UUID.randomUUID(),
-            gymId = UUID.randomUUID(),
-            startedAt = start,
-            selectedExerciseIndex = 0,
-            exercises = listOf(
-                ActiveExerciseItem(
-                    exerciseId = UUID.randomUUID(),
-                    variantId = UUID.randomUUID(),
-                    repRange = RepRange(8, 12),
-                    plannedSets = 3,
-                    restSeconds = 90,
-                    note = "Keep elbows tucked",
-                    rationale = ProgressionRationale.HoldAndAddRep,
-                    sets = listOf(
-                        ActiveSetRow(type = SetType.warmUp, weight = 40.0, reps = 8, isCompleted = true),
-                        ActiveSetRow(type = SetType.working, weight = 80.0, reps = 10, suggestedWeight = 80.0, suggestedReps = 10, isCompleted = false),
+        val draft =
+            ActiveWorkoutDraft(
+                sessionId = UUID.randomUUID(),
+                title = "Push Day",
+                planVersionId = UUID.randomUUID(),
+                trainingDayId = UUID.randomUUID(),
+                gymId = UUID.randomUUID(),
+                startedAt = start,
+                selectedExerciseIndex = 0,
+                exercises =
+                    listOf(
+                        ActiveExerciseItem(
+                            exerciseId = UUID.randomUUID(),
+                            variantId = UUID.randomUUID(),
+                            repRange = RepRange(8, 12),
+                            plannedSets = 3,
+                            restSeconds = 90,
+                            note = "Keep elbows tucked",
+                            rationale = ProgressionRationale.HoldAndAddRep,
+                            sets =
+                                listOf(
+                                    ActiveSetRow(
+                                        type = SetType.warmUp,
+                                        weight = 40.0,
+                                        reps = 8,
+                                        isCompleted = true,
+                                    ),
+                                    ActiveSetRow(
+                                        type = SetType.working,
+                                        weight = 80.0,
+                                        reps = 10,
+                                        suggestedWeight = 80.0,
+                                        suggestedReps = 10,
+                                        isCompleted = false,
+                                    ),
+                                ),
+                        )
                     ),
-                ),
-            ),
-            restTimerState = RestTimerState.Running(
-                context = RestTimerContext("Bench Press", "Set 2", "80 kg × 10"),
-                endTime = start.plusSeconds(120),
-                totalSeconds = 90,
-            ),
-        )
+                restTimerState =
+                    RestTimerState.Running(
+                        context = RestTimerContext("Bench Press", "Set 2", "80 kg × 10"),
+                        endTime = start.plusSeconds(120),
+                        totalSeconds = 90,
+                    ),
+            )
 
         draftStore.save(draft)
         val loaded = draftStore.load()
@@ -96,7 +112,9 @@ class ActiveWorkoutPersistenceAndTimerTests {
         val ctx = RestTimerContext("Squat", "Set 2", "100 kg × 8")
 
         // Restore still-running timer with 45s remaining
-        timer.restorePersistedState(RestTimerState.Running(ctx, endTime = clock.plusSeconds(45), totalSeconds = 90))
+        timer.restorePersistedState(
+            RestTimerState.Running(ctx, endTime = clock.plusSeconds(45), totalSeconds = 90)
+        )
         assertTrue(timer.snapshot.value.state is RestTimerState.Running)
         assertEquals(45, timer.snapshot.value.remainingSeconds)
 
@@ -117,7 +135,9 @@ class ActiveWorkoutPersistenceAndTimerTests {
 
         // Restoring an already-expired persisted timer transitions immediately to Finished
         val restoredExpired = RestTimerController(now = { clock }, scope = scope)
-        restoredExpired.restorePersistedState(RestTimerState.Running(ctx, endTime = clock.minusSeconds(10), totalSeconds = 90))
+        restoredExpired.restorePersistedState(
+            RestTimerState.Running(ctx, endTime = clock.minusSeconds(10), totalSeconds = 90)
+        )
         assertTrue(restoredExpired.snapshot.value.state is RestTimerState.Finished)
 
         timer.cancelAndDismiss()
@@ -147,11 +167,18 @@ class ActiveWorkoutPersistenceAndTimerTests {
         val zone = ZoneId.of("UTC")
         val today = LocalDate.of(2026, 12, 22) // Tuesday
         val now = today.atTime(12, 0).atZone(zone).toInstant()
-        val sessions = listOf(
-            WorkoutSession(startedAt = LocalDate.of(2026, 12, 21).atTime(18, 0).atZone(zone).toInstant()),
-            WorkoutSession(startedAt = LocalDate.of(2026, 12, 22).atTime(9, 0).atZone(zone).toInstant()),
-            WorkoutSession(startedAt = LocalDate.of(2026, 12, 5).atTime(10, 0).atZone(zone).toInstant()),
-        )
+        val sessions =
+            listOf(
+                WorkoutSession(
+                    startedAt = LocalDate.of(2026, 12, 21).atTime(18, 0).atZone(zone).toInstant()
+                ),
+                WorkoutSession(
+                    startedAt = LocalDate.of(2026, 12, 22).atTime(9, 0).atZone(zone).toInstant()
+                ),
+                WorkoutSession(
+                    startedAt = LocalDate.of(2026, 12, 5).atTime(10, 0).atZone(zone).toInstant()
+                ),
+            )
 
         val week = TrainingCalendarModel.currentWeekDays(now, sessions, zone)
         assertEquals(7, week.size)
@@ -161,7 +188,9 @@ class ActiveWorkoutPersistenceAndTimerTests {
         assertFalse(week[2].hasSession)
 
         val month = TrainingCalendarModel.monthGrid(YearMonth.of(2026, 12), now, sessions, zone)
-        assertTrue(month.filterNotNull().any { it.date == LocalDate.of(2026, 12, 5) && it.hasSession })
+        assertTrue(
+            month.filterNotNull().any { it.date == LocalDate.of(2026, 12, 5) && it.hasSession }
+        )
         assertTrue(month.filterNotNull().any { it.date == today && it.isToday && it.hasSession })
     }
 }

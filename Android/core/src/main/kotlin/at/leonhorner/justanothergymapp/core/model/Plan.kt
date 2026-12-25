@@ -2,10 +2,10 @@
 
 package at.leonhorner.justanothergymapp.core.model
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.UseSerializers
 import java.time.Instant
 import java.util.UUID
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 
 /** Inclusive target repetition range for double progression. */
 @Serializable

@@ -50,10 +50,20 @@ fun PlanUpdateCard(update: PlanUpdate, workoutDate: Instant, store: GymStore) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                modifier =
+                    Modifier.semantics(mergeDescendants = true) {
+                        liveRegion = LiveRegionMode.Polite
+                    },
             ) {
-                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text(stringResource(R.string.plan_update_done), style = MaterialTheme.typography.titleSmall)
+                Icon(
+                    Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    stringResource(R.string.plan_update_done),
+                    style = MaterialTheme.typography.titleSmall,
+                )
             }
         }
         return
@@ -67,30 +77,43 @@ fun PlanUpdateCard(update: PlanUpdate, workoutDate: Instant, store: GymStore) {
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
         )
         Text(
-            text = if (moreCount == 0) {
-                changeTexts.first()
-            } else {
-                pluralStringResource(R.plurals.plan_update_more, moreCount, changeTexts.first(), moreCount)
-            },
+            text =
+                if (moreCount == 0) {
+                    changeTexts.first()
+                } else {
+                    pluralStringResource(
+                        R.plurals.plan_update_more,
+                        moreCount,
+                        changeTexts.first(),
+                        moreCount,
+                    )
+                },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
         )
-        FilledTonalButton(onClick = { isConfirming = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        FilledTonalButton(
+            onClick = { isConfirming = true },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) {
             Text(stringResource(R.string.plan_update_action))
         }
     }
 
     if (isConfirming) {
-        val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault()).format(workoutDate)
+        val date =
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                .withZone(ZoneId.systemDefault())
+                .format(workoutDate)
         val reason = stringResource(R.string.plan_update_reason, date)
         GymConfirmDialog(
             title = stringResource(R.string.plan_update_confirm_title),
-            message = stringResource(
-                R.string.plan_update_confirm_message,
-                update.day.name,
-                changeTexts.joinToString("\n") { "• $it" },
-            ),
+            message =
+                stringResource(
+                    R.string.plan_update_confirm_message,
+                    update.day.name,
+                    changeTexts.joinToString("\n") { "• $it" },
+                ),
             confirmLabel = stringResource(R.string.plan_update_action),
             cancelLabel = stringResource(R.string.common_cancel),
             isDestructive = false,
@@ -109,23 +132,45 @@ private fun planChangeText(change: PlanChange, exercises: List<Exercise>): Strin
     fun name(id: UUID) = exercises.firstOrNull { it.id == id }?.name ?: "—"
     return when (change) {
         is PlanChange.Substituted ->
-            stringResource(R.string.plan_update_substituted, name(change.newExerciseId), name(change.oldExerciseId))
+            stringResource(
+                R.string.plan_update_substituted,
+                name(change.newExerciseId),
+                name(change.oldExerciseId),
+            )
         is PlanChange.WorkingSets ->
-            pluralStringResource(R.plurals.plan_update_sets, change.old, name(change.exerciseId), change.new, change.old)
+            pluralStringResource(
+                R.plurals.plan_update_sets,
+                change.old,
+                name(change.exerciseId),
+                change.new,
+                change.old,
+            )
         is PlanChange.Added -> {
             val sets = change.exercise.sets
-            pluralStringResource(R.plurals.plan_update_added, sets, name(change.exercise.exerciseId), sets)
-        }
-        is PlanChange.Removed -> stringResource(R.string.plan_update_removed, name(change.exerciseId))
-        is PlanChange.Order ->
-            stringResource(R.string.plan_update_order, change.exerciseIds.joinToString(", ", transform = ::name))
-        is PlanChange.Supersets -> if (change.groups.isEmpty()) {
-            stringResource(R.string.plan_update_supersets_split)
-        } else {
-            stringResource(
-                R.string.plan_update_supersets,
-                change.groups.joinToString(", ") { group -> group.joinToString(" + ", transform = ::name) },
+            pluralStringResource(
+                R.plurals.plan_update_added,
+                sets,
+                name(change.exercise.exerciseId),
+                sets,
             )
         }
+        is PlanChange.Removed ->
+            stringResource(R.string.plan_update_removed, name(change.exerciseId))
+        is PlanChange.Order ->
+            stringResource(
+                R.string.plan_update_order,
+                change.exerciseIds.joinToString(", ", transform = ::name),
+            )
+        is PlanChange.Supersets ->
+            if (change.groups.isEmpty()) {
+                stringResource(R.string.plan_update_supersets_split)
+            } else {
+                stringResource(
+                    R.string.plan_update_supersets,
+                    change.groups.joinToString(", ") { group ->
+                        group.joinToString(" + ", transform = ::name)
+                    },
+                )
+            }
     }
 }

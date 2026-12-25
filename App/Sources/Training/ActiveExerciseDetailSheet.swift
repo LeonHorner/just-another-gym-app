@@ -95,15 +95,29 @@ struct ActiveExerciseDetailSheet: View {
                         presenting: pendingVariant
                     ) { variant in
                         Button(String(appLocalized: "Only the next sets")) {
-                            viewModel.continueWithVariant(variant, forExerciseAt: exerciseIndex, store: store)
+                            viewModel.continueWithVariant(
+                                variant,
+                                forExerciseAt: exerciseIndex,
+                                store: store
+                            )
                         }
                         Button(String(appLocalized: "Logged sets too")) {
-                            viewModel.refreshVariant(variant, forExerciseAt: exerciseIndex, store: store)
+                            viewModel.refreshVariant(
+                                variant,
+                                forExerciseAt: exerciseIndex,
+                                store: store
+                            )
                         }
                         Button(String(appLocalized: "Cancel"), role: .cancel) {}
                     } message: { _ in
-                        let equipment = activeVariant.map { AppFormatting.localizedEquipment($0.equipment) } ?? ""
-                        Text(String(appLocalized: "The sets you logged so far belong to “\(equipment)”."))
+                        let equipment =
+                            activeVariant.map { AppFormatting.localizedEquipment($0.equipment) }
+                            ?? ""
+                        Text(
+                            String(
+                                appLocalized: "The sets you logged so far belong to “\(equipment)”."
+                            )
+                        )
                     }
                     .sheet(
                         isPresented: $showCreateVariant,
@@ -148,7 +162,12 @@ struct ActiveExerciseDetailSheet: View {
                 String(appLocalized: "Min reps: \(range.min)"),
                 value: Binding(
                     get: { range.min },
-                    set: { updateTarget(RepRange(min: $0, max: max($0, range.max)), rest: item.restSeconds) }
+                    set: {
+                        updateTarget(
+                            RepRange(min: $0, max: max($0, range.max)),
+                            rest: item.restSeconds
+                        )
+                    }
                 ),
                 in: 1...50
             )
@@ -156,7 +175,12 @@ struct ActiveExerciseDetailSheet: View {
                 String(appLocalized: "Max reps: \(range.max)"),
                 value: Binding(
                     get: { range.max },
-                    set: { updateTarget(RepRange(min: min($0, range.min), max: $0), rest: item.restSeconds) }
+                    set: {
+                        updateTarget(
+                            RepRange(min: min($0, range.min), max: $0),
+                            rest: item.restSeconds
+                        )
+                    }
                 ),
                 in: 1...50
             )
@@ -174,7 +198,12 @@ struct ActiveExerciseDetailSheet: View {
     }
 
     private func updateTarget(_ range: RepRange, rest: Int) {
-        viewModel.updateTarget(exerciseIndex: exerciseIndex, repRange: range, restSeconds: rest, store: store)
+        viewModel.updateTarget(
+            exerciseIndex: exerciseIndex,
+            repRange: range,
+            restSeconds: rest,
+            store: store
+        )
     }
 
     private func activeVariantSection(variant: Variant) -> some View {
@@ -191,18 +220,21 @@ struct ActiveExerciseDetailSheet: View {
             if let weights = variant.availableWeights {
                 LabeledContent(
                     String(appLocalized: "Fixed weights"),
-                    value: "\(weights.map { AppFormatting.formatWeightNumber($0, unit: weightUnit) }.joined(separator: " · ")) \(weightUnit.rawValue)"
+                    value:
+                        "\(weights.map { AppFormatting.formatWeightNumber($0, unit: weightUnit) }.joined(separator: " · ")) \(weightUnit.rawValue)"
                 )
             } else if let step = variant.weightStep {
                 LabeledContent(
                     String(appLocalized: "Weight step"),
-                    value: "\(AppFormatting.formatNumber(weightUnit.step(fromKilograms: step))) \(weightUnit.rawValue)"
+                    value:
+                        "\(AppFormatting.formatNumber(weightUnit.step(fromKilograms: step))) \(weightUnit.rawValue)"
                 )
             }
             if let base = variant.baseWeight {
                 LabeledContent(
                     String(appLocalized: "Base weight"),
-                    value: "\(AppFormatting.formatWeightNumber(base, unit: weightUnit)) \(weightUnit.rawValue)"
+                    value:
+                        "\(AppFormatting.formatWeightNumber(base, unit: weightUnit)) \(weightUnit.rawValue)"
                 )
             }
             LabeledContent(
@@ -211,9 +243,12 @@ struct ActiveExerciseDetailSheet: View {
             )
             if !variant.settings.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Label(String(appLocalized: "Machine settings"), systemImage: "slider.horizontal.3")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondaryText)
+                    Label(
+                        String(appLocalized: "Machine settings"),
+                        systemImage: "slider.horizontal.3"
+                    )
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondaryText)
                     Text(variant.settings)
                         .font(.body)
                 }
@@ -302,9 +337,11 @@ struct ActiveExerciseDetailSheet: View {
                             Text(AppFormatting.localizedEquipment(variant.equipment))
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(.primary)
-                            Text("\(AppFormatting.weightKindLabel(variant.weightKind)) · \(availabilitySummary(variant))")
-                                .font(.caption)
-                                .foregroundStyle(.secondaryText)
+                            Text(
+                                "\(AppFormatting.weightKindLabel(variant.weightKind)) · \(availabilitySummary(variant))"
+                            )
+                            .font(.caption)
+                            .foregroundStyle(.secondaryText)
                         }
                         Spacer()
                         Image(systemName: "arrow.left.arrow.right")
@@ -342,7 +379,9 @@ struct ActiveExerciseDetailSheet: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondaryText)
             }
-            if exercise.primaryMuscles.isEmpty && exercise.secondaryMuscles.isEmpty && exercise.description.isEmpty {
+            if exercise.primaryMuscles.isEmpty && exercise.secondaryMuscles.isEmpty
+                && exercise.description.isEmpty
+            {
                 Text(String(appLocalized: "No extra notes recorded for this exercise."))
                     .font(.subheadline)
                     .foregroundStyle(.secondaryText)
@@ -381,12 +420,16 @@ struct ActiveExerciseDetailSheet: View {
             } else {
                 ForEach(Array(recentSessions.enumerated()), id: \.offset) { _, entry in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(AppFormatting.formatDate(entry.date, date: .abbreviated, time: .omitted))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondaryText)
+                        Text(
+                            AppFormatting.formatDate(entry.date, date: .abbreviated, time: .omitted)
+                        )
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondaryText)
                         Text(
                             entry.sets
-                                .map { AppFormatting.formatSetCompact($0, unit: weightUnit, kind: kind) }
+                                .map {
+                                    AppFormatting.formatSetCompact($0, unit: weightUnit, kind: kind)
+                                }
                                 .joined(separator: "  ·  ")
                         )
                         .font(.subheadline.monospacedDigit())

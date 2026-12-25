@@ -19,12 +19,18 @@ struct AddExerciseSheet: View {
         NavigationStack {
             List {
                 // An unknown name can be created directly from the search.
-                if let name = ExerciseSearch.newExerciseName(for: searchText, in: store.snapshot.exercises) {
+                if let name = ExerciseSearch.newExerciseName(
+                    for: searchText,
+                    in: store.snapshot.exercises
+                ) {
                     Button {
                         select(store.saveExercise(Exercise(name: name)))
                     } label: {
-                        Label(String(appLocalized: "Create \"\(name)\""), systemImage: "plus.circle")
-                            .frame(minHeight: 44)
+                        Label(
+                            String(appLocalized: "Create \"\(name)\""),
+                            systemImage: "plus.circle"
+                        )
+                        .frame(minHeight: 44)
                     }
                 }
                 ForEach(filtered) { ex in
@@ -55,7 +61,10 @@ struct AddExerciseSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
-            .searchable(text: $searchText, prompt: String(appLocalized: "Search exercises or muscles"))
+            .searchable(
+                text: $searchText,
+                prompt: String(appLocalized: "Search exercises or muscles")
+            )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(String(appLocalized: "Cancel")) { dismiss() }

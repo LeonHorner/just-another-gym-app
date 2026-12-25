@@ -18,11 +18,17 @@ class PermissionTests {
     fun theAppHasNoAccessToTheNetwork() {
         val context = RuntimeEnvironment.getApplication()
 
-        val permissions = context.packageManager
-            .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
-            .requestedPermissions.orEmpty().toList()
+        val permissions =
+            context.packageManager
+                .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+                .requestedPermissions
+                .orEmpty()
+                .toList()
 
         assertTrue(permissions.contains("android.permission.VIBRATE"))
-        assertEquals(emptyList<String>(), permissions.filter { "NETWORK" in it || "INTERNET" in it })
+        assertEquals(
+            emptyList<String>(),
+            permissions.filter { "NETWORK" in it || "INTERNET" in it },
+        )
     }
 }

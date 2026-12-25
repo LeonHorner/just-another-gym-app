@@ -58,7 +58,12 @@ struct SettingsView: View {
                         Text("lb").tag(WeightUnit.lb)
                     }
                 } footer: {
-                    Text(String(appLocalized: "Used without a gym, in statistics and for gyms without their own unit. Weights are converted; what you logged stays the same."))
+                    Text(
+                        String(
+                            appLocalized:
+                                "Used without a gym, in statistics and for gyms without their own unit. Weights are converted; what you logged stays the same."
+                        )
+                    )
                 }
 
                 Section(String(appLocalized: "Training")) {
@@ -186,20 +191,29 @@ struct SettingsView: View {
                     Button {
                         shareBackup()
                     } label: {
-                        Label(String(appLocalized: "Share JSON backup"), systemImage: "square.and.arrow.up.on.square")
+                        Label(
+                            String(appLocalized: "Share JSON backup"),
+                            systemImage: "square.and.arrow.up.on.square"
+                        )
                     }
 
                     Button {
                         showMediaBackup = true
                     } label: {
-                        Label(String(appLocalized: "Backup with photos and videos"), systemImage: "photo.on.rectangle.angled")
+                        Label(
+                            String(appLocalized: "Backup with photos and videos"),
+                            systemImage: "photo.on.rectangle.angled"
+                        )
                     }
 
                     Button {
                         showBackupImporter = true
                     } label: {
                         HStack {
-                            Label(String(appLocalized: "Import backup"), systemImage: "square.and.arrow.down")
+                            Label(
+                                String(appLocalized: "Import backup"),
+                                systemImage: "square.and.arrow.down"
+                            )
                             if isReadingBackup {
                                 Spacer()
                                 ProgressView()
@@ -210,7 +224,12 @@ struct SettingsView: View {
                 } header: {
                     Text(String(appLocalized: "Backup & Data"))
                 } footer: {
-                    Text(String(appLocalized: "The JSON backup has no photos and videos. The backup with photos and videos holds everything and can be much larger."))
+                    Text(
+                        String(
+                            appLocalized:
+                                "The JSON backup has no photos and videos. The backup with photos and videos holds everything and can be much larger."
+                        )
+                    )
                 }
 
                 Section(String(appLocalized: "Delete data")) {
@@ -231,7 +250,10 @@ struct SettingsView: View {
                     Button(role: .destructive) {
                         showDeleteAllAlert = true
                     } label: {
-                        Label(String(appLocalized: "Delete all data"), systemImage: "exclamationmark.triangle")
+                        Label(
+                            String(appLocalized: "Delete all data"),
+                            systemImage: "exclamationmark.triangle"
+                        )
                     }
                     .disabled(
                         store.snapshot.sessions.isEmpty
@@ -244,9 +266,14 @@ struct SettingsView: View {
                 }
 
                 Section(String(appLocalized: "Privacy")) {
-                    Text(String(appLocalized: "All training data stays strictly on your device. No account, no analytics, and no automatic cloud sync."))
-                        .font(.footnote)
-                        .foregroundStyle(.secondaryText)
+                    Text(
+                        String(
+                            appLocalized:
+                                "All training data stays strictly on your device. No account, no analytics, and no automatic cloud sync."
+                        )
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondaryText)
                 }
 
                 Section(String(appLocalized: "About")) {
@@ -299,10 +326,17 @@ struct SettingsView: View {
             ) { pending in
                 BackupImportPreviewSheet(preview: pending.preview, media: pending.media) {
                     // A failed import is reported by the store.
-                    if let mediaCount = store.importBackup(pending.preview.document.snapshot, media: pending.media) {
-                        store.localizeStandardExercises(useGerman: AppFormatting.currentLanguageIsGerman())
+                    if let mediaCount = store.importBackup(
+                        pending.preview.document.snapshot,
+                        media: pending.media
+                    ) {
+                        store.localizeStandardExercises(
+                            useGerman: AppFormatting.currentLanguageIsGerman()
+                        )
                         let additions = pending.preview.totalAdditions + mediaCount
-                        importMessage = String(appLocalized: "Backup imported. New entries: \(additions).")
+                        importMessage = String(
+                            appLocalized: "Backup imported. New entries: \(additions)."
+                        )
                     }
                     backupPreview = nil
                 }
@@ -344,7 +378,12 @@ struct SettingsView: View {
                 }
                 Button(String(appLocalized: "Cancel"), role: .cancel) {}
             } message: {
-                Text(String(appLocalized: "This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again. Create a backup with photos and videos first if you want to keep a copy."))
+                Text(
+                    String(
+                        appLocalized:
+                            "This permanently deletes all workouts, plans, exercises, variants, gyms, body weights, and local media on this device. The standard exercises are added again. Create a backup with photos and videos first if you want to keep a copy."
+                    )
+                )
             }
             .alert(
                 String(appLocalized: "Done"),
@@ -394,9 +433,13 @@ struct SettingsView: View {
         ) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(appLocalized: "Track body weight"))
-                Text(String(appLocalized: "Shown in the statistics, the calendar and while logging sets"))
-                    .font(.caption)
-                    .foregroundStyle(.secondaryText)
+                Text(
+                    String(
+                        appLocalized: "Shown in the statistics, the calendar and while logging sets"
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(.secondaryText)
             }
         }
         .alert(String(appLocalized: "Turn off body weight?"), isPresented: $asksAboutBodyWeights) {
@@ -411,18 +454,29 @@ struct SettingsView: View {
                     turnOffBodyWeight(deletingEntries: true)
                 }
                 if canDeleteHealthWeights {
-                    Button(String(appLocalized: "Delete, also in Apple Health"), role: .destructive) {
+                    Button(String(appLocalized: "Delete, also in Apple Health"), role: .destructive)
+                    {
                         turnOffBodyWeight(deletingEntries: true, deletingHealthRecords: true)
                     }
                 }
             }
             Button(String(appLocalized: "Cancel"), role: .cancel) {}
         } message: {
-            let question = String(appLocalized: "What should happen to your logged weights? If you keep them, they are back as soon as you turn it on again.")
+            let question = String(
+                appLocalized:
+                    "What should happen to your logged weights? If you keep them, they are back as soon as you turn it on again."
+            )
             if store.snapshot.bodyWeights.isEmpty {
-                Text(String(appLocalized: "Apple Health still has weights that this app wrote. What should happen to them?"))
+                Text(
+                    String(
+                        appLocalized:
+                            "Apple Health still has weights that this app wrote. What should happen to them?"
+                    )
+                )
             } else if canDeleteHealthWeights {
-                Text("\(question)\n\n\(String(appLocalized: "In Apple Health only entries written by this app are deleted."))")
+                Text(
+                    "\(question)\n\n\(String(appLocalized: "In Apple Health only entries written by this app are deleted."))"
+                )
             } else {
                 Text(question)
             }
@@ -434,7 +488,10 @@ struct SettingsView: View {
     }
 
     /// Hides everything about body weight and stops exchanging it with Apple Health.
-    private func turnOffBodyWeight(deletingEntries: Bool = false, deletingHealthRecords: Bool = false) {
+    private func turnOffBodyWeight(
+        deletingEntries: Bool = false,
+        deletingHealthRecords: Bool = false
+    ) {
         preferences.tracksBodyWeight = false
         health?.turnOffBodyWeight(deletingRecords: deletingHealthRecords)
         if deletingEntries {
@@ -447,22 +504,35 @@ struct SettingsView: View {
     private var backupStatusText: String {
         var lines = [lastBackupText]
         let notInBackup = BackupStatus.workoutsNotInBackup(
-            store.snapshot.sessions, lastBackupAt: preferences.lastBackupAt
+            store.snapshot.sessions,
+            lastBackupAt: preferences.lastBackupAt
         )
         if notInBackup > 0 {
-            lines.append(String(appLocalized: "Not in a backup yet: \(AppFormatting.formatSessionCount(notInBackup))"))
+            lines.append(
+                String(
+                    appLocalized:
+                        "Not in a backup yet: \(AppFormatting.formatSessionCount(notInBackup))"
+                )
+            )
         }
         return lines.joined(separator: "\n")
     }
 
     private var lastBackupText: String {
-        guard let date = preferences.lastBackupAt else { return String(appLocalized: "No backup yet") }
-        return String(appLocalized: "Last backup: \(AppFormatting.formatDate(date, date: .abbreviated, time: .shortened))")
+        guard let date = preferences.lastBackupAt else {
+            return String(appLocalized: "No backup yet")
+        }
+        return String(
+            appLocalized:
+                "Last backup: \(AppFormatting.formatDate(date, date: .abbreviated, time: .shortened))"
+        )
     }
 
     private func shareBackup() {
         do {
-            sharedBackup = SharedBackup(url: try BackupFile.writeTemporary(store.exportBackupJSON(), at: store.now()))
+            sharedBackup = SharedBackup(
+                url: try BackupFile.writeTemporary(store.exportBackupJSON(), at: store.now())
+            )
         } catch {
             backupError = error.localizedDescription
         }
@@ -500,10 +570,15 @@ struct SettingsView: View {
         let needsStop = url.startAccessingSecurityScopedResource()
         defer { if needsStop { url.stopAccessingSecurityScopedResource() } }
         guard try MediaBackupArchive.isArchive(url) else {
-            return PendingBackupImport(preview: try store.previewBackup(Data(contentsOf: url)), media: nil)
+            return PendingBackupImport(
+                preview: try store.previewBackup(Data(contentsOf: url)),
+                media: nil
+            )
         }
         let media = try await MediaBackupArchive.unpack(
-            url, existingIds: store.storedMediaIds, into: MediaBackupArchive.unpackDirectory
+            url,
+            existingIds: store.storedMediaIds,
+            into: MediaBackupArchive.unpackDirectory
         )
         return PendingBackupImport(preview: try store.previewBackup(media.document), media: media)
     }

@@ -27,14 +27,17 @@ enum SchemaV5: VersionedSchema {
     /// Converts the weights of a store that was used in pounds. Stores in kilograms stay untouched.
     static func convertWeightsToKilograms(in context: ModelContext) throws {
         let settings = try context.fetch(FetchDescriptor<SchemaV1.SDAppSettings>()).first
-        guard let unit = settings.flatMap({ WeightUnit(rawValue: $0.weightUnitRaw) }), unit != .kg else { return }
+        guard let unit = settings.flatMap({ WeightUnit(rawValue: $0.weightUnitRaw) }), unit != .kg
+        else { return }
         for set in try context.fetch(FetchDescriptor<SchemaV1.SDWorkoutSet>()) {
             set.weight = set.weight.map { unit.kilograms(fromValue: $0) }
         }
         for variant in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()) {
             variant.weightStep = variant.weightStep.map { unit.kilograms(fromStep: $0) }
             variant.baseWeight = variant.baseWeight.map { unit.kilograms(fromValue: $0) }
-            variant.availableWeights = variant.availableWeights?.map { unit.kilograms(fromValue: $0) }
+            variant.availableWeights = variant.availableWeights?.map {
+                unit.kilograms(fromValue: $0)
+            }
         }
         try context.save()
     }

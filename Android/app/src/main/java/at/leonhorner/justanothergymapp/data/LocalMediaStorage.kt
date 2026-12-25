@@ -7,9 +7,10 @@ import java.util.UUID
 /** Stores and loads user-selected exercise photos/videos strictly on-device. */
 class LocalMediaStorage(private val baseDir: File) {
     private val mediaDir: File
-        get() = File(baseDir, "VariantMedia").also { dir ->
-            if (!dir.exists()) dir.mkdirs()
-        }
+        get() =
+            File(baseDir, "VariantMedia").also { dir ->
+                if (!dir.exists()) dir.mkdirs()
+            }
 
     fun save(bytes: ByteArray, fileExtension: String): String {
         val ext = fileExtension.trim().trimStart('.').ifEmpty { "jpg" }
@@ -24,7 +25,10 @@ class LocalMediaStorage(private val baseDir: File) {
         return filename
     }
 
-    /** Moves an imported file from [directory] to the other media. Returns its name, or `null` when that failed. */
+    /**
+     * Moves an imported file from [directory] to the other media. Returns its name, or `null` when
+     * that failed.
+     */
     fun adopt(file: MediaBackupFile, directory: File): String? {
         val filename = filename(file)
         val target = File(mediaDir, filename)
@@ -48,7 +52,9 @@ class LocalMediaStorage(private val baseDir: File) {
     }
 
     companion object {
-        /** Name of an imported file. It keeps the id, so that another import recognizes the file. */
+        /**
+         * Name of an imported file. It keeps the id, so that another import recognizes the file.
+         */
         fun filename(file: MediaBackupFile): String = "${file.id}.${file.fileExtension}"
     }
 }

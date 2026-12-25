@@ -61,7 +61,10 @@ struct AppPreferencesTests {
     @Test("a shared backup is written to a file with its date")
     func backupFile() throws {
         let savedAt = Date(timeIntervalSince1970: 1_800_000_000)
-        #expect(BackupFile.name(at: savedAt, timeZone: .gmt) == "just-another-gym-app-backup-2027-01-15.json")
+        #expect(
+            BackupFile.name(at: savedAt, timeZone: .gmt)
+                == "just-another-gym-app-backup-2027-01-15.json"
+        )
 
         let content = Data("backup".utf8)
         let url = try BackupFile.writeTemporary(content, at: savedAt)
@@ -111,18 +114,24 @@ struct AppPreferencesTests {
         #expect(reloaded.effectiveLocale.identifier == "en")
 
         reloaded.language = .system
-        #expect(defaults.persistentDomain(forName: suiteName)?[AppPreferences.appleLanguagesKey] == nil)
+        #expect(
+            defaults.persistentDomain(forName: suiteName)?[AppPreferences.appleLanguagesKey] == nil
+        )
         #expect(AppLanguage.storedLanguage(in: defaults) == .system)
     }
 
-    @Test("going back to the system language restores the language chosen for the app in the iPhone settings")
+    @Test(
+        "going back to the system language restores the language chosen for the app in the iPhone settings"
+    )
     func restoresSystemLanguage() {
         let (defaults, suiteName) = makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
         defaults.set(["de-AT", "en-AT"], forKey: AppPreferences.appleLanguagesKey)
         let localization = AppLocalization(.stored(in: defaults))
         let prefs = AppPreferences(
-            userDefaults: defaults, defaultsDomain: suiteName, localization: localization
+            userDefaults: defaults,
+            defaultsDomain: suiteName,
+            localization: localization
         )
         #expect(localization.current.code == "de")
 
@@ -131,14 +140,17 @@ struct AppPreferencesTests {
 
         prefs.language = .system
         #expect(localization.current.code == "de")
-        #expect(defaults.stringArray(forKey: AppPreferences.appleLanguagesKey) == ["de-AT", "en-AT"])
+        #expect(
+            defaults.stringArray(forKey: AppPreferences.appleLanguagesKey) == ["de-AT", "en-AT"]
+        )
     }
 }
 
 @Suite("App localization")
 struct AppLocalizationTests {
     private static func localization(
-        _ language: AppLanguage, preferredLanguages: [String] = ["en-US"]
+        _ language: AppLanguage,
+        preferredLanguages: [String] = ["en-US"]
     ) -> AppLocalization {
         AppLocalization(
             ResolvedLanguage(
@@ -149,15 +161,18 @@ struct AppLocalizationTests {
         )
     }
 
-    @Test("looks texts up in the selected language", arguments: [
-        (AppLanguage.english, ["de-AT"], "Rest finished"),
-        (.german, ["en-US"], "Pause vorbei"),
-        (.system, ["de-AT", "en-AT"], "Pause vorbei"),
-        (.system, ["en-GB", "de"], "Rest finished"),
-        (.system, ["fr-FR", "de-DE"], "Pause vorbei"),
-        (.system, ["fr-FR"], "Rest finished"),
-        (.system, [], "Rest finished"),
-    ])
+    @Test(
+        "looks texts up in the selected language",
+        arguments: [
+            (AppLanguage.english, ["de-AT"], "Rest finished"),
+            (.german, ["en-US"], "Pause vorbei"),
+            (.system, ["de-AT", "en-AT"], "Pause vorbei"),
+            (.system, ["en-GB", "de"], "Rest finished"),
+            (.system, ["fr-FR", "de-DE"], "Pause vorbei"),
+            (.system, ["fr-FR"], "Rest finished"),
+            (.system, [], "Rest finished"),
+        ]
+    )
     func lookup(language: AppLanguage, preferredLanguages: [String], expected: String) {
         let localization = Self.localization(language, preferredLanguages: preferredLanguages)
         #expect(localization.string("Rest finished") == expected)
@@ -166,10 +181,18 @@ struct AppLocalizationTests {
     @Test("fills in values and picks the plural form of the selected language")
     func plurals() {
         let localization = Self.localization(.german)
-        #expect(localization.string("\(1) logged sets will be lost.") == "1 abgehakter Satz geht verloren.")
-        #expect(localization.string("\(2) logged sets will be lost.") == "2 abgehakte Sätze gehen verloren.")
+        #expect(
+            localization.string("\(1) logged sets will be lost.")
+                == "1 abgehakter Satz geht verloren."
+        )
+        #expect(
+            localization.string("\(2) logged sets will be lost.")
+                == "2 abgehakte Sätze gehen verloren."
+        )
         localization.update(to: Self.localization(.english).current)
-        #expect(localization.string("\(1) logged sets will be lost.") == "1 logged set will be lost.")
+        #expect(
+            localization.string("\(1) logged sets will be lost.") == "1 logged set will be lost."
+        )
     }
 
     @Test("a change at runtime notifies the views that read a text")

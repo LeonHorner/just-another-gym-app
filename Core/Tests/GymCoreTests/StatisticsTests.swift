@@ -126,8 +126,16 @@ struct StatisticsTests {
         let planVersion = PlanVersion(createdAt: Self.date(2026, 10, 1), days: [push, legs])
 
         let sessions = [
-            WorkoutSession(planVersionId: planVersion.id, trainingDayId: push.id, startedAt: Self.date(2026, 12, 16)),
-            WorkoutSession(planVersionId: nil, trainingDayId: nil, startedAt: Self.date(2026, 12, 19)),
+            WorkoutSession(
+                planVersionId: planVersion.id,
+                trainingDayId: push.id,
+                startedAt: Self.date(2026, 12, 16)
+            ),
+            WorkoutSession(
+                planVersionId: nil,
+                trainingDayId: nil,
+                startedAt: Self.date(2026, 12, 19)
+            ),
         ]
 
         let summary = StatisticsEngine.frequency(
@@ -168,7 +176,10 @@ struct StatisticsTests {
             )
         }
 
-        let flagged = StatisticsEngine.stagnatingVariants(variants: [flat, progressing], sessions: sessions)
+        let flagged = StatisticsEngine.stagnatingVariants(
+            variants: [flat, progressing],
+            sessions: sessions
+        )
         #expect(flagged.count == 1)
         #expect(flagged[0].variantId == flat.id)
         #expect(flagged[0].workingWeight == 60)
@@ -180,7 +191,16 @@ struct StatisticsTests {
         let cal = Self.utcCalendar()
         let now = Self.date(2026, 12, 20)
         let variantID = UUID()
-        #expect(StatisticsEngine.muscleVolume(sessions: [], variants: [], exercises: [], period: .fourWeeks, now: now, calendar: cal).isEmpty)
+        #expect(
+            StatisticsEngine.muscleVolume(
+                sessions: [],
+                variants: [],
+                exercises: [],
+                period: .fourWeeks,
+                now: now,
+                calendar: cal
+            ).isEmpty
+        )
         #expect(StatisticsEngine.progress(for: variantID, in: []).isEmpty)
         #expect(StatisticsEngine.records(for: variantID, in: []) == nil)
     }

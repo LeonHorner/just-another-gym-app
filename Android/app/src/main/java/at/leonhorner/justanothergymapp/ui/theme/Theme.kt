@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Exact 1:1 visual identity tokens matching iOS `AccentColor` and `AppTheme`
- * (WCAG 2.2 AA >= 4.5:1 contrast in Light and Dark modes).
+ * Exact 1:1 visual identity tokens matching iOS `AccentColor` and `AppTheme` (WCAG 2.2 AA >= 4.5:1
+ * contrast in Light and Dark modes).
  */
 object GymThemeTokens {
     val AlphaBlueLight = Color(0xFF0057D9)
@@ -26,7 +26,10 @@ object GymThemeTokens {
     val CompletedRowDark = Color(0xFF144021)
     val CompletedTextDark = Color(0xFF8AE8A1)
 
-    /** Solid green behind white text (>= 6:1) for a running rest, logged sets and a finished workout. */
+    /**
+     * Solid green behind white text (>= 6:1) for a running rest, logged sets and a finished
+     * workout.
+     */
     val SolidGreen = Color(0xFF126B2E)
 
     val WarningBgLight = Color(0xFFFFF2D6)
@@ -36,104 +39,111 @@ object GymThemeTokens {
 }
 
 // Every role is set, because Material 3 fills missing roles with its purple baseline palette.
-private val LightColors = lightColorScheme(
-    primary = GymThemeTokens.AlphaBlueLight,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFD9E6FF),
-    onPrimaryContainer = Color(0xFF001B47),
-    inversePrimary = GymThemeTokens.AlphaBlueDark,
-    secondary = Color(0xFF3E5B88),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD9E6FF),
-    onSecondaryContainer = Color(0xFF00337F),
-    tertiary = GymThemeTokens.CompletedTextLight,
-    onTertiary = Color.White,
-    tertiaryContainer = GymThemeTokens.CompletedRowLight,
-    onTertiaryContainer = GymThemeTokens.CompletedTextLight,
-    background = Color(0xFFF2F3F8),
-    onBackground = Color(0xFF111318),
-    surface = Color.White,
-    onSurface = Color(0xFF111318),
-    surfaceVariant = Color(0xFFE8EAF0),
-    onSurfaceVariant = Color(0xFF494E5A),
-    surfaceTint = GymThemeTokens.AlphaBlueLight,
-    inverseSurface = Color(0xFF2D3038),
-    inverseOnSurface = Color(0xFFF2F3F8),
-    error = Color(0xFFB3261E),
-    onError = Color.White,
-    errorContainer = Color(0xFFFCDEDC),
-    onErrorContainer = Color(0xFF5F1410),
-    outline = Color(0xFF7C818C),
-    outlineVariant = Color(0xFFDEE0E7),
-    surfaceBright = Color.White,
-    surfaceDim = Color(0xFFDCDEE5),
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF8F9FC),
-    surfaceContainer = Color.White,
-    surfaceContainerHigh = Color.White,
-    surfaceContainerHighest = Color(0xFFE8EAF0),
-)
-
-private val DarkColors = darkColorScheme(
-    primary = GymThemeTokens.AlphaBlueDark,
-    onPrimary = Color(0xFF001B47),
-    primaryContainer = Color(0xFF0A397A),
-    onPrimaryContainer = Color(0xFFD9E6FF),
-    inversePrimary = GymThemeTokens.AlphaBlueLight,
-    secondary = Color(0xFFA8C4F0),
-    onSecondary = Color(0xFF0D284D),
-    secondaryContainer = Color(0xFF0A397A),
-    onSecondaryContainer = Color(0xFFD9E6FF),
-    tertiary = GymThemeTokens.CompletedTextDark,
-    onTertiary = Color(0xFF06210E),
-    tertiaryContainer = GymThemeTokens.CompletedRowDark,
-    onTertiaryContainer = GymThemeTokens.CompletedTextDark,
-    background = Color(0xFF000000),
-    onBackground = Color(0xFFF2F2F7),
-    surface = Color(0xFF1A1B1F),
-    onSurface = Color(0xFFF2F2F7),
-    surfaceVariant = Color(0xFF2B2D33),
-    onSurfaceVariant = Color(0xFFB5B8C2),
-    surfaceTint = GymThemeTokens.AlphaBlueDark,
-    inverseSurface = Color(0xFFE6E7EC),
-    inverseOnSurface = Color(0xFF1A1B1F),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF6B1B16),
-    onErrorContainer = Color(0xFFFFDAD6),
-    outline = Color(0xFF868A95),
-    outlineVariant = Color(0xFF34363D),
-    surfaceBright = Color(0xFF34363D),
-    surfaceDim = Color(0xFF000000),
-    surfaceContainerLowest = Color(0xFF000000),
-    surfaceContainerLow = Color(0xFF141519),
-    surfaceContainer = Color(0xFF141519),
-    surfaceContainerHigh = Color(0xFF24262B),
-    surfaceContainerHighest = Color(0xFF34363D),
-)
-
-private val GymTypography = Typography().run {
-    copy(
-        headlineLarge = headlineLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
-        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
-        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-        titleSmall = titleSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-        bodyLarge = bodyLarge.copy(letterSpacing = 0.sp),
-        bodyMedium = bodyMedium.copy(letterSpacing = 0.sp),
-        bodySmall = bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.sp),
-        labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold),
+private val LightColors =
+    lightColorScheme(
+        primary = GymThemeTokens.AlphaBlueLight,
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFD9E6FF),
+        onPrimaryContainer = Color(0xFF001B47),
+        inversePrimary = GymThemeTokens.AlphaBlueDark,
+        secondary = Color(0xFF3E5B88),
+        onSecondary = Color.White,
+        secondaryContainer = Color(0xFFD9E6FF),
+        onSecondaryContainer = Color(0xFF00337F),
+        tertiary = GymThemeTokens.CompletedTextLight,
+        onTertiary = Color.White,
+        tertiaryContainer = GymThemeTokens.CompletedRowLight,
+        onTertiaryContainer = GymThemeTokens.CompletedTextLight,
+        background = Color(0xFFF2F3F8),
+        onBackground = Color(0xFF111318),
+        surface = Color.White,
+        onSurface = Color(0xFF111318),
+        surfaceVariant = Color(0xFFE8EAF0),
+        onSurfaceVariant = Color(0xFF494E5A),
+        surfaceTint = GymThemeTokens.AlphaBlueLight,
+        inverseSurface = Color(0xFF2D3038),
+        inverseOnSurface = Color(0xFFF2F3F8),
+        error = Color(0xFFB3261E),
+        onError = Color.White,
+        errorContainer = Color(0xFFFCDEDC),
+        onErrorContainer = Color(0xFF5F1410),
+        outline = Color(0xFF7C818C),
+        outlineVariant = Color(0xFFDEE0E7),
+        surfaceBright = Color.White,
+        surfaceDim = Color(0xFFDCDEE5),
+        surfaceContainerLowest = Color.White,
+        surfaceContainerLow = Color(0xFFF8F9FC),
+        surfaceContainer = Color.White,
+        surfaceContainerHigh = Color.White,
+        surfaceContainerHighest = Color(0xFFE8EAF0),
     )
-}
 
-private val GymShapes = Shapes(
-    extraSmall = RoundedCornerShape(12.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
-)
+private val DarkColors =
+    darkColorScheme(
+        primary = GymThemeTokens.AlphaBlueDark,
+        onPrimary = Color(0xFF001B47),
+        primaryContainer = Color(0xFF0A397A),
+        onPrimaryContainer = Color(0xFFD9E6FF),
+        inversePrimary = GymThemeTokens.AlphaBlueLight,
+        secondary = Color(0xFFA8C4F0),
+        onSecondary = Color(0xFF0D284D),
+        secondaryContainer = Color(0xFF0A397A),
+        onSecondaryContainer = Color(0xFFD9E6FF),
+        tertiary = GymThemeTokens.CompletedTextDark,
+        onTertiary = Color(0xFF06210E),
+        tertiaryContainer = GymThemeTokens.CompletedRowDark,
+        onTertiaryContainer = GymThemeTokens.CompletedTextDark,
+        background = Color(0xFF000000),
+        onBackground = Color(0xFFF2F2F7),
+        surface = Color(0xFF1A1B1F),
+        onSurface = Color(0xFFF2F2F7),
+        surfaceVariant = Color(0xFF2B2D33),
+        onSurfaceVariant = Color(0xFFB5B8C2),
+        surfaceTint = GymThemeTokens.AlphaBlueDark,
+        inverseSurface = Color(0xFFE6E7EC),
+        inverseOnSurface = Color(0xFF1A1B1F),
+        error = Color(0xFFFFB4AB),
+        onError = Color(0xFF690005),
+        errorContainer = Color(0xFF6B1B16),
+        onErrorContainer = Color(0xFFFFDAD6),
+        outline = Color(0xFF868A95),
+        outlineVariant = Color(0xFF34363D),
+        surfaceBright = Color(0xFF34363D),
+        surfaceDim = Color(0xFF000000),
+        surfaceContainerLowest = Color(0xFF000000),
+        surfaceContainerLow = Color(0xFF141519),
+        surfaceContainer = Color(0xFF141519),
+        surfaceContainerHigh = Color(0xFF24262B),
+        surfaceContainerHighest = Color(0xFF34363D),
+    )
+
+private val GymTypography =
+    Typography().run {
+        copy(
+            headlineLarge =
+                headlineLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+            headlineMedium =
+                headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
+            headlineSmall =
+                headlineSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
+            titleLarge = titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+            titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+            titleSmall = titleSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+            bodyLarge = bodyLarge.copy(letterSpacing = 0.sp),
+            bodyMedium = bodyMedium.copy(letterSpacing = 0.sp),
+            bodySmall = bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.sp),
+            labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        )
+    }
+
+private val GymShapes =
+    Shapes(
+        extraSmall = RoundedCornerShape(12.dp),
+        small = RoundedCornerShape(12.dp),
+        medium = RoundedCornerShape(16.dp),
+        large = RoundedCornerShape(22.dp),
+        extraLarge = RoundedCornerShape(28.dp),
+    )
 
 @Composable
 fun JustAnotherGymAppTheme(

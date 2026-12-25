@@ -8,12 +8,13 @@ struct ActiveWorkoutDraftStore: Sendable {
         if let fileURL {
             self.fileURL = fileURL
         } else {
-            let base = (try? FileManager.default.url(
-                for: .applicationSupportDirectory,
-                in: .userDomainMask,
-                appropriateFor: nil,
-                create: true
-            )) ?? FileManager.default.temporaryDirectory
+            let base =
+                (try? FileManager.default.url(
+                    for: .applicationSupportDirectory,
+                    in: .userDomainMask,
+                    appropriateFor: nil,
+                    create: true
+                )) ?? FileManager.default.temporaryDirectory
             self.fileURL = base.appendingPathComponent("active-workout-draft.json")
         }
     }
@@ -47,6 +48,9 @@ struct ActiveWorkoutDraftStore: Sendable {
     /// Keeps the draft under another name, so that it is not restored into data it does not belong to.
     func setAside(at date: Date) {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
-        try? FileManager.default.moveItem(at: fileURL, to: StoreFiles.asideURL(for: fileURL, at: date))
+        try? FileManager.default.moveItem(
+            at: fileURL,
+            to: StoreFiles.asideURL(for: fileURL, at: date)
+        )
     }
 }

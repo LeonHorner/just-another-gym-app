@@ -18,9 +18,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** Line through [entries], oldest first, placed by date. The lowest weight is at the bottom edge. */
+/**
+ * Line through [entries], oldest first, placed by date. The lowest weight is at the bottom edge.
+ */
 @Composable
-internal fun BodyWeightLine(entries: List<BodyWeightEntry>, showsPoints: Boolean, modifier: Modifier = Modifier) {
+internal fun BodyWeightLine(
+    entries: List<BodyWeightEntry>,
+    showsPoints: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val lineColor = MaterialTheme.colorScheme.primary
     val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
     Canvas(modifier = modifier) {
@@ -33,7 +39,9 @@ internal fun BodyWeightLine(entries: List<BodyWeightEntry>, showsPoints: Boolean
         val width = size.width - 2 * padding
         val height = size.height - 2 * padding
         val points = entries.map { entry ->
-            val x = if (entries.size == 1) 0.5f else (entry.measuredAt.epochSecond - start).toFloat() / duration
+            val x =
+                if (entries.size == 1) 0.5f
+                else (entry.measuredAt.epochSecond - start).toFloat() / duration
             val y = if (range < 0.05) 0.5f else ((entry.weight - lowest) / range).toFloat()
             Offset(padding + x * width, padding + (1 - y) * height)
         }
@@ -43,11 +51,16 @@ internal fun BodyWeightLine(entries: List<BodyWeightEntry>, showsPoints: Boolean
                 drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
             }
         }
-        val path = Path().apply {
-            moveTo(points.first().x, points.first().y)
-            points.drop(1).forEach { lineTo(it.x, it.y) }
-        }
-        drawPath(path, lineColor, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        val path =
+            Path().apply {
+                moveTo(points.first().x, points.first().y)
+                points.drop(1).forEach { lineTo(it.x, it.y) }
+            }
+        drawPath(
+            path,
+            lineColor,
+            style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
         if (showsPoints) {
             points.forEach { drawCircle(lineColor, radius = 3.5.dp.toPx(), center = it) }
         } else {

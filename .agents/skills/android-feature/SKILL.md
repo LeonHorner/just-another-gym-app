@@ -34,7 +34,7 @@ description: Structure and conventions for Android app and Kotlin core code in J
 Run from `Android/`:
 
 ```sh
-./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+./gradlew --no-daemon spotlessCheck :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
 Every change to `Android/core` must pass `ProgressionSpecTests` against `spec/progression/cases.json` and `SpecAndBackupTests` against `spec/` and `Core/Tests/GymCoreTests/Fixtures/`.

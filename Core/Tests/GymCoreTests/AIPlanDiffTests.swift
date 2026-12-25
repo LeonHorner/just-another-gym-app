@@ -20,7 +20,13 @@ struct AIPlanDiffTests {
         AIPlanProposalDay(
             name: name,
             exercises: [
-                AIPlanProposalExercise(exerciseName: exercise.name, sets: 3, repMin: 8, repMax: 12, reason: "Keep")
+                AIPlanProposalExercise(
+                    exerciseName: exercise.name,
+                    sets: 3,
+                    repMin: 8,
+                    repMax: 12,
+                    reason: "Keep"
+                )
             ]
         )
     }
@@ -32,7 +38,10 @@ struct AIPlanDiffTests {
     ) -> AIPlanDiff {
         AIPlanProposalValidator.diff(
             proposal: AIPlanProposal(summary: "Review", days: proposed),
-            against: PlanVersion(createdAt: Date(timeIntervalSince1970: 1_800_000_000), days: current),
+            against: PlanVersion(
+                createdAt: Date(timeIntervalSince1970: 1_800_000_000),
+                days: current
+            ),
             exercises: exercises ?? [press, row, squat]
         )
     }

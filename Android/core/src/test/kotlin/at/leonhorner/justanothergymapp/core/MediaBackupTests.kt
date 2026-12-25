@@ -4,6 +4,13 @@ import at.leonhorner.justanothergymapp.core.export.BackupCodec
 import at.leonhorner.justanothergymapp.core.export.MediaBackup
 import at.leonhorner.justanothergymapp.core.export.MediaBackupException
 import at.leonhorner.justanothergymapp.core.export.MediaBackupFile
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.UUID
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
@@ -18,17 +25,9 @@ import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.util.UUID
-import java.util.zip.CRC32
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 class MediaBackupTests {
-    @TempDir
-    lateinit var folder: File
+    @TempDir lateinit var folder: File
 
     private val variantId = UUID.fromString("33333333-3333-3333-3333-333333333333")
     private val photoId = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
@@ -53,7 +52,7 @@ class MediaBackupTests {
                         size = bytes.size.toLong()
                         compressedSize = size
                         crc = CRC32().apply { update(bytes) }.value
-                    },
+                    }
                 )
                 zip.write(bytes)
                 zip.closeEntry()
@@ -66,10 +65,16 @@ class MediaBackupTests {
     @ValueSource(strings = ["stored.zip", "written-by-java.zip"])
     fun readsTheExampleArchivesOfTheSpecification(name: String) {
         MediaBackup.open(example(name)).use { backup ->
-            assertEquals(listOf(variantId), BackupCodec.decode(backup.document).variants.map { it.id })
+            assertEquals(
+                listOf(variantId),
+                BackupCodec.decode(backup.document).variants.map { it.id },
+            )
             assertEquals(listOf(photoId, videoId), backup.files.map { it.id })
             assertEquals(listOf(variantId, variantId), backup.files.map { it.variantId })
-            assertEquals(listOf("synthetic photo", "synthetic video"), backup.files.map { backup.text(it) })
+            assertEquals(
+                listOf("synthetic photo", "synthetic video"),
+                backup.files.map { backup.text(it) },
+            )
             assertEquals(listOf(15L, 15L), backup.files.map { backup.size(it) })
         }
     }
@@ -98,7 +103,10 @@ class MediaBackupTests {
 
         assertThrows(MediaBackupException.ContentChanged::class.java) {
             MediaBackup.write(
-                "{}", listOf(photo), { ByteArrayInputStream(versions.removeAt(0).toByteArray()) }, ByteArrayOutputStream(),
+                "{}",
+                listOf(photo),
+                { ByteArrayInputStream(versions.removeAt(0).toByteArray()) },
+                ByteArrayOutputStream(),
             )
         }
     }
@@ -114,7 +122,9 @@ class MediaBackupTests {
 
     @Test
     fun aCompressedArchiveIsUnsupported() {
-        assertThrows(MediaBackupException.Unsupported::class.java) { MediaBackup.open(example("compressed.zip")) }
+        assertThrows(MediaBackupException.Unsupported::class.java) {
+            MediaBackup.open(example("compressed.zip"))
+        }
     }
 
     @Test
@@ -141,7 +151,10 @@ class MediaBackupTests {
     fun aNewerVersionIsReportedWithItsNumber() {
         val file = archive("""{"formatVersion":2,"files":"changed"}""")
 
-        val error = assertThrows(MediaBackupException.UnsupportedVersion::class.java) { MediaBackup.open(file) }
+        val error =
+            assertThrows(MediaBackupException.UnsupportedVersion::class.java) {
+                MediaBackup.open(file)
+            }
 
         assertEquals(2, error.version)
     }
@@ -150,15 +163,24 @@ class MediaBackupTests {
     fun anImportAddsOnlyFilesThatAreNewAndWhoseVariantExists() {
         MediaBackup.open(example("stored.zip")).use { backup ->
             assertEquals(2, backup.filesToAdd(emptySet(), setOf(variantId)).size)
-            assertEquals(listOf(videoId), backup.filesToAdd(setOf(photoId), setOf(variantId)).map { it.id })
+            assertEquals(
+                listOf(videoId),
+                backup.filesToAdd(setOf(photoId), setOf(variantId)).map { it.id },
+            )
             assertTrue(backup.filesToAdd(emptySet(), emptySet()).isEmpty())
         }
     }
 
     @ParameterizedTest
     @CsvSource(
-        "jpg, true", "mp4, true", "abcdefghij, true",
-        "'', false", "abcdefghijk, false", "j.g, false", "a/b, false", "é, false",
+        "jpg, true",
+        "mp4, true",
+        "abcdefghij, true",
+        "'', false",
+        "abcdefghijk, false",
+        "j.g, false",
+        "a/b, false",
+        "é, false",
     )
     fun aFileExtensionHasOneToTenLettersOrDigits(fileExtension: String, isValid: Boolean) {
         assertEquals(isValid, MediaBackupFile.of(photoId, variantId, fileExtension) != null)
@@ -167,7 +189,10 @@ class MediaBackupTests {
     @Test
     fun theIdOfAStoredFileIsItsNameWithoutTheExtension() {
         assertEquals(photoId, MediaBackupFile.idOfStoredFile("$photoId.jpg"))
-        assertEquals(photoId, MediaBackupFile.idOfStoredFile("${photoId.toString().uppercase()}.jpg"))
+        assertEquals(
+            photoId,
+            MediaBackupFile.idOfStoredFile("${photoId.toString().uppercase()}.jpg"),
+        )
         assertNull(MediaBackupFile.idOfStoredFile("photo.jpg"))
         assertNull(MediaBackupFile.idOfStoredFile("1-1-1-1-1.jpg"))
     }
@@ -181,8 +206,16 @@ class MediaBackupTests {
 
     @Test
     fun theVersionMatchesTheSchema() {
-        val schema = Json.parseToJsonElement(RepoPaths.file("spec/media-backup.schema.json").readText()).jsonObject
-        val version = schema.getValue("properties").jsonObject.getValue("formatVersion").jsonObject.getValue("const")
+        val schema =
+            Json.parseToJsonElement(RepoPaths.file("spec/media-backup.schema.json").readText())
+                .jsonObject
+        val version =
+            schema
+                .getValue("properties")
+                .jsonObject
+                .getValue("formatVersion")
+                .jsonObject
+                .getValue("const")
 
         assertEquals(version.jsonPrimitive.int, MediaBackup.CURRENT_VERSION)
     }

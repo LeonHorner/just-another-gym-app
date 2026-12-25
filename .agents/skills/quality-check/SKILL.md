@@ -15,7 +15,7 @@ marking a pull request ready.
 |---|---|---|
 | Build without warnings | `swift build -Xswiftc -warnings-as-errors` | Fix the code; do not silence a warning without a comment explaining why the code is correct |
 | Tests, including progression cases | `swift test` | Fix the code or, if the expectation is wrong, the test with a stated reason |
-| Formatting (configuration in `.swift-format`; not yet enforced by CI) | `swift format lint --recursive Sources Tests` | `swift format --in-place --recursive Sources Tests` |
+| Formatting of `Core/` and `App/` (configuration in `.swift-format`), from the repository root | `swift format lint --strict --recursive Core App` | `swift format --in-place --recursive Core App` |
 
 ## App (macOS only)
 

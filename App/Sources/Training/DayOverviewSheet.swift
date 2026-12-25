@@ -33,13 +33,23 @@ struct DayOverviewSheet: View {
                                 Text(ex?.name ?? String(appLocalized: "Exercise"))
                                     .font(.body.weight(.medium))
                                     .strikethrough(item.isSkipped)
-                                    .foregroundStyle(item.isSkipped ? AnyShapeStyle(.secondaryText) : AnyShapeStyle(.primary))
-                                let done = item.sets.filter { $0.type == .working && $0.isCompleted }.count
+                                    .foregroundStyle(
+                                        item.isSkipped
+                                            ? AnyShapeStyle(.secondaryText)
+                                            : AnyShapeStyle(.primary)
+                                    )
+                                let done = item.sets.filter {
+                                    $0.type == .working && $0.isCompleted
+                                }.count
                                 let total = item.sets.filter { $0.type == .working }.count
                                 let progress = String(appLocalized: "\(done)/\(total) sets")
-                                Text(store.variantLabel(id: item.variantId).map { "\($0) · \(progress)" } ?? progress)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondaryText)
+                                Text(
+                                    store.variantLabel(id: item.variantId).map {
+                                        "\($0) · \(progress)"
+                                    } ?? progress
+                                )
+                                .font(.caption)
+                                .foregroundStyle(.secondaryText)
                             }
 
                             Spacer()
@@ -64,7 +74,9 @@ struct DayOverviewSheet: View {
                             viewModel.toggleSkip(exerciseIndex: index)
                         } label: {
                             Label(
-                                item.isSkipped ? String(appLocalized: "Restore") : String(appLocalized: "Skip"),
+                                item.isSkipped
+                                    ? String(appLocalized: "Restore")
+                                    : String(appLocalized: "Skip"),
                                 systemImage: item.isSkipped ? "arrow.uturn.backward" : "forward.end"
                             )
                         }
@@ -73,7 +85,10 @@ struct DayOverviewSheet: View {
                         Button {
                             substitutingIndex = index
                         } label: {
-                            Label(String(appLocalized: "Swap"), systemImage: "arrow.triangle.2.circlepath")
+                            Label(
+                                String(appLocalized: "Swap"),
+                                systemImage: "arrow.triangle.2.circlepath"
+                            )
                         }
                         .tint(.blue)
                     }
@@ -82,7 +97,10 @@ struct DayOverviewSheet: View {
                             Button {
                                 viewModel.splitSuperset(exerciseIndex: index)
                             } label: {
-                                Label(String(appLocalized: "Split"), systemImage: "link.badge.minus")
+                                Label(
+                                    String(appLocalized: "Split"),
+                                    systemImage: "link.badge.minus"
+                                )
                             }
                             .tint(.gray)
                         } else if viewModel.exercises.count >= 2 {
@@ -136,19 +154,23 @@ struct DayOverviewSheet: View {
                     viewModel.addExercise(exerciseId: exId, store: store)
                 }
             }
-            .sheet(item: Binding(
-                get: { substitutingIndex.map(IndexWrapper.init) },
-                set: { if $0 == nil { substitutingIndex = nil } }
-            )) { wrapper in
+            .sheet(
+                item: Binding(
+                    get: { substitutingIndex.map(IndexWrapper.init) },
+                    set: { if $0 == nil { substitutingIndex = nil } }
+                )
+            ) { wrapper in
                 AddExerciseSheet(title: String(appLocalized: "Substitute exercise")) { exId in
                     viewModel.substituteExercise(at: wrapper.index, with: exId, store: store)
                     substitutingIndex = nil
                 }
             }
-            .sheet(item: Binding(
-                get: { linkingSourceIndex.map(IndexWrapper.init) },
-                set: { if $0 == nil { linkingSourceIndex = nil } }
-            )) { wrapper in
+            .sheet(
+                item: Binding(
+                    get: { linkingSourceIndex.map(IndexWrapper.init) },
+                    set: { if $0 == nil { linkingSourceIndex = nil } }
+                )
+            ) { wrapper in
                 LinkSupersetSheet(viewModel: viewModel, sourceIndex: wrapper.index)
             }
         }

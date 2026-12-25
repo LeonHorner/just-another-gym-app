@@ -2,10 +2,10 @@
 
 package at.leonhorner.justanothergymapp.core.model
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.UseSerializers
 import java.time.Instant
 import java.util.UUID
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 
 /** Distinguishes warm-up sets (excluded from progression and statistics) from working sets. */
 @Serializable
@@ -29,7 +29,10 @@ data class WorkoutSet(
 @Serializable
 data class SessionExercise(
     val variantId: UUID,
-    /** Optional session-level superset group (allows ad-hoc pairing/splitting without changing the plan). */
+    /**
+     * Optional session-level superset group (allows ad-hoc pairing/splitting without changing the
+     * plan).
+     */
     val supersetGroup: Int? = null,
     val note: String? = null,
     val sets: List<WorkoutSet> = emptyList(),
@@ -63,15 +66,16 @@ data class GymDataSnapshot(
     val bodyWeights: List<BodyWeightEntry> = emptyList(),
 ) {
     /**
-     * The same data with the first entry of every id. Only a damaged or handmade file repeats an id, and a
-     * second object under the same id would break lookups by id.
+     * The same data with the first entry of every id. Only a damaged or handmade file repeats an
+     * id, and a second object under the same id would break lookups by id.
      */
-    fun keepingFirstEntryOfEachId(): GymDataSnapshot = copy(
-        gyms = gyms.distinctBy { it.id },
-        exercises = exercises.distinctBy { it.id },
-        variants = variants.distinctBy { it.id },
-        plans = plans.distinctBy { it.id },
-        sessions = sessions.distinctBy { it.id },
-        bodyWeights = bodyWeights.distinctBy { it.id },
-    )
+    fun keepingFirstEntryOfEachId(): GymDataSnapshot =
+        copy(
+            gyms = gyms.distinctBy { it.id },
+            exercises = exercises.distinctBy { it.id },
+            variants = variants.distinctBy { it.id },
+            plans = plans.distinctBy { it.id },
+            sessions = sessions.distinctBy { it.id },
+            bodyWeights = bodyWeights.distinctBy { it.id },
+        )
 }

@@ -30,9 +30,14 @@ struct AIExchangeSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(String(appLocalized: "Share your plan and recent history with any AI assistant you choose. The app never sends data automatically."))
-                        .font(.footnote)
-                        .foregroundStyle(.secondaryText)
+                    Text(
+                        String(
+                            appLocalized:
+                                "Share your plan and recent history with any AI assistant you choose. The app never sends data automatically."
+                        )
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondaryText)
                     LabeledTextField(
                         title: String(appLocalized: "Request for AI (optional)"),
                         placeholder: String(appLocalized: "e.g., focus on upper back"),
@@ -44,8 +49,11 @@ struct AIExchangeSheet: View {
                         item: exportText,
                         subject: Text(String(appLocalized: "Training plan review request"))
                     ) {
-                        Label(String(appLocalized: "Export for AI"), systemImage: "square.and.arrow.up")
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                        Label(
+                            String(appLocalized: "Export for AI"),
+                            systemImage: "square.and.arrow.up"
+                        )
+                        .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
                 } header: {
@@ -64,7 +72,9 @@ struct AIExchangeSheet: View {
                         Button(String(appLocalized: "Validate")) {
                             validatePastedProposal()
                         }
-                        .disabled(pastedJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(
+                            pastedJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        )
                     }
 
                     TextEditor(text: $pastedJSON)
@@ -99,8 +109,11 @@ struct AIExchangeSheet: View {
                         Button {
                             applyProposal(proposal)
                         } label: {
-                            Label(String(appLocalized: "Apply as new plan version"), systemImage: "checkmark.circle.fill")
-                                .frame(maxWidth: .infinity, minHeight: 44)
+                            Label(
+                                String(appLocalized: "Apply as new plan version"),
+                                systemImage: "checkmark.circle.fill"
+                            )
+                            .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .buttonStyle(.borderedProminent)
 
@@ -115,7 +128,8 @@ struct AIExchangeSheet: View {
             }
             .dismissibleKeyboard()
             .navigationTitle(
-                plan == nil ? String(appLocalized: "Create with AI") : String(appLocalized: "Adapt with AI")
+                plan == nil
+                    ? String(appLocalized: "Create with AI") : String(appLocalized: "Adapt with AI")
             )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -134,7 +148,9 @@ struct AIExchangeSheet: View {
                 Text(change.exerciseName)
                     .font(.subheadline.weight(.medium))
             }
-            if let oldSummary = change.oldSummary, let newSummary = change.newSummary, oldSummary != newSummary {
+            if let oldSummary = change.oldSummary, let newSummary = change.newSummary,
+                oldSummary != newSummary
+            {
                 Text("\(oldSummary) → \(newSummary)")
                     .font(.caption)
                     .foregroundStyle(.secondaryText)
@@ -205,7 +221,10 @@ struct AIExchangeSheet: View {
         if let plan {
             store.appendPlanVersion(applied.planVersion, toPlan: plan.id)
         } else {
-            let created = store.createPlan(name: String(appLocalized: "AI-assisted plan"), initialVersion: applied.planVersion)
+            let created = store.createPlan(
+                name: String(appLocalized: "AI-assisted plan"),
+                initialVersion: applied.planVersion
+            )
             store.setActivePlan(created.id)
         }
         dismiss()

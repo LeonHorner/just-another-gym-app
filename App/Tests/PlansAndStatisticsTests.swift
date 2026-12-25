@@ -18,14 +18,24 @@ struct PlansAndStatisticsTests {
         let v1 = PlanVersion(
             createdAt: fixedNow.addingTimeInterval(-14 * 86_400),
             reason: "Initial",
-            days: [TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: ex.id, sets: 3, repRange: .hypertrophy)])]
+            days: [
+                TrainingDay(
+                    name: "Push",
+                    exercises: [PlanExercise(exerciseId: ex.id, sets: 3, repRange: .hypertrophy)]
+                )
+            ]
         )
         let plan = store.createPlan(name: "Push / Pull", initialVersion: v1)
 
         let v2 = PlanVersion(
             createdAt: fixedNow,
             reason: "Added volume",
-            days: [TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: ex.id, sets: 4, repRange: .strength)])]
+            days: [
+                TrainingDay(
+                    name: "Push",
+                    exercises: [PlanExercise(exerciseId: ex.id, sets: 4, repRange: .strength)]
+                )
+            ]
         )
         store.appendPlanVersion(v2, toPlan: plan.id)
 
@@ -44,15 +54,24 @@ struct PlansAndStatisticsTests {
         let v1 = PlanVersion(
             createdAt: fixedNow.addingTimeInterval(-7 * 86_400),
             reason: "v1",
-            days: [TrainingDay(name: "Pull", exercises: [PlanExercise(exerciseId: ex.id, sets: 3, repRange: .hypertrophy)])]
+            days: [
+                TrainingDay(
+                    name: "Pull",
+                    exercises: [PlanExercise(exerciseId: ex.id, sets: 3, repRange: .hypertrophy)]
+                )
+            ]
         )
         let plan = store.createPlan(name: "Upper", initialVersion: v1)
 
         let json = """
-        {"formatVersion":1,"summary":"Add curls","days":[{"name":"Pull","exercises":[{"exerciseName":"Row","sets":3,"repMin":8,"repMax":12,"reason":"Keep"},{"exerciseName":"Curl","sets":3,"repMin":10,"repMax":15,"reason":"More arm work"}]}]}
-        """
+            {"formatVersion":1,"summary":"Add curls","days":[{"name":"Pull","exercises":[{"exerciseName":"Row","sets":3,"repMin":8,"repMax":12,"reason":"Keep"},{"exerciseName":"Curl","sets":3,"repMin":10,"repMax":15,"reason":"More arm work"}]}]}
+            """
         let proposal = try AIPlanProposalValidator.parseAndValidate(json)
-        let applied = AIPlanProposalValidator.apply(proposal: proposal, existingExercises: store.snapshot.exercises, createdAt: fixedNow)
+        let applied = AIPlanProposalValidator.apply(
+            proposal: proposal,
+            existingExercises: store.snapshot.exercises,
+            createdAt: fixedNow
+        )
         for added in applied.newExercises { store.saveExercise(added) }
         store.appendPlanVersion(applied.planVersion, toPlan: plan.id)
 
@@ -71,7 +90,12 @@ struct PlansAndStatisticsTests {
         let v1 = PlanVersion(
             createdAt: fixedNow,
             reason: "Strength focus",
-            days: [TrainingDay(name: "Legs", exercises: [PlanExercise(exerciseId: ex.id, sets: 4, repRange: custom)])]
+            days: [
+                TrainingDay(
+                    name: "Legs",
+                    exercises: [PlanExercise(exerciseId: ex.id, sets: 4, repRange: custom)]
+                )
+            ]
         )
         let plan = store.createPlan(name: "Strength", initialVersion: v1)
 

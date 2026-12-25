@@ -43,7 +43,11 @@ struct HealthKitClient: HealthClient {
             let configuration = HKWorkoutConfiguration()
             configuration.activityType = .traditionalStrengthTraining
             configuration.locationType = .indoor
-            let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
+            let builder = HKWorkoutBuilder(
+                healthStore: store,
+                configuration: configuration,
+                device: .local()
+            )
             try await builder.beginCollection(at: workout.start)
             var metadata = recordMetadata(workout.recordId)
             metadata[HKMetadataKeyWorkoutBrandName] = workout.title
@@ -96,13 +100,20 @@ struct HealthKitClient: HealthClient {
     }
 
     func deleteBodyWeight(entryId: UUID) async throws {
-        try await perform { try await delete(weightType, recordId: HealthRecordId.bodyWeight(entryId)) }
+        try await perform {
+            try await delete(weightType, recordId: HealthRecordId.bodyWeight(entryId))
+        }
     }
 
     func bodyWeights(since start: Date) async throws -> [HealthBodyWeight] {
         try await perform {
             let query = HKSampleQueryDescriptor(
-                predicates: [.quantitySample(type: weightType, predicate: HKQuery.predicateForSamples(withStart: start, end: nil))],
+                predicates: [
+                    .quantitySample(
+                        type: weightType,
+                        predicate: HKQuery.predicateForSamples(withStart: start, end: nil)
+                    )
+                ],
                 sortDescriptors: [SortDescriptor(\.startDate)]
             )
             return try await query.result(for: store).map { sample in
@@ -146,7 +157,8 @@ struct HealthKitClient: HealthClient {
         do {
             return try await work()
         } catch let error as HKError
-            where error.code == .errorAuthorizationDenied || error.code == .errorAuthorizationNotDetermined
+            where error.code == .errorAuthorizationDenied
+            || error.code == .errorAuthorizationNotDetermined
         {
             throw HealthProblem.denied
         } catch {

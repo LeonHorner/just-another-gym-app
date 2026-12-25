@@ -14,13 +14,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 sealed class PendingWorkoutStart {
-    data class PlanDay(val planVersionId: UUID, val day: TrainingDay, val gymId: UUID?) : PendingWorkoutStart()
+    data class PlanDay(val planVersionId: UUID, val day: TrainingDay, val gymId: UUID?) :
+        PendingWorkoutStart()
+
     data class Free(val gymId: UUID?, val title: String) : PendingWorkoutStart()
 }
 
 /**
- * Coordinates the single active workout controller, rest timer, draft persistence,
- * and persistent Foreground Service notification across Activity recreations and process kills.
+ * Coordinates the single active workout controller, rest timer, draft persistence, and persistent
+ * Foreground Service notification across Activity recreations and process kills.
  */
 class ActiveWorkoutSessionManager(
     private val context: Context,
@@ -49,7 +51,10 @@ class ActiveWorkoutSessionManager(
 
     private val _restFinishedInAppCount = MutableStateFlow(0)
 
-    /** Counts rests that ended while the app was open. Those are signaled in the app instead of by an alert. */
+    /**
+     * Counts rests that ended while the app was open. Those are signaled in the app instead of by
+     * an alert.
+     */
     val restFinishedInAppCount: StateFlow<Int> = _restFinishedInAppCount.asStateFlow()
 
     private var isAppInForeground = false
@@ -110,12 +115,13 @@ class ActiveWorkoutSessionManager(
         val controller = _activeController.value ?: return
         val session = controller.saveSession(store)
         clearActiveSession()
-        _completedWorkout.value = CompletedWorkout.from(
-            session = session,
-            title = controller.state.value.title,
-            snapshot = store.state.value.snapshot,
-            layout = controller.workoutLayout(),
-        )
+        _completedWorkout.value =
+            CompletedWorkout.from(
+                session = session,
+                title = controller.state.value.title,
+                snapshot = store.state.value.snapshot,
+                layout = controller.workoutLayout(),
+            )
     }
 
     fun dismissCompletedWorkout() {
@@ -147,10 +153,17 @@ class ActiveWorkoutSessionManager(
         lastFinishedCount = timerSnap.finishedAnnouncementCount
         if (hasNewlyFinished && isAppInForeground) _restFinishedInAppCount.value += 1
         val notifSnap = controller.currentNotificationSnapshot(store)
-        WorkoutNotificationService.update(context, notifSnap, timerSnap.state, playFinishedAlert = hasNewlyFinished && !isAppInForeground)
+        WorkoutNotificationService.update(
+            context,
+            notifSnap,
+            timerSnap.state,
+            playFinishedAlert = hasNewlyFinished && !isAppInForeground,
+        )
     }
 
-    /** Starts a rest with the duration of the current exercise, for example after one was skipped. */
+    /**
+     * Starts a rest with the duration of the current exercise, for example after one was skipped.
+     */
     fun startManualRest() {
         _activeController.value?.manualRestEvent(store)?.let(::startRest)
     }
@@ -163,22 +176,29 @@ class ActiveWorkoutSessionManager(
             _showNotificationRationale.value = true
         }
         restTimer.startTimer(
-            context = RestTimerContext(
-                exerciseName = event.exerciseName,
-                setLabel = event.nextSetLabel,
-                targetSummary = event.targetSummary,
-            ),
+            context =
+                RestTimerContext(
+                    exerciseName = event.exerciseName,
+                    setLabel = event.nextSetLabel,
+                    targetSummary = event.targetSummary,
+                ),
             seconds = event.restSeconds,
         )
     }
 
     private fun launch(request: PendingWorkoutStart) {
-        val controller = when (request) {
-            is PendingWorkoutStart.PlanDay ->
-                ActiveWorkoutController.startPlanDay(request.day, request.planVersionId, request.gymId, store)
-            is PendingWorkoutStart.Free ->
-                ActiveWorkoutController.startFreeWorkout(request.title, request.gymId, store)
-        }
+        val controller =
+            when (request) {
+                is PendingWorkoutStart.PlanDay ->
+                    ActiveWorkoutController.startPlanDay(
+                        request.day,
+                        request.planVersionId,
+                        request.gymId,
+                        store,
+                    )
+                is PendingWorkoutStart.Free ->
+                    ActiveWorkoutController.startFreeWorkout(request.title, request.gymId, store)
+            }
         attach(controller)
         _activeController.value = controller
         _isWorkoutScreenOpen.value = true

@@ -46,12 +46,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.export.BackupMergePreview
@@ -82,13 +82,13 @@ import at.leonhorner.justanothergymapp.ui.health.HealthSettingsSheet
 import at.leonhorner.justanothergymapp.ui.training.WorkoutHistorySheet
 import java.io.File
 import java.io.InputStream
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @Composable
 fun SettingsScreen(
@@ -115,7 +115,8 @@ fun SettingsScreen(
     var showDeleteWorkoutsDialog by remember { mutableStateOf(false) }
     var showDeletePlansDialog by remember { mutableStateOf(false) }
     val backupDateFormatter = remember {
-        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withZone(ZoneId.systemDefault())
     }
     var showDeleteAllDialog by remember { mutableStateOf(false) }
     val appVersion = remember {
@@ -123,41 +124,50 @@ fun SettingsScreen(
         "${info.versionName} (${info.longVersionCode})"
     }
 
-    val exportBackupLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                val json = store.exportBackupJson()
-                val output = context.contentResolver.openOutputStream(uri) ?: error("Could not write file.")
-                output.use { it.write(json.toByteArray(Charsets.UTF_8)) }
-            }.onSuccess {
-                preferences.setLastBackup(store.now())
-                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_backup_exported)) }
-            }.onFailure { err ->
-                backupError = err.message ?: context.getString(R.string.settings_backup_error)
-            }
-        }
-    }
-
-    val importBackupLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                isReadingBackup = true
-                try {
-                    backupPreview = readBackup(context, store, uri)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    importDirectory(context).deleteRecursively()
-                    backupError = mediaBackupProblem(context, e)
+    val exportBackupLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/json")
+        ) { uri ->
+            if (uri != null) {
+                runCatching {
+                    val json = store.exportBackupJson()
+                    val output =
+                        context.contentResolver.openOutputStream(uri)
+                            ?: error("Could not write file.")
+                    output.use { it.write(json.toByteArray(Charsets.UTF_8)) }
                 }
-                isReadingBackup = false
+                    .onSuccess {
+                        preferences.setLastBackup(store.now())
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.settings_backup_exported)
+                            )
+                        }
+                    }
+                    .onFailure { err ->
+                        backupError =
+                            err.message ?: context.getString(R.string.settings_backup_error)
+                    }
             }
         }
-    }
+
+    val importBackupLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    isReadingBackup = true
+                    try {
+                        backupPreview = readBackup(context, store, uri)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        importDirectory(context).deleteRecursively()
+                        backupError = mediaBackupProblem(context, e)
+                    }
+                    isReadingBackup = false
+                }
+            }
+        }
 
     LaunchedEffect(openBackupImportTrigger) {
         if (openBackupImportTrigger) {
@@ -166,12 +176,13 @@ fun SettingsScreen(
         }
     }
 
-    val hasAnyData = state.snapshot.sessions.isNotEmpty() ||
-        state.snapshot.plans.isNotEmpty() ||
-        state.snapshot.exercises.isNotEmpty() ||
-        state.snapshot.variants.isNotEmpty() ||
-        state.snapshot.gyms.isNotEmpty() ||
-        state.snapshot.bodyWeights.isNotEmpty()
+    val hasAnyData =
+        state.snapshot.sessions.isNotEmpty() ||
+            state.snapshot.plans.isNotEmpty() ||
+            state.snapshot.exercises.isNotEmpty() ||
+            state.snapshot.variants.isNotEmpty() ||
+            state.snapshot.gyms.isNotEmpty() ||
+            state.snapshot.bodyWeights.isNotEmpty()
 
     Scaffold(
         // The surrounding screen already keeps the content clear of the system bars.
@@ -180,9 +191,7 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -193,7 +202,10 @@ fun SettingsScreen(
                     contentPadding = PaddingValues(0.dp),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(stringResource(R.string.settings_default_weight_unit), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(R.string.settings_default_weight_unit),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
                         Spacer(Modifier.height(10.dp))
                         GymSegmentedSelector(
                             options = WeightUnit.entries,
@@ -210,15 +222,15 @@ fun SettingsScreen(
                     }
                     SettingsDivider()
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .toggleable(
-                                value = state.showRIRColumn,
-                                role = Role.Switch,
-                                onValueChange = { store.setShowRIRColumn(it) },
-                            )
-                            .heightIn(min = 56.dp)
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .toggleable(
+                                    value = state.showRIRColumn,
+                                    role = Role.Switch,
+                                    onValueChange = { store.setShowRIRColumn(it) },
+                                )
+                                .heightIn(min = 56.dp)
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -267,7 +279,9 @@ fun SettingsScreen(
 
             // Appearance & Language
             item {
-                GymSectionCard(header = stringResource(R.string.settings_section_appearance_language)) {
+                GymSectionCard(
+                    header = stringResource(R.string.settings_section_appearance_language)
+                ) {
                     Text(
                         text = stringResource(R.string.settings_appearance),
                         style = MaterialTheme.typography.bodyLarge,
@@ -308,9 +322,14 @@ fun SettingsScreen(
 
             // Backup & Data
             item {
-                // States what a backup made now would add. It is shown where the backup is made and nowhere
+                // States what a backup made now would add. It is shown where the backup is made and
+                // nowhere
                 // else, so that it informs without reminding.
-                val notInBackup = BackupStatus.workoutsNotInBackup(state.snapshot.sessions, prefState.lastBackupAt)
+                val notInBackup =
+                    BackupStatus.workoutsNotInBackup(
+                        state.snapshot.sessions,
+                        prefState.lastBackupAt,
+                    )
                 GymSectionCard(
                     header = stringResource(R.string.settings_section_backup),
                     footer = stringResource(R.string.settings_backup_media_hint),
@@ -326,17 +345,28 @@ fun SettingsScreen(
                     SettingsActionRow(
                         icon = Icons.Filled.FileUpload,
                         label = stringResource(R.string.settings_export_backup),
-                        subtitle = listOfNotNull(
-                            prefState.lastBackupAt?.let {
-                                stringResource(R.string.settings_last_backup, backupDateFormatter.format(it))
-                            } ?: stringResource(R.string.settings_last_backup_none),
-                            if (notInBackup > 0) {
-                                pluralStringResource(R.plurals.settings_not_in_backup, notInBackup, notInBackup)
-                            } else {
-                                null
-                            },
-                        ).joinToString("\n"),
-                        onClick = { exportBackupLauncher.launch(BackupSharing.fileName(store.now())) },
+                        subtitle =
+                            listOfNotNull(
+                                    prefState.lastBackupAt?.let {
+                                        stringResource(
+                                            R.string.settings_last_backup,
+                                            backupDateFormatter.format(it),
+                                        )
+                                    } ?: stringResource(R.string.settings_last_backup_none),
+                                    if (notInBackup > 0) {
+                                        pluralStringResource(
+                                            R.plurals.settings_not_in_backup,
+                                            notInBackup,
+                                            notInBackup,
+                                        )
+                                    } else {
+                                        null
+                                    },
+                                )
+                                .joinToString("\n"),
+                        onClick = {
+                            exportBackupLauncher.launch(BackupSharing.fileName(store.now()))
+                        },
                     )
                     SettingsDivider()
                     SettingsActionRow(
@@ -344,10 +374,19 @@ fun SettingsScreen(
                         label = stringResource(R.string.settings_share_backup),
                         onClick = {
                             runCatching {
-                                context.startActivity(BackupSharing.chooser(context, store.exportBackupJson(), store.now()))
-                            }.onFailure { err ->
-                                backupError = err.message ?: context.getString(R.string.settings_backup_error)
+                                context.startActivity(
+                                    BackupSharing.chooser(
+                                        context,
+                                        store.exportBackupJson(),
+                                        store.now(),
+                                    )
+                                )
                             }
+                                .onFailure { err ->
+                                    backupError =
+                                        err.message
+                                            ?: context.getString(R.string.settings_backup_error)
+                                }
                         },
                     )
                     SettingsDivider()
@@ -360,9 +399,13 @@ fun SettingsScreen(
                     SettingsActionRow(
                         icon = Icons.Filled.FileDownload,
                         label = stringResource(R.string.settings_import_backup),
-                        subtitle = if (isReadingBackup) stringResource(R.string.settings_reading_backup) else null,
+                        subtitle =
+                            if (isReadingBackup) stringResource(R.string.settings_reading_backup)
+                            else null,
                         enabled = !isReadingBackup,
-                        onClick = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
+                        onClick = {
+                            importBackupLauncher.launch(arrayOf("application/json", "*/*"))
+                        },
                     )
                 }
             }
@@ -449,7 +492,11 @@ fun SettingsScreen(
     }
 
     if (showHealthSheet && health != null) {
-        HealthSettingsSheet(health, state.snapshot.bodyWeights.isNotEmpty(), onDismiss = { showHealthSheet = false })
+        HealthSettingsSheet(
+            health,
+            state.snapshot.bodyWeights.isNotEmpty(),
+            onDismiss = { showHealthSheet = false },
+        )
     }
 
     if (showWorkoutsSheet) {
@@ -457,7 +504,11 @@ fun SettingsScreen(
     }
 
     if (showMediaBackupSheet) {
-        MediaBackupSheet(store = store, preferences = preferences, onDismiss = { showMediaBackupSheet = false })
+        MediaBackupSheet(
+            store = store,
+            preferences = preferences,
+            onDismiss = { showMediaBackupSheet = false },
+        )
     }
 
     backupPreview?.let { pending ->
@@ -468,7 +519,11 @@ fun SettingsScreen(
                 // A failed import is reported by the store.
                 if (store.importBackup(pending.preview.document.snapshot, pending.media) != null) {
                     store.localizeStandardExercises(useGerman = AppFormatting.isGermanLocale())
-                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_backup_imported)) }
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            context.getString(R.string.settings_backup_imported)
+                        )
+                    }
                 }
                 importDirectory(context).deleteRecursively()
                 backupPreview = null
@@ -502,7 +557,11 @@ fun SettingsScreen(
             onConfirm = {
                 store.deleteAllSessions()
                 showDeleteWorkoutsDialog = false
-                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_deleted_workouts)) }
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        context.getString(R.string.settings_deleted_workouts)
+                    )
+                }
             },
             onDismiss = { showDeleteWorkoutsDialog = false },
         )
@@ -517,7 +576,11 @@ fun SettingsScreen(
             onConfirm = {
                 store.deleteAllPlans()
                 showDeletePlansDialog = false
-                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_deleted_plans)) }
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        context.getString(R.string.settings_deleted_plans)
+                    )
+                }
             },
             onDismiss = { showDeletePlansDialog = false },
         )
@@ -533,15 +596,16 @@ fun SettingsScreen(
                 store.deleteAllData()
                 store.addStandardExercises(useGerman = AppFormatting.isGermanLocale())
                 showDeleteAllDialog = false
-                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_deleted_all)) }
+                scope.launch {
+                    snackbarHostState.showSnackbar(context.getString(R.string.settings_deleted_all))
+                }
             },
             onDismiss = { showDeleteAllDialog = false },
         )
     }
 }
 
-@Composable
-private fun SettingsDivider() = GymSectionDivider(inset = 64.dp, verticalPadding = 0.dp)
+@Composable private fun SettingsDivider() = GymSectionDivider(inset = 64.dp, verticalPadding = 0.dp)
 
 /** A backup that was read and waits for the confirmation of the user. */
 private class PendingBackupImport(val preview: BackupMergePreview, val media: UnpackedMediaBackup?)
@@ -550,12 +614,17 @@ private fun importDirectory(context: Context): File = File(context.cacheDir, "me
 
 /** Reads both kinds of backup. An archive is copied first, because reading it needs a file. */
 private suspend fun readBackup(context: Context, store: GymStore, uri: Uri): PendingBackupImport {
-    fun open(): InputStream = context.contentResolver.openInputStream(uri) ?: error("Could not read file.")
-    val isArchive = withContext(Dispatchers.IO) {
-        open().use { MediaBackup.isArchive(byteArrayOf(it.read().toByte(), it.read().toByte())) }
-    }
+    fun open(): InputStream =
+        context.contentResolver.openInputStream(uri) ?: error("Could not read file.")
+    val isArchive =
+        withContext(Dispatchers.IO) {
+            open().use {
+                MediaBackup.isArchive(byteArrayOf(it.read().toByte(), it.read().toByte()))
+            }
+        }
     if (!isArchive) {
-        val raw = withContext(Dispatchers.IO) { open().use { it.readBytes().toString(Charsets.UTF_8) } }
+        val raw =
+            withContext(Dispatchers.IO) { open().use { it.readBytes().toString(Charsets.UTF_8) } }
         return PendingBackupImport(store.previewBackup(raw), null)
     }
     val directory = importDirectory(context)
@@ -585,31 +654,38 @@ private fun SettingsActionRow(
     GymListRow(
         title = label,
         subtitle = subtitle,
-        titleColor = when {
-            !enabled -> disabledColor
-            isDestructive -> colors.error
-            else -> colors.onSurface
-        },
+        titleColor =
+            when {
+                !enabled -> disabledColor
+                isDestructive -> colors.error
+                else -> colors.onSurface
+            },
         enabled = enabled,
         onClick = onClick,
         leading = {
             GymIconBadge(
                 icon = icon,
-                containerColor = when {
-                    !enabled -> colors.surfaceVariant
-                    isDestructive -> colors.errorContainer
-                    else -> colors.primaryContainer
-                },
-                contentColor = when {
-                    !enabled -> disabledColor
-                    isDestructive -> colors.onErrorContainer
-                    else -> colors.primary
-                },
+                containerColor =
+                    when {
+                        !enabled -> colors.surfaceVariant
+                        isDestructive -> colors.errorContainer
+                        else -> colors.primaryContainer
+                    },
+                contentColor =
+                    when {
+                        !enabled -> disabledColor
+                        isDestructive -> colors.onErrorContainer
+                        else -> colors.primary
+                    },
             )
         },
         trailing = {
             if (trailing != null) {
-                Text(trailing, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(
+                    trailing,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
                 GymChevron()
             }
         },

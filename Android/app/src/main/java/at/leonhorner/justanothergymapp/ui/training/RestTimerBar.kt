@@ -37,8 +37,8 @@ import at.leonhorner.justanothergymapp.training.RestTimerState
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 
 /**
- * Rest countdown, "Rest finished" state, or a button to start a rest manually.
- * [manualRestSeconds] is `null` while a manual rest is not offered.
+ * Rest countdown, "Rest finished" state, or a button to start a rest manually. [manualRestSeconds]
+ * is `null` while a manual rest is not offered.
  */
 @Composable
 fun RestTimerBar(
@@ -49,45 +49,54 @@ fun RestTimerBar(
     onDismiss: () -> Unit,
 ) {
     when (snapshot.state) {
-        is RestTimerState.Idle -> if (manualRestSeconds != null) {
-            TextButton(
-                onClick = onStart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .heightIn(min = 48.dp),
-            ) {
-                Icon(Icons.Filled.Timer, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.workout_start_rest, AppFormatting.formatCountdown(manualRestSeconds)))
+        is RestTimerState.Idle ->
+            if (manualRestSeconds != null) {
+                TextButton(
+                    onClick = onStart,
+                    modifier =
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp),
+                ) {
+                    Icon(Icons.Filled.Timer, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(
+                            R.string.workout_start_rest,
+                            AppFormatting.formatCountdown(manualRestSeconds),
+                        )
+                    )
+                }
             }
-        }
-        is RestTimerState.Running -> TimerSurface(
-            icon = Icons.Filled.Timer,
-            status = AppFormatting.formatCountdown(snapshot.remainingSeconds),
-            containerColor = GymThemeTokens.SolidGreen,
-            contentColor = Color.White,
-            adjustments = listOf(-15, 15),
-            dismissLabel = stringResource(R.string.workout_skip),
-            onAdjust = onAdjust,
-            onDismiss = onDismiss,
-        )
-        is RestTimerState.Finished -> TimerSurface(
-            icon = Icons.Filled.CheckCircle,
-            status = stringResource(R.string.workout_rest_finished),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            adjustments = listOf(15, 30),
-            dismissLabel = stringResource(R.string.workout_dismiss),
-            onAdjust = onAdjust,
-            onDismiss = onDismiss,
-            modifier = Modifier.attentionPulse(active = true),
-            statusModifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-        )
+        is RestTimerState.Running ->
+            TimerSurface(
+                icon = Icons.Filled.Timer,
+                status = AppFormatting.formatCountdown(snapshot.remainingSeconds),
+                containerColor = GymThemeTokens.SolidGreen,
+                contentColor = Color.White,
+                adjustments = listOf(-15, 15),
+                dismissLabel = stringResource(R.string.workout_skip),
+                onAdjust = onAdjust,
+                onDismiss = onDismiss,
+            )
+        is RestTimerState.Finished ->
+            TimerSurface(
+                icon = Icons.Filled.CheckCircle,
+                status = stringResource(R.string.workout_rest_finished),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                adjustments = listOf(15, 30),
+                dismissLabel = stringResource(R.string.workout_dismiss),
+                onAdjust = onAdjust,
+                onDismiss = onDismiss,
+                modifier = Modifier.attentionPulse(active = true),
+                statusModifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            )
     }
 }
 
-/** One row when everything fits, otherwise the buttons wrap below the status so that it is never truncated. */
+/**
+ * One row when everything fits, otherwise the buttons wrap below the status so that it is never
+ * truncated.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TimerSurface(
@@ -107,10 +116,8 @@ private fun TimerSurface(
         color = containerColor,
         contentColor = contentColor,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .then(modifier),
+        modifier =
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).then(modifier),
     ) {
         FlowRow(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -118,9 +125,7 @@ private fun TimerSurface(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .align(Alignment.CenterVertically)
-                    .padding(vertical = 8.dp),
+                modifier = Modifier.align(Alignment.CenterVertically).padding(vertical = 8.dp),
             ) {
                 Icon(icon, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
@@ -136,7 +141,9 @@ private fun TimerSurface(
                         Text(if (seconds < 0) "−${-seconds} s" else "+$seconds s")
                     }
                 }
-                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = dismissLabel) }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Filled.Close, contentDescription = dismissLabel)
+                }
             }
         }
     }

@@ -52,7 +52,7 @@ only their `PROJECT.md`.
 - Core: `swift build` and `swift test` in `Core/`.
 - App (macOS only): `xcodegen generate --spec App/project.yml`, then build with
   `xcodebuild` as described in the [quality-check skill](.agents/skills/quality-check/SKILL.md).
-- Android: `./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
+- Android: `./gradlew --no-daemon spotlessCheck :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
   in `Android/`.
 - Spec: every file in `spec/` is valid JSON; progression cases run in the Core
   and Android core tests.

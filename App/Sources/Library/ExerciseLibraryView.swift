@@ -32,15 +32,21 @@ struct ExerciseLibraryView: View {
                             NavigationLink {
                                 ExerciseDetailView(exerciseId: exercise.id)
                             } label: {
-                                let variantCount = store.snapshot.variants.filter { $0.exerciseId == exercise.id }.count
+                                let variantCount = store.snapshot.variants.filter {
+                                    $0.exerciseId == exercise.id
+                                }.count
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(exercise.name)
                                         .font(.body.weight(.medium))
                                     HStack(spacing: 8) {
                                         if !exercise.primaryMuscles.isEmpty {
-                                            Text(AppFormatting.localizedMusclesJoined(exercise.primaryMuscles))
-                                                .font(.caption)
-                                                .foregroundStyle(.secondaryText)
+                                            Text(
+                                                AppFormatting.localizedMusclesJoined(
+                                                    exercise.primaryMuscles
+                                                )
+                                            )
+                                            .font(.caption)
+                                            .foregroundStyle(.secondaryText)
                                         }
                                         Text("·")
                                             .font(.caption)
@@ -72,7 +78,10 @@ struct ExerciseLibraryView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(String(appLocalized: "Exercises"))
-            .searchable(text: $searchText, prompt: String(appLocalized: "Search exercises or muscles"))
+            .searchable(
+                text: $searchText,
+                prompt: String(appLocalized: "Search exercises or muscles")
+            )
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
@@ -96,7 +105,12 @@ struct ExerciseLibraryView: View {
                 }
                 Button(String(appLocalized: "Cancel"), role: .cancel) {}
             } message: { _ in
-                Text(String(appLocalized: "The exercise and all its variants will be permanently removed. Logged sets stay in your history without the exercise name."))
+                Text(
+                    String(
+                        appLocalized:
+                            "The exercise and all its variants will be permanently removed. Logged sets stay in your history without the exercise name."
+                    )
+                )
             }
             .sheet(isPresented: $showAddExercise) {
                 ExerciseFormView(exercise: nil)

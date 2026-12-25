@@ -43,7 +43,10 @@ struct WeightConversionTests {
 
     // MARK: - Conversion
 
-    @Test("shows the same weight in the other unit", arguments: [(80.0, 176.4), (62.5, 137.8), (0, 0), (20, 44.1)])
+    @Test(
+        "shows the same weight in the other unit",
+        arguments: [(80.0, 176.4), (62.5, 137.8), (0, 0), (20, 44.1)]
+    )
     func kilogramsShownInPounds(kilograms: Double, expected: Double) {
         #expect(WeightUnit.lb.value(fromKilograms: kilograms) == expected)
         #expect(WeightUnit.kg.value(fromKilograms: kilograms) == kilograms)
@@ -63,7 +66,10 @@ struct WeightConversionTests {
         }
     }
 
-    @Test("every weight entered in kilograms is recognized as such", arguments: [1.25, 1.125, 56.25, 0.1, 102.3, 999.99])
+    @Test(
+        "every weight entered in kilograms is recognized as such",
+        arguments: [1.25, 1.125, 56.25, 0.1, 102.3, 999.99]
+    )
     func kilogramsAreRecognized(kilograms: Double) {
         #expect(WeightUnit.entryUnit(ofKilograms: kilograms) == .kg)
     }
@@ -75,7 +81,10 @@ struct WeightConversionTests {
         #expect(WeightUnit.lb.kilograms(fromValue: 180, replacing: nil) == pounds(180))
     }
 
-    @Test("steps map to the usual step of the other unit and back", arguments: [(2.5, 5.0), (1.25, 2.5), (5, 10), (2, 4)])
+    @Test(
+        "steps map to the usual step of the other unit and back",
+        arguments: [(2.5, 5.0), (1.25, 2.5), (5, 10), (2, 4)]
+    )
     func steps(kilograms: Double, inPounds: Double) {
         #expect(WeightUnit.lb.step(fromKilograms: kilograms) == inPounds)
         #expect(WeightUnit.lb.kilograms(fromStep: inPounds) == kilograms)
@@ -90,11 +99,14 @@ struct WeightConversionTests {
         #expect(stack.kilograms(fromValue: 25, in: .lb) == pounds(25))
     }
 
-    @Test("a weight of the other unit moves to one that can be loaded", arguments: [
-        (80.0, 175.0),  // 176.4 lb
-        (1.0, 5.0),  // never disappears
-        (0, 0),
-    ])
+    @Test(
+        "a weight of the other unit moves to one that can be loaded",
+        arguments: [
+            (80.0, 175.0),  // 176.4 lb
+            (1.0, 5.0),  // never disappears
+            (0, 0),
+        ]
+    )
     func loadable(kilograms: Double, expected: Double) {
         #expect(variant().loadableValue(ofKilograms: kilograms, in: .lb) == expected)
     }
@@ -137,7 +149,11 @@ struct WeightConversionTests {
     func suggestionInPounds() {
         let history = [sets(80, reps: [12, 12, 12])]
         let suggestion = ProgressionEngine.suggestNextSession(
-            variant: variant(), repRange: RepRange(min: 8, max: 12), plannedSets: 3, history: history, unit: .lb
+            variant: variant(),
+            repRange: RepRange(min: 8, max: 12),
+            plannedSets: 3,
+            history: history,
+            unit: .lb
         )
         #expect(suggestion.action == .increase)
         #expect(suggestion.workingWeight == pounds(180))
@@ -147,7 +163,11 @@ struct WeightConversionTests {
     func suggestionBackInKilograms() {
         let history = [sets(80, reps: [10, 10]), sets(pounds(175), reps: [10, 10])]
         let suggestion = ProgressionEngine.suggestNextSession(
-            variant: variant(), repRange: RepRange(min: 8, max: 12), plannedSets: 2, history: history, unit: .kg
+            variant: variant(),
+            repRange: RepRange(min: 8, max: 12),
+            plannedSets: 2,
+            history: history,
+            unit: .kg
         )
         #expect(suggestion.action == .hold)
         #expect(suggestion.workingWeight == 80)
@@ -155,9 +175,15 @@ struct WeightConversionTests {
 
     @Test("stagnation is noticed across units")
     func stagnationAcrossUnits() {
-        let history = [sets(80, reps: [9, 9]), sets(pounds(175), reps: [9, 9]), sets(80, reps: [9, 9])]
+        let history = [
+            sets(80, reps: [9, 9]), sets(pounds(175), reps: [9, 9]), sets(80, reps: [9, 9]),
+        ]
         let suggestion = ProgressionEngine.suggestNextSession(
-            variant: variant(), repRange: RepRange(min: 8, max: 12), plannedSets: 2, history: history, unit: .lb
+            variant: variant(),
+            repRange: RepRange(min: 8, max: 12),
+            plannedSets: 2,
+            history: history,
+            unit: .lb
         )
         #expect(suggestion.isStagnating)
         #expect(suggestion.resetWeight == pounds(155))  // 157.5 rounds down on a tie
@@ -177,7 +203,10 @@ struct WeightConversionTests {
     @Test("warm-up sets can be loaded in pounds")
     func warmUp() {
         let suggestion = ProgressionEngine.suggestWarmUpSet(
-            workingWeight: pounds(175), variant: variant(), existingWarmUpCount: 0, unit: .lb
+            workingWeight: pounds(175),
+            variant: variant(),
+            existingWarmUpCount: 0,
+            unit: .lb
         )
         #expect(suggestion.weight == pounds(105))
     }
@@ -199,7 +228,9 @@ struct WeightConversionTests {
     @Test("stagnation in statistics uses the unit of the last workout")
     func stagnatingVariantInPounds() {
         let bench = variant()
-        let sessions = (0..<3).map { session(bench.id, day: $0, sets: sets(pounds(100), reps: [9])) }
+        let sessions = (0..<3).map {
+            session(bench.id, day: $0, sets: sets(pounds(100), reps: [9]))
+        }
 
         let result = StatisticsEngine.stagnatingVariants(variants: [bench], sessions: sessions)
 
@@ -216,7 +247,10 @@ struct WeightConversionTests {
         let today = session(bench.id, day: 1, sets: sets(80, reps: [10]))
 
         let summary = WorkoutSummaryEngine.summarize(
-            today, sessions: [before, today], variants: [bench], unit: .kg
+            today,
+            sessions: [before, today],
+            variants: [bench],
+            unit: .kg
         )
 
         #expect(summary.exercises.first?.improvements == [])
@@ -229,9 +263,13 @@ struct WeightConversionTests {
         let before = session(bench.id, day: 0, sets: sets(80, reps: [10]))
         let today = session(bench.id, day: 1, sets: sets(pounds(180), reps: [10]))
 
-        let improvements = WorkoutSummaryEngine.summarize(
-            today, sessions: [before, today], variants: [bench], unit: .lb
-        ).exercises.first?.improvements ?? []
+        let improvements =
+            WorkoutSummaryEngine.summarize(
+                today,
+                sessions: [before, today],
+                variants: [bench],
+                unit: .lb
+            ).exercises.first?.improvements ?? []
 
         #expect(improvements.contains(.moreWeight(from: pounds(175), to: pounds(180))))
         #expect(improvements.contains(.recordWeight(pounds(180))))
@@ -240,24 +278,26 @@ struct WeightConversionTests {
     // MARK: - Backup
 
     private func poundBackup() -> Data {
-        Data("""
-        {
-          "formatVersion": 1, "exportedAt": "2026-12-20T12:00:00Z", "weightUnit": "lb",
-          "gyms": [{"id": "11111111-1111-1111-1111-111111111111", "name": "A"}],
-          "exercises": [{"id": "22222222-2222-2222-2222-222222222222", "name": "Press", "primaryMuscles": [], "secondaryMuscles": [], "description": ""}],
-          "variants": [{
-            "id": "33333333-3333-3333-3333-333333333333", "exerciseId": "22222222-2222-2222-2222-222222222222",
-            "equipment": "Machine", "weightKind": "absolute", "weightStep": 5, "baseWeight": 45
-          }],
-          "sessions": [{
-            "id": "44444444-4444-4444-4444-444444444444", "startedAt": "2026-12-19T12:00:00Z",
-            "exercises": [{
-              "variantId": "33333333-3333-3333-3333-333333333333",
-              "sets": [{"type": "working", "weight": 175, "reps": 8}, {"type": "working", "reps": 8}]
-            }]
-          }]
-        }
-        """.utf8)
+        Data(
+            """
+            {
+              "formatVersion": 1, "exportedAt": "2026-12-20T12:00:00Z", "weightUnit": "lb",
+              "gyms": [{"id": "11111111-1111-1111-1111-111111111111", "name": "A"}],
+              "exercises": [{"id": "22222222-2222-2222-2222-222222222222", "name": "Press", "primaryMuscles": [], "secondaryMuscles": [], "description": ""}],
+              "variants": [{
+                "id": "33333333-3333-3333-3333-333333333333", "exerciseId": "22222222-2222-2222-2222-222222222222",
+                "equipment": "Machine", "weightKind": "absolute", "weightStep": 5, "baseWeight": 45
+              }],
+              "sessions": [{
+                "id": "44444444-4444-4444-4444-444444444444", "startedAt": "2026-12-19T12:00:00Z",
+                "exercises": [{
+                  "variantId": "33333333-3333-3333-3333-333333333333",
+                  "sets": [{"type": "working", "weight": 175, "reps": 8}, {"type": "working", "reps": 8}]
+                }]
+              }]
+            }
+            """.utf8
+        )
     }
 
     @Test("an older export in pounds is converted and keeps pounds as the default unit")
@@ -280,7 +320,9 @@ struct WeightConversionTests {
             sessions: [session(bench.id, day: 0, sets: sets(pounds(175), reps: [8]))]
         )
 
-        let document = try BackupCodec.decode(BackupCodec.export(snapshot: snapshot, exportedAt: start))
+        let document = try BackupCodec.decode(
+            BackupCodec.export(snapshot: snapshot, exportedAt: start)
+        )
 
         #expect(document.weightUnit == .kg)
         #expect(document.defaultWeightUnit == .lb)
@@ -289,9 +331,13 @@ struct WeightConversionTests {
 
     @Test("an import into logged data keeps the default unit and the unit of the imported gyms")
     func importKeepsDefaultUnit() throws {
-        let existing = GymDataSnapshot(weightUnit: .kg, sessions: [WorkoutSession(startedAt: start)])
+        let existing = GymDataSnapshot(
+            weightUnit: .kg,
+            sessions: [WorkoutSession(startedAt: start)]
+        )
         let merged = BackupCodec.applyImport(
-            preview: try BackupCodec.previewImport(data: poundBackup(), existing: existing), to: existing
+            preview: try BackupCodec.previewImport(data: poundBackup(), existing: existing),
+            to: existing
         )
         #expect(merged.weightUnit == .kg)
         #expect(merged.gyms.map(\.weightUnit) == [.lb])
@@ -301,7 +347,8 @@ struct WeightConversionTests {
     func importIntoEmptyApp() throws {
         let existing = GymDataSnapshot(weightUnit: .kg)
         let merged = BackupCodec.applyImport(
-            preview: try BackupCodec.previewImport(data: poundBackup(), existing: existing), to: existing
+            preview: try BackupCodec.previewImport(data: poundBackup(), existing: existing),
+            to: existing
         )
         #expect(merged.weightUnit == .lb)
         #expect(merged.gyms.map(\.weightUnit) == [nil])
@@ -331,8 +378,16 @@ struct WeightConversionTests {
     func variantKeepsPounds() {
         let pounds = (1...1000).map { Double($0) / 2 }
         let stored = pounds.map { WeightUnit.lb.kilograms(fromValue: $0) }
-        let variant = Variant(exerciseId: UUID(), equipment: "Stack", baseWeight: stored[88], availableWeights: stored)
-        #expect(variant.availableWeights?.allSatisfy { WeightUnit.entryUnit(ofKilograms: $0) == .lb } == true)
+        let variant = Variant(
+            exerciseId: UUID(),
+            equipment: "Stack",
+            baseWeight: stored[88],
+            availableWeights: stored
+        )
+        #expect(
+            variant.availableWeights?.allSatisfy { WeightUnit.entryUnit(ofKilograms: $0) == .lb }
+                == true
+        )
         #expect(variant.expressed(in: .lb).availableWeights == pounds)
         #expect(abs((variant.baseWeight ?? 0) - stored[88]) < 1e-9)
     }

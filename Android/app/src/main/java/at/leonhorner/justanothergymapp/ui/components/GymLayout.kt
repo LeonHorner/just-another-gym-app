@@ -49,7 +49,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 
-/** Full-screen sheet with a title and a close button. The content receives the padding of the bars. */
+/**
+ * Full-screen sheet with a title and a close button. The content receives the padding of the bars.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GymFullScreenSheet(
@@ -76,7 +78,9 @@ fun GymFullScreenSheet(
                     title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
                         if (showClose) {
-                            IconButton(onClick = close) { Icon(Icons.Filled.Close, contentDescription = closeLabel) }
+                            IconButton(onClick = close) {
+                                Icon(Icons.Filled.Close, contentDescription = closeLabel)
+                            }
                         }
                     },
                     actions = actions,
@@ -112,10 +116,11 @@ fun DiscardChangesDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun gymTopBarColors() = TopAppBarDefaults.topAppBarColors(
-    containerColor = MaterialTheme.colorScheme.background,
-    scrolledContainerColor = MaterialTheme.colorScheme.background,
-)
+fun gymTopBarColors() =
+    TopAppBarDefaults.topAppBarColors(
+        containerColor = MaterialTheme.colorScheme.background,
+        scrolledContainerColor = MaterialTheme.colorScheme.background,
+    )
 
 /** Icon on a tinted rounded square that makes rows easy to tell apart. */
 @Composable
@@ -126,14 +131,25 @@ fun GymIconBadge(
     contentColor: Color = MaterialTheme.colorScheme.primary,
     size: Dp = 36.dp,
 ) {
-    Surface(shape = RoundedCornerShape(size * 0.3f), color = containerColor, modifier = modifier.size(size)) {
+    Surface(
+        shape = RoundedCornerShape(size * 0.3f),
+        color = containerColor,
+        modifier = modifier.size(size),
+    ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(size * 0.56f))
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(size * 0.56f),
+            )
         }
     }
 }
 
-/** Row of a [GymSectionCard] without padding: the touch feedback fills the full width of the card. */
+/**
+ * Row of a [GymSectionCard] without padding: the touch feedback fills the full width of the card.
+ */
 @Composable
 fun GymListRow(
     title: String,
@@ -146,11 +162,16 @@ fun GymListRow(
     trailing: @Composable RowScope.() -> Unit = { if (onClick != null) GymChevron() },
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier)
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(
+                    if (onClick != null)
+                        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                    else Modifier
+                )
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -158,7 +179,11 @@ fun GymListRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
             if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         trailing()
@@ -177,7 +202,11 @@ fun GymChevron() {
 
 /** Heading above a group of cards, with an optional action on the right. */
 @Composable
-fun GymSectionTitle(text: String, modifier: Modifier = Modifier, action: @Composable RowScope.() -> Unit = {}) {
+fun GymSectionTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    action: @Composable RowScope.() -> Unit = {},
+) {
     Row(
         modifier = modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -197,24 +226,29 @@ fun GymSearchField(value: String, onValueChange: (String) -> Unit, modifier: Mod
         value = value,
         onValueChange = onValueChange,
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-        trailingIcon = if (value.isEmpty()) {
-            null
-        } else {
-            {
-                IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_clear_search))
+        trailingIcon =
+            if (value.isEmpty()) {
+                null
+            } else {
+                {
+                    IconButton(onClick = { onValueChange("") }) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.common_clear_search),
+                        )
+                    }
                 }
-            }
-        },
+            },
         placeholder = { Text(stringResource(R.string.common_search)) },
         singleLine = true,
         shape = CircleShape,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-        ),
+        colors =
+            TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
         modifier = modifier.fillMaxWidth(),
     )
 }

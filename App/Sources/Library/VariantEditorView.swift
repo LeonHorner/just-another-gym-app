@@ -85,7 +85,10 @@ struct VariantEditorView: View {
                     newEquipmentType = ""
                     showNewEquipmentType = true
                 } label: {
-                    Label(String(appLocalized: "Add custom equipment type"), systemImage: "plus.circle")
+                    Label(
+                        String(appLocalized: "Add custom equipment type"),
+                        systemImage: "plus.circle"
+                    )
                 }
                 Picker(String(appLocalized: "Weight type"), selection: $weightKind) {
                     ForEach(WeightKind.allCases, id: \.self) { kind in
@@ -123,14 +126,24 @@ struct VariantEditorView: View {
                 .pickerStyle(.segmented)
 
                 if gymAvailability == .allGyms {
-                    Text(String(appLocalized: "Available automatically in every current and future gym with one shared history."))
-                        .font(.footnote)
-                        .foregroundStyle(.secondaryText)
+                    Text(
+                        String(
+                            appLocalized:
+                                "Available automatically in every current and future gym with one shared history."
+                        )
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondaryText)
                 } else {
                     if store.snapshot.gyms.isEmpty {
-                        Text(String(appLocalized: "No gyms added yet. You can leave this unassigned and assign it later."))
-                            .font(.footnote)
-                            .foregroundStyle(.secondaryText)
+                        Text(
+                            String(
+                                appLocalized:
+                                    "No gyms added yet. You can leave this unassigned and assign it later."
+                            )
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(.secondaryText)
                     } else {
                         ForEach(store.snapshot.gyms) { gym in
                             let isSelected = selectedGymIds.contains(gym.id)
@@ -155,11 +168,17 @@ struct VariantEditorView: View {
                         }
                         Text(
                             selectedGymIds.isEmpty
-                                ? String(appLocalized: "Without a gym this variant is not offered in workouts at a gym until you assign it.")
-                                : String(appLocalized: "Selected gyms share one history and weight progression for this machine.")
+                                ? String(
+                                    appLocalized:
+                                        "Without a gym this variant is not offered in workouts at a gym until you assign it."
+                                )
+                                : String(
+                                    appLocalized:
+                                        "Selected gyms share one history and weight progression for this machine."
+                                )
                         )
-                            .font(.footnote)
-                            .foregroundStyle(.secondaryText)
+                        .font(.footnote)
+                        .foregroundStyle(.secondaryText)
                     }
                 }
             } header: {
@@ -186,7 +205,10 @@ struct VariantEditorView: View {
                     selection: $selectedPhotoItem,
                     matching: .any(of: [.images, .videos])
                 ) {
-                    Label(String(appLocalized: "Add photo or short video"), systemImage: "photo.on.rectangle.angled")
+                    Label(
+                        String(appLocalized: "Add photo or short video"),
+                        systemImage: "photo.on.rectangle.angled"
+                    )
                 }
 
                 ForEach(attachments.current, id: \.self) { filename in
@@ -214,9 +236,14 @@ struct VariantEditorView: View {
                 .autocorrectionDisabled()
 
                 if !ReferenceVideoLink.isValid(externalURLText) {
-                    Text(String(appLocalized: "Enter a web address, for example https://example.com/video. Other links cannot be opened."))
-                        .font(.caption)
-                        .foregroundStyle(.red)
+                    Text(
+                        String(
+                            appLocalized:
+                                "Enter a web address, for example https://example.com/video. Other links cannot be opened."
+                        )
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.red)
                 }
 
                 if let mediaError {
@@ -227,7 +254,10 @@ struct VariantEditorView: View {
             }
         }
         .dismissibleKeyboard()
-        .navigationTitle(existingVariant == nil ? String(appLocalized: "New variant") : String(appLocalized: "Edit variant"))
+        .navigationTitle(
+            existingVariant == nil
+                ? String(appLocalized: "New variant") : String(appLocalized: "Edit variant")
+        )
         .confirmsDiscardingChanges(hasChanges, showsBackButton: !isPresentedModally) {
             attachments.obsoleteAfterDiscarding.forEach(LocalMediaStorage.delete(filename:))
             dismiss()
@@ -263,7 +293,8 @@ struct VariantEditorView: View {
         }
         .onAppear {
             guard originalInput == nil else { return }
-            unit = weightUnit
+            unit =
+                weightUnit
                 ?? existingVariant.map(store.weightUnit(for:))
                 ?? store.weightUnit(forGym: store.lastSelectedGymId)
             if let existing = existingVariant {
@@ -283,7 +314,9 @@ struct VariantEditorView: View {
                 externalURLText = existing.externalVideoURL?.absoluteString ?? ""
                 gymAvailability = existing.gymAvailability
                 selectedGymIds = Set(existing.gymIds)
-                attachments = AttachmentDraft(saved: store.localMediaByVariant[existing.id]?.localFilenames ?? [])
+                attachments = AttachmentDraft(
+                    saved: store.localMediaByVariant[existing.id]?.localFilenames ?? []
+                )
             } else {
                 weightIncrement = WeightIncrementForm(weightStep: unit.step(fromKilograms: 2.5))
                 gymAvailability = .selectedGyms
@@ -304,7 +337,9 @@ struct VariantEditorView: View {
     // MARK: - Equipment
 
     private var customEquipmentTypes: [String] {
-        EquipmentCatalog.customTypes(used: store.snapshot.variants.map(\.equipment) + addedEquipmentTypes)
+        EquipmentCatalog.customTypes(
+            used: store.snapshot.variants.map(\.equipment) + addedEquipmentTypes
+        )
     }
 
     private var equipmentPicker: some View {
@@ -378,14 +413,20 @@ struct VariantEditorView: View {
             Text(String(appLocalized: "Instructions"))
         } footer: {
             if standard == nil {
-                Text(String(appLocalized: "Optional. Shown with the exercise and during the workout."))
+                Text(
+                    String(
+                        appLocalized: "Optional. Shown with the exercise and during the workout."
+                    )
+                )
             } else {
                 Text(String(appLocalized: "An empty field shows the default text."))
             }
         }
     }
 
-    private func instructionBinding(_ own: Binding<String?>, standard: LocalizedCopy?) -> Binding<String> {
+    private func instructionBinding(_ own: Binding<String?>, standard: LocalizedCopy?) -> Binding<
+        String
+    > {
         let standardText = standard?.text(german: AppFormatting.currentLanguageIsGerman()) ?? ""
         return Binding(
             get: { own.wrappedValue ?? standardText },
@@ -425,11 +466,17 @@ struct VariantEditorView: View {
             if usesPlates, weightKind == .absolute {
                 Text(
                     String(
-                        appLocalized: "The workout shows the plates to load from the plate set of your gym. The base weight, such as the bar, is subtracted first."
+                        appLocalized:
+                            "The workout shows the plates to load from the plate set of your gym. The base weight, such as the bar, is subtracted first."
                     )
                 )
             } else {
-                Text(String(appLocalized: "The workout shows the plates to load from the plate set of your gym."))
+                Text(
+                    String(
+                        appLocalized:
+                            "The workout shows the plates to load from the plate set of your gym."
+                    )
+                )
             }
         }
     }
@@ -440,7 +487,9 @@ struct VariantEditorView: View {
         Section {
             Picker(String(appLocalized: "Weight increments"), selection: $weightIncrement.mode) {
                 Text(String(appLocalized: "Weight step")).tag(WeightIncrementForm.Mode.step)
-                Text(String(appLocalized: "Fixed weights")).tag(WeightIncrementForm.Mode.fixedWeights)
+                Text(String(appLocalized: "Fixed weights")).tag(
+                    WeightIncrementForm.Mode.fixedWeights
+                )
             }
             .pickerStyle(.segmented)
 
@@ -471,7 +520,12 @@ struct VariantEditorView: View {
             case .step:
                 Text(String(appLocalized: "Suggestions go up and down by this step."))
             case .fixedWeights:
-                Text(String(appLocalized: "Suggestions only use the weights in this list, for example the plates of a weight stack."))
+                Text(
+                    String(
+                        appLocalized:
+                            "Suggestions only use the weights in this list, for example the plates of a weight stack."
+                    )
+                )
             }
         }
     }
@@ -499,11 +553,20 @@ struct VariantEditorView: View {
     private var baseWeightHelperText: String {
         switch weightKind {
         case .assisted:
-            return String(appLocalized: "Base weight is added to your logged assistance to show what to set on the machine (e.g., 35 + 25 = −60).")
+            return String(
+                appLocalized:
+                    "Base weight is added to your logged assistance to show what to set on the machine (e.g., 35 + 25 = −60)."
+            )
         case .absolute:
-            return String(appLocalized: "Optional starting weight (e.g., barbell or sled). The workout shows how many plates to load beyond this weight.")
+            return String(
+                appLocalized:
+                    "Optional starting weight (e.g., barbell or sled). The workout shows how many plates to load beyond this weight."
+            )
         case .added:
-            return String(appLocalized: "Optional base weight (e.g., dip belt or chain) added to your logged extra weight during workouts.")
+            return String(
+                appLocalized:
+                    "Optional base weight (e.g., dip belt or chain) added to your logged extra weight during workouts."
+            )
         case .bodyweight:
             return ""
         }

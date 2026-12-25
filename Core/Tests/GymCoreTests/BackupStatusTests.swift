@@ -9,12 +9,17 @@ struct BackupStatusTests {
 
     /// A workout of one hour that ends `seconds` after the last backup.
     private func aWorkout(endingAfterBackupBy seconds: TimeInterval) -> WorkoutSession {
-        WorkoutSession(startedAt: lastBackup.addingTimeInterval(seconds - 3600), durationSeconds: 3600)
+        WorkoutSession(
+            startedAt: lastBackup.addingTimeInterval(seconds - 3600),
+            durationSeconds: 3600
+        )
     }
 
     @Test("without a backup every workout is counted")
     func countsEveryWorkoutWithoutBackup() {
-        let workouts = [aWorkout(endingAfterBackupBy: -86_400), aWorkout(endingAfterBackupBy: 86_400)]
+        let workouts = [
+            aWorkout(endingAfterBackupBy: -86_400), aWorkout(endingAfterBackupBy: 86_400),
+        ]
 
         #expect(BackupStatus.workoutsNotInBackup(workouts, lastBackupAt: nil) == 2)
     }

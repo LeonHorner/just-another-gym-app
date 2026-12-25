@@ -10,7 +10,10 @@ struct VariantOption: Identifiable, Equatable {
     var displayName: String { "\(exerciseName) · \(equipment)" }
 
     static func sorted(_ variants: [Variant], exercises: [Exercise]) -> [VariantOption] {
-        let names = Dictionary(exercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        let names = Dictionary(
+            exercises.map { ($0.id, $0.name) },
+            uniquingKeysWith: { first, _ in first }
+        )
         return
             variants
             .map { variant in
@@ -20,7 +23,9 @@ struct VariantOption: Identifiable, Equatable {
                     equipment: AppFormatting.localizedEquipment(variant.equipment)
                 )
             }
-            .sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
+            .sorted {
+                $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
+            }
     }
 
     /// Every word has to occur, so that "bench dumb" finds "Bench press · Dumbbell".
@@ -77,7 +82,10 @@ struct VariantPickerSheet: View {
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, prompt: String(appLocalized: "Search exercises or equipment"))
+            .searchable(
+                text: $searchText,
+                prompt: String(appLocalized: "Search exercises or equipment")
+            )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(String(appLocalized: "Cancel")) { dismiss() }
