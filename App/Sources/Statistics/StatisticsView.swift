@@ -400,23 +400,27 @@ struct StatisticsView: View {
                 .font(.headline)
                 .foregroundStyle(AppTheme.warningText(for: colorScheme))
 
-            Text(String(appLocalized: "In the next workout you can apply the suggested weight with one tap."))
-                .font(.subheadline)
-                .foregroundStyle(.secondaryText)
+            if stagnating.contains(where: { $0.resetWeight != nil }) {
+                Text(String(appLocalized: "In the next workout you can apply the suggested weight with one tap."))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondaryText)
+            }
 
             ForEach(stagnating) { item in
                 let variant = store.snapshot.variants.first { $0.id == item.variantId }
                 let kind = variant?.weightKind ?? .absolute
                 let load = AppFormatting.formatWeight(item.workingWeight, kind: kind, unit: item.weightUnit)
-                let suggested = AppFormatting.formatWeight(item.resetWeight, kind: kind, unit: item.weightUnit)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(variant.map(variantDisplayName) ?? String(appLocalized: "Variant"))
                         .font(.subheadline.weight(.semibold))
                     Text(String(appLocalized: "\(item.sessionsWithoutProgress) flat sessions at \(load)"))
                         .font(.caption)
                         .foregroundStyle(.secondaryText)
-                    Text(String(appLocalized: "Suggested weight: \(suggested)"))
-                        .font(.caption)
+                    if let resetWeight = item.resetWeight {
+                        let suggested = AppFormatting.formatWeight(resetWeight, kind: kind, unit: item.weightUnit)
+                        Text(String(appLocalized: "Suggested weight: \(suggested)"))
+                            .font(.caption)
+                    }
                 }
                 .accessibilityElement(children: .combine)
             }

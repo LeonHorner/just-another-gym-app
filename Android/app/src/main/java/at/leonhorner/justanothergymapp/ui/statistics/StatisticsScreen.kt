@@ -490,11 +490,13 @@ fun StatisticsScreen(
                         )
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.stats_stagnation_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (stagnating.any { it.resetWeight != null }) {
+                        Text(
+                            text = stringResource(R.string.stats_stagnation_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Spacer(Modifier.height(10.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         stagnating.forEach { item ->
@@ -503,11 +505,6 @@ fun StatisticsScreen(
                                 ?: stringResource(R.string.stats_variant_fallback)
                             val formattedLoad = AppFormatting.formatWeight(
                                 value = item.workingWeight,
-                                kind = variant?.weightKind ?: WeightKind.absolute,
-                                unit = item.weightUnit,
-                            )
-                            val suggestedLoad = AppFormatting.formatWeight(
-                                value = item.resetWeight,
                                 kind = variant?.weightKind ?: WeightKind.absolute,
                                 unit = item.weightUnit,
                             )
@@ -537,11 +534,18 @@ fun StatisticsScreen(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = warningFg,
                                         )
-                                        Text(
-                                            text = stringResource(R.string.stats_suggested_weight, suggestedLoad),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = warningFg,
-                                        )
+                                        item.resetWeight?.let { resetWeight ->
+                                            val suggestedLoad = AppFormatting.formatWeight(
+                                                value = resetWeight,
+                                                kind = variant?.weightKind ?: WeightKind.absolute,
+                                                unit = item.weightUnit,
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.stats_suggested_weight, suggestedLoad),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = warningFg,
+                                            )
+                                        }
                                     }
                                 }
                             }

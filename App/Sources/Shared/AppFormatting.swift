@@ -244,7 +244,7 @@ enum AppFormatting {
         case .firstSetBelowMin:
             return String(appLocalized: "First working set was below target — step down one increment.")
         case .stagnationDetected(let count):
-            return String(appLocalized: "No progress for \(count) sessions — consider a manual reset.")
+            return String(appLocalized: "No progress for \(count) sessions.")
         case .inSessionReduction(let repMin):
             return String(appLocalized: "Below \(repMin) reps — lighter weight suggested for remaining sets.")
         }

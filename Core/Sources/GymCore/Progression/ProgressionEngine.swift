@@ -227,15 +227,32 @@ public enum ProgressionEngine {
         return true
     }
 
-    /// Computes a reset load (~90 % for absolute/added, ~110 % assistance for assisted), rounded with ties down.
+    /// Computes a reset load (~90 % for absolute/added, ~110 % assistance for assisted), rounded with ties down
+    /// and at least one step lighter than the working weight. Returns `nil` if there is no lighter load.
     public static func computeResetWeight(from workingWeight: Double?, variant: Variant) -> Double? {
         guard variant.weightKind != .bodyweight, let workingWeight else { return nil }
         let factor = variant.weightKind == .assisted ? 1.1 : 0.9
-        return WeightMath.roundToNearest(
+        let rounded = WeightMath.roundToNearest(
             target: workingWeight * factor,
             step: variant.weightStep,
             availableWeights: variant.availableWeights
         )
+        let oneStepLighter = WeightMath.previousLoadWeight(
+            from: workingWeight,
+            kind: variant.weightKind,
+            step: variant.weightStep,
+            availableWeights: variant.availableWeights
+        )
+        return [rounded, oneStepLighter]
+            .compactMap { $0 }
+            .first { isUsableReset($0, from: workingWeight, kind: variant.weightKind) }
+    }
+
+    private static func isUsableReset(_ weight: Double, from workingWeight: Double, kind: WeightKind) -> Bool {
+        if kind == .assisted { return weight > workingWeight + WeightMath.epsilon }
+        // Without any weight an absolute exercise has no load left.
+        if kind == .absolute && weight <= WeightMath.epsilon { return false }
+        return weight < workingWeight - WeightMath.epsilon
     }
 
     /// Derives one suggested warm-up set from the working weight (first: 60 % × 8, subsequent: 75 % × 5).

@@ -234,15 +234,33 @@ object ProgressionEngine {
         return true
     }
 
-    /** Computes a reset load (~90 % for absolute/added, ~110 % assistance for assisted), rounded with ties down. */
+    /**
+     * Computes a reset load (~90 % for absolute/added, ~110 % assistance for assisted), rounded with ties down
+     * and at least one step lighter than the working weight. Returns null if there is no lighter load.
+     */
     fun computeResetWeight(workingWeight: Double?, variant: Variant): Double? {
         if (variant.weightKind == WeightKind.bodyweight || workingWeight == null) return null
         val factor = if (variant.weightKind == WeightKind.assisted) 1.1 else 0.9
-        return WeightMath.roundToNearest(
+        val rounded = WeightMath.roundToNearest(
             target = workingWeight * factor,
             step = variant.weightStep,
             availableWeights = variant.availableWeights,
         )
+        val oneStepLighter = WeightMath.previousLoadWeight(
+            from = workingWeight,
+            kind = variant.weightKind,
+            step = variant.weightStep,
+            availableWeights = variant.availableWeights,
+        )
+        return listOfNotNull(rounded, oneStepLighter)
+            .firstOrNull { isUsableReset(it, workingWeight, variant.weightKind) }
+    }
+
+    private fun isUsableReset(weight: Double, workingWeight: Double, kind: WeightKind): Boolean = when (kind) {
+        WeightKind.assisted -> weight > workingWeight + WeightMath.EPSILON
+        // Without any weight an absolute exercise has no load left.
+        WeightKind.absolute -> weight > WeightMath.EPSILON && weight < workingWeight - WeightMath.EPSILON
+        else -> weight < workingWeight - WeightMath.EPSILON
     }
 
     /** Derives one suggested warm-up set from the working weight (first: 60 % × 8, subsequent: 75 % × 5). */

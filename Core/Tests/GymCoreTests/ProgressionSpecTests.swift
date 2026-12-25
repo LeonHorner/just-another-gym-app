@@ -119,11 +119,11 @@ struct ProgressionSpecTests {
                     "Case '\(testCase.id)' failed: expected stagnation \(expectedStagnation), got \(suggestion.isStagnating)"
                 )
             }
-            if let expectedReset = testCase.expected.resetWeight {
+            // Stagnating cases always state the reset; null means that none is suggested.
+            if testCase.expected.stagnation == true {
                 #expect(
-                    suggestion.resetWeight != nil
-                        && WeightMath.areEqual(suggestion.resetWeight!, expectedReset),
-                    "Case '\(testCase.id)' failed: expected resetWeight \(expectedReset), got \(String(describing: suggestion.resetWeight))"
+                    suggestion.resetWeight == testCase.expected.resetWeight,
+                    "Case '\(testCase.id)' failed: expected resetWeight \(String(describing: testCase.expected.resetWeight)), got \(String(describing: suggestion.resetWeight))"
                 )
             }
         }
