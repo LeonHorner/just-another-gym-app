@@ -74,6 +74,9 @@ android {
         unitTests.all {
             it.useJUnitPlatform()
             it.maxHeapSize = "2g"
+            // Names the cause of a failed test in the CI log.
+            it.testLogging.exceptionFormat =
+                org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
             // Google's mirror of Maven Central, which limits requests less.
             it.systemProperty(
                 "robolectric.dependency.repo.url",
