@@ -1,92 +1,51 @@
 ---
 name: ux-design
-description: Usability, accessibility and interaction design rules for Just Another Gym App - user goals in the gym, one-handed use, feedback, consistency, error handling, Human Interface Guidelines, Dynamic Type, VoiceOver and the ban on deceptive design. Use whenever creating or changing anything users see or interact with.
+description: Usability, accessibility and wording rules for everything users see or interact with - feedback, consistency, error handling, honest states, WCAG 2.2 AA and the ban on deceptive design. Use whenever creating or changing a screen, page, component or user-facing text.
 ---
+
+<!-- Shared skill from https://github.com/LeonHorner/gantryline. Change it there; project details are in PROJECT.md. -->
 
 # UX design
 
-The app serves people in the middle of a workout: one hand, short glances,
-sweaty fingers, a rest timer running. Design for their goals, not for the data
-model. The users, their goals and the top tasks are described in
-[`docs/ux/users-and-tasks.md`](../../../docs/ux/users-and-tasks.md); every
-screen must support at least one of those tasks.
+Read [PROJECT.md](PROJECT.md) first. It describes the users, their top tasks, the platform and the design system of this project, and wins where it differs. Every screen supports at least one of the top tasks. Design for the users' goals, not for the data model.
 
-## Values first
+## Never deceive
 
-The app exists to help people train, not to maximize engagement. Every
-interface decision respects users' time, attention, autonomy and privacy.
+Respect the users' time, attention, autonomy and privacy. Do not use the following, even if a requirement seems to ask for it:
 
-**Deceptive design is forbidden.** Do not use, even if a requirement seems to
-ask for it:
+- false urgency or scarcity, guilt messages, nagging or repeated prompts,
+- hidden information or consequences, preselected options against the users' interest, disguised advertising,
+- obstruction: cancel, export, opt-out or delete is as easy to find as its opposite,
+- visual tricks that steer users to an option.
 
-- streak pressure, guilt messages, false urgency, confirmshaming, nagging or
-  repeated prompts,
-- hidden information or pre-selected options that benefit anyone but the user,
-- obstruction: making export, delete or cancel harder than the opposite action,
-- interface interference: visual tricks that steer users to an option.
+Generated interface code tends to contain such patterns without being asked. Check for them explicitly.
 
-Generated interface code is known to contain such patterns without being asked
-for them (Chen et al., CHI '26), so review generated code for them explicitly.
+## Interaction
 
-## In the gym
-
-- The current set, its target and the primary action ("log set") are visible
-  without scrolling and reachable with the thumb.
-- Logging a set as suggested takes one tap; adjusting takes at most a few more.
-  Accidental taps are undoable.
-- Text is readable at arm's length: large numbers for weight and repetitions.
-- Nothing important depends on reading long text or on precise gestures.
-- The rest timer is visible on the Lock Screen (Live Activity).
-
-## Interaction principles
-
-These follow Don Norman's design principles and Jakob Nielsen's usability
-heuristics.
-
-- **Visibility of system status.** Every action gives immediate feedback
-  (haptics where it helps); long work shows progress.
-- **Speak the user's language.** Gym terms, not data model terms.
-- **Recognition rather than recall.** Show last time's values and machine
-  settings next to the current set.
-- **Consistency and standards.** Same word, icon and placement for the same
-  meaning; follow iOS conventions.
-- **Constraints and error prevention.** Validate input while typing; confirm
-  only destructive actions, and prefer undo over confirmation.
-- **Error messages** say in plain language what happened and what to do.
-- **User control.** Every state can be left; a suggestion is never applied
-  without the user.
-- **Minimalist design.** Show what the task needs; details on demand.
+- **Status:** every action gives immediate feedback. Show a loading indicator above about one second and progress for long work. Show loading, empty and error states, never a blank screen.
+- **Honesty:** report success only after it is certain. An unavailable feature looks unavailable. Zero and "not available" look different.
+- **Language:** use the users' words, not table, type or API names.
+- **Recognition:** show the values and choices users need instead of making them remember.
+- **Consistency:** the same word, icon, color and place for the same meaning. Reuse existing components and follow the conventions of the platform.
+- **Signifiers:** what can be used looks usable, and labels beat icons alone. Controls sit next to what they affect.
+- **Errors:** prevent them with constraints and early validation. A message says what happened, whether data changed and what to do next. Input survives a failure.
+- **Control:** every state can be left. Prefer undo to a confirmation. Confirm what deletes or replaces data and name what is lost. A suggestion stays a suggestion until the user accepts it.
+- **Focus:** show what the task needs first and details on demand. Group what belongs together by proximity instead of extra lines and colors.
 
 ## Accessibility
 
-Accessibility is a requirement, not an enhancement.
+Accessibility is a requirement. The basis is WCAG 2.2 level AA.
 
-- Support Dynamic Type up to the largest accessibility sizes; layouts adapt
-  instead of truncating important values.
-- Every control has a VoiceOver label and value; custom controls expose
-  accessibility actions.
-- Contrast at least 4.5:1 for text (3:1 for large text and controls); support
-  Dark Mode and Increase Contrast.
-- Never convey information by color alone (for example stagnation flags).
-- Respect Reduce Motion; touch targets at least 44 × 44 pt.
-- Charts have an accessible summary and the underlying numbers.
+- Text contrast is at least 4.5:1, and 3:1 for large text, controls and focus indicators, in light and dark mode.
+- Never convey information by color alone.
+- Every control has a label, role and state for assistive technology. Images have a text alternative or are marked decorative.
+- Everything works with the input methods of the platform, such as keyboard or screen reader, in a logical order and with visible focus.
+- The layout adapts to large text without cutting off important values.
+- Respect reduced motion.
+- Charts label axes and units, and offer a summary and the underlying numbers.
+
+Automated checks must pass, but they do not prove accessibility.
 
 ## Before finishing
 
-- Walk through the affected top tasks as a first-time user, one-handed, and
-  fix anything that requires knowledge the interface does not provide.
-- Check the change against the principles above and list deliberate
-  deviations in the pull request.
-- For larger changes, run the [usability-review skill](../usability-review/SKILL.md).
-
-## Sources
-
-- Don Norman, *The Design of Everyday Things*, revised edition, 2013.
-- Jakob Nielsen, *10 Usability Heuristics for User Interface Design*, Nielsen
-  Norman Group.
-- Apple, *Human Interface Guidelines*.
-- W3C, *Web Content Accessibility Guidelines (WCAG) 2.2*, as applied to mobile
-  apps.
-- deceptive.design, types of deceptive patterns.
-- Z. Chen et al., *Deception at Scale: Deceptive Designs in 1K LLM-Generated
-  Ecommerce Components*, CHI '26 (arXiv:2502.13499).
+Walk through the affected tasks as a first-time user in every supported language, and fix what requires knowledge the interface does not provide. List deliberate deviations in the pull request. For larger changes, run the [usability-review skill](../usability-review/SKILL.md).

@@ -1,87 +1,59 @@
 ---
 name: usability-review
-description: Review Just Another Gym App for usability and accessibility problems without a user study - cognitive walkthroughs of the top tasks, heuristic evaluation of complete journeys and an accessibility audit in the simulator, with findings rated by severity and confirmed by a maintainer. Use when asked for a usability or accessibility review, before a release, or after larger UI changes.
+description: Review an interface for usability and accessibility problems without a user study - walkthroughs of the top tasks, heuristic evaluation of complete journeys and an accessibility check, with findings rated by severity and confirmed by a maintainer. Use when asked for a usability or accessibility review, before a release, or after larger changes to the interface.
 ---
+
+<!-- Shared skill from https://github.com/LeonHorner/gantryline. Change it there; project details are in PROJECT.md. -->
 
 # Usability review
 
-A review finds likely problems by inspection instead of by observing users.
-Automated reviews produce false positives and miss problems that only appear
-across several screens, so the reviewer always works on complete journeys and
-every finding stays **potential** until a maintainer confirms it.
+Read [PROJECT.md](PROJECT.md) first. It says how to run and capture the interface, which sizes and settings to check and what cannot be reviewed that way, and wins where it differs.
+
+An inspection finds likely problems and also false ones. Look at complete journeys, not single screens, and treat every finding as **potential** until a maintainer confirms it. Report first; fix only when asked.
 
 ## Preparation
 
-1. Read [`docs/ux/users-and-tasks.md`](../../../docs/ux/users-and-tasks.md)
-   and pick the top tasks in scope.
-2. Run the app with realistic synthetic data (never real training data in
-   screenshots committed or posted publicly).
-3. Capture each step of each journey in the simulator on a small device
-   (iPhone SE size) and a large one (Pro Max size), in German and English where
-   wording matters. Without a Mac, use the screenshots from the UI test
-   artifacts in CI.
+1. Pick the journeys in scope from the top tasks in the [ux-design skill](../ux-design/SKILL.md).
+2. Run the interface with realistic synthetic data. Never use real user data in captures.
+3. Capture every step in the sizes and languages that PROJECT.md names. Do not commit the captures.
 
-## 1. Cognitive walkthrough of the top tasks
+## 1. Walkthrough
 
-For every step of every top task, answer as a first-time user who knows the gym
-but not this app, holding the phone in one hand between two sets:
+At every step, answer as a first-time user who knows the subject but not this product:
 
-1. Will the user try to achieve the right effect? (Is the goal clear here?)
-2. Will the user notice that the correct action is available?
-3. Will the user associate the action with the effect they want? (Label,
-   icon, placement)
-4. Will the user see that progress is being made after the action? (Feedback)
+1. Is it clear what to do here?
+2. Is the right action visible?
+3. Does its label or icon match what the user wants?
+4. Does the interface show that it worked?
 
 Every "no" is a finding.
 
-## 2. Heuristic evaluation
+## 2. Heuristics
 
-Go through each journey at least twice: once to understand the flow, once to
-inspect each element. Check against Nielsen's ten heuristics and the
-[ux-design skill](../ux-design/SKILL.md), including the ban on deceptive design.
+Go through each journey a second time and check: visible status, familiar language, control and a way back, consistency, error prevention, recognition instead of recall, efficiency for frequent use, no clutter, helpful errors, help where needed. Also check for deceptive design as described in the ux-design skill.
 
-## 3. Accessibility audit
+## 3. Accessibility
 
-- Run Xcode's Accessibility Inspector audit on every screen in scope.
-- Complete each top task with VoiceOver; check labels, order and announcements
-  of timers and errors.
-- Check the largest Dynamic Type size, Dark Mode, Increase Contrast and Reduce
-  Motion.
-- Reference the WCAG 2.2 success criterion or Human Interface Guidelines
-  section for each finding.
+Run the automated checks of the project, then complete each journey with keyboard or screen reader, with large text and with reduced motion. Name the WCAG 2.2 criterion for each finding.
 
 ## Severity
 
-| Rating | Meaning |
-|---|---|
-| 0 | Not a usability problem |
-| 1 | Cosmetic; fix if time allows |
-| 2 | Minor; low priority |
-| 3 | Major; must be fixed before release |
-| 4 | Catastrophe; blocks release |
+Consider how often a problem occurs, how much it hinders and whether users can overcome it once or meet it every time.
 
-Consider how often it occurs, how much it hinders users and whether they can
-overcome it once or are affected every time.
+| Rating | Meaning |
+| --- | --- |
+| 1 | Cosmetic |
+| 2 | Minor; low priority |
+| 3 | Major; fix before the next release |
+| 4 | Blocks the release |
 
 ## Report
 
-One finding per row, sorted by severity:
+One row per finding, highest severity first. Merge duplicates that appear on several screens.
 
-| # | Journey and step | Finding | Heuristic / criterion | Severity | Screenshot | Suggested fix |
-|---|---|---|---|---|---|---|
+| # | Journey and step | Finding | Heuristic or criterion | Severity | Suggested fix |
+| --- | --- | --- | --- | --- | --- |
 
-- Merge duplicates that appear on several screens into one finding.
-- State what was reviewed (tasks, devices, languages) and what was not.
-- Mark every finding as potential; the maintainer confirms or rejects it.
-  Confirmed findings of severity 2 or higher become issues; severity 3 and 4
-  block the release.
+State what was reviewed (journeys, sizes, languages) and what was not.
 
-## Sources
-
-- Jakob Nielsen and Rolf Molich, *Heuristic Evaluation of User Interfaces*,
-  CHI '90; Jakob Nielsen, *Severity Ratings for Usability Problems*, Nielsen
-  Norman Group.
-- Cathleen Wharton, John Rieman, Clayton Lewis and Peter Polson, *The
-  Cognitive Walkthrough Method: A Practitioner's Guide*, 1994.
-- Apple, *Human Interface Guidelines* and *Accessibility Inspector*.
-- W3C, *Web Content Accessibility Guidelines (WCAG) 2.2*.
+A maintainer confirms or rejects each finding. Confirmed findings of severity 2 or higher become issues; look for an existing issue first. Findings that share one fix share one issue.

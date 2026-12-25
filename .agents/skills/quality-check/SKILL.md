@@ -39,7 +39,7 @@ pull request that the app was not built locally.
 
 | Step | Command | Fix |
 |---|---|---|
-| Claude Code skill pointers | `node tools/sync-claude-skills.mjs --check` | `node tools/sync-claude-skills.mjs` |
+| Claude Code skill pointers | `node .agents/sync-skills.mjs --check` | `node .agents/sync-skills.mjs` |
 
 ## Security findings
 
