@@ -141,6 +141,7 @@ class BodyWeightUiTests {
 
     /** The sheet has its own window, which receives the back button. */
     private fun goBack() {
+        compose.waitForIdle()
         val sheet = ShadowDialog.getLatestDialog() as ComponentDialog
         compose.runOnUiThread { sheet.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
