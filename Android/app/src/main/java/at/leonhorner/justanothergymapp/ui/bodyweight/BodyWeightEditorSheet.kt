@@ -1,5 +1,6 @@
 package at.leonhorner.justanothergymapp.ui.bodyweight
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SheetValue
@@ -96,7 +98,10 @@ fun BodyWeightEditorSheet(
                 skipPartiallyExpanded = true,
                 confirmValueChange = { it != SheetValue.Hidden || mayClose() },
             ),
+        // Going back would close the sheet without asking the sheet state.
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
     ) {
+        BackHandler { if (mayClose()) onDismiss() }
         Column(
             modifier =
                 Modifier.fillMaxWidth()
