@@ -861,9 +861,10 @@ class ActiveWorkoutController(
         }
     }
 
-    fun saveSession(store: GymStore): WorkoutSession = buildSession().also {
-        store.saveSession(it, workoutLayout())
-    }
+    fun saveSession(store: GymStore): WorkoutSession =
+        buildSession().also {
+            store.saveSession(it, workoutLayout())
+        }
 
     fun makeDraft(restTimerState: RestTimerState): ActiveWorkoutDraft {
         val current = _state.value
