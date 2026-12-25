@@ -7,6 +7,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -22,12 +24,16 @@ import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.data.AppPreferences
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.data.InMemoryPreferenceBackend
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
-import at.leonhorner.justanothergymapp.ui.components.FullScreenHost
-import at.leonhorner.justanothergymapp.ui.statistics.StatisticsScreen
+import at.leonhorner.justanothergymapp.training.ActiveWorkoutDraftStore
+import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
+import at.leonhorner.justanothergymapp.ui.AppShell
 import at.leonhorner.justanothergymapp.ui.theme.JustAnotherGymAppTheme
+import java.io.File
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -57,16 +63,24 @@ class LargeTextUiTests {
     private lateinit var store: GymStore
 
     @Before
-    fun openStatistics() {
+    fun openApp() {
         store = GymStore(GymLocalStorage(folder.root), LocalMediaStorage(folder.root), { now })
         logWorkouts()
         listOf(79.6 to 7L, 78.2 to 0L).forEach { (weight, daysAgo) ->
             store.saveBodyWeight(BodyWeightEntry(measuredAt = daysAgo(daysAgo), weight = weight))
         }
+        val manager =
+            ActiveWorkoutSessionManager(
+                compose.activity,
+                store,
+                ActiveWorkoutDraftStore(File(folder.root, "draft.json")),
+            )
         compose.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
-                JustAnotherGymAppTheme { FullScreenHost { StatisticsScreen(store) } }
+                JustAnotherGymAppTheme {
+                    AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager)
+                }
             }
         }
         compose.waitForIdle()
@@ -150,14 +164,34 @@ class LargeTextUiTests {
         assertEquals(emptyList<String>(), damaged)
     }
 
+    private fun openTab(name: String) {
+        compose.onNode(hasText(name) and hasClickAction()).performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theTrainingTabAndTheTabNamesAreNotCutOff() {
+        compose.onNode(hasText("Statistik") and hasClickAction()).assertExists()
+        assertTextsAreWhole()
+    }
+
+    @Test
+    fun theSettingsAreNotCutOff() {
+        openTab("Mehr")
+        compose.onNodeWithText("Backup erstellen").assertExists()
+        assertTextsAreWhole()
+    }
+
     @Test
     fun theStatisticsAreNotCutOff() {
+        openTab("Statistik")
         compose.onNodeWithText("Körpergewicht").assertExists()
         assertTextsAreWhole()
     }
 
     @Test
     fun theBodyWeightHistoryIsNotCutOff() {
+        openTab("Statistik")
         compose.onNodeWithText("Körpergewicht").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("79,6 kg").assertExists()
