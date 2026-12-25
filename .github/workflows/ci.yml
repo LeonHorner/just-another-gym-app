@@ -54,7 +54,7 @@ jobs:
           } | tee -a "$GITHUB_OUTPUT"
       - name: Look for the result of the merged pull request
         id: reuse
-        uses: LeonHorner/gantryline/reuse-checks@4f62ab6dfdfdad38db217cc81ee4a8e27a1bd664 # replaced with v1.0.0 before the merge
+        uses: LeonHorner/gantryline/reuse-checks@bfd4237b1bccebec44fcbf9d9d7e5d198d8404ab # replaced with v1.0.0 before the merge
         with:
           jobs: |
             Core tests

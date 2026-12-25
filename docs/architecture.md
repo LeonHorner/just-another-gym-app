@@ -258,8 +258,8 @@ Dated entries; newest last. Each states the decision and its rationale.
 - **2026-12-23 — `main` reuses the result of the merged pull request.** Building
   and testing the same files twice delays releases without finding anything new.
   Pull requests record the parent commit and file tree they tested as the name of
-  an artifact, and `main` skips its platform jobs only if both match. Pull
-  requests therefore have to be up to date with `main` before they are merged.
+  an artifact, and `main` skips its platform jobs only if both match. After the
+  merge of an outdated pull request, `main` runs them.
 - **2026-12-24 — Body weights are a separate log.** Sets keep storing only the
   added or assisting weight, so a changed body weight never rewrites history,
   suggestions or records; the total load is only displayed. The export has the
