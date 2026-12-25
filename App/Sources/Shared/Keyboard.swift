@@ -6,7 +6,12 @@ import UIKit
 enum Keyboard {
     /// Resigns the focused field, which also commits its pending value.
     static func dismiss() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil,
+            from: nil,
+            for: nil
+        )
     }
 
     /// Taps inside a text input keep the keyboard; everything else above the keyboard closes it.
@@ -81,7 +86,10 @@ private struct KeyboardDismissTapInstaller: UIViewRepresentable {
             Keyboard.dismiss()
         }
 
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldReceive touch: UITouch
+        ) -> Bool {
             Keyboard.shouldDismiss(touching: touch.view)
         }
 

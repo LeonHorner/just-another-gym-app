@@ -12,11 +12,15 @@ struct MediaBackupOptions: Equatable, Sendable {
 /// Writes smaller or more widely supported copies of photos and videos for a backup.
 enum MediaConverter {
     /// Formats that iOS and Android show without a conversion.
-    private static let supportedImageExtensions: Set<String> = ["jpg", "jpeg", "png", "gif", "webp"]
+    private static let supportedImageExtensions: Set<String> = [
+        "jpg", "jpeg", "png", "gif", "webp",
+    ]
 
     /// A copy of `source` in `directory`, or nil when the original is to be used: because the options do not ask
     /// for a copy, because it would not be smaller, or because the file cannot be converted.
-    static func copy(of source: URL, options: MediaBackupOptions, in directory: URL) async throws -> URL? {
+    static func copy(of source: URL, options: MediaBackupOptions, in directory: URL) async throws
+        -> URL?
+    {
         guard let type = UTType(filenameExtension: source.pathExtension) else { return nil }
         let target = directory.appendingPathComponent(UUID().uuidString)
         if type.conforms(to: .image) {
@@ -25,33 +29,47 @@ enum MediaConverter {
             return writeJPEG(of: source, to: target.appendingPathExtension("jpg"))
         }
         guard type.conforms(to: .audiovisualContent) else { return nil }
-        return try await writeVideo(of: source, options: options, to: target.appendingPathExtension("mp4"))
+        return try await writeVideo(
+            of: source,
+            options: options,
+            to: target.appendingPathExtension("mp4")
+        )
     }
 
     private static func writeJPEG(of source: URL, to target: URL) -> URL? {
         guard let image = CGImageSourceCreateWithURL(source as CFURL, nil),
             CGImageSourceGetCount(image) > 0,
             let destination = CGImageDestinationCreateWithURL(
-                target as CFURL, UTType.jpeg.identifier as CFString, 1, nil
+                target as CFURL,
+                UTType.jpeg.identifier as CFString,
+                1,
+                nil
             )
         else { return nil }
         // Keeps the orientation and the other properties of the photo.
         CGImageDestinationAddImageFromSource(
-            destination, image, CGImageSourceGetPrimaryImageIndex(image),
+            destination,
+            image,
+            CGImageSourceGetPrimaryImageIndex(image),
             [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary
         )
         return CGImageDestinationFinalize(destination) ? target : nil
     }
 
-    private static func writeVideo(of source: URL, options: MediaBackupOptions, to target: URL) async throws -> URL? {
+    private static func writeVideo(of source: URL, options: MediaBackupOptions, to target: URL)
+        async throws -> URL?
+    {
         let asset = AVURLAsset(url: source)
         var needsConversion = false
         if options.convertsFormats {
             needsConversion = await !isH264(asset)
         }
         guard needsConversion || options.reducesVideos else { return nil }
-        let preset = options.reducesVideos ? AVAssetExportPreset1280x720 : AVAssetExportPresetHighestQuality
-        guard let session = AVAssetExportSession(asset: asset, presetName: preset) else { return nil }
+        let preset =
+            options.reducesVideos ? AVAssetExportPreset1280x720 : AVAssetExportPresetHighestQuality
+        guard let session = AVAssetExportSession(asset: asset, presetName: preset) else {
+            return nil
+        }
         do {
             try await session.export(to: target, as: .mp4)
         } catch {

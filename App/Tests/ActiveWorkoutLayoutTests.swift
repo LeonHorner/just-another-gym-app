@@ -13,20 +13,37 @@ import UIKit
 struct ActiveWorkoutLayoutTests {
     private func makeWorkout() throws -> (GymStore, ActiveWorkoutViewModel) {
         let fixedNow = Date(timeIntervalSince1970: 1_800_000_000)
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         let gym = try #require(store.addGym(name: "Main"))
         let exercises = ["Chest Press", "Cable Row"].map { name in
             let exercise = store.saveExercise(Exercise(name: name))
             _ = store.saveVariant(
-                Variant(exerciseId: exercise.id, gymAvailability: .allGyms, equipment: "Machine", weightStep: 2.5)
+                Variant(
+                    exerciseId: exercise.id,
+                    gymAvailability: .allGyms,
+                    equipment: "Machine",
+                    weightStep: 2.5
+                )
             )
             return PlanExercise(exerciseId: exercise.id, sets: 2, repRange: .hypertrophy)
         }
         let day = TrainingDay(name: "Upper", exercises: exercises)
-        return (store, ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store))
+        return (
+            store,
+            ActiveWorkoutViewModel.startPlanDay(
+                day: day,
+                planVersionId: UUID(),
+                gymId: gym.id,
+                store: store
+            )
+        )
     }
 
-    private func show(_ viewModel: ActiveWorkoutViewModel, store: GymStore) async throws -> UIWindow {
+    private func show(_ viewModel: ActiveWorkoutViewModel, store: GymStore) async throws -> UIWindow
+    {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         let screen = ActiveWorkoutView(
@@ -54,7 +71,13 @@ struct ActiveWorkoutLayoutTests {
         let (store, viewModel) = try makeWorkout()
         for set in 0..<2 {
             viewModel.updateSet(
-                exerciseIndex: 0, setIndex: set, weight: 60, reps: 10, rir: nil, confirmCheckOff: true, store: store
+                exerciseIndex: 0,
+                setIndex: set,
+                weight: 60,
+                reps: 10,
+                rir: nil,
+                confirmCheckOff: true,
+                store: store
             )
         }
         let window = try await show(viewModel, store: store)

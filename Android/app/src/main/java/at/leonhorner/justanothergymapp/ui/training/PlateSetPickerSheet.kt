@@ -38,7 +38,13 @@ import java.util.UUID
 
 /** Chooses, creates or edits the plate set that a variant uses in the gym of the workout. */
 @Composable
-fun PlateSetPickerSheet(store: GymStore, gym: Gym, variantId: UUID, unit: WeightUnit, onDismiss: () -> Unit) {
+fun PlateSetPickerSheet(
+    store: GymStore,
+    gym: Gym,
+    variantId: UUID,
+    unit: WeightUnit,
+    onDismiss: () -> Unit,
+) {
     var editedPlateSet by remember { mutableStateOf<PlateSet?>(null) }
     var showNewPlateSet by remember { mutableStateOf(false) }
     val assigned = gym.assignedPlateSet(variantId)
@@ -48,7 +54,8 @@ fun PlateSetPickerSheet(store: GymStore, gym: Gym, variantId: UUID, unit: Weight
         onDismiss()
     }
 
-    GymFullScreenSheet(title = stringResource(R.string.plates_set), onDismiss = onDismiss) { innerPadding ->
+    GymFullScreenSheet(title = stringResource(R.string.plates_set), onDismiss = onDismiss) {
+        innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
@@ -60,7 +67,11 @@ fun PlateSetPickerSheet(store: GymStore, gym: Gym, variantId: UUID, unit: Weight
                     contentPadding = PaddingValues(0.dp),
                 ) {
                     gym.defaultPlateSet?.let { default ->
-                        ChoiceRow(stringResource(R.string.plates_gym_default), default.name, isSelected = assigned == null) {
+                        ChoiceRow(
+                            stringResource(R.string.plates_gym_default),
+                            default.name,
+                            isSelected = assigned == null,
+                        ) {
                             assign(null)
                         }
                     }
@@ -70,13 +81,21 @@ fun PlateSetPickerSheet(store: GymStore, gym: Gym, variantId: UUID, unit: Weight
                             subtitle = AppFormatting.formatPlateSummary(plateSet, unit),
                             isSelected = assigned?.id == plateSet.id,
                             onEdit = { editedPlateSet = plateSet },
-                        ) { assign(plateSet.id) }
+                        ) {
+                            assign(plateSet.id)
+                        }
                     }
                     GymListRow(
                         title = stringResource(R.string.plates_new_set),
                         titleColor = MaterialTheme.colorScheme.primary,
                         onClick = { showNewPlateSet = true },
-                        leading = { Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                        leading = {
+                            Icon(
+                                Icons.Filled.Add,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        },
                         trailing = {},
                     )
                 }
@@ -113,10 +132,18 @@ private fun ChoiceRow(
         onClick = onSelect,
         modifier = Modifier.semantics { selected = isSelected },
         trailing = {
-            if (isSelected) Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            if (isSelected)
+                Icon(
+                    Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
             onEdit?.let {
                 IconButton(onClick = it) {
-                    Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.plates_edit_named, title))
+                    Icon(
+                        Icons.Filled.Edit,
+                        contentDescription = stringResource(R.string.plates_edit_named, title),
+                    )
                 }
             }
         },

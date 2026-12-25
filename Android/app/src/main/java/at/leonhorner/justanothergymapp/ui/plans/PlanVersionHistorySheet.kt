@@ -36,8 +36,9 @@ fun PlanVersionHistorySheet(
     onDismiss: () -> Unit,
 ) {
     val exerciseById = exercises.associateBy { it.id }
-    val dateFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-        .withZone(ZoneId.systemDefault())
+    val dateFormatter =
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withZone(ZoneId.systemDefault())
     val orderedVersions = plan.versions.sortedByDescending { it.createdAt }
     val latestId = plan.latestVersion?.id
 
@@ -46,9 +47,7 @@ fun PlanVersionHistorySheet(
         onDismiss = onDismiss,
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -59,8 +58,15 @@ fun PlanVersionHistorySheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = stringResource(R.string.plans_version_number, orderedVersions.size - index),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            text =
+                                stringResource(
+                                    R.string.plans_version_number,
+                                    orderedVersions.size - index,
+                                ),
+                            style =
+                                MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = FontWeight.SemiBold
+                                ),
                         )
                         if (version.id == latestId) {
                             GymTagPill(text = stringResource(R.string.plans_latest_badge))
@@ -83,13 +89,17 @@ fun PlanVersionHistorySheet(
                         Spacer(Modifier.height(10.dp))
                         Text(
                             text = day.name,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            style =
+                                MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.SemiBold
+                                ),
                         )
                         val labels = day.exercises.supersetLabels()
                         day.exercises.forEachIndexed { idx, ex ->
                             val name = exerciseById[ex.exerciseId]?.name ?: "—"
                             Text(
-                                text = "${labels[idx]}. $name · ${ex.sets}×${AppFormatting.formatRepRange(ex.repRange)}",
+                                text =
+                                    "${labels[idx]}. $name · ${ex.sets}×${AppFormatting.formatRepRange(ex.repRange)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

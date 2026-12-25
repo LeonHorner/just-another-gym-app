@@ -25,7 +25,10 @@ public enum WorkoutImprovement: Sendable, Equatable, Hashable {
     func inKilograms(from unit: WeightUnit) -> WorkoutImprovement {
         switch self {
         case .moreWeight(let from, let to):
-            return .moreWeight(from: unit.kilograms(fromValue: from), to: unit.kilograms(fromValue: to))
+            return .moreWeight(
+                from: unit.kilograms(fromValue: from),
+                to: unit.kilograms(fromValue: to)
+            )
         case .recordWeight(let weight):
             return .recordWeight(unit.kilograms(fromValue: weight))
         case .recordEstimated1RM(let weight):
@@ -71,7 +74,12 @@ public struct WorkoutSummary: Sendable, Equatable {
         exercises.filter { !$0.improvements.isEmpty }.count
     }
 
-    public init(durationSeconds: Int?, workingSetCount: Int, tonnage: Double, exercises: [ExerciseSummary]) {
+    public init(
+        durationSeconds: Int?,
+        workingSetCount: Int,
+        tonnage: Double,
+        exercises: [ExerciseSummary]
+    ) {
         self.durationSeconds = durationSeconds
         self.workingSetCount = workingSetCount
         self.tonnage = tonnage
@@ -91,8 +99,12 @@ public enum WorkoutSummaryEngine {
         variants: [Variant],
         unit: WeightUnit = .kg
     ) -> WorkoutSummary {
-        let variantById = Dictionary(variants.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let earlier = sessions
+        let variantById = Dictionary(
+            variants.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let earlier =
+            sessions
             .filter { $0.id != session.id && $0.startedAt < session.startedAt }
             .sorted { $0.startedAt < $1.startedAt }
 
@@ -111,12 +123,18 @@ public enum WorkoutSummaryEngine {
                     variantId: variantId,
                     workingSets: sets,
                     hasPreviousSession: !history.isEmpty,
-                    improvements: improvements(of: loadable(sets), over: history.map(loadable), kind: kind)
-                        .map { $0.inKilograms(from: resultUnit) }
+                    improvements: improvements(
+                        of: loadable(sets),
+                        over: history.map(loadable),
+                        kind: kind
+                    )
+                    .map { $0.inKilograms(from: resultUnit) }
                 )
             )
             if kind == .absolute || kind == .added {
-                tonnage += sets.reduce(0) { $0 + max(0, $1.weight ?? 0) * Double(max(0, $1.reps ?? 0)) }
+                tonnage += sets.reduce(0) {
+                    $0 + max(0, $1.weight ?? 0) * Double(max(0, $1.reps ?? 0))
+                }
             }
         }
 
@@ -133,7 +151,8 @@ public enum WorkoutSummaryEngine {
         return session.exercises.map(\.variantId).filter { seen.insert($0).inserted }
     }
 
-    private static func workingSets(of variantId: UUID, in session: WorkoutSession) -> [WorkoutSet] {
+    private static func workingSets(of variantId: UUID, in session: WorkoutSession) -> [WorkoutSet]
+    {
         session.exercises
             .filter { $0.variantId == variantId }
             .flatMap(\.sets)
@@ -156,7 +175,9 @@ public enum WorkoutSummaryEngine {
             return result
         }
 
-        guard let top = topWeight(of: sets, kind: kind), let previousTop = topWeight(of: previous, kind: kind) else {
+        guard let top = topWeight(of: sets, kind: kind),
+            let previousTop = topWeight(of: previous, kind: kind)
+        else {
             return []
         }
         var result: [WorkoutImprovement] = []
@@ -181,7 +202,9 @@ public enum WorkoutSummaryEngine {
         return result
     }
 
-    private static func moreReps(_ sets: [WorkoutSet], than previous: [WorkoutSet]) -> [WorkoutImprovement] {
+    private static func moreReps(_ sets: [WorkoutSet], than previous: [WorkoutSet])
+        -> [WorkoutImprovement]
+    {
         let gained = zip(sets, previous).reduce(0) { $0 + ($1.0.reps ?? 0) - ($1.1.reps ?? 0) }
         return gained > 0 ? [.moreReps(gained)] : []
     }
@@ -201,6 +224,7 @@ public enum WorkoutSummaryEngine {
     }
 
     private static func bestEstimated1RM(of sets: [WorkoutSet]) -> Double {
-        sets.map { StatisticsEngine.estimated1RM(weight: $0.weight ?? 0, reps: $0.reps ?? 0) }.max() ?? 0
+        sets.map { StatisticsEngine.estimated1RM(weight: $0.weight ?? 0, reps: $0.reps ?? 0) }.max()
+            ?? 0
     }
 }

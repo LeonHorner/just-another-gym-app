@@ -7,6 +7,8 @@ import at.leonhorner.justanothergymapp.core.model.WeightMath
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.progression.ProgressionAction
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
+import java.io.File
+import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -14,8 +16,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.util.UUID
 
 @Serializable
 private data class ProgressionCasesDocument(
@@ -35,10 +35,7 @@ private data class ProgressionCasesDocument(
         val max: Int,
     )
 
-    @Serializable
-    data class SessionSpec(
-        val sets: List<WorkoutSet>,
-    )
+    @Serializable data class SessionSpec(val sets: List<WorkoutSet>)
 
     @Serializable
     data class ExpectedSpec(
@@ -107,24 +104,29 @@ class ProgressionSpecTests {
         assertFalse(document.cases.isEmpty())
 
         for (testCase in document.cases) {
-            val variant = Variant(
-                exerciseId = UUID.randomUUID(),
-                equipment = "Test",
-                weightKind = testCase.variant.weightKind,
-                weightStep = testCase.variant.weightStep,
-                availableWeights = testCase.variant.availableWeights,
-            )
+            val variant =
+                Variant(
+                    exerciseId = UUID.randomUUID(),
+                    equipment = "Test",
+                    weightKind = testCase.variant.weightKind,
+                    weightStep = testCase.variant.weightStep,
+                    availableWeights = testCase.variant.availableWeights,
+                )
             val repRange = RepRange(min = testCase.repRange.min, max = testCase.repRange.max)
 
             val currentSession = testCase.currentSession
             val expectedNextWeight = testCase.expected.nextSetWeight
             if (currentSession != null && expectedNextWeight != null) {
-                val actualNextWeight = ProgressionEngine.suggestNextSetWeight(
-                    variant = variant,
-                    repRange = repRange,
-                    currentSessionSets = currentSession.sets,
+                val actualNextWeight =
+                    ProgressionEngine.suggestNextSetWeight(
+                        variant = variant,
+                        repRange = repRange,
+                        currentSessionSets = currentSession.sets,
+                    )
+                assertNotNull(
+                    actualNextWeight,
+                    "Case '${testCase.id}' expected nextSetWeight $expectedNextWeight",
                 )
-                assertNotNull(actualNextWeight, "Case '${testCase.id}' expected nextSetWeight $expectedNextWeight")
                 assertTrue(
                     WeightMath.areEqual(actualNextWeight!!, expectedNextWeight),
                     "Case '${testCase.id}' failed: expected nextSetWeight $expectedNextWeight, got $actualNextWeight",
@@ -132,32 +134,48 @@ class ProgressionSpecTests {
                 continue
             }
 
-            val suggestion = ProgressionEngine.suggestNextSession(
-                variant = variant,
-                repRange = repRange,
-                plannedSets = testCase.plannedSets,
-                history = testCase.history.map { it.sets },
-            )
+            val suggestion =
+                ProgressionEngine.suggestNextSession(
+                    variant = variant,
+                    repRange = repRange,
+                    plannedSets = testCase.plannedSets,
+                    history = testCase.history.map { it.sets },
+                )
 
             testCase.expected.action?.let { expected ->
                 assertEquals(expected, suggestion.action, "Case '${testCase.id}' action mismatch")
             }
             testCase.expected.workingWeight?.let { expected ->
-                assertNotNull(suggestion.workingWeight, "Case '${testCase.id}' expected workingWeight $expected")
+                assertNotNull(
+                    suggestion.workingWeight,
+                    "Case '${testCase.id}' expected workingWeight $expected",
+                )
                 assertTrue(
                     WeightMath.areEqual(suggestion.workingWeight!!, expected),
                     "Case '${testCase.id}' expected workingWeight $expected, got ${suggestion.workingWeight}",
                 )
             }
             testCase.expected.targetReps?.let { expected ->
-                assertEquals(expected, suggestion.targetReps, "Case '${testCase.id}' targetReps mismatch")
+                assertEquals(
+                    expected,
+                    suggestion.targetReps,
+                    "Case '${testCase.id}' targetReps mismatch",
+                )
             }
             testCase.expected.stagnation?.let { expected ->
-                assertEquals(expected, suggestion.isStagnating, "Case '${testCase.id}' stagnation mismatch")
+                assertEquals(
+                    expected,
+                    suggestion.isStagnating,
+                    "Case '${testCase.id}' stagnation mismatch",
+                )
             }
             // Stagnating cases always state the reset; null means that none is suggested.
             if (testCase.expected.stagnation == true) {
-                assertEquals(testCase.expected.resetWeight, suggestion.resetWeight, "Case '${testCase.id}' resetWeight mismatch")
+                assertEquals(
+                    testCase.expected.resetWeight,
+                    suggestion.resetWeight,
+                    "Case '${testCase.id}' resetWeight mismatch",
+                )
             }
         }
     }

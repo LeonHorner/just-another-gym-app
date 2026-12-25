@@ -22,18 +22,21 @@ class MainActivity : AppCompatActivity() {
         val app = application as GymApplication
         // Every change of the app or system language recreates the activity.
         app.store.localizeStandardExercises(
-            useGerman = AppFormatting.isGermanLocale(resources.configuration.locales[0]),
+            useGerman = AppFormatting.isGermanLocale(resources.configuration.locales[0])
         )
         setContent {
             val prefState by app.preferences.state.collectAsState()
-            val darkTheme = when (prefState.appearance) {
-                AppAppearance.SYSTEM -> isSystemInDarkTheme()
-                AppAppearance.LIGHT -> false
-                AppAppearance.DARK -> true
-            }
-            // The system bar icons follow the appearance chosen in the app, not only the system setting.
+            val darkTheme =
+                when (prefState.appearance) {
+                    AppAppearance.SYSTEM -> isSystemInDarkTheme()
+                    AppAppearance.LIGHT -> false
+                    AppAppearance.DARK -> true
+                }
+            // The system bar icons follow the appearance chosen in the app, not only the system
+            // setting.
             SideEffect {
-                val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
+                val barStyle =
+                    SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
             JustAnotherGymAppTheme(darkTheme = darkTheme) {

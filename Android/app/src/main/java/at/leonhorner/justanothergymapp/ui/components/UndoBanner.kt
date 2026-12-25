@@ -34,9 +34,7 @@ fun UndoBanner(
         color = MaterialTheme.colorScheme.inverseSurface,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         shape = RoundedCornerShape(12.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -44,15 +42,19 @@ fun UndoBanner(
         ) {
             Text(
                 text = message,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
             )
             TextButton(onClick = onUndo) {
-                Text(stringResource(R.string.workout_undo), color = MaterialTheme.colorScheme.inversePrimary)
+                Text(
+                    stringResource(R.string.workout_undo),
+                    color = MaterialTheme.colorScheme.inversePrimary,
+                )
             }
             IconButton(onClick = onDismiss) {
-                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.workout_dismiss))
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.workout_dismiss),
+                )
             }
         }
     }

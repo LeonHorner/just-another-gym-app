@@ -27,14 +27,17 @@ import java.util.UUID
 import kotlin.reflect.KClass
 
 /** [HealthClient] for Health Connect, which keeps the records on the device. */
-class HealthConnect(private val context: Context, private val now: () -> Instant = Instant::now) : HealthClient {
+class HealthConnect(private val context: Context, private val now: () -> Instant = Instant::now) :
+    HealthClient {
     private val client by lazy { HealthConnectClient.getOrCreate(context) }
 
-    override fun availability(): HealthAvailability = when (HealthConnectClient.getSdkStatus(context)) {
-        HealthConnectClient.SDK_AVAILABLE -> HealthAvailability.AVAILABLE
-        HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> HealthAvailability.NEEDS_INSTALL
-        else -> HealthAvailability.UNSUPPORTED
-    }
+    override fun availability(): HealthAvailability =
+        when (HealthConnectClient.getSdkStatus(context)) {
+            HealthConnectClient.SDK_AVAILABLE -> HealthAvailability.AVAILABLE
+            HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED ->
+                HealthAvailability.NEEDS_INSTALL
+            else -> HealthAvailability.UNSUPPORTED
+        }
 
     override suspend fun allowedFeatures(): Set<HealthFeature> {
         val granted = client.permissionController.getGrantedPermissions()
@@ -43,35 +46,38 @@ class HealthConnect(private val context: Context, private val now: () -> Instant
 
     override suspend fun write(workout: HealthWorkout) {
         val calories = workout.activeKilocalories
-        val records = listOfNotNull(
-            ExerciseSessionRecord(
-                startTime = workout.start,
-                startZoneOffset = offset(workout.start),
-                endTime = workout.end,
-                endZoneOffset = offset(workout.end),
-                metadata = Metadata.activelyRecorded(
-                    clientRecordId = workout.recordId,
-                    clientRecordVersion = now().toEpochMilli(),
-                    device = Device(type = Device.TYPE_PHONE),
-                ),
-                exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
-                title = workout.title,
-            ),
-            calories?.let {
-                ActiveCaloriesBurnedRecord(
+        val records =
+            listOfNotNull(
+                ExerciseSessionRecord(
                     startTime = workout.start,
                     startZoneOffset = offset(workout.start),
                     endTime = workout.end,
                     endZoneOffset = offset(workout.end),
-                    energy = Energy.kilocalories(it.toDouble()),
-                    // Marks the value as not measured by a device.
-                    metadata = Metadata.manualEntry(
-                        clientRecordId = caloriesId(workout.recordId),
-                        clientRecordVersion = now().toEpochMilli(),
-                    ),
-                )
-            },
-        )
+                    metadata =
+                        Metadata.activelyRecorded(
+                            clientRecordId = workout.recordId,
+                            clientRecordVersion = now().toEpochMilli(),
+                            device = Device(type = Device.TYPE_PHONE),
+                        ),
+                    exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
+                    title = workout.title,
+                ),
+                calories?.let {
+                    ActiveCaloriesBurnedRecord(
+                        startTime = workout.start,
+                        startZoneOffset = offset(workout.start),
+                        endTime = workout.end,
+                        endZoneOffset = offset(workout.end),
+                        energy = Energy.kilocalories(it.toDouble()),
+                        // Marks the value as not measured by a device.
+                        metadata =
+                            Metadata.manualEntry(
+                                clientRecordId = caloriesId(workout.recordId),
+                                clientRecordVersion = now().toEpochMilli(),
+                            ),
+                    )
+                },
+            )
         // A changed workout can have lost its estimate.
         if (calories == null) deleteCalories(workout.recordId)
         client.insertRecords(records)
@@ -97,39 +103,51 @@ class HealthConnect(private val context: Context, private val now: () -> Instant
                     time = entry.measuredAt,
                     zoneOffset = offset(entry.measuredAt),
                     weight = Mass.kilograms(entry.weight),
-                    metadata = Metadata.manualEntry(
-                        clientRecordId = HealthRecordId.bodyWeight(entry.id),
-                        clientRecordVersion = now().toEpochMilli(),
-                    ),
-                ),
-            ),
+                    metadata =
+                        Metadata.manualEntry(
+                            clientRecordId = HealthRecordId.bodyWeight(entry.id),
+                            clientRecordVersion = now().toEpochMilli(),
+                        ),
+                )
+            )
         )
     }
 
-    override suspend fun deleteBodyWeight(entryId: UUID) = delete(WeightRecord::class, HealthRecordId.bodyWeight(entryId))
+    override suspend fun deleteBodyWeight(entryId: UUID) =
+        delete(WeightRecord::class, HealthRecordId.bodyWeight(entryId))
 
     override suspend fun bodyWeights(since: Instant): List<HealthBodyWeight> {
         val result = mutableListOf<HealthBodyWeight>()
         var page: String? = null
         do {
-            val response = client.readRecords(
-                ReadRecordsRequest(WeightRecord::class, TimeRangeFilter.after(since), pageToken = page),
-            )
-            result += response.records.map { record ->
-                HealthBodyWeight(
-                    id = uuid(record.metadata.id),
-                    recordId = record.metadata.clientRecordId,
-                    measuredAt = record.time,
-                    weight = record.weight.inKilograms,
+            val response =
+                client.readRecords(
+                    ReadRecordsRequest(
+                        WeightRecord::class,
+                        TimeRangeFilter.after(since),
+                        pageToken = page,
+                    )
                 )
-            }
+            result +=
+                response.records.map { record ->
+                    HealthBodyWeight(
+                        id = uuid(record.metadata.id),
+                        recordId = record.metadata.clientRecordId,
+                        measuredAt = record.time,
+                        weight = record.weight.inKilograms,
+                    )
+                }
             page = response.pageToken
         } while (!page.isNullOrEmpty())
         return result
     }
 
     private suspend fun delete(type: KClass<out Record>, clientRecordId: String) =
-        client.deleteRecords(type, recordIdsList = emptyList(), clientRecordIdsList = listOf(clientRecordId))
+        client.deleteRecords(
+            type,
+            recordIdsList = emptyList(),
+            clientRecordIdsList = listOf(clientRecordId),
+        )
 
     private fun offset(time: Instant) = ZoneId.systemDefault().rules.getOffset(time)
 
@@ -138,12 +156,17 @@ class HealthConnect(private val context: Context, private val now: () -> Instant
     companion object {
         private const val PROVIDER_PACKAGE = "com.google.android.apps.healthdata"
 
-        fun permission(feature: HealthFeature): String = when (feature) {
-            HealthFeature.WORKOUTS -> HealthPermission.getWritePermission(ExerciseSessionRecord::class)
-            HealthFeature.CALORIES -> HealthPermission.getWritePermission(ActiveCaloriesBurnedRecord::class)
-            HealthFeature.WRITE_BODY_WEIGHT -> HealthPermission.getWritePermission(WeightRecord::class)
-            HealthFeature.READ_BODY_WEIGHT -> HealthPermission.getReadPermission(WeightRecord::class)
-        }
+        fun permission(feature: HealthFeature): String =
+            when (feature) {
+                HealthFeature.WORKOUTS ->
+                    HealthPermission.getWritePermission(ExerciseSessionRecord::class)
+                HealthFeature.CALORIES ->
+                    HealthPermission.getWritePermission(ActiveCaloriesBurnedRecord::class)
+                HealthFeature.WRITE_BODY_WEIGHT ->
+                    HealthPermission.getWritePermission(WeightRecord::class)
+                HealthFeature.READ_BODY_WEIGHT ->
+                    HealthPermission.getReadPermission(WeightRecord::class)
+            }
 
         fun permissionContract(): ActivityResultContract<Set<String>, Set<String>> =
             PermissionController.createRequestPermissionResultContract()
@@ -152,10 +175,15 @@ class HealthConnect(private val context: Context, private val now: () -> Instant
         fun settingsIntent(): Intent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
 
         /** Opens the store page where Health Connect is installed or updated. */
-        fun installIntent(): Intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$PROVIDER_PACKAGE"))
+        fun installIntent(): Intent =
+            Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$PROVIDER_PACKAGE"))
 
-        /** Ids of Health Connect are UUIDs in practice, but its documentation does not promise that. */
-        private fun uuid(id: String): UUID =
-            runCatching { UUID.fromString(id) }.getOrElse { UUID.nameUUIDFromBytes(id.toByteArray()) }
+        /**
+         * Ids of Health Connect are UUIDs in practice, but its documentation does not promise that.
+         */
+        private fun uuid(id: String): UUID = runCatching {
+            UUID.fromString(id)
+        }
+            .getOrElse { UUID.nameUUIDFromBytes(id.toByteArray()) }
     }
 }

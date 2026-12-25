@@ -56,13 +56,17 @@ fun PlateSetEditorSheet(
     onSaved: (PlateSet) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
-    val suggestedName = if (gym.plateSets.isEmpty()) stringResource(R.string.plates_suggested_name) else ""
+    val suggestedName =
+        if (gym.plateSets.isEmpty()) stringResource(R.string.plates_suggested_name) else ""
     var form by remember { mutableStateOf(PlateSetForm(plateSet, suggestedName, unit)) }
     val initialForm = remember { form }
     var focusedEntryId by remember { mutableStateOf<UUID?>(null) }
 
     GymFullScreenSheet(
-        title = stringResource(if (plateSet == null) R.string.plates_new_set else R.string.plates_edit_set),
+        title =
+            stringResource(
+                if (plateSet == null) R.string.plates_new_set else R.string.plates_edit_set
+            ),
         onDismiss = onDismiss,
         hasUnsavedChanges = form != initialForm,
         closeLabel = stringResource(R.string.common_cancel),
@@ -76,7 +80,9 @@ fun PlateSetEditorSheet(
                         onDismiss()
                     }
                 },
-            ) { Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold) }
+            ) {
+                Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold)
+            }
         },
     ) { innerPadding ->
         LazyColumn(
@@ -146,7 +152,10 @@ private fun PlateRow(
             onFocused()
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         OutlinedTextField(
             value = entry.weightText,
             onValueChange = { onChange(entry.copy(weightText = it)) },
@@ -157,7 +166,9 @@ private fun PlateRow(
         )
         OutlinedTextField(
             value = entry.countText,
-            onValueChange = { text -> onChange(entry.copy(countText = text.filter { it.isDigit() }.take(3))) },
+            onValueChange = { text ->
+                onChange(entry.copy(countText = text.filter { it.isDigit() }.take(3)))
+            },
             label = { Text(stringResource(R.string.plates_count_label)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
@@ -166,7 +177,8 @@ private fun PlateRow(
         IconButton(onClick = onRemove) {
             Icon(
                 Icons.Filled.Delete,
-                contentDescription = stringResource(R.string.variants_list_remove, entry.weightText),
+                contentDescription =
+                    stringResource(R.string.variants_list_remove, entry.weightText),
                 tint = MaterialTheme.colorScheme.error,
             )
         }

@@ -43,15 +43,27 @@ fun TargetDialog(item: ActiveExerciseItem, onSave: (RepRange, Int) -> Unit, onDi
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
-                StepperRow(stringResource(R.string.workout_target_min, minReps), minReps, 1..50, 1) {
+                StepperRow(
+                    stringResource(R.string.workout_target_min, minReps),
+                    minReps,
+                    1..50,
+                    1,
+                ) {
                     minReps = it
                     maxReps = maxOf(maxReps, it)
                 }
-                StepperRow(stringResource(R.string.workout_target_max, maxReps), maxReps, 1..50, 1) {
+                StepperRow(
+                    stringResource(R.string.workout_target_max, maxReps),
+                    maxReps,
+                    1..50,
+                    1,
+                ) {
                     maxReps = it
                     minReps = minOf(minReps, it)
                 }
-                StepperRow(stringResource(R.string.workout_target_rest, rest), rest, 0..600, 15) { rest = it }
+                StepperRow(stringResource(R.string.workout_target_rest, rest), rest, 0..600, 15) {
+                    rest = it
+                }
                 Text(
                     stringResource(R.string.workout_target_hint),
                     style = MaterialTheme.typography.bodySmall,
@@ -60,7 +72,9 @@ fun TargetDialog(item: ActiveExerciseItem, onSave: (RepRange, Int) -> Unit, onDi
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(RepRange(minReps, maxReps), rest) }) { Text(stringResource(R.string.common_save)) }
+            Button(onClick = { onSave(RepRange(minReps, maxReps), rest) }) {
+                Text(stringResource(R.string.common_save))
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
@@ -69,16 +83,35 @@ fun TargetDialog(item: ActiveExerciseItem, onSave: (RepRange, Int) -> Unit, onDi
 }
 
 @Composable
-private fun StepperRow(label: String, value: Int, range: IntRange, step: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun StepperRow(
+    label: String,
+    value: Int,
+    range: IntRange,
+    step: Int,
+    onChange: (Int) -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Text(label, modifier = Modifier.weight(1f))
         FilledTonalIconButton(
             enabled = value > range.first,
             onClick = { onChange((value - step).coerceIn(range)) },
-        ) { Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.common_decrease, label)) }
+        ) {
+            Icon(
+                Icons.Filled.Remove,
+                contentDescription = stringResource(R.string.common_decrease, label),
+            )
+        }
         FilledTonalIconButton(
             enabled = value < range.last,
             onClick = { onChange((value + step).coerceIn(range)) },
-        ) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.common_increase, label)) }
+        ) {
+            Icon(
+                Icons.Filled.Add,
+                contentDescription = stringResource(R.string.common_increase, label),
+            )
+        }
     }
 }

@@ -31,12 +31,16 @@ public struct MediaBackupFile: Codable, Sendable, Equatable, Identifiable {
 
     static func isValid(_ fileExtension: String) -> Bool {
         (1...10).contains(fileExtension.utf8.count)
-            && fileExtension.utf8.allSatisfy { (0x61...0x7A).contains($0) || (0x30...0x39).contains($0) }
+            && fileExtension.utf8.allSatisfy {
+                (0x61...0x7A).contains($0) || (0x30...0x39).contains($0)
+            }
     }
 
     /// The id of a file that the app stored, which names its files "<id>.<extension>".
     public static func id(ofStoredFile name: String) -> UUID? {
-        name.split(separator: ".", omittingEmptySubsequences: false).first.flatMap { UUID(uuidString: String($0)) }
+        name.split(separator: ".", omittingEmptySubsequences: false).first.flatMap {
+            UUID(uuidString: String($0))
+        }
     }
 }
 
@@ -91,15 +95,28 @@ public struct MediaBackup {
 
     /// Reads the backup and the list of media. The media files are checked when they are read.
     public init(archive: ZipArchiveReader) throws {
-        let byName = Dictionary(archive.entries.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
-        guard let documentEntry = byName[Self.documentName], let manifestEntry = byName[Self.manifestName] else {
+        let byName = Dictionary(
+            archive.entries.map { ($0.name, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        guard let documentEntry = byName[Self.documentName],
+            let manifestEntry = byName[Self.manifestName]
+        else {
             throw MediaBackupError.incomplete
         }
-        let manifestData = try archive.data(of: manifestEntry, maximumSize: Self.maximumManifestSize)
-        guard let version = try? JSONDecoder().decode(VersionProbe.self, from: manifestData).formatVersion else {
+        let manifestData = try archive.data(
+            of: manifestEntry,
+            maximumSize: Self.maximumManifestSize
+        )
+        guard
+            let version = try? JSONDecoder().decode(VersionProbe.self, from: manifestData)
+                .formatVersion
+        else {
             throw MediaBackupError.incomplete
         }
-        guard version == Self.currentVersion else { throw MediaBackupError.unsupportedVersion(version) }
+        guard version == Self.currentVersion else {
+            throw MediaBackupError.unsupportedVersion(version)
+        }
         guard let manifest = try? JSONDecoder().decode(Manifest.self, from: manifestData),
             manifest.files.allSatisfy({ MediaBackupFile.isValid($0.fileExtension) })
         else { throw MediaBackupError.incomplete }

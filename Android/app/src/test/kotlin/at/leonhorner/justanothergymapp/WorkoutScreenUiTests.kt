@@ -44,40 +44,64 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Drives the running workout through the whole app. The day is Bench, a superset of Row and Curl, then Squat. */
+/**
+ * Drives the running workout through the whole app. The day is Bench, a superset of Row and Curl,
+ * then Squat.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "en-rUS-w393dp-h852dp-xhdpi")
 class WorkoutScreenUiTests {
-    @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @get:Rule
-    val folder = TemporaryFolder()
+    @get:Rule val folder = TemporaryFolder()
 
     private var clock = Instant.ofEpochSecond(1_800_000_000)
     private lateinit var store: GymStore
     private lateinit var manager: ActiveWorkoutSessionManager
 
-    private val workout get() = manager.activeController.value!!.state.value
-    private val order get() = workout.exercises.map { item -> names.getValue(item.exerciseId) }
+    private val workout
+        get() = manager.activeController.value!!.state.value
+
+    private val order
+        get() = workout.exercises.map { item -> names.getValue(item.exerciseId) }
+
     private lateinit var names: Map<java.util.UUID, String>
 
     @Before
     fun startWorkout() {
         store = GymStore(GymLocalStorage(folder.root), LocalMediaStorage(folder.root), { clock })
-        val exercises = listOf("Bench", "Row", "Curl", "Squat").map { store.saveExercise(Exercise(name = it)) }
+        val exercises =
+            listOf("Bench", "Row", "Curl", "Squat").map { store.saveExercise(Exercise(name = it)) }
         names = exercises.associate { it.id to it.name }
-        exercises.forEach { store.saveVariant(Variant(exerciseId = it.id, equipment = "None", weightKind = WeightKind.bodyweight)) }
-        val day = TrainingDay(
-            name = "Upper",
-            exercises = exercises.map {
-                PlanExercise(it.id, sets = 2, repRange = RepRange(8, 12), supersetGroup = if (it.name in setOf("Row", "Curl")) 1 else null)
-            },
-        )
+        exercises.forEach {
+            store.saveVariant(
+                Variant(exerciseId = it.id, equipment = "None", weightKind = WeightKind.bodyweight)
+            )
+        }
+        val day =
+            TrainingDay(
+                name = "Upper",
+                exercises =
+                    exercises.map {
+                        PlanExercise(
+                            it.id,
+                            sets = 2,
+                            repRange = RepRange(8, 12),
+                            supersetGroup = if (it.name in setOf("Row", "Curl")) 1 else null,
+                        )
+                    },
+            )
         store.createPlan("Sample", PlanVersion(createdAt = store.now(), days = listOf(day)))
-        manager = ActiveWorkoutSessionManager(compose.activity, store, ActiveWorkoutDraftStore(File(folder.root, "draft.json")))
+        manager =
+            ActiveWorkoutSessionManager(
+                compose.activity,
+                store,
+                ActiveWorkoutDraftStore(File(folder.root, "draft.json")),
+            )
         compose.setContent {
-            JustAnotherGymAppTheme { AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager) }
+            JustAnotherGymAppTheme {
+                AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager)
+            }
         }
         compose.onNodeWithText("Start Upper").performClick()
         compose.waitForIdle()
@@ -140,7 +164,9 @@ class WorkoutScreenUiTests {
         manager.finishWorkout()
 
         compose.onNodeWithText("Update plan").performScrollTo().performClick()
-        compose.onNodeWithText("• Bench: 3 instead of 2 sets\n• Squat removed", substring = true).assertExists()
+        compose
+            .onNodeWithText("• Bench: 3 instead of 2 sets\n• Squat removed", substring = true)
+            .assertExists()
         compose.onNode(hasText("Update plan") and hasAnyAncestor(isDialog())).performClick()
         compose.waitForIdle()
 
@@ -185,7 +211,9 @@ class WorkoutScreenUiTests {
         compose.waitForIdle()
         compose.onNodeWithText("Log your weight to estimate calories").assertExists()
 
-        store.saveBodyWeight(BodyWeightEntry(measuredAt = clock.minusSeconds(40L * 86_400), weight = 80.0))
+        store.saveBodyWeight(
+            BodyWeightEntry(measuredAt = clock.minusSeconds(40L * 86_400), weight = 80.0)
+        )
         compose.waitForIdle()
         compose.onNodeWithText("About 200 kcal, estimated").assertExists()
 

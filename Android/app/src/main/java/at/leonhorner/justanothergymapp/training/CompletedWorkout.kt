@@ -30,16 +30,36 @@ data class CompletedWorkout(
             return CompletedWorkout(
                 title = title,
                 startedAt = session.startedAt,
-                summary = WorkoutSummaryEngine.summarize(session, snapshot.sessions, snapshot.variants, unit),
+                summary =
+                    WorkoutSummaryEngine.summarize(
+                        session,
+                        snapshot.sessions,
+                        snapshot.variants,
+                        unit,
+                    ),
                 weightUnit = unit,
-                planUpdate = PlanUpdate.detect(session.planVersionId, session.trainingDayId, layout, snapshot.plans),
+                planUpdate =
+                    PlanUpdate.detect(
+                        session.planVersionId,
+                        session.trainingDayId,
+                        layout,
+                        snapshot.plans,
+                    ),
             )
         }
     }
 }
 
-/** Name of the trained plan day, looked up in all plan versions. `null` for free workouts and deleted plans. */
+/**
+ * Name of the trained plan day, looked up in all plan versions. `null` for free workouts and
+ * deleted plans.
+ */
 fun GymDataSnapshot.trainingDayName(session: WorkoutSession): String? {
     val dayId = session.trainingDayId ?: return null
-    return plans.asSequence().flatMap { it.versions }.flatMap { it.days }.firstOrNull { it.id == dayId }?.name
+    return plans
+        .asSequence()
+        .flatMap { it.versions }
+        .flatMap { it.days }
+        .firstOrNull { it.id == dayId }
+        ?.name
 }

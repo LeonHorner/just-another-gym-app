@@ -54,7 +54,10 @@ import java.time.format.FormatStyle
 @Composable
 fun BodyWeightScreen(store: GymStore, onDismiss: () -> Unit) {
     val state by store.state.collectAsState()
-    val entries = remember(state.snapshot.bodyWeights) { state.snapshot.bodyWeights.sortedByDescending { it.measuredAt } }
+    val entries =
+        remember(state.snapshot.bodyWeights) {
+            state.snapshot.bodyWeights.sortedByDescending { it.measuredAt }
+        }
     var editedEntry by remember { mutableStateOf<BodyWeightEntry?>(null) }
     var isAdding by remember { mutableStateOf(false) }
 
@@ -63,7 +66,10 @@ fun BodyWeightScreen(store: GymStore, onDismiss: () -> Unit) {
         onDismiss = onDismiss,
         actions = {
             IconButton(onClick = { isAdding = true }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.body_weight_add))
+                Icon(
+                    Icons.Filled.Add,
+                    contentDescription = stringResource(R.string.body_weight_add),
+                )
             }
         },
     ) { innerPadding ->
@@ -121,11 +127,12 @@ private fun DevelopmentCard(store: GymStore, entries: List<BodyWeightEntry>, uni
             color = MaterialTheme.colorScheme.primary,
         )
         if (change != null) {
-            val label = when (period) {
-                BodyWeightPeriod.FOUR_WEEKS -> R.string.body_weight_change_4
-                BodyWeightPeriod.TWELVE_WEEKS -> R.string.body_weight_change_12
-                BodyWeightPeriod.ALL -> R.string.body_weight_change_all
-            }
+            val label =
+                when (period) {
+                    BodyWeightPeriod.FOUR_WEEKS -> R.string.body_weight_change_4
+                    BodyWeightPeriod.TWELVE_WEEKS -> R.string.body_weight_change_12
+                    BodyWeightPeriod.ALL -> R.string.body_weight_change_all
+                }
             Text(
                 text = stringResource(label, AppFormatting.formatWeightChange(change, unit)),
                 style = MaterialTheme.typography.bodySmall,
@@ -142,7 +149,7 @@ private fun DevelopmentCard(store: GymStore, entries: List<BodyWeightEntry>, uni
                         BodyWeightPeriod.FOUR_WEEKS -> R.string.stats_period_4_weeks
                         BodyWeightPeriod.TWELVE_WEEKS -> R.string.stats_period_12_weeks
                         BodyWeightPeriod.ALL -> R.string.body_weight_period_all
-                    },
+                    }
                 )
             },
             onSelect = { period = it },
@@ -157,16 +164,23 @@ private fun DevelopmentCard(store: GymStore, entries: List<BodyWeightEntry>, uni
         } else {
             val lowest = AppFormatting.formatWeight(shown.minOf { it.weight }, unit = unit)
             val highest = AppFormatting.formatWeight(shown.maxOf { it.weight }, unit = unit)
-            val description = stringResource(R.string.body_weight_chart, shown.size, lowest, highest)
+            val description =
+                stringResource(R.string.body_weight_chart, shown.size, lowest, highest)
             Row(
-                modifier = Modifier.fillMaxWidth().height(180.dp).clearAndSetSemantics {
-                    contentDescription = description
-                },
+                modifier =
+                    Modifier.fillMaxWidth().height(180.dp).clearAndSetSemantics {
+                        contentDescription = description
+                    }
             ) {
-                BodyWeightLine(shown, showsPoints = true, modifier = Modifier.weight(1f).fillMaxHeight())
+                BodyWeightLine(
+                    shown,
+                    showsPoints = true,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
                 Column(
                     modifier = Modifier.fillMaxHeight().padding(start = 8.dp),
-                    verticalArrangement = if (lowest == highest) Arrangement.Center else Arrangement.SpaceBetween,
+                    verticalArrangement =
+                        if (lowest == highest) Arrangement.Center else Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.End,
                 ) {
                     listOf(highest, lowest).distinct().forEach { label ->
@@ -186,7 +200,10 @@ private fun DevelopmentCard(store: GymStore, entries: List<BodyWeightEntry>, uni
 private fun EntryRow(entry: BodyWeightEntry, unit: WeightUnit, onClick: () -> Unit) {
     val measuredAt = entry.measuredAt.atZone(ZoneId.systemDefault())
     val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(measuredAt)
-    val origin = if (entry.source == BodyWeightSource.health) stringResource(R.string.body_weight_from_health) else null
+    val origin =
+        if (entry.source == BodyWeightSource.health)
+            stringResource(R.string.body_weight_from_health)
+        else null
     GymListRow(
         title = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(measuredAt),
         subtitle = listOfNotNull(time, origin).joinToString(" · "),

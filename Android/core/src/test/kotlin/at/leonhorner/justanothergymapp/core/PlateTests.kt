@@ -18,6 +18,9 @@ import at.leonhorner.justanothergymapp.core.model.plateSetFor
 import at.leonhorner.justanothergymapp.core.model.removingPlateSet
 import at.leonhorner.justanothergymapp.core.model.savingPlateSet
 import at.leonhorner.justanothergymapp.core.model.toKilograms
+import java.time.Instant
+import java.util.UUID
+import kotlin.math.abs
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,9 +30,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import java.time.Instant
-import java.util.UUID
-import kotlin.math.abs
 
 @Serializable
 private data class PlateCasesDocument(val cases: List<CaseSpec>) {
@@ -44,37 +44,60 @@ private data class PlateCasesDocument(val cases: List<CaseSpec>) {
     )
 
     @Serializable
-    data class VariantSpec(val weightKind: WeightKind, val plateLoading: PlateLoading, val baseWeight: Double? = null)
+    data class VariantSpec(
+        val weightKind: WeightKind,
+        val plateLoading: PlateLoading,
+        val baseWeight: Double? = null,
+    )
 
     @Serializable
-    data class ExpectedSpec(val plates: List<Plate>, val achievableWeight: Double, val isExact: Boolean)
+    data class ExpectedSpec(
+        val plates: List<Plate>,
+        val achievableWeight: Double,
+        val isExact: Boolean,
+    )
 }
 
 class PlateTests {
     private val rack = PlateSet(name = "Rack", plates = listOf(Plate(20.0)))
     private val small = PlateSet(name = "Small", plates = listOf(Plate(5.0)))
-    private val gym = Gym(name = "North", plateSets = listOf(rack, small), defaultPlateSetId = rack.id)
+    private val gym =
+        Gym(name = "North", plateSets = listOf(rack, small), defaultPlateSetId = rack.id)
 
     @TestFactory
     fun loadsThePlatesOfTheSpec(): List<DynamicTest> {
         val json = Json { ignoreUnknownKeys = true }
-        val document = json.decodeFromString<PlateCasesDocument>(RepoPaths.file("spec/plates/cases.json").readText())
+        val document =
+            json.decodeFromString<PlateCasesDocument>(
+                RepoPaths.file("spec/plates/cases.json").readText()
+            )
         return document.cases.map { case ->
             DynamicTest.dynamicTest(case.id) {
                 val unit = case.unit
-                val variant = Variant(
-                    exerciseId = UUID.randomUUID(),
-                    equipment = "Barbell",
-                    weightKind = case.variant.weightKind,
-                    baseWeight = case.variant.baseWeight?.let { unit.toKilograms(it) },
-                    plateLoading = case.variant.plateLoading,
-                )
-                val set = PlateSet(name = "Rack", plates = case.plates.map { it.copy(weight = unit.toKilograms(it.weight)) })
+                val variant =
+                    Variant(
+                        exerciseId = UUID.randomUUID(),
+                        equipment = "Barbell",
+                        weightKind = case.variant.weightKind,
+                        baseWeight = case.variant.baseWeight?.let { unit.toKilograms(it) },
+                        plateLoading = case.variant.plateLoading,
+                    )
+                val set =
+                    PlateSet(
+                        name = "Rack",
+                        plates = case.plates.map { it.copy(weight = unit.toKilograms(it.weight)) },
+                    )
 
                 val result = variant.plateBreakdown(unit.toKilograms(case.weight), set)!!
 
-                assertEquals(case.expected.plates, result.plates.map { Plate(unit.fromKilograms(it.weight), it.count) })
-                assertEquals(case.expected.achievableWeight, unit.fromKilograms(result.achievableWeight))
+                assertEquals(
+                    case.expected.plates,
+                    result.plates.map { Plate(unit.fromKilograms(it.weight), it.count) },
+                )
+                assertEquals(
+                    case.expected.achievableWeight,
+                    unit.fromKilograms(result.achievableWeight),
+                )
                 assertEquals(case.expected.isExact, result.isExact)
             }
         }
@@ -82,8 +105,18 @@ class PlateTests {
 
     @Test
     fun aWeightInKilogramsWithPlatesInPoundsNamesTheDifference() {
-        val variant = Variant(exerciseId = UUID.randomUUID(), equipment = "Barbell", baseWeight = 20.0, plateLoading = PlateLoading.perSide)
-        val set = PlateSet(name = "Rack", plates = PlateSet.usualPlates(WeightUnit.lb) + Plate(1.0, count = 4))
+        val variant =
+            Variant(
+                exerciseId = UUID.randomUUID(),
+                equipment = "Barbell",
+                baseWeight = 20.0,
+                plateLoading = PlateLoading.perSide,
+            )
+        val set =
+            PlateSet(
+                name = "Rack",
+                plates = PlateSet.usualPlates(WeightUnit.lb) + Plate(1.0, count = 4),
+            )
 
         val result = variant.plateBreakdown(62.7, set)!!
 
@@ -96,7 +129,12 @@ class PlateTests {
     @Test
     fun calculatesNothingWithoutTheOptionAWeightOrLoadablePlates() {
         fun breakdown(kind: WeightKind, loading: PlateLoading?, weight: Double?) =
-            Variant(exerciseId = UUID.randomUUID(), equipment = "Machine", weightKind = kind, plateLoading = loading)
+            Variant(
+                    exerciseId = UUID.randomUUID(),
+                    equipment = "Machine",
+                    weightKind = kind,
+                    plateLoading = loading,
+                )
                 .plateBreakdown(weight, rack)
 
         assertNull(breakdown(WeightKind.absolute, null, 60.0))
@@ -108,7 +146,12 @@ class PlateTests {
 
     @Test
     fun aMistypedWeightAndOddPlatesAreStillCalculatedQuickly() {
-        val variant = Variant(exerciseId = UUID.randomUUID(), equipment = "Barbell", plateLoading = PlateLoading.total)
+        val variant =
+            Variant(
+                exerciseId = UUID.randomUUID(),
+                equipment = "Barbell",
+                plateLoading = PlateLoading.total,
+            )
         val set = PlateSet(name = "Rack", plates = listOf(Plate(20.001), Plate(0.013)))
 
         assertTrue(abs(variant.plateBreakdown(1_000_000.0, set)!!.difference) < 20)
@@ -116,9 +159,13 @@ class PlateTests {
 
     @Test
     fun keepsUsablePlatesHeaviestFirstAndEachWeightOnce() {
-        val plates = listOf(Plate(5.0), Plate(20.0, 4), Plate(0.0), Plate(10.0, 0), Plate(20.0), Plate(-5.0))
+        val plates =
+            listOf(Plate(5.0), Plate(20.0, 4), Plate(0.0), Plate(10.0, 0), Plate(20.0), Plate(-5.0))
 
-        assertEquals(listOf(Plate(20.0, 4), Plate(5.0)), PlateSet(name = "Rack", plates = plates).normalized().plates)
+        assertEquals(
+            listOf(Plate(20.0, 4), Plate(5.0)),
+            PlateSet(name = "Rack", plates = plates).normalized().plates,
+        )
     }
 
     @Test
@@ -128,7 +175,10 @@ class PlateTests {
 
         val filled = empty.savingPlateSet(rack).savingPlateSet(small)
         assertEquals(rack, filled.defaultPlateSet)
-        assertEquals(small, filled.copy(defaultPlateSetId = small.id).plateSetFor(UUID.randomUUID()))
+        assertEquals(
+            small,
+            filled.copy(defaultPlateSetId = small.id).plateSetFor(UUID.randomUUID()),
+        )
     }
 
     @Test
@@ -164,15 +214,28 @@ class PlateTests {
 
     @Test
     fun aBackupKeepsPlateSetsAssignmentsAndTheLoadingOfVariants() {
-        val variant = Variant(exerciseId = UUID.randomUUID(), equipment = "Barbell", plateLoading = PlateLoading.perSide)
-        val snapshot = GymDataSnapshot(gyms = listOf(gym.assigningPlateSet(small.id, variant.id)), variants = listOf(variant))
+        val variant =
+            Variant(
+                exerciseId = UUID.randomUUID(),
+                equipment = "Barbell",
+                plateLoading = PlateLoading.perSide,
+            )
+        val snapshot =
+            GymDataSnapshot(
+                gyms = listOf(gym.assigningPlateSet(small.id, variant.id)),
+                variants = listOf(variant),
+            )
 
-        assertEquals(snapshot, BackupCodec.decode(BackupCodec.export(snapshot, Instant.EPOCH)).snapshot)
+        assertEquals(
+            snapshot,
+            BackupCodec.decode(BackupCodec.export(snapshot, Instant.EPOCH)).snapshot,
+        )
     }
 
     @Test
     fun aFileWithPlatesInPoundsIsConvertedToKilograms() {
-        val json = """
+        val json =
+            """
             {"formatVersion": 1, "exportedAt": "2026-12-23T12:00:00Z", "weightUnit": "lb", "gyms": [
               {"id": "11111111-1111-1111-1111-111111111111", "name": "North", "plateSets": [
                 {"id": "22222222-2222-2222-2222-222222222222", "name": "Rack", "plates": [{"weight": 45, "count": 4}]}

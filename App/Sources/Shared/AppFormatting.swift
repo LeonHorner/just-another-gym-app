@@ -15,7 +15,9 @@ enum AppFormatting {
     }
 
     /// `value` is in kilograms, like every weight passed to these helpers, and shown in `unit`.
-    static func formatWeight(_ value: Double?, kind: WeightKind = .absolute, unit: WeightUnit) -> String {
+    static func formatWeight(_ value: Double?, kind: WeightKind = .absolute, unit: WeightUnit)
+        -> String
+    {
         if kind == .bodyweight {
             return String(appLocalized: "BW")
         }
@@ -41,7 +43,11 @@ enum AppFormatting {
     }
 
     /// Development of the body weight in the period, for example "−1.4 kg in 12 weeks".
-    static func formatWeightChange(_ kilograms: Double, in period: BodyWeightPeriod, unit: WeightUnit) -> String {
+    static func formatWeightChange(
+        _ kilograms: Double,
+        in period: BodyWeightPeriod,
+        unit: WeightUnit
+    ) -> String {
         let value = roundedToTenth(kilograms, unit: unit)
         let sign = value > 0 ? "+" : value < 0 ? "−" : "±"
         let change = "\(sign)\(formatNumber(abs(value))) \(unit.rawValue)"
@@ -57,7 +63,9 @@ enum AppFormatting {
         return (value * 10).rounded() / 10
     }
 
-    static func formatSignedWeightCell(_ value: Double?, kind: WeightKind, unit: WeightUnit) -> String {
+    static func formatSignedWeightCell(_ value: Double?, kind: WeightKind, unit: WeightUnit)
+        -> String
+    {
         if kind == .bodyweight {
             return String(appLocalized: "BW")
         }
@@ -71,7 +79,9 @@ enum AppFormatting {
         }
     }
 
-    static func formatMachineLoadCue(_ breakdown: Variant.MachineLoadBreakdown, unit: WeightUnit) -> String {
+    static func formatMachineLoadCue(_ breakdown: Variant.MachineLoadBreakdown, unit: WeightUnit)
+        -> String
+    {
         let val = formatWeightNumber(breakdown.value, unit: unit)
         switch breakdown.kind {
         case .assistedMachineSetting:
@@ -99,9 +109,12 @@ enum AppFormatting {
     }
 
     /// Names the weight the plates can reach and how far it is from the target.
-    static func formatNearestWeight(_ breakdown: PlateBreakdown, kind: WeightKind, unit: WeightUnit) -> String {
+    static func formatNearestWeight(_ breakdown: PlateBreakdown, kind: WeightKind, unit: WeightUnit)
+        -> String
+    {
         let nearest = formatWeight(breakdown.achievableWeight, kind: kind, unit: unit)
-        let difference = "\(breakdown.difference < 0 ? "−" : "+")\(formatWeight(abs(breakdown.difference), unit: unit))"
+        let difference =
+            "\(breakdown.difference < 0 ? "−" : "+")\(formatWeight(abs(breakdown.difference), unit: unit))"
         return String(appLocalized: "Nearest possible: \(nearest) (\(difference))")
     }
 
@@ -159,7 +172,9 @@ enum AppFormatting {
         return String(format: "%d:%02d", mins, secs)
     }
 
-    static func formatSetCompact(_ set: WorkoutSet, unit: WeightUnit, kind: WeightKind = .absolute) -> String {
+    static func formatSetCompact(_ set: WorkoutSet, unit: WeightUnit, kind: WeightKind = .absolute)
+        -> String
+    {
         let repsPart = set.reps.map { "\($0)" } ?? "—"
         if kind == .bodyweight {
             return "BW × \(repsPart)"
@@ -191,7 +206,11 @@ enum AppFormatting {
         return parts.joined(separator: " · ")
     }
 
-    static func improvementText(_ improvement: WorkoutImprovement, kind: WeightKind, unit: WeightUnit) -> String {
+    static func improvementText(
+        _ improvement: WorkoutImprovement,
+        kind: WeightKind,
+        unit: WeightUnit
+    ) -> String {
         switch improvement {
         case .moreWeight(let from, let to):
             let difference = formatWeight(abs(to - from), unit: unit)
@@ -203,11 +222,15 @@ enum AppFormatting {
                 ? String(appLocalized: "1 more rep than last time")
                 : String(appLocalized: "\(count) more reps than last time")
         case .recordWeight(let weight):
-            return String(appLocalized: "New best weight: \(formatWeight(weight, kind: kind, unit: unit))")
+            return String(
+                appLocalized: "New best weight: \(formatWeight(weight, kind: kind, unit: unit))"
+            )
         case .recordReps(let reps):
             return String(appLocalized: "New best reps: \(reps)")
         case .recordEstimated1RM(let weight):
-            return String(appLocalized: "New best estimated 1RM: \(formatWeight(weight, unit: unit))")
+            return String(
+                appLocalized: "New best estimated 1RM: \(formatWeight(weight, unit: unit))"
+            )
         }
     }
 
@@ -242,16 +265,21 @@ enum AppFormatting {
         case .holdAndAddRep:
             return String(appLocalized: "Hold weight and aim for +1 rep per set.")
         case .firstSetBelowMin:
-            return String(appLocalized: "First working set was below target — step down one increment.")
+            return String(
+                appLocalized: "First working set was below target — step down one increment."
+            )
         case .stagnationDetected(let count):
             return String(appLocalized: "No progress for \(count) sessions.")
         case .inSessionReduction(let repMin):
-            return String(appLocalized: "Below \(repMin) reps — lighter weight suggested for remaining sets.")
+            return String(
+                appLocalized: "Below \(repMin) reps — lighter weight suggested for remaining sets."
+            )
         }
     }
 
     static func parseDecimalInput(_ raw: String) -> Double? {
-        let normalized = raw
+        let normalized =
+            raw
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: ",", with: ".")
         return Double(normalized)
@@ -297,7 +325,9 @@ enum AppFormatting {
             } else {
                 String(appLocalized: "Cycle \(status.number)")
             }
-        let progress = String(appLocalized: "\(status.finishedDayCount) of \(status.totalDayCount) days done")
+        let progress = String(
+            appLocalized: "\(status.finishedDayCount) of \(status.totalDayCount) days done"
+        )
         return "\(number) · \(progress)"
     }
 
@@ -312,7 +342,10 @@ enum AppFormatting {
     static func restartMessage(_ restart: PlanDayRestart, cycleNumber: Int) -> String {
         switch restart {
         case .alreadyTrained:
-            String(appLocalized: "Already done in cycle \(cycleNumber). The workout is logged as usual but does not advance the cycle.")
+            String(
+                appLocalized:
+                    "Already done in cycle \(cycleNumber). The workout is logged as usual but does not advance the cycle."
+            )
         case .makesUpSkip:
             String(appLocalized: "You skipped this day. Training it now makes it up.")
         }

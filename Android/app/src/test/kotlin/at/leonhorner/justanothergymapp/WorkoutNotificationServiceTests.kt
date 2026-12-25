@@ -23,34 +23,50 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "de-rDE-w360dp-h800dp-xhdpi")
 class WorkoutNotificationServiceTests {
-    private val context = RestTimerContext(exerciseName = "Bankdrücken", setLabel = "Satz 2/3", targetSummary = "")
-    private val resting = RestTimerState.Running(context, endTime = Instant.ofEpochSecond(1_800_000_000), totalSeconds = 90)
+    private val context =
+        RestTimerContext(exerciseName = "Bankdrücken", setLabel = "Satz 2/3", targetSummary = "")
+    private val resting =
+        RestTimerState.Running(
+            context,
+            endTime = Instant.ofEpochSecond(1_800_000_000),
+            totalSeconds = 90,
+        )
     private val finished = RestTimerState.Finished(context)
-    private val snapshot = WorkoutNotificationSnapshot(
-        exerciseName = "Bankdrücken · Langhantel",
-        setLabel = "Satz 2/3",
-        targetSummary = "82,5 kg × 8",
-        suggestionSummary = "80 kg × 8",
-        completedSets = 4,
-        totalSets = 12,
-        canCheckOff = true,
-        isWorkoutComplete = false,
-    )
+    private val snapshot =
+        WorkoutNotificationSnapshot(
+            exerciseName = "Bankdrücken · Langhantel",
+            setLabel = "Satz 2/3",
+            targetSummary = "82,5 kg × 8",
+            suggestionSummary = "80 kg × 8",
+            completedSets = 4,
+            totalSets = 12,
+            canCheckOff = true,
+            isWorkoutComplete = false,
+        )
 
-    @After
-    fun clearBridge() = WorkoutNotificationBridge.clear()
+    @After fun clearBridge() = WorkoutNotificationBridge.clear()
 
     private fun startService(intent: Intent) =
-        Robolectric.buildService(WorkoutNotificationService::class.java, intent).create().startCommand(0, 1).get()
+        Robolectric.buildService(WorkoutNotificationService::class.java, intent)
+            .create()
+            .startCommand(0, 1)
+            .get()
 
-    private fun notification(snapshot: WorkoutNotificationSnapshot, timer: RestTimerState): Notification {
+    private fun notification(
+        snapshot: WorkoutNotificationSnapshot,
+        timer: RestTimerState,
+    ): Notification {
         val application = RuntimeEnvironment.getApplication()
         WorkoutNotificationService.update(application, snapshot, timer)
-        return shadowOf(startService(shadowOf(application).nextStartedService)).lastForegroundNotification
+        return shadowOf(startService(shadowOf(application).nextStartedService))
+            .lastForegroundNotification
     }
 
-    private val Notification.text get() = extras.getCharSequence(Notification.EXTRA_TEXT).toString()
-    private val Notification.actionTitles get() = actions.map { it.title.toString() }
+    private val Notification.text
+        get() = extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+
+    private val Notification.actionTitles
+        get() = actions.map { it.title.toString() }
 
     @Test
     fun offersTheSuggestionWithItsValuesDuringARest() {
@@ -89,11 +105,19 @@ class WorkoutNotificationServiceTests {
         val states = listOf(resting, finished, RestTimerState.Idle).map { notification(plain, it) }
 
         assertEquals(
-            listOf(R.drawable.ic_notification_rest, R.drawable.ic_notification_rest_finished, R.drawable.ic_notification),
+            listOf(
+                R.drawable.ic_notification_rest,
+                R.drawable.ic_notification_rest_finished,
+                R.drawable.ic_notification,
+            ),
             states.map { it.smallIcon.resId },
         )
         assertEquals(
-            listOf("Pause · Nächster: 82,5 kg × 8", "Pause vorbei · Nächster: 82,5 kg × 8", "Bereit · 82,5 kg × 8"),
+            listOf(
+                "Pause · Nächster: 82,5 kg × 8",
+                "Pause vorbei · Nächster: 82,5 kg × 8",
+                "Bereit · 82,5 kg × 8",
+            ),
             states.map { it.text },
         )
     }

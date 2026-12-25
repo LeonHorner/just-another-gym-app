@@ -7,9 +7,18 @@ import java.time.Instant
 import java.util.UUID
 
 /** Parts of the health integration that the user turns on one by one. */
-enum class HealthFeature { WORKOUTS, CALORIES, WRITE_BODY_WEIGHT, READ_BODY_WEIGHT }
+enum class HealthFeature {
+    WORKOUTS,
+    CALORIES,
+    WRITE_BODY_WEIGHT,
+    READ_BODY_WEIGHT,
+}
 
-enum class HealthAvailability { AVAILABLE, NEEDS_INSTALL, UNSUPPORTED }
+enum class HealthAvailability {
+    AVAILABLE,
+    NEEDS_INSTALL,
+    UNSUPPORTED,
+}
 
 /** Access to the health store of the device. Every suspending function throws when it fails. */
 interface HealthClient {

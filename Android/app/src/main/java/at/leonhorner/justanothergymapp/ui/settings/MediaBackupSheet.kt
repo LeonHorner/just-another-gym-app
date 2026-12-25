@@ -71,24 +71,31 @@ fun MediaBackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: ()
         onDispose { if (!isShared) BackupSharing.mediaDirectory(context).deleteRecursively() }
     }
 
-    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        val source = archive
-        if (uri != null && source != null) {
-            scope.launch {
-                isCreating = true
-                runCatching {
-                    withContext(Dispatchers.IO) {
-                        val output = context.contentResolver.openOutputStream(uri) ?: error("Could not write file.")
-                        output.use { target -> source.inputStream().use { it.copyTo(target) } }
+    val saveLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/zip")
+        ) { uri ->
+            val source = archive
+            if (uri != null && source != null) {
+                scope.launch {
+                    isCreating = true
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            val output =
+                                context.contentResolver.openOutputStream(uri)
+                                    ?: error("Could not write file.")
+                            output.use { target -> source.inputStream().use { it.copyTo(target) } }
+                        }
                     }
-                }.onSuccess {
-                    preferences.setLastBackup(store.now())
-                    onDismiss()
-                }.onFailure { problem = mediaBackupProblem(context, it) }
-                isCreating = false
+                        .onSuccess {
+                            preferences.setLastBackup(store.now())
+                            onDismiss()
+                        }
+                        .onFailure { problem = mediaBackupProblem(context, it) }
+                    isCreating = false
+                }
             }
         }
-    }
 
     GymFullScreenSheet(
         title = stringResource(R.string.media_backup_title),
@@ -96,13 +103,20 @@ fun MediaBackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: ()
         closeLabel = stringResource(R.string.common_cancel),
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier =
+                Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             GymSectionCard(footer = stringResource(R.string.media_backup_content)) {
-                Text(stringResource(R.string.media_backup_count, media.size), style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    stringResource(R.string.media_backup_size, Formatter.formatShortFileSize(context, media.sumOf { it.file.length() })),
+                    stringResource(R.string.media_backup_count, media.size),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    stringResource(
+                        R.string.media_backup_size,
+                        Formatter.formatShortFileSize(context, media.sumOf { it.file.length() }),
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -141,14 +155,17 @@ fun MediaBackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: ()
                             progress = 0f
                             val converter = MediaConverter(context.applicationContext)
                             try {
-                                archive = MediaBackupArchive.create(
-                                    document = store.exportBackupJson(),
-                                    media = media,
-                                    directory = BackupSharing.mediaDirectory(context),
-                                    name = MediaBackupArchive.fileName(store.now()),
-                                    convert = { file, directory -> converter.copy(file, options, directory) },
-                                    onProgress = { progress = it },
-                                )
+                                archive =
+                                    MediaBackupArchive.create(
+                                        document = store.exportBackupJson(),
+                                        media = media,
+                                        directory = BackupSharing.mediaDirectory(context),
+                                        name = MediaBackupArchive.fileName(store.now()),
+                                        convert = { file, directory ->
+                                            converter.copy(file, options, directory)
+                                        },
+                                        onProgress = { progress = it },
+                                    )
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -157,37 +174,63 @@ fun MediaBackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: ()
                             isCreating = false
                         }
                     },
-                ) { Text(stringResource(R.string.media_backup_create)) }
+                ) {
+                    Text(stringResource(R.string.media_backup_create))
+                }
             } else {
                 Text(
-                    text = stringResource(R.string.media_backup_ready, Formatter.formatShortFileSize(context, created.length())),
+                    text =
+                        stringResource(
+                            R.string.media_backup_ready,
+                            Formatter.formatShortFileSize(context, created.length()),
+                        ),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                Button(modifier = Modifier.fillMaxWidth(), onClick = { saveLauncher.launch(created.name) }) {
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { saveLauncher.launch(created.name) },
+                ) {
                     Text(stringResource(R.string.media_backup_save))
                 }
                 OutlinedButton(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
-                        runCatching { context.startActivity(BackupSharing.chooser(context, created, "application/zip")) }
+                        runCatching {
+                            context.startActivity(
+                                BackupSharing.chooser(context, created, "application/zip")
+                            )
+                        }
                             .onSuccess { isShared = true }
                             .onFailure { problem = mediaBackupProblem(context, it) }
                     },
-                ) { Text(stringResource(R.string.media_backup_share)) }
+                ) {
+                    Text(stringResource(R.string.media_backup_share))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun OptionRow(label: String, hint: String, isOn: Boolean, isEnabled: Boolean, onChange: (Boolean) -> Unit) {
+private fun OptionRow(
+    label: String,
+    hint: String,
+    isOn: Boolean,
+    isEnabled: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
     GymSectionCard(footer = hint, contentPadding = PaddingValues(0.dp)) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(value = isOn, enabled = isEnabled, role = Role.Switch, onValueChange = onChange)
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .toggleable(
+                        value = isOn,
+                        enabled = isEnabled,
+                        role = Role.Switch,
+                        onValueChange = onChange,
+                    )
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -198,10 +241,12 @@ private fun OptionRow(label: String, hint: String, isOn: Boolean, isEnabled: Boo
 }
 
 /** What went wrong with a backup with photos and videos, in the language of the app. */
-fun mediaBackupProblem(context: Context, error: Throwable): String = when (error) {
-    is MediaBackupException.TooLarge -> context.getString(R.string.media_backup_too_large)
-    is MediaBackupException.Unsupported -> context.getString(R.string.media_backup_unsupported)
-    is MediaBackupException.UnsupportedVersion -> context.getString(R.string.media_backup_newer)
-    is MediaBackupException.Damaged, is MediaBackupException.Incomplete -> context.getString(R.string.media_backup_damaged)
-    else -> error.message ?: context.getString(R.string.settings_backup_error)
-}
+fun mediaBackupProblem(context: Context, error: Throwable): String =
+    when (error) {
+        is MediaBackupException.TooLarge -> context.getString(R.string.media_backup_too_large)
+        is MediaBackupException.Unsupported -> context.getString(R.string.media_backup_unsupported)
+        is MediaBackupException.UnsupportedVersion -> context.getString(R.string.media_backup_newer)
+        is MediaBackupException.Damaged,
+        is MediaBackupException.Incomplete -> context.getString(R.string.media_backup_damaged)
+        else -> error.message ?: context.getString(R.string.settings_backup_error)
+    }

@@ -29,7 +29,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
-/** What a backup with photos and videos does with the media. The files on the device never change. */
+/**
+ * What a backup with photos and videos does with the media. The files on the device never change.
+ */
 data class MediaBackupOptions(
     val reducesVideos: Boolean = false,
     /** Writes photos as JPEG and videos as H.264, which other devices can show too. */
@@ -39,39 +41,54 @@ data class MediaBackupOptions(
 /** Writes smaller or more widely supported copies of photos and videos for a backup. */
 class MediaConverter(private val context: Context) {
     /**
-     * A copy of [source] in [directory], or `null` when the original is to be used: because [options] do not
-     * ask for a copy, because it would not be smaller, or because the file cannot be converted.
+     * A copy of [source] in [directory], or `null` when the original is to be used: because
+     * [options] do not ask for a copy, because it would not be smaller, or because the file cannot
+     * be converted.
      */
     suspend fun copy(source: File, options: MediaBackupOptions, directory: File): File? {
         val extension = source.extension.lowercase()
         val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension).orEmpty()
         return when {
             type.startsWith("image/") ->
-                if (options.convertsFormats && extension !in supportedImageExtensions) writeJpeg(source, directory) else null
+                if (options.convertsFormats && extension !in supportedImageExtensions)
+                    writeJpeg(source, directory)
+                else null
             type.startsWith("video/") -> writeVideo(source, options, directory)
             else -> null
         }
     }
 
-    private suspend fun writeJpeg(source: File, directory: File): File? = withContext(Dispatchers.IO) {
-        val target = File(directory, "${UUID.randomUUID()}.jpg")
-        runCatching {
-            // Applies the orientation of the photo.
-            val image = ImageDecoder.decodeBitmap(ImageDecoder.createSource(source)) { decoder, _, _ ->
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+    private suspend fun writeJpeg(source: File, directory: File): File? =
+        withContext(Dispatchers.IO) {
+            val target = File(directory, "${UUID.randomUUID()}.jpg")
+            runCatching {
+                // Applies the orientation of the photo.
+                val image =
+                    ImageDecoder.decodeBitmap(ImageDecoder.createSource(source)) { decoder, _, _ ->
+                        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    }
+                target.outputStream().use {
+                    check(image.compress(Bitmap.CompressFormat.JPEG, 90, it))
+                }
+                target
             }
-            target.outputStream().use { check(image.compress(Bitmap.CompressFormat.JPEG, 90, it)) }
-            target
-        }.getOrElse {
-            target.delete()
-            null
+                .getOrElse {
+                    target.delete()
+                    null
+                }
         }
-    }
 
-    private suspend fun writeVideo(source: File, options: MediaBackupOptions, directory: File): File? {
-        val needsConversion = options.convertsFormats && !withContext(Dispatchers.IO) { isH264(source) }
+    private suspend fun writeVideo(
+        source: File,
+        options: MediaBackupOptions,
+        directory: File,
+    ): File? {
+        val needsConversion =
+            options.convertsFormats && !withContext(Dispatchers.IO) { isH264(source) }
         if (!needsConversion && !options.reducesVideos) return null
-        val height = if (options.reducesVideos) withContext(Dispatchers.IO) { reducedHeight(source) } else null
+        val height =
+            if (options.reducesVideos) withContext(Dispatchers.IO) { reducedHeight(source) }
+            else null
         val target = File(directory, "${UUID.randomUUID()}.mp4")
         val isWritten = export(source, target, height)
         if (isWritten && (needsConversion || target.length() < source.length())) return target
@@ -79,43 +96,58 @@ class MediaConverter(private val context: Context) {
         return null
     }
 
-    /** The library needs one thread with a looper for all calls and does its work on threads of its own. */
+    /**
+     * The library needs one thread with a looper for all calls and does its work on threads of its
+     * own.
+     */
     @OptIn(UnstableApi::class)
-    private suspend fun export(source: File, target: File, height: Int?): Boolean = withContext(Dispatchers.Main) {
-        suspendCancellableCoroutine { continuation ->
-            val transformer = Transformer.Builder(context)
-                .setVideoMimeType(MimeTypes.VIDEO_H264)
-                .setAudioMimeType(MimeTypes.AUDIO_AAC)
-                .addListener(
-                    object : Transformer.Listener {
-                        override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                            if (continuation.isActive) continuation.resume(true)
-                        }
+    private suspend fun export(source: File, target: File, height: Int?): Boolean =
+        withContext(Dispatchers.Main) {
+            suspendCancellableCoroutine { continuation ->
+                val transformer =
+                    Transformer.Builder(context)
+                        .setVideoMimeType(MimeTypes.VIDEO_H264)
+                        .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                        .addListener(
+                            object : Transformer.Listener {
+                                override fun onCompleted(
+                                    composition: Composition,
+                                    exportResult: ExportResult,
+                                ) {
+                                    if (continuation.isActive) continuation.resume(true)
+                                }
 
-                        override fun onError(
-                            composition: Composition,
-                            exportResult: ExportResult,
-                            exportException: ExportException,
-                        ) {
-                            if (continuation.isActive) continuation.resume(false)
-                        }
-                    },
-                )
-                .build()
-            val effects = Effects(emptyList(), listOfNotNull(height?.let(Presentation::createForHeight)))
-            val item = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(source))).setEffects(effects).build()
-            continuation.invokeOnCancellation { context.mainExecutor.execute(transformer::cancel) }
-            transformer.start(item, target.path)
+                                override fun onError(
+                                    composition: Composition,
+                                    exportResult: ExportResult,
+                                    exportException: ExportException,
+                                ) {
+                                    if (continuation.isActive) continuation.resume(false)
+                                }
+                            }
+                        )
+                        .build()
+                val effects =
+                    Effects(emptyList(), listOfNotNull(height?.let(Presentation::createForHeight)))
+                val item =
+                    EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(source)))
+                        .setEffects(effects)
+                        .build()
+                continuation.invokeOnCancellation {
+                    context.mainExecutor.execute(transformer::cancel)
+                }
+                transformer.start(item, target.path)
+            }
         }
-    }
 
     private fun isH264(source: File): Boolean {
         val extractor = MediaExtractor()
         return try {
             extractor.setDataSource(source.path)
-            val types = (0 until extractor.trackCount)
-                .mapNotNull { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME) }
-                .filter { it.startsWith("video/") }
+            val types =
+                (0 until extractor.trackCount)
+                    .mapNotNull { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME) }
+                    .filter { it.startsWith("video/") }
             types.isNotEmpty() && types.all { it == MediaFormat.MIMETYPE_VIDEO_AVC }
         } catch (_: Exception) {
             false
@@ -146,10 +178,17 @@ class MediaConverter(private val context: Context) {
         private const val LONG_SIDE = 1280
         private const val SHORT_SIDE = 720
 
-        /** The height of a shown video of [width] × [height] that fits 1280 × 720, or `null` when it fits already. */
+        /**
+         * The height of a shown video of [width] × [height] that fits 1280 × 720, or `null` when it
+         * fits already.
+         */
         fun reducedHeight(width: Int, height: Int): Int? {
             if (width <= 0 || height <= 0) return null
-            val scale = min(LONG_SIDE.toDouble() / max(width, height), SHORT_SIDE.toDouble() / min(width, height))
+            val scale =
+                min(
+                    LONG_SIDE.toDouble() / max(width, height),
+                    SHORT_SIDE.toDouble() / min(width, height),
+                )
             // Video encoders need even sizes.
             return if (scale >= 1) null else (height * scale / 2).roundToInt() * 2
         }

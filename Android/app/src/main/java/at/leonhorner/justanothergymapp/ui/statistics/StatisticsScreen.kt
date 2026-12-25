@@ -2,7 +2,6 @@ package at.leonhorner.justanothergymapp.ui.statistics
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -107,12 +106,16 @@ fun StatisticsScreen(
 
     val snapshot = state.snapshot
     val warningBg = if (darkTheme) GymThemeTokens.WarningBgDark else GymThemeTokens.WarningBgLight
-    val warningFg = if (darkTheme) GymThemeTokens.WarningTextDark else GymThemeTokens.WarningTextLight
+    val warningFg =
+        if (darkTheme) GymThemeTokens.WarningTextDark else GymThemeTokens.WarningTextLight
 
     if (snapshot.sessions.isEmpty()) {
         Column(modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
             BodyWeightCard(store)
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
                 GymEmptyStateCard(
                     icon = Icons.AutoMirrored.Filled.ShowChart,
                     title = stringResource(R.string.stats_empty_title),
@@ -124,49 +127,60 @@ fun StatisticsScreen(
     }
 
     val now = store.now()
-    val frequencySummary = remember(snapshot.sessions, state.activePlanId, snapshot.plans, now) {
-        StatisticsEngine.frequency(
-            sessions = snapshot.sessions,
-            activePlanVersion = state.activePlan?.latestVersion,
-            now = now,
-            zoneId = zoneId,
-            period = StatisticsPeriod.twelveWeeks,
-        )
-    }
-    val muscleVolumes = remember(snapshot.sessions, snapshot.variants, snapshot.exercises, period, now) {
-        StatisticsEngine.muscleVolume(
-            sessions = snapshot.sessions,
-            variants = snapshot.variants,
-            exercises = snapshot.exercises,
-            period = period,
-            now = now,
-            zoneId = zoneId,
-        )
-    }
-    val stagnating = remember(snapshot.variants, snapshot.sessions) {
-        StatisticsEngine.stagnatingVariants(
-            variants = snapshot.variants,
-            sessions = snapshot.sessions,
-        )
-    }
-    val variantsWithHistory = remember(snapshot.sessions, snapshot.variants) {
-        val usedIds = snapshot.sessions.flatMap { s -> s.exercises.map { it.variantId } }.toSet()
-        snapshot.variants.filter { usedIds.contains(it.id) }
-    }
-    val activeVariant = remember(selectedVariantId, snapshot) {
-        variantsWithHistory.firstOrNull { it.id == selectedVariantId }
-            ?: snapshot.lastTrainedVariantId()?.let { id -> variantsWithHistory.first { it.id == id } }
-    }
-    val progressPoints = remember(activeVariant?.id, snapshot.sessions) {
-        activeVariant?.let { StatisticsEngine.progress(it.id, snapshot.sessions) }.orEmpty()
-    }
-    val records = remember(activeVariant?.id, snapshot.sessions) {
-        activeVariant?.let { StatisticsEngine.records(it.id, snapshot.sessions) }
-    }
+    val frequencySummary =
+        remember(snapshot.sessions, state.activePlanId, snapshot.plans, now) {
+            StatisticsEngine.frequency(
+                sessions = snapshot.sessions,
+                activePlanVersion = state.activePlan?.latestVersion,
+                now = now,
+                zoneId = zoneId,
+                period = StatisticsPeriod.twelveWeeks,
+            )
+        }
+    val muscleVolumes =
+        remember(snapshot.sessions, snapshot.variants, snapshot.exercises, period, now) {
+            StatisticsEngine.muscleVolume(
+                sessions = snapshot.sessions,
+                variants = snapshot.variants,
+                exercises = snapshot.exercises,
+                period = period,
+                now = now,
+                zoneId = zoneId,
+            )
+        }
+    val stagnating =
+        remember(snapshot.variants, snapshot.sessions) {
+            StatisticsEngine.stagnatingVariants(
+                variants = snapshot.variants,
+                sessions = snapshot.sessions,
+            )
+        }
+    val variantsWithHistory =
+        remember(snapshot.sessions, snapshot.variants) {
+            val usedIds =
+                snapshot.sessions.flatMap { s -> s.exercises.map { it.variantId } }.toSet()
+            snapshot.variants.filter { usedIds.contains(it.id) }
+        }
+    val activeVariant =
+        remember(selectedVariantId, snapshot) {
+            variantsWithHistory.firstOrNull { it.id == selectedVariantId }
+                ?: snapshot.lastTrainedVariantId()?.let { id ->
+                    variantsWithHistory.first { it.id == id }
+                }
+        }
+    val progressPoints =
+        remember(activeVariant?.id, snapshot.sessions) {
+            activeVariant?.let { StatisticsEngine.progress(it.id, snapshot.sessions) }.orEmpty()
+        }
+    val records =
+        remember(activeVariant?.id, snapshot.sessions) {
+            activeVariant?.let { StatisticsEngine.records(it.id, snapshot.sessions) }
+        }
 
     fun variantDisplayName(variant: Variant): String {
-        val exName = snapshot.exercises.firstOrNull { it.id == variant.exerciseId }?.name
-            ?: context.getString(R.string.stats_exercise_fallback)
+        val exName =
+            snapshot.exercises.firstOrNull { it.id == variant.exerciseId }?.name
+                ?: context.getString(R.string.stats_exercise_fallback)
         return "$exName · ${AppFormatting.localizedEquipment(variant.equipment, isGerman)}"
     }
 
@@ -184,7 +198,8 @@ fun StatisticsScreen(
             GymSectionCard {
                 Text(
                     text = stringResource(R.string.stats_frequency_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style =
+                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(
@@ -195,7 +210,10 @@ fun StatisticsScreen(
                     Column {
                         Text(
                             text = AppFormatting.formatNumber(frequencySummary.sessionsPerWeek),
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                            style =
+                                MaterialTheme.typography.headlineMedium.copy(
+                                    fontWeight = FontWeight.Bold
+                                ),
                             color = MaterialTheme.colorScheme.primary,
                         )
                         Text(
@@ -207,7 +225,10 @@ fun StatisticsScreen(
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
                             text = "${frequencySummary.totalSessionsInWindow}",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            style =
+                                MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.Bold
+                                ),
                         )
                         Text(
                             text = stringResource(R.string.stats_total_sessions),
@@ -219,13 +240,14 @@ fun StatisticsScreen(
                 if (frequencySummary.daysSinceTrainingDay.isNotEmpty()) {
                     GymSectionDivider()
                     frequencySummary.daysSinceTrainingDay.forEachIndexed { idx, recency ->
-                        val recencyText = recency.daysSinceLastSession?.let {
-                            stringResource(R.string.stats_days_ago, it)
-                        } ?: stringResource(R.string.stats_not_yet)
+                        val recencyText =
+                            recency.daysSinceLastSession?.let {
+                                stringResource(R.string.stats_days_ago, it)
+                            } ?: stringResource(R.string.stats_not_yet)
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = if (idx == 0) 2.dp else 4.dp),
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .padding(vertical = if (idx == 0) 2.dp else 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
@@ -252,7 +274,8 @@ fun StatisticsScreen(
             GymSectionCard {
                 Text(
                     text = stringResource(R.string.stats_muscle_volume_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style =
+                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 )
                 Spacer(Modifier.height(10.dp))
                 GymSegmentedSelector(
@@ -261,8 +284,10 @@ fun StatisticsScreen(
                     labelFor = { option ->
                         when (option) {
                             StatisticsPeriod.week -> context.getString(R.string.stats_period_week)
-                            StatisticsPeriod.fourWeeks -> context.getString(R.string.stats_period_4_weeks)
-                            StatisticsPeriod.twelveWeeks -> context.getString(R.string.stats_period_12_weeks)
+                            StatisticsPeriod.fourWeeks ->
+                                context.getString(R.string.stats_period_4_weeks)
+                            StatisticsPeriod.twelveWeeks ->
+                                context.getString(R.string.stats_period_12_weeks)
                         }
                     },
                     onSelect = { period = it },
@@ -286,15 +311,20 @@ fun StatisticsScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = AppFormatting.localizedMuscle(entry.muscle, isGerman),
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                        text =
+                                            AppFormatting.localizedMuscle(entry.muscle, isGerman),
+                                        style =
+                                            MaterialTheme.typography.bodyMedium.copy(
+                                                fontWeight = FontWeight.Medium
+                                            ),
                                         modifier = Modifier.weight(1f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = "${stringResource(R.string.stats_sets_format, AppFormatting.formatNumber(entry.workingSets))} · ${
+                                        text =
+                                            "${stringResource(R.string.stats_sets_format, AppFormatting.formatNumber(entry.workingSets))} · ${
                                             AppFormatting.formatVolume(entry.tonnage, state.weightUnit)
                                         }",
                                         style = MaterialTheme.typography.labelMedium,
@@ -303,18 +333,18 @@ fun StatisticsScreen(
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(8.dp)
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .height(8.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceVariant)
                                 ) {
                                     Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(fraction)
-                                            .fillMaxHeight()
-                                            .clip(RoundedCornerShape(999.dp))
-                                            .background(MaterialTheme.colorScheme.primary),
+                                        modifier =
+                                            Modifier.fillMaxWidth(fraction)
+                                                .fillMaxHeight()
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .background(MaterialTheme.colorScheme.primary)
                                     )
                                 }
                             }
@@ -334,7 +364,10 @@ fun StatisticsScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.stats_progress_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style =
+                            MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold
+                            ),
                     )
                     FilterChip(
                         selected = showDataTable,
@@ -364,8 +397,10 @@ fun StatisticsScreen(
                         selected = metric,
                         labelFor = { m ->
                             when (m) {
-                                ProgressMetric.ESTIMATED_1RM -> context.getString(R.string.stats_metric_1rm)
-                                ProgressMetric.TOP_SET_WEIGHT -> context.getString(R.string.stats_metric_top_set)
+                                ProgressMetric.ESTIMATED_1RM ->
+                                    context.getString(R.string.stats_metric_1rm)
+                                ProgressMetric.TOP_SET_WEIGHT ->
+                                    context.getString(R.string.stats_metric_top_set)
                             }
                         },
                         onSelect = {
@@ -393,7 +428,8 @@ fun StatisticsScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                     Text(
-                                        text = "${AppFormatting.formatWeightNumber(point.topSetWeight, state.weightUnit)} × ${point.topSetReps} · 1RM ${
+                                        text =
+                                            "${AppFormatting.formatWeightNumber(point.topSetWeight, state.weightUnit)} × ${point.topSetReps} · 1RM ${
                                             AppFormatting.formatWeightNumber(point.estimated1RM, state.weightUnit)
                                         }",
                                         style = MaterialTheme.typography.bodySmall,
@@ -404,32 +440,38 @@ fun StatisticsScreen(
                         }
                     } else {
                         val use1RM = metric == ProgressMetric.ESTIMATED_1RM
-                        val chartDesc = stringResource(
-                            R.string.stats_chart_a11y,
-                            variantDisplayName(activeVariant),
-                            progressPoints.size,
-                        )
+                        val chartDesc =
+                            stringResource(
+                                R.string.stats_chart_a11y,
+                                variantDisplayName(activeVariant),
+                                progressPoints.size,
+                            )
                         ProgressLineChart(
                             points = progressPoints,
                             use1RM = use1RM,
                             unit = state.weightUnit,
                             selectedIndex = selectedPointIndex,
                             onSelectIndex = { selectedPointIndex = it },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(190.dp)
-                                .semantics { contentDescription = chartDesc },
+                            modifier =
+                                Modifier.fillMaxWidth().height(190.dp).semantics {
+                                    contentDescription = chartDesc
+                                },
                         )
 
-                        val highlightIndex = selectedPointIndex?.takeIf { it in progressPoints.indices }
-                            ?: progressPoints.lastIndex
+                        val highlightIndex =
+                            selectedPointIndex?.takeIf { it in progressPoints.indices }
+                                ?: progressPoints.lastIndex
                         val pt = progressPoints[highlightIndex]
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "${shortDateFormatter.format(pt.date)}: ${AppFormatting.formatWeightNumber(pt.topSetWeight, state.weightUnit)} × ${pt.topSetReps} (1RM ${
+                            text =
+                                "${shortDateFormatter.format(pt.date)}: ${AppFormatting.formatWeightNumber(pt.topSetWeight, state.weightUnit)} × ${pt.topSetReps} (1RM ${
                                 AppFormatting.formatWeightNumber(pt.estimated1RM, state.weightUnit)
                             } ${state.weightUnit.rawValue})",
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                            style =
+                                MaterialTheme.typography.bodySmall.copy(
+                                    fontWeight = FontWeight.Medium
+                                ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -442,24 +484,28 @@ fun StatisticsScreen(
             GymSectionCard {
                 Text(
                     text = stringResource(R.string.stats_records_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style =
+                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 )
                 Spacer(Modifier.height(10.dp))
                 if (records != null) {
                     val unit = state.weightUnit.rawValue
                     RecordRow(
                         label = stringResource(R.string.stats_record_best_weight),
-                        value = "${AppFormatting.formatWeightNumber(records.bestWeight, state.weightUnit)} $unit × ${records.bestWeightReps}",
+                        value =
+                            "${AppFormatting.formatWeightNumber(records.bestWeight, state.weightUnit)} $unit × ${records.bestWeightReps}",
                     )
                     Spacer(Modifier.height(6.dp))
                     RecordRow(
                         label = stringResource(R.string.stats_record_best_reps),
-                        value = "${records.bestRepsAtWeight.reps} × ${AppFormatting.formatWeightNumber(records.bestRepsAtWeight.weight, state.weightUnit)} $unit",
+                        value =
+                            "${records.bestRepsAtWeight.reps} × ${AppFormatting.formatWeightNumber(records.bestRepsAtWeight.weight, state.weightUnit)} $unit",
                     )
                     Spacer(Modifier.height(6.dp))
                     RecordRow(
                         label = stringResource(R.string.stats_record_best_1rm),
-                        value = "${AppFormatting.formatWeightNumber(records.bestEstimated1RM, state.weightUnit)} $unit",
+                        value =
+                            "${AppFormatting.formatWeightNumber(records.bestEstimated1RM, state.weightUnit)} $unit",
                     )
                 } else {
                     Text(
@@ -485,7 +531,10 @@ fun StatisticsScreen(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.stats_stagnation_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            style =
+                                MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.SemiBold
+                                ),
                             color = warningFg,
                         )
                     }
@@ -501,47 +550,59 @@ fun StatisticsScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         stagnating.forEach { item ->
                             val variant = snapshot.variants.firstOrNull { it.id == item.variantId }
-                            val label = variant?.let(::variantDisplayName)
-                                ?: stringResource(R.string.stats_variant_fallback)
-                            val formattedLoad = AppFormatting.formatWeight(
-                                value = item.workingWeight,
-                                kind = variant?.weightKind ?: WeightKind.absolute,
-                                unit = item.weightUnit,
-                            )
+                            val label =
+                                variant?.let(::variantDisplayName)
+                                    ?: stringResource(R.string.stats_variant_fallback)
+                            val formattedLoad =
+                                AppFormatting.formatWeight(
+                                    value = item.workingWeight,
+                                    kind = variant?.weightKind ?: WeightKind.absolute,
+                                    unit = item.weightUnit,
+                                )
                             Surface(
                                 color = warningBg,
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = label,
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            style =
+                                                MaterialTheme.typography.bodyMedium.copy(
+                                                    fontWeight = FontWeight.SemiBold
+                                                ),
                                             color = warningFg,
                                         )
                                         Text(
-                                            text = stringResource(
-                                                R.string.stats_flat_sessions,
-                                                item.sessionsWithoutProgress,
-                                                formattedLoad,
-                                            ),
+                                            text =
+                                                stringResource(
+                                                    R.string.stats_flat_sessions,
+                                                    item.sessionsWithoutProgress,
+                                                    formattedLoad,
+                                                ),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = warningFg,
                                         )
                                         item.resetWeight?.let { resetWeight ->
-                                            val suggestedLoad = AppFormatting.formatWeight(
-                                                value = resetWeight,
-                                                kind = variant?.weightKind ?: WeightKind.absolute,
-                                                unit = item.weightUnit,
-                                            )
+                                            val suggestedLoad =
+                                                AppFormatting.formatWeight(
+                                                    value = resetWeight,
+                                                    kind =
+                                                        variant?.weightKind ?: WeightKind.absolute,
+                                                    unit = item.weightUnit,
+                                                )
                                             Text(
-                                                text = stringResource(R.string.stats_suggested_weight, suggestedLoad),
+                                                text =
+                                                    stringResource(
+                                                        R.string.stats_suggested_weight,
+                                                        suggestedLoad,
+                                                    ),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = warningFg,
                                             )
@@ -613,9 +674,7 @@ private fun ProgressLineChart(
 
     Row(modifier = modifier) {
         Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(end = 6.dp, top = 4.dp, bottom = 4.dp),
+            modifier = Modifier.fillMaxHeight().padding(end = 6.dp, top = 4.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.End,
         ) {
@@ -631,25 +690,24 @@ private fun ProgressLineChart(
             )
         }
         Canvas(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .pointerInput(points) {
+            modifier =
+                Modifier.weight(1f).fillMaxHeight().pointerInput(points) {
                     detectTapGestures { offset ->
                         if (points.isEmpty()) return@detectTapGestures
                         val pad = 16f
                         val usableWidth = (size.width - pad * 2f).coerceAtLeast(1f)
-                        val idx = if (points.size == 1) {
-                            0
-                        } else {
-                            points.indices.minByOrNull { i ->
-                                val x = pad + (i.toFloat() / (points.size - 1)) * usableWidth
-                                abs(offset.x - x)
-                            } ?: 0
-                        }
+                        val idx =
+                            if (points.size == 1) {
+                                0
+                            } else {
+                                points.indices.minByOrNull { i ->
+                                    val x = pad + (i.toFloat() / (points.size - 1)) * usableWidth
+                                    abs(offset.x - x)
+                                } ?: 0
+                            }
                         onSelectIndex(idx)
                     }
-                },
+                }
         ) {
             val padX = 16f
             val padY = 16f
@@ -668,23 +726,25 @@ private fun ProgressLineChart(
             }
 
             val coords = values.mapIndexed { idx, v ->
-                val x = if (values.size == 1) {
-                    size.width / 2f
-                } else {
-                    padX + (idx.toFloat() / (values.size - 1)) * usableW
-                }
+                val x =
+                    if (values.size == 1) {
+                        size.width / 2f
+                    } else {
+                        padX + (idx.toFloat() / (values.size - 1)) * usableW
+                    }
                 val normY = ((v - minVal) / (maxVal - minVal)).toFloat().coerceIn(0f, 1f)
                 val y = padY + (1f - normY) * usableH
                 Offset(x, y)
             }
 
             if (coords.size >= 2) {
-                val path = Path().apply {
-                    moveTo(coords.first().x, coords.first().y)
-                    for (i in 1 until coords.size) {
-                        lineTo(coords[i].x, coords[i].y)
+                val path =
+                    Path().apply {
+                        moveTo(coords.first().x, coords.first().y)
+                        for (i in 1 until coords.size) {
+                            lineTo(coords[i].x, coords[i].y)
+                        }
                     }
-                }
                 drawPath(
                     path = path,
                     color = primaryColor,
@@ -693,7 +753,8 @@ private fun ProgressLineChart(
             }
 
             coords.forEachIndexed { idx, pt ->
-                val isSelected = selectedIndex == idx || (selectedIndex == null && idx == coords.lastIndex)
+                val isSelected =
+                    selectedIndex == idx || (selectedIndex == null && idx == coords.lastIndex)
                 if (isSelected) {
                     drawCircle(color = primaryColor.copy(alpha = 0.22f), radius = 14f, center = pt)
                     drawCircle(color = primaryColor, radius = 7.5f, center = pt)

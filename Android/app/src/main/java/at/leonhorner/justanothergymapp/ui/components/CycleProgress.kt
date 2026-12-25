@@ -17,17 +17,23 @@ fun CycleProgress(cycle: PlanCycleStatus, modifier: Modifier = Modifier) {
     val duration = cycle.durationCycles
     Column(modifier = modifier) {
         Text(
-            text = if (duration == null || cycle.isDurationCompleted) {
-                stringResource(R.string.plans_cycle_progress, cycle.number, cycle.finishedDayCount, cycle.totalDayCount)
-            } else {
-                stringResource(
-                    R.string.plans_cycle_progress_of,
-                    cycle.number,
-                    duration,
-                    cycle.finishedDayCount,
-                    cycle.totalDayCount,
-                )
-            },
+            text =
+                if (duration == null || cycle.isDurationCompleted) {
+                    stringResource(
+                        R.string.plans_cycle_progress,
+                        cycle.number,
+                        cycle.finishedDayCount,
+                        cycle.totalDayCount,
+                    )
+                } else {
+                    stringResource(
+                        R.string.plans_cycle_progress_of,
+                        cycle.number,
+                        duration,
+                        cycle.finishedDayCount,
+                        cycle.totalDayCount,
+                    )
+                },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -19,4 +19,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "JustAnotherGymApp"
+
 include(":core", ":app")

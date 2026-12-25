@@ -52,7 +52,8 @@ struct SessionEditorView: View {
         }
         .dismissibleKeyboard()
         .navigationTitle(
-            editing.isEditing ? String(appLocalized: "Edit workout") : store.workoutTitle(for: editing.session)
+            editing.isEditing
+                ? String(appLocalized: "Edit workout") : store.workoutTitle(for: editing.session)
         )
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
@@ -62,7 +63,10 @@ struct SessionEditorView: View {
         .sheet(isPresented: $showAddExercise) {
             VariantPickerSheet(
                 title: String(appLocalized: "Add exercise"),
-                options: VariantOption.sorted(store.snapshot.variants, exercises: store.snapshot.exercises)
+                options: VariantOption.sorted(
+                    store.snapshot.variants,
+                    exercises: store.snapshot.exercises
+                )
             ) { id in
                 editing.addExercise(variantId: id, history: store.snapshot.sessions)
             }
@@ -130,9 +134,14 @@ struct SessionEditorView: View {
             } else {
                 LabeledContent(
                     String(appLocalized: "Date"),
-                    value: AppFormatting.formatDate(editing.session.startedAt, date: .abbreviated, time: .shortened)
+                    value: AppFormatting.formatDate(
+                        editing.session.startedAt,
+                        date: .abbreviated,
+                        time: .shortened
+                    )
                 )
-                if let gymName = store.snapshot.gyms.first(where: { $0.id == editing.session.gymId })?.name {
+                if let gymName = store.snapshot.gyms.first(where: { $0.id == editing.session.gymId }
+                )?.name {
                     LabeledContent(String(appLocalized: "Gym"), value: gymName)
                 }
             }
@@ -146,10 +155,15 @@ struct SessionEditorView: View {
     private func exerciseSection(_ exIdx: Int) -> some View {
         let entry = editing.session.exercises[exIdx]
         let variant = store.snapshot.variants.first { $0.id == entry.variantId }
-        let exercise = variant.flatMap { v in store.snapshot.exercises.first { $0.id == v.exerciseId } }
-        let title = [exercise?.name ?? String(appLocalized: "Exercise"), store.variantLabel(id: entry.variantId)]
-            .compactMap { $0 }
-            .joined(separator: " · ")
+        let exercise = variant.flatMap { v in
+            store.snapshot.exercises.first { $0.id == v.exerciseId }
+        }
+        let title = [
+            exercise?.name ?? String(appLocalized: "Exercise"),
+            store.variantLabel(id: entry.variantId),
+        ]
+        .compactMap { $0 }
+        .joined(separator: " · ")
         return Section(title) {
             if editing.isEditing {
                 if !dynamicTypeSize.isAccessibilitySize {
@@ -176,7 +190,11 @@ struct SessionEditorView: View {
                 TextField(String(appLocalized: "Note"), text: noteBinding(exIdx), axis: .vertical)
             } else {
                 ForEach(entry.sets.indices, id: \.self) { setIdx in
-                    readOnlyRow(entry.sets[setIdx], title: setTitle(exIdx: exIdx, setIdx: setIdx), kind: variant?.weightKind ?? .absolute)
+                    readOnlyRow(
+                        entry.sets[setIdx],
+                        title: setTitle(exIdx: exIdx, setIdx: setIdx),
+                        kind: variant?.weightKind ?? .absolute
+                    )
                 }
                 if let note = entry.note, !note.isEmpty {
                     Label(note, systemImage: "note.text")
@@ -294,9 +312,14 @@ struct SessionEditorView: View {
         .textFieldStyle(.roundedBorder)
     }
 
-    private func setTypeMenu(exIdx: Int, setIdx: Int, @ViewBuilder label: () -> some View) -> some View {
+    private func setTypeMenu(exIdx: Int, setIdx: Int, @ViewBuilder label: () -> some View)
+        -> some View
+    {
         Menu {
-            Picker(String(appLocalized: "Set type"), selection: setTypeBinding(exIdx: exIdx, setIdx: setIdx)) {
+            Picker(
+                String(appLocalized: "Set type"),
+                selection: setTypeBinding(exIdx: exIdx, setIdx: setIdx)
+            ) {
                 Text(String(appLocalized: "Working set")).tag(SetType.working)
                 Text(String(appLocalized: "Warm-up")).tag(SetType.warmUp)
             }
@@ -327,7 +350,9 @@ struct SessionEditorView: View {
             get: { stored.wrappedValue.map { unit.value(fromKilograms: $0) } },
             set: { value in
                 // Fields also write their unchanged value back, which must not round the stored weight.
-                stored.wrappedValue = value.map { unit.kilograms(fromValue: $0, replacing: stored.wrappedValue) }
+                stored.wrappedValue = value.map {
+                    unit.kilograms(fromValue: $0, replacing: stored.wrappedValue)
+                }
             }
         )
     }
@@ -352,7 +377,10 @@ struct SessionEditorView: View {
 
     private func setTypeBinding(exIdx: Int, setIdx: Int) -> Binding<SetType> {
         Binding(
-            get: { containsSet(exIdx: exIdx, setIdx: setIdx) ? editing.session.exercises[exIdx].sets[setIdx].type : .working },
+            get: {
+                containsSet(exIdx: exIdx, setIdx: setIdx)
+                    ? editing.session.exercises[exIdx].sets[setIdx].type : .working
+            },
             set: { type in
                 guard containsSet(exIdx: exIdx, setIdx: setIdx) else { return }
                 editing.session.exercises[exIdx].sets[setIdx].type = type

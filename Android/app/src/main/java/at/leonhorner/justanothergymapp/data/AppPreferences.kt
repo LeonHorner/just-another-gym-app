@@ -1,35 +1,36 @@
 package at.leonhorner.justanothergymapp.data
 
 import android.content.SharedPreferences
+import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.time.Instant
 
 enum class AppAppearance(val rawValue: String) {
     SYSTEM("system"),
     LIGHT("light"),
-    DARK("dark"),
-    ;
+    DARK("dark");
 
     companion object {
-        fun fromRaw(raw: String?): AppAppearance = entries.firstOrNull { it.rawValue == raw } ?: SYSTEM
+        fun fromRaw(raw: String?): AppAppearance =
+            entries.firstOrNull { it.rawValue == raw } ?: SYSTEM
     }
 }
 
 enum class AppLanguage(val rawValue: String, val languageTag: String?) {
     SYSTEM("system", null),
     ENGLISH("en", "en"),
-    GERMAN("de", "de"),
-    ;
+    GERMAN("de", "de");
 
     companion object {
-        fun fromRaw(raw: String?): AppLanguage = entries.firstOrNull { it.rawValue == raw } ?: SYSTEM
+        fun fromRaw(raw: String?): AppLanguage =
+            entries.firstOrNull { it.rawValue == raw } ?: SYSTEM
     }
 }
 
 interface PreferenceBackend {
     fun getString(key: String): String?
+
     fun putString(key: String, value: String?)
 }
 
@@ -37,15 +38,20 @@ class SharedPreferencesBackend(private val prefs: SharedPreferences) : Preferenc
     override fun getString(key: String): String? = prefs.getString(key, null)
 
     override fun putString(key: String, value: String?) {
-        prefs.edit().apply {
-            if (value == null) remove(key) else putString(key, value)
-        }.apply()
+        prefs
+            .edit()
+            .apply {
+                if (value == null) remove(key) else putString(key, value)
+            }
+            .apply()
     }
 }
 
 class InMemoryPreferenceBackend : PreferenceBackend {
     private val map = HashMap<String, String>()
+
     override fun getString(key: String): String? = map[key]
+
     override fun putString(key: String, value: String?) {
         if (value == null) map.remove(key) else map[key] = value
     }
@@ -64,14 +70,16 @@ class AppPreferences(
     private val backend: PreferenceBackend,
     private val onApplyLocaleTag: (String?) -> Unit = {},
 ) {
-    private val _state = MutableStateFlow(
-        AppPreferencesState(
-            appearance = AppAppearance.fromRaw(backend.getString(APPEARANCE_KEY)),
-            language = AppLanguage.fromRaw(backend.getString(LANGUAGE_KEY)),
-            lastBackupAt = backend.getString(LAST_BACKUP_KEY)?.toLongOrNull()?.let(Instant::ofEpochSecond),
-            tracksBodyWeight = backend.getString(BODY_WEIGHT_KEY) != "off",
-        ),
-    )
+    private val _state =
+        MutableStateFlow(
+            AppPreferencesState(
+                appearance = AppAppearance.fromRaw(backend.getString(APPEARANCE_KEY)),
+                language = AppLanguage.fromRaw(backend.getString(LANGUAGE_KEY)),
+                lastBackupAt =
+                    backend.getString(LAST_BACKUP_KEY)?.toLongOrNull()?.let(Instant::ofEpochSecond),
+                tracksBodyWeight = backend.getString(BODY_WEIGHT_KEY) != "off",
+            )
+        )
     val state: StateFlow<AppPreferencesState> = _state.asStateFlow()
 
     fun setAppearance(appearance: AppAppearance) {

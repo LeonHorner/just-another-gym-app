@@ -19,7 +19,8 @@ extension WeightUnit {
     public func value(fromKilograms kilograms: Double) -> Double {
         switch self {
         case .kg:
-            return Self.entryUnit(ofKilograms: kilograms) == .kg ? kilograms : Self.rounded(kilograms, decimals: 2)
+            return Self.entryUnit(ofKilograms: kilograms) == .kg
+                ? kilograms : Self.rounded(kilograms, decimals: 2)
         case .lb:
             let isConverted = Self.entryUnit(ofKilograms: kilograms) == .kg
             return Self.rounded(kilograms / Self.kilogramsPerPound, decimals: isConverted ? 1 : 2)
@@ -59,12 +60,18 @@ extension WeightUnit {
 extension Variant {
     /// This variant with step, base weight and fixed weights as numbers in `unit`.
     public func expressed(in unit: WeightUnit) -> Variant {
-        guard unit != .kg || availableWeights?.contains(where: { WeightUnit.entryUnit(ofKilograms: $0) == .lb }) == true
+        guard
+            unit != .kg
+                || availableWeights?.contains(where: {
+                    WeightUnit.entryUnit(ofKilograms: $0) == .lb
+                }) == true
         else { return self }
         var result = self
         result.weightStep = weightStep.map(unit.step(fromKilograms:))
         result.baseWeight = baseWeight.map(unit.value(fromKilograms:))
-        result.availableWeights = WeightMath.sortedUnique(availableWeights?.map(unit.value(fromKilograms:)))
+        result.availableWeights = WeightMath.sortedUnique(
+            availableWeights?.map(unit.value(fromKilograms:))
+        )
         return result
     }
 
@@ -73,7 +80,9 @@ extension Variant {
     public func stored(from unit: WeightUnit, original: Variant? = nil) -> Variant {
         var result = self
         result.weightStep = weightStep.map(unit.kilograms(fromStep:))
-        result.baseWeight = baseWeight.map { unit.kilograms(fromValue: $0, replacing: original?.baseWeight) }
+        result.baseWeight = baseWeight.map {
+            unit.kilograms(fromValue: $0, replacing: original?.baseWeight)
+        }
         result.availableWeights = availableWeights?.map {
             original?.kilograms(fromValue: $0, in: unit) ?? unit.kilograms(fromValue: $0)
         }
@@ -82,9 +91,14 @@ extension Variant {
 
     /// The weight to store for a number entered or suggested in `unit`. A fixed weight of the other unit
     /// keeps its own value, and so does `original` when the number shown for it was not changed.
-    public func kilograms(fromValue value: Double, in unit: WeightUnit, replacing original: Double? = nil) -> Double {
+    public func kilograms(
+        fromValue value: Double,
+        in unit: WeightUnit,
+        replacing original: Double? = nil
+    ) -> Double {
         let fixed = availableWeights?.first {
-            WeightUnit.entryUnit(ofKilograms: $0) != unit && WeightMath.areEqual(unit.value(fromKilograms: $0), value)
+            WeightUnit.entryUnit(ofKilograms: $0) != unit
+                && WeightMath.areEqual(unit.value(fromKilograms: $0), value)
         }
         return unit.kilograms(fromValue: value, replacing: original ?? fixed)
     }
@@ -93,10 +107,16 @@ extension Variant {
     /// moves to the nearest step or fixed weight, so 80 kg counts as 175 lb with a step of 5 lb.
     public func loadableValue(ofKilograms kilograms: Double, in unit: WeightUnit) -> Double {
         let shown = unit.value(fromKilograms: kilograms)
-        guard kilograms > 0, WeightUnit.entryUnit(ofKilograms: kilograms) != unit else { return shown }
+        guard kilograms > 0, WeightUnit.entryUnit(ofKilograms: kilograms) != unit else {
+            return shown
+        }
         let variant = expressed(in: unit)
         let step = variant.weightStep ?? (unit == .kg ? 0.5 : 1)
-        let nearest = WeightMath.roundToNearest(target: shown, step: step, availableWeights: variant.availableWeights)
+        let nearest = WeightMath.roundToNearest(
+            target: shown,
+            step: step,
+            availableWeights: variant.availableWeights
+        )
         guard let nearest, nearest > 0 || variant.availableWeights != nil else { return step }
         return nearest
     }
@@ -120,7 +140,9 @@ extension GymDataSnapshot {
     /// The unit all gyms of the variant share, otherwise the default unit.
     public func weightUnit(for variant: Variant) -> WeightUnit {
         guard variant.gymAvailability == .selectedGyms else { return weightUnit }
-        let units = Set(gyms.filter { variant.gymIds.contains($0.id) }.map { weightUnit(forGym: $0.id) })
+        let units = Set(
+            gyms.filter { variant.gymIds.contains($0.id) }.map { weightUnit(forGym: $0.id) }
+        )
         return units.count == 1 ? units.first ?? weightUnit : weightUnit
     }
 
@@ -186,8 +208,12 @@ extension ProgressionEngine {
             plannedSets: plannedSets,
             history: history.map { variant.loadableSets($0, in: unit) }
         )
-        suggestion.workingWeight = suggestion.workingWeight.map { variant.kilograms(fromValue: $0, in: unit) }
-        suggestion.resetWeight = suggestion.resetWeight.map { variant.kilograms(fromValue: $0, in: unit) }
+        suggestion.workingWeight = suggestion.workingWeight.map {
+            variant.kilograms(fromValue: $0, in: unit)
+        }
+        suggestion.resetWeight = suggestion.resetWeight.map {
+            variant.kilograms(fromValue: $0, in: unit)
+        }
         return suggestion
     }
 

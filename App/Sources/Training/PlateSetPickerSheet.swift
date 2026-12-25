@@ -30,11 +30,16 @@ struct PlateSetPickerSheet: View {
                         }
                         .navigationDestination(isPresented: $showNewPlateSet) {
                             PlateSetEditorView(gym: gym, plateSet: nil, unit: unit) { saved in
-                                store.updatePlates(ofGym: gymId) { $0.assignPlateSet(saved.id, toVariant: variantId) }
+                                store.updatePlates(ofGym: gymId) {
+                                    $0.assignPlateSet(saved.id, toVariant: variantId)
+                                }
                             }
                         }
                 } else {
-                    ContentUnavailableView(String(appLocalized: "Gym not found"), systemImage: "building.2")
+                    ContentUnavailableView(
+                        String(appLocalized: "Gym not found"),
+                        systemImage: "building.2"
+                    )
                 }
             }
             .navigationTitle(String(appLocalized: "Plate set"))
@@ -91,12 +96,22 @@ struct PlateSetPickerSheet: View {
             } header: {
                 Text(gym.name)
             } footer: {
-                Text(String(appLocalized: "Applies to this exercise variant in this gym, also in later workouts."))
+                Text(
+                    String(
+                        appLocalized:
+                            "Applies to this exercise variant in this gym, also in later workouts."
+                    )
+                )
             }
         }
     }
 
-    private func row(title: String, subtitle: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+    private func row(
+        title: String,
+        subtitle: String,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {

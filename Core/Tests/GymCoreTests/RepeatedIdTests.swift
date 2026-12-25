@@ -20,10 +20,16 @@ struct RepeatedIdTests {
             weightUnit: .kg,
             gyms: [gym, Gym(id: gym.id, name: "Second gym")],
             exercises: [exercise, Exercise(id: exercise.id, name: "Second exercise")],
-            variants: [variant, Variant(id: variant.id, exerciseId: exercise.id, equipment: "Machine")],
+            variants: [
+                variant, Variant(id: variant.id, exerciseId: exercise.id, equipment: "Machine"),
+            ],
             plans: [plan, Plan(id: plan.id, name: "Second plan")],
-            sessions: [session, WorkoutSession(id: session.id, startedAt: fixedNow, durationSeconds: 60)],
-            bodyWeights: [bodyWeight, BodyWeightEntry(id: bodyWeight.id, measuredAt: fixedNow, weight: 90)]
+            sessions: [
+                session, WorkoutSession(id: session.id, startedAt: fixedNow, durationSeconds: 60),
+            ],
+            bodyWeights: [
+                bodyWeight, BodyWeightEntry(id: bodyWeight.id, measuredAt: fixedNow, weight: 90),
+            ]
         )
 
         let decoded = try BackupCodec.decode(BackupCodec.encode(document))
@@ -63,7 +69,10 @@ struct RepeatedIdTests {
         let session = WorkoutSession(
             startedAt: fixedNow.addingTimeInterval(-86_400),
             exercises: [
-                SessionExercise(variantId: variant.id, sets: [WorkoutSet(type: .working, weight: 60, reps: 10)])
+                SessionExercise(
+                    variantId: variant.id,
+                    sets: [WorkoutSet(type: .working, weight: 60, reps: 10)]
+                )
             ]
         )
 
@@ -83,7 +92,10 @@ struct RepeatedIdTests {
     func aiExportToleratesRepeatedIds() {
         let exercise = Exercise(name: "Chest Press")
         let variant = Variant(exerciseId: exercise.id, equipment: "Machine")
-        let snapshot = GymDataSnapshot(exercises: [exercise, exercise], variants: [variant, variant])
+        let snapshot = GymDataSnapshot(
+            exercises: [exercise, exercise],
+            variants: [variant, variant]
+        )
 
         let text = AIExporter.buildExportText(snapshot: snapshot, now: fixedNow)
 

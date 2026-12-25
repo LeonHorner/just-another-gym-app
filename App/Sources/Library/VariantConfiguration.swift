@@ -13,7 +13,8 @@ enum EquipmentCatalog {
     /// Custom types from `used` that no preset covers, without duplicates, sorted by name.
     static func customTypes(used: [String]) -> [String] {
         var result: [String] = []
-        for candidate in used.map(resolve) where !candidate.isEmpty && !presets.contains(candidate) {
+        for candidate in used.map(resolve) where !candidate.isEmpty && !presets.contains(candidate)
+        {
             if !result.contains(where: { isSame($0, candidate) }) {
                 result.append(candidate)
             }
@@ -24,7 +25,8 @@ enum EquipmentCatalog {
     /// Maps typed or imported text to the preset with the same name, otherwise returns it trimmed.
     static func resolve(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        return presets.first { isSame($0, trimmed) || isSame(germanNames[$0] ?? $0, trimmed) } ?? trimmed
+        return presets.first { isSame($0, trimmed) || isSame(germanNames[$0] ?? $0, trimmed) }
+            ?? trimmed
     }
 
     /// German names count in every app language, because a backup or an earlier language setting may contain them.
@@ -43,7 +45,9 @@ enum EquipmentCatalog {
     /// The preset behind a custom type with additions in parentheses: "Machine (Hall 2)" is a "Machine".
     static func baseType(_ raw: String) -> String {
         let resolved = resolve(raw)
-        guard !presets.contains(resolved), resolved.hasSuffix(")"), let open = resolved.lastIndex(of: "(") else {
+        guard !presets.contains(resolved), resolved.hasSuffix(")"),
+            let open = resolved.lastIndex(of: "(")
+        else {
             return resolved
         }
         let base = String(resolved[..<open]).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -81,14 +85,18 @@ struct WeightIncrementForm: Equatable {
 
     /// The step to store, or nil while fixed weights are used.
     var weightStep: Double? {
-        guard mode == .step, let step = AppFormatting.parseDecimalInput(stepText), step > 0 else { return nil }
+        guard mode == .step, let step = AppFormatting.parseDecimalInput(stepText), step > 0 else {
+            return nil
+        }
         return step
     }
 
     /// The weights to store, or nil while a step is used.
     var availableWeights: [Double]? {
         guard mode == .fixedWeights else { return nil }
-        let weights = entries.compactMap { AppFormatting.parseDecimalInput($0.text) }.filter { $0 >= 0 }
+        let weights = entries.compactMap { AppFormatting.parseDecimalInput($0.text) }.filter {
+            $0 >= 0
+        }
         return weights.isEmpty ? nil : weights
     }
 
@@ -99,7 +107,8 @@ struct WeightIncrementForm: Equatable {
 
     /// Adds an empty entry and returns its id, or reuses an entry that is still empty.
     mutating func addEntry() -> UUID {
-        if let empty = entries.first(where: { $0.text.trimmingCharacters(in: .whitespaces).isEmpty }) {
+        if let empty = entries.first(where: { $0.text.trimmingCharacters(in: .whitespaces).isEmpty }
+        ) {
             return empty.id
         }
         let entry = Entry(id: UUID(), text: "")

@@ -96,42 +96,61 @@ fun VariantEditorSheet(
     val context = LocalContext.current
     val isGerman = AppFormatting.isGermanLocale()
 
-    var equipment by remember { mutableStateOf(EquipmentCatalog.resolve(existingVariant?.equipment ?: "")) }
+    var equipment by remember {
+        mutableStateOf(EquipmentCatalog.resolve(existingVariant?.equipment ?: ""))
+    }
     var addedEquipmentTypes by remember { mutableStateOf(emptyList<String>()) }
     var showNewEquipmentDialog by remember { mutableStateOf(false) }
-    val customEquipmentTypes = remember(state.snapshot.variants, addedEquipmentTypes) {
-        EquipmentCatalog.customTypes(state.snapshot.variants.map { it.equipment } + addedEquipmentTypes)
+    val customEquipmentTypes =
+        remember(state.snapshot.variants, addedEquipmentTypes) {
+            EquipmentCatalog.customTypes(
+                state.snapshot.variants.map { it.equipment } + addedEquipmentTypes
+            )
+        }
+    var availability by remember {
+        mutableStateOf(existingVariant?.gymAvailability ?: GymAvailability.selectedGyms)
     }
-    var availability by remember { mutableStateOf(existingVariant?.gymAvailability ?: GymAvailability.selectedGyms) }
     var selectedGymIds by remember {
         mutableStateOf(
             when {
                 existingVariant != null -> existingVariant.gymIds.toSet()
                 defaultGymId != null -> setOf(defaultGymId)
                 else -> emptySet()
-            },
+            }
         )
     }
-    // Fixed while the editor is open, because the entered numbers would otherwise change their meaning.
+    // Fixed while the editor is open, because the entered numbers would otherwise change their
+    // meaning.
     val unit = remember {
         weightUnit
             ?: existingVariant?.let(state.snapshot::weightUnitForVariant)
             ?: state.snapshot.weightUnitForGym(defaultGymId)
     }
     val shownVariant = remember { existingVariant?.expressedIn(unit) }
-    var weightKind by remember { mutableStateOf(existingVariant?.weightKind ?: WeightKind.absolute) }
-    var baseWeightText by remember { mutableStateOf(shownVariant?.normalizedBaseWeight?.let { AppFormatting.formatNumber(it) } ?: "") }
+    var weightKind by remember {
+        mutableStateOf(existingVariant?.weightKind ?: WeightKind.absolute)
+    }
+    var baseWeightText by remember {
+        mutableStateOf(
+            shownVariant?.normalizedBaseWeight?.let { AppFormatting.formatNumber(it) } ?: ""
+        )
+    }
     var increment by remember {
         mutableStateOf(
             if (shownVariant == null) {
                 WeightIncrementForm(weightStep = unit.stepFromKilograms(2.5))
             } else {
-                WeightIncrementForm(shownVariant.weightStep, shownVariant.normalizedAvailableWeights)
-            },
+                WeightIncrementForm(
+                    shownVariant.weightStep,
+                    shownVariant.normalizedAvailableWeights,
+                )
+            }
         )
     }
     var usesPlates by remember { mutableStateOf(existingVariant?.plateLoading != null) }
-    var plateLoading by remember { mutableStateOf(existingVariant?.plateLoading ?: PlateLoading.perSide) }
+    var plateLoading by remember {
+        mutableStateOf(existingVariant?.plateLoading ?: PlateLoading.perSide)
+    }
     // Assisted and body weight variants have no plates to load.
     val canUsePlates = weightKind == WeightKind.absolute || weightKind == WeightKind.added
     val selectedPlateLoading = plateLoading.takeIf { canUsePlates && usesPlates }
@@ -142,7 +161,11 @@ fun VariantEditorSheet(
         if (existingVariant == null) {
             if (type == EquipmentCatalog.BODYWEIGHT && weightKind == WeightKind.absolute) {
                 weightKind = WeightKind.bodyweight
-            } else if (equipment == EquipmentCatalog.BODYWEIGHT && type != equipment && weightKind == WeightKind.bodyweight) {
+            } else if (
+                equipment == EquipmentCatalog.BODYWEIGHT &&
+                    type != equipment &&
+                    weightKind == WeightKind.bodyweight
+            ) {
                 weightKind = WeightKind.absolute
             }
         }
@@ -153,59 +176,85 @@ fun VariantEditorSheet(
     var ownSetup by remember { mutableStateOf(existingVariant?.setup) }
     var ownExecution by remember { mutableStateOf(existingVariant?.execution) }
     // Follows the selection above, so a new variant shows the matching text right away.
-    val standardInstructions = remember(state.snapshot.exercises, equipment, weightKind) {
-        store.standardInstructions(
-            Variant(
-                id = existingVariant?.id ?: UUID.randomUUID(),
-                exerciseId = exerciseId,
-                equipment = equipment,
-                weightKind = weightKind,
-            ),
+    val standardInstructions =
+        remember(state.snapshot.exercises, equipment, weightKind) {
+            store.standardInstructions(
+                Variant(
+                    id = existingVariant?.id ?: UUID.randomUUID(),
+                    exerciseId = exerciseId,
+                    equipment = equipment,
+                    weightKind = weightKind,
+                )
+            )
+        }
+    var attachments by remember {
+        mutableStateOf(
+            AttachmentDraft(existingVariant?.let { state.localMediaByVariant[it.id] }.orEmpty())
         )
     }
-    var attachments by remember {
-        mutableStateOf(AttachmentDraft(existingVariant?.let { state.localMediaByVariant[it.id] }.orEmpty()))
-    }
 
-    val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-        if (uri != null) {
-            runCatching {
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                if (bytes != null && bytes.isNotEmpty()) {
-                    val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-                    val ext = if (mime.contains("png")) "png" else if (mime.contains("mp4")) "mp4" else "jpg"
-                    attachments = attachments.add(store.mediaStorage.save(bytes, ext))
+    val mediaPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+            if (uri != null) {
+                runCatching {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    if (bytes != null && bytes.isNotEmpty()) {
+                        val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+                        val ext =
+                            if (mime.contains("png")) "png"
+                            else if (mime.contains("mp4")) "mp4" else "jpg"
+                        attachments = attachments.add(store.mediaStorage.save(bytes, ext))
+                    }
                 }
             }
         }
-    }
 
     val parsedBase = AppFormatting.parseDecimalInput(baseWeightText)?.takeIf { it > 0.0 }
-    val previewBreakdown = remember(weightKind, parsedBase) {
-        if (weightKind == WeightKind.bodyweight || parsedBase == null) null
-        else {
-            val sampleLogged = when (weightKind) {
-                WeightKind.assisted -> 25.0
-                WeightKind.added -> 15.0
-                WeightKind.absolute -> parsedBase + 20.0
-                WeightKind.bodyweight -> 0.0
+    val previewBreakdown =
+        remember(weightKind, parsedBase) {
+            if (weightKind == WeightKind.bodyweight || parsedBase == null) null
+            else {
+                val sampleLogged =
+                    when (weightKind) {
+                        WeightKind.assisted -> 25.0
+                        WeightKind.added -> 15.0
+                        WeightKind.absolute -> parsedBase + 20.0
+                        WeightKind.bodyweight -> 0.0
+                    }
+                val sampleKilograms = unit.toKilograms(sampleLogged)
+                Variant(
+                        exerciseId = exerciseId,
+                        equipment = "Preview",
+                        weightKind = weightKind,
+                        baseWeight = parsedBase,
+                    )
+                    .storedFrom(unit)
+                    .machineLoadBreakdown(sampleKilograms)
+                    ?.let { sampleKilograms to it }
             }
-            val sampleKilograms = unit.toKilograms(sampleLogged)
-            Variant(exerciseId = exerciseId, equipment = "Preview", weightKind = weightKind, baseWeight = parsedBase)
-                .storedFrom(unit)
-                .machineLoadBreakdown(sampleKilograms)
-                ?.let { sampleKilograms to it }
         }
-    }
 
-    val input = listOf(
-        equipment, availability, selectedGymIds, weightKind, baseWeightText, increment, settings, videoUrl, ownSetup, ownExecution,
-        selectedPlateLoading,
-    )
+    val input =
+        listOf(
+            equipment,
+            availability,
+            selectedGymIds,
+            weightKind,
+            baseWeightText,
+            increment,
+            settings,
+            videoUrl,
+            ownSetup,
+            ownExecution,
+            selectedPlateLoading,
+        )
     val initialInput = remember { input }
 
     GymFullScreenSheet(
-        title = stringResource(if (existingVariant == null) R.string.variants_add else R.string.variants_edit),
+        title =
+            stringResource(
+                if (existingVariant == null) R.string.variants_add else R.string.variants_edit
+            ),
         onDismiss = {
             attachments.obsoleteAfterDiscarding.forEach(store.mediaStorage::delete)
             onDismiss()
@@ -214,26 +263,41 @@ fun VariantEditorSheet(
         closeLabel = stringResource(R.string.common_cancel),
         actions = {
             TextButton(
-                enabled = equipment.isNotEmpty() && (!usesWeight || increment.isValid) &&
-                    ReferenceVideoLink.isValid(videoUrl),
+                enabled =
+                    equipment.isNotEmpty() &&
+                        (!usesWeight || increment.isValid) &&
+                        ReferenceVideoLink.isValid(videoUrl),
                 onClick = {
-                    val variant = Variant(
-                        id = existingVariant?.id ?: UUID.randomUUID(),
-                        exerciseId = exerciseId,
-                        gymAvailability = availability,
-                        gymIds = if (availability == GymAvailability.allGyms) emptyList() else selectedGymIds.toList(),
-                        equipment = equipment,
-                        weightKind = weightKind,
-                        weightStep = increment.weightStep.takeIf { usesWeight },
-                        baseWeight = parsedBase.takeIf { usesWeight },
-                        availableWeights = increment.availableWeights.takeIf { usesWeight },
-                        settings = settings.trim(),
-                        externalVideoURL = ReferenceVideoLink.url(videoUrl),
-                        setup = ExerciseInstructions.ownText(ownSetup, standardInstructions?.setup),
-                        execution = ExerciseInstructions.ownText(ownExecution, standardInstructions?.execution),
-                        plateLoading = selectedPlateLoading,
-                    ).storedFrom(unit, original = existingVariant)
-                    val saved = store.saveVariant(variant, localMediaFilenames = attachments.current)
+                    val variant =
+                        Variant(
+                                id = existingVariant?.id ?: UUID.randomUUID(),
+                                exerciseId = exerciseId,
+                                gymAvailability = availability,
+                                gymIds =
+                                    if (availability == GymAvailability.allGyms) emptyList()
+                                    else selectedGymIds.toList(),
+                                equipment = equipment,
+                                weightKind = weightKind,
+                                weightStep = increment.weightStep.takeIf { usesWeight },
+                                baseWeight = parsedBase.takeIf { usesWeight },
+                                availableWeights = increment.availableWeights.takeIf { usesWeight },
+                                settings = settings.trim(),
+                                externalVideoURL = ReferenceVideoLink.url(videoUrl),
+                                setup =
+                                    ExerciseInstructions.ownText(
+                                        ownSetup,
+                                        standardInstructions?.setup,
+                                    ),
+                                execution =
+                                    ExerciseInstructions.ownText(
+                                        ownExecution,
+                                        standardInstructions?.execution,
+                                    ),
+                                plateLoading = selectedPlateLoading,
+                            )
+                            .storedFrom(unit, original = existingVariant)
+                    val saved =
+                        store.saveVariant(variant, localMediaFilenames = attachments.current)
                     attachments.obsoleteAfterSaving.forEach(store.mediaStorage::delete)
                     onSaved(saved)
                     onDismiss()
@@ -244,9 +308,7 @@ fun VariantEditorSheet(
         },
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -260,18 +322,25 @@ fun VariantEditorSheet(
                             FilterChip(
                                 selected = equipment == type,
                                 onClick = { selectEquipment(type) },
-                                leadingIcon = if (equipment == type) {
-                                    { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                                } else {
-                                    null
-                                },
+                                leadingIcon =
+                                    if (equipment == type) {
+                                        {
+                                            Icon(
+                                                Icons.Filled.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
                                 label = {
                                     Text(
                                         if (type == EquipmentCatalog.BODYWEIGHT) {
                                             stringResource(R.string.variants_equipment_none)
                                         } else {
                                             AppFormatting.localizedEquipment(type, isGerman)
-                                        },
+                                        }
                                     )
                                 },
                             )
@@ -292,7 +361,8 @@ fun VariantEditorSheet(
                         selected = availability,
                         labelFor = {
                             context.getString(
-                                if (it == GymAvailability.allGyms) R.string.variants_all_gyms else R.string.variants_selected_gyms,
+                                if (it == GymAvailability.allGyms) R.string.variants_all_gyms
+                                else R.string.variants_selected_gyms
                             )
                         },
                         onSelect = { availability = it },
@@ -309,17 +379,20 @@ fun VariantEditorSheet(
                             state.snapshot.gyms.forEach { gym ->
                                 val checked = gym.id in selectedGymIds
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            selectedGymIds = if (checked) selectedGymIds - gym.id else selectedGymIds + gym.id
+                                    modifier =
+                                        Modifier.fillMaxWidth().clickable {
+                                            selectedGymIds =
+                                                if (checked) selectedGymIds - gym.id
+                                                else selectedGymIds + gym.id
                                         },
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Checkbox(
                                         checked = checked,
                                         onCheckedChange = { isChecked ->
-                                            selectedGymIds = if (isChecked) selectedGymIds + gym.id else selectedGymIds - gym.id
+                                            selectedGymIds =
+                                                if (isChecked) selectedGymIds + gym.id
+                                                else selectedGymIds - gym.id
                                         },
                                     )
                                     Text(gym.name)
@@ -357,7 +430,14 @@ fun VariantEditorSheet(
                         OutlinedTextField(
                             value = baseWeightText,
                             onValueChange = { baseWeightText = it },
-                            label = { Text(stringResource(R.string.variants_base_weight_label, unit.rawValue)) },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        R.string.variants_base_weight_label,
+                                        unit.rawValue,
+                                    )
+                                )
+                            },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -365,7 +445,8 @@ fun VariantEditorSheet(
                         previewBreakdown?.let { (sample, breakdown) ->
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "${AppFormatting.formatWeight(sample, weightKind, unit)} → ${
+                                text =
+                                    "${AppFormatting.formatWeight(sample, weightKind, unit)} → ${
                                     AppFormatting.formatMachineLoadCue(breakdown, unit, isGerman)
                                 }",
                                 style = MaterialTheme.typography.bodySmall,
@@ -393,7 +474,9 @@ fun VariantEditorSheet(
 
             item {
                 GymSectionCard(header = stringResource(R.string.exercises_instructions)) {
-                    InstructionFields(standardInstructions, ownSetup, ownExecution) { setup, execution ->
+                    InstructionFields(standardInstructions, ownSetup, ownExecution) {
+                        setup,
+                        execution ->
                         ownSetup = setup
                         ownExecution = execution
                     }
@@ -416,17 +499,22 @@ fun VariantEditorSheet(
                         label = { Text(stringResource(R.string.variants_video_url_label)) },
                         singleLine = true,
                         isError = !ReferenceVideoLink.isValid(videoUrl),
-                        supportingText = if (ReferenceVideoLink.isValid(videoUrl)) {
-                            null
-                        } else {
-                            { Text(stringResource(R.string.variants_video_url_error)) }
-                        },
+                        supportingText =
+                            if (ReferenceVideoLink.isValid(videoUrl)) {
+                                null
+                            } else {
+                                { Text(stringResource(R.string.variants_video_url_error)) }
+                            },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(
                         onClick = {
-                            mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            mediaPicker.launch(
+                                PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -483,14 +571,20 @@ private fun PlatesCard(
     val totalLabel = stringResource(R.string.plates_total)
     GymSectionCard(
         header = stringResource(R.string.plates_header),
-        footer = stringResource(
-            if (usesPlates && hasBaseWeight) R.string.plates_variant_hint_base else R.string.plates_variant_hint,
-        ),
+        footer =
+            stringResource(
+                if (usesPlates && hasBaseWeight) R.string.plates_variant_hint_base
+                else R.string.plates_variant_hint
+            ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(value = usesPlates, role = Role.Switch, onValueChange = onUsesPlatesChange),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .toggleable(
+                        value = usesPlates,
+                        role = Role.Switch,
+                        onValueChange = onUsesPlatesChange,
+                    ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.plates_use), modifier = Modifier.weight(1f))
@@ -525,7 +619,9 @@ private fun NewEquipmentDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
             )
         },
         confirmButton = {
-            Button(enabled = name.isNotBlank(), onClick = { onAdd(name) }) { Text(stringResource(R.string.common_add)) }
+            Button(enabled = name.isNotBlank(), onClick = { onAdd(name) }) {
+                Text(stringResource(R.string.common_add))
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
@@ -535,12 +631,19 @@ private fun NewEquipmentDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
 
 /** Either a weight step or a list of fixed weights. Only the selected mode is shown and stored. */
 @Composable
-private fun WeightIncrementFields(form: WeightIncrementForm, unit: WeightUnit, onChange: (WeightIncrementForm) -> Unit) {
+private fun WeightIncrementFields(
+    form: WeightIncrementForm,
+    unit: WeightUnit,
+    onChange: (WeightIncrementForm) -> Unit,
+) {
     val stepLabel = stringResource(R.string.variants_step_mode)
     val fixedLabel = stringResource(R.string.variants_list_mode)
     var focusedEntryId by remember { mutableStateOf<UUID?>(null) }
 
-    Text(stringResource(R.string.variants_increment_title), style = MaterialTheme.typography.titleSmall)
+    Text(
+        stringResource(R.string.variants_increment_title),
+        style = MaterialTheme.typography.titleSmall,
+    )
     Spacer(Modifier.height(6.dp))
     GymSegmentedSelector(
         options = WeightIncrementForm.Mode.entries,
@@ -549,9 +652,11 @@ private fun WeightIncrementFields(form: WeightIncrementForm, unit: WeightUnit, o
         onSelect = { onChange(form.copy(mode = it)) },
     )
     Text(
-        text = stringResource(
-            if (form.mode == WeightIncrementForm.Mode.Step) R.string.variants_step_hint else R.string.variants_list_hint,
-        ),
+        text =
+            stringResource(
+                if (form.mode == WeightIncrementForm.Mode.Step) R.string.variants_step_hint
+                else R.string.variants_list_hint
+            ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(vertical = 6.dp),
@@ -580,17 +685,18 @@ private fun WeightIncrementFields(form: WeightIncrementForm, unit: WeightUnit, o
                     OutlinedTextField(
                         value = entry.text,
                         onValueChange = { onChange(form.changeEntry(entry.id, it)) },
-                        label = { Text("${stringResource(R.string.workout_weight)} (${unit.rawValue})") },
+                        label = {
+                            Text("${stringResource(R.string.workout_weight)} (${unit.rawValue})")
+                        },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
-                        modifier = Modifier
-                            .weight(1f)
-                            .focusRequester(focusRequester),
+                        modifier = Modifier.weight(1f).focusRequester(focusRequester),
                     )
                     IconButton(onClick = { onChange(form.removeEntry(entry.id)) }) {
                         Icon(
                             Icons.Filled.Delete,
-                            contentDescription = stringResource(R.string.variants_list_remove, entry.text),
+                            contentDescription =
+                                stringResource(R.string.variants_list_remove, entry.text),
                             tint = MaterialTheme.colorScheme.error,
                         )
                     }

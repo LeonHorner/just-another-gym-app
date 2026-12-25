@@ -52,7 +52,10 @@ import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 
-private enum class AIMode { EXPORT, IMPORT }
+private enum class AIMode {
+    EXPORT,
+    IMPORT,
+}
 
 @Composable
 fun AIExchangeSheet(
@@ -72,24 +75,23 @@ fun AIExchangeSheet(
     var proposalDiff by remember { mutableStateOf<AIPlanDiff?>(null) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
-    val exportText = remember(state.snapshot, plan, historyWeeks, userRequest) {
-        AIExporter.buildExportText(
-            snapshot = state.snapshot,
-            activePlan = plan,
-            now = store.now(),
-            historyWeeks = historyWeeks,
-            userRequest = userRequest.trim().ifEmpty { null },
-        )
-    }
+    val exportText =
+        remember(state.snapshot, plan, historyWeeks, userRequest) {
+            AIExporter.buildExportText(
+                snapshot = state.snapshot,
+                activePlan = plan,
+                now = store.now(),
+                historyWeeks = historyWeeks,
+                userRequest = userRequest.trim().ifEmpty { null },
+            )
+        }
 
     GymFullScreenSheet(
         title = stringResource(R.string.plans_ai_adapt),
         onDismiss = onDismiss,
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -99,7 +101,8 @@ fun AIExchangeSheet(
                     selected = mode,
                     labelFor = {
                         context.getString(
-                            if (it == AIMode.EXPORT) R.string.ai_tab_export else R.string.ai_tab_import,
+                            if (it == AIMode.EXPORT) R.string.ai_tab_export
+                            else R.string.ai_tab_import
                         )
                     },
                     onSelect = { mode = it },
@@ -127,8 +130,12 @@ fun AIExchangeSheet(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = {
-                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    cm.setPrimaryClip(ClipData.newPlainText("AI Export", exportText))
+                                    val cm =
+                                        context.getSystemService(Context.CLIPBOARD_SERVICE)
+                                            as ClipboardManager
+                                    cm.setPrimaryClip(
+                                        ClipData.newPlainText("AI Export", exportText)
+                                    )
                                     copiedNotice = true
                                 },
                                 modifier = Modifier.weight(1f),
@@ -137,16 +144,18 @@ fun AIExchangeSheet(
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     stringResource(
-                                        if (copiedNotice) R.string.common_copied else R.string.common_copy,
-                                    ),
+                                        if (copiedNotice) R.string.common_copied
+                                        else R.string.common_copy
+                                    )
                                 )
                             }
                             OutlinedButton(
                                 onClick = {
-                                    val intent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, exportText)
-                                    }
+                                    val intent =
+                                        Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, exportText)
+                                        }
                                     context.startActivity(Intent.createChooser(intent, null))
                                 },
                                 modifier = Modifier.weight(1f),
@@ -163,7 +172,10 @@ fun AIExchangeSheet(
                     GymSectionCard(header = stringResource(R.string.ai_preview)) {
                         Text(
                             text = exportText,
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            style =
+                                MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = FontFamily.Monospace
+                                ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -173,8 +185,11 @@ fun AIExchangeSheet(
                     GymSectionCard(header = stringResource(R.string.ai_paste_header)) {
                         OutlinedButton(
                             onClick = {
-                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                val clipText = cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
+                                val cm =
+                                    context.getSystemService(Context.CLIPBOARD_SERVICE)
+                                        as ClipboardManager
+                                val clipText =
+                                    cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
                                 if (!clipText.isNullOrBlank()) {
                                     proposalInput = clipText
                                     validationError = null
@@ -198,20 +213,25 @@ fun AIExchangeSheet(
                             label = { Text(stringResource(R.string.ai_json_label)) },
                             modifier = Modifier.fillMaxWidth(),
                             minLines = 6,
-                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            textStyle =
+                                MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = FontFamily.Monospace
+                                ),
                         )
                         Spacer(Modifier.height(10.dp))
                         Button(
                             enabled = proposalInput.isNotBlank(),
                             onClick = {
                                 try {
-                                    val parsed = AIPlanProposalValidator.parseAndValidate(proposalInput)
+                                    val parsed =
+                                        AIPlanProposalValidator.parseAndValidate(proposalInput)
                                     validatedProposal = parsed
-                                    proposalDiff = AIPlanProposalValidator.diff(
-                                        proposal = parsed,
-                                        currentVersion = plan.latestVersion,
-                                        exercises = state.snapshot.exercises,
-                                    )
+                                    proposalDiff =
+                                        AIPlanProposalValidator.diff(
+                                            proposal = parsed,
+                                            currentVersion = plan.latestVersion,
+                                            exercises = state.snapshot.exercises,
+                                        )
                                     validationError = null
                                 } catch (e: Exception) {
                                     validatedProposal = null
@@ -242,25 +262,47 @@ fun AIExchangeSheet(
                         GymSectionCard(header = stringResource(R.string.ai_diff_header)) {
                             Text(
                                 text = diff.summary,
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                style =
+                                    MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
                             )
                             diff.days.forEach { day ->
                                 Spacer(Modifier.height(10.dp))
                                 Text(
                                     text = day.name,
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                    style =
+                                        MaterialTheme.typography.labelLarge.copy(
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
                                 )
                                 day.changes.forEach { change ->
-                                    val (bg, fg) = when (change.kind) {
-                                        AIPlanChangeKind.added -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-                                        AIPlanChangeKind.modified -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-                                        AIPlanChangeKind.removed -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-                                        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
+                                    val (bg, fg) =
+                                        when (change.kind) {
+                                            AIPlanChangeKind.added ->
+                                                MaterialTheme.colorScheme.tertiaryContainer to
+                                                    MaterialTheme.colorScheme.onTertiaryContainer
+                                            AIPlanChangeKind.modified ->
+                                                MaterialTheme.colorScheme.primaryContainer to
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                            AIPlanChangeKind.removed ->
+                                                MaterialTheme.colorScheme.errorContainer to
+                                                    MaterialTheme.colorScheme.onErrorContainer
+                                            else ->
+                                                MaterialTheme.colorScheme.surfaceVariant to
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
                                     Column(modifier = Modifier.padding(top = 6.dp)) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            GymTagPill(text = stringResource(changeLabel(change.kind)), containerColor = bg, contentColor = fg)
-                                            Text(change.exerciseName, style = MaterialTheme.typography.bodyMedium)
+                                            GymTagPill(
+                                                text = stringResource(changeLabel(change.kind)),
+                                                containerColor = bg,
+                                                contentColor = fg,
+                                            )
+                                            Text(
+                                                change.exerciseName,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
                                         }
                                         if (!change.reason.isNullOrBlank()) {
                                             Text(
@@ -275,11 +317,12 @@ fun AIExchangeSheet(
                             Spacer(Modifier.height(12.dp))
                             Button(
                                 onClick = {
-                                    val applied = AIPlanProposalValidator.apply(
-                                        proposal = proposal,
-                                        existingExercises = state.snapshot.exercises,
-                                        createdAt = store.now(),
-                                    )
+                                    val applied =
+                                        AIPlanProposalValidator.apply(
+                                            proposal = proposal,
+                                            existingExercises = state.snapshot.exercises,
+                                            createdAt = store.now(),
+                                        )
                                     applied.newExercises.forEach { store.saveExercise(it) }
                                     store.appendPlanVersion(applied.planVersion, plan.id)
                                     onDismiss()
@@ -297,10 +340,11 @@ fun AIExchangeSheet(
 }
 
 @StringRes
-private fun changeLabel(kind: AIPlanChangeKind): Int = when (kind) {
-    AIPlanChangeKind.added -> R.string.ai_change_added
-    AIPlanChangeKind.removed -> R.string.ai_change_removed
-    AIPlanChangeKind.modified -> R.string.ai_change_modified
-    AIPlanChangeKind.reordered -> R.string.ai_change_reordered
-    AIPlanChangeKind.unchanged -> R.string.ai_change_unchanged
-}
+private fun changeLabel(kind: AIPlanChangeKind): Int =
+    when (kind) {
+        AIPlanChangeKind.added -> R.string.ai_change_added
+        AIPlanChangeKind.removed -> R.string.ai_change_removed
+        AIPlanChangeKind.modified -> R.string.ai_change_modified
+        AIPlanChangeKind.reordered -> R.string.ai_change_reordered
+        AIPlanChangeKind.unchanged -> R.string.ai_change_unchanged
+    }

@@ -4,13 +4,13 @@ import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.training.CalendarRow
 import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
 
 class TrainingCalendarModelTests {
     private val zone = ZoneId.of("UTC")
@@ -39,10 +39,11 @@ class TrainingCalendarModelTests {
 
     @Test
     fun monthsReachBackToTheFirstSessionWithoutGaps() {
-        val sessions = listOf(
-            WorkoutSession(startedAt = noon(2026, 12, 1)),
-            WorkoutSession(startedAt = noon(2024, 10, 31)),
-        )
+        val sessions =
+            listOf(
+                WorkoutSession(startedAt = noon(2026, 12, 1)),
+                WorkoutSession(startedAt = noon(2024, 10, 31)),
+            )
 
         val months = TrainingCalendarModel.months(now, sessions, zone)
 
@@ -76,8 +77,14 @@ class TrainingCalendarModelTests {
     @Test
     fun monthGridUsesOnlyTheWeeksTheMonthNeeds() {
         // February 2027 fills exactly four weeks, August 2026 needs six.
-        assertEquals(28, TrainingCalendarModel.monthGrid(YearMonth.of(2027, 2), now, emptyList(), zone).size)
-        assertEquals(42, TrainingCalendarModel.monthGrid(YearMonth.of(2026, 8), now, emptyList(), zone).size)
+        assertEquals(
+            28,
+            TrainingCalendarModel.monthGrid(YearMonth.of(2027, 2), now, emptyList(), zone).size,
+        )
+        assertEquals(
+            42,
+            TrainingCalendarModel.monthGrid(YearMonth.of(2026, 8), now, emptyList(), zone).size,
+        )
     }
 
     @Test
@@ -96,7 +103,9 @@ class TrainingCalendarModelTests {
     fun rowsContainEachDayExactlyOnceInItsOwnMonth() {
         val months = listOf(YearMonth.of(2026, 12), YearMonth.of(2027, 1))
 
-        val weeks = TrainingCalendarModel.rows(months, now, emptyList(), zone).filterIsInstance<CalendarRow.Week>()
+        val weeks =
+            TrainingCalendarModel.rows(months, now, emptyList(), zone)
+                .filterIsInstance<CalendarRow.Week>()
 
         // The week from December 28 to January 3 is split between the two months.
         assertEquals(1, weeks.count { it.contains(LocalDate.of(2026, 12, 31)) })
@@ -107,20 +116,25 @@ class TrainingCalendarModelTests {
 
     @Test
     fun monthGridMarksOnlyDaysAfterTodayAsFuture() {
-        val days = TrainingCalendarModel.monthGrid(YearMonth.of(2026, 12), now, emptyList(), zone).filterNotNull()
+        val days =
+            TrainingCalendarModel.monthGrid(YearMonth.of(2026, 12), now, emptyList(), zone)
+                .filterNotNull()
 
         assertEquals((23..31).toList(), days.filter { it.isFuture }.map { it.date.dayOfMonth })
     }
 
     @Test
     fun monthGridCountsAllSessionsOfADay() {
-        val sessions = listOf(
-            WorkoutSession(startedAt = noon(2026, 12, 10)),
-            WorkoutSession(startedAt = noon(2026, 12, 10).plusSeconds(3600)),
-            WorkoutSession(startedAt = noon(2026, 11, 10)),
-        )
+        val sessions =
+            listOf(
+                WorkoutSession(startedAt = noon(2026, 12, 10)),
+                WorkoutSession(startedAt = noon(2026, 12, 10).plusSeconds(3600)),
+                WorkoutSession(startedAt = noon(2026, 11, 10)),
+            )
 
-        val days = TrainingCalendarModel.monthGrid(YearMonth.of(2026, 12), now, sessions, zone).filterNotNull()
+        val days =
+            TrainingCalendarModel.monthGrid(YearMonth.of(2026, 12), now, sessions, zone)
+                .filterNotNull()
 
         assertEquals(2, days.single { it.date == LocalDate.of(2026, 12, 10) }.sessionCount)
         assertEquals(2, days.sumOf { it.sessionCount })
@@ -129,18 +143,24 @@ class TrainingCalendarModelTests {
     @Test
     fun bodyWeightsMarkTheirDayAndExtendTheMonths() {
         val old = BodyWeightEntry(measuredAt = noon(2025, 3, 4), weight = 80.0)
-        val evening = BodyWeightEntry(measuredAt = noon(2026, 12, 8).plusSeconds(3600), weight = 79.0)
-        val morning = BodyWeightEntry(measuredAt = noon(2026, 12, 8).minusSeconds(3600), weight = 79.5)
+        val evening =
+            BodyWeightEntry(measuredAt = noon(2026, 12, 8).plusSeconds(3600), weight = 79.0)
+        val morning =
+            BodyWeightEntry(measuredAt = noon(2026, 12, 8).minusSeconds(3600), weight = 79.5)
         val entries = listOf(old, evening, morning)
 
         val months = TrainingCalendarModel.months(now, emptyList(), zone, entries)
-        val marked = TrainingCalendarModel.rows(months, now, emptyList(), zone, bodyWeights = entries)
-            .filterIsInstance<CalendarRow.Week>()
-            .flatMap { it.days }
-            .filter { it?.hasBodyWeight == true }
+        val marked =
+            TrainingCalendarModel.rows(months, now, emptyList(), zone, bodyWeights = entries)
+                .filterIsInstance<CalendarRow.Week>()
+                .flatMap { it.days }
+                .filter { it?.hasBodyWeight == true }
 
         assertEquals(YearMonth.of(2025, 3), months.first())
-        assertEquals(listOf(LocalDate.of(2025, 3, 4), LocalDate.of(2026, 12, 8)), marked.map { it?.date })
+        assertEquals(
+            listOf(LocalDate.of(2025, 3, 4), LocalDate.of(2026, 12, 8)),
+            marked.map { it?.date },
+        )
         assertEquals(listOf(0, 0), marked.map { it?.sessionCount })
         assertEquals(
             listOf(morning, evening),

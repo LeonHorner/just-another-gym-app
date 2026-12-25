@@ -252,7 +252,9 @@ final class ActiveWorkoutViewModel {
     /// Of a skipped exercise only the sets that were already logged count.
     var totalWorkingSetCount: Int {
         exercises.reduce(0) { total, item in
-            total + item.sets.filter { $0.type == .working && ($0.isCompleted || !item.isSkipped) }.count
+            total
+                + item.sets.filter { $0.type == .working && ($0.isCompleted || !item.isSkipped) }
+                .count
         }
     }
 
@@ -470,15 +472,17 @@ final class ActiveWorkoutViewModel {
             exercises[exerciseIndex].sets.indices.contains(setIndex)
         else { return false }
         let row = exercises[exerciseIndex].sets[setIndex]
-        if row.isCompleted { return true } // tapping logged green checkmark resets it
-        return exercises[exerciseIndex].variantId != nil && nextUnloggedSetIndex(for: exerciseIndex) == setIndex
+        if row.isCompleted { return true }  // tapping logged green checkmark resets it
+        return exercises[exerciseIndex].variantId != nil
+            && nextUnloggedSetIndex(for: exerciseIndex) == setIndex
     }
 
     /// Weight a new entry is compared with to notice typing mistakes.
     func referenceWeight(exerciseIndex: Int, setIndex: Int) -> Double? {
         guard exercises.indices.contains(exerciseIndex) else { return nil }
         let item = exercises[exerciseIndex]
-        if item.sets.indices.contains(setIndex), let suggested = item.sets[setIndex].suggestedWeight {
+        if item.sets.indices.contains(setIndex), let suggested = item.sets[setIndex].suggestedWeight
+        {
             return suggested
         }
         return item.sets.last { $0.type == .working && $0.isCompleted }?.weight
@@ -504,11 +508,17 @@ final class ActiveWorkoutViewModel {
         carryLoggedWeightForward(exerciseIndex: exerciseIndex)
 
         let row = exercises[exerciseIndex].sets[setIndex]
-        let exName = store.snapshot.exercises.first(where: { $0.id == exercises[exerciseIndex].exerciseId })?.name ?? ""
+        let exName =
+            store.snapshot.exercises.first(where: { $0.id == exercises[exerciseIndex].exerciseId })?
+            .name ?? ""
         lastAnnouncement = String(appLocalized: "Set logged for \(exName)")
 
         if row.type == .working {
-            handleSupersetAlternationAndRest(exerciseIndex: exerciseIndex, exerciseName: exName, store: store)
+            handleSupersetAlternationAndRest(
+                exerciseIndex: exerciseIndex,
+                exerciseName: exName,
+                store: store
+            )
         }
     }
 
@@ -577,14 +587,19 @@ final class ActiveWorkoutViewModel {
         for index in exercises[exerciseIndex].sets.indices {
             var row = exercises[exerciseIndex].sets[index]
             guard row.type == .working, !row.isCompleted else { continue }
-            let isUntouched = row.weight == nil || row.weight == row.suggestedWeight || row.weight == row.prefilledWeight
+            let isUntouched =
+                row.weight == nil || row.weight == row.suggestedWeight
+                || row.weight == row.prefilledWeight
             if let former = row.beforeReduction {
                 if isUntouched { row.weight = former.weight }
                 row.suggestedWeight = former.suggestedWeight
                 row.beforeReduction = nil
             }
             if let reduced {
-                row.beforeReduction = WeightBeforeReduction(weight: row.weight, suggestedWeight: row.suggestedWeight)
+                row.beforeReduction = WeightBeforeReduction(
+                    weight: row.weight,
+                    suggestedWeight: row.suggestedWeight
+                )
                 if isUntouched { row.weight = reduced }
                 row.suggestedWeight = reduced
             }
@@ -599,7 +614,9 @@ final class ActiveWorkoutViewModel {
         let item = exercises[exerciseIndex]
         let existingWarmUps = item.sets.filter { $0.type == .warmUp }.count
         let firstWorkingWeight = item.sets.first(where: { $0.type == .working })?.weight
-        let variant = item.variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
+        let variant = item.variantId.flatMap { id in
+            store.snapshot.variants.first(where: { $0.id == id })
+        }
 
         let newRow: ActiveSetRow
         if let variant, let workingWeight = firstWorkingWeight, variant.weightKind != .bodyweight {
@@ -647,7 +664,11 @@ final class ActiveWorkoutViewModel {
         else { return }
         let removed = exercises[exerciseIndex].sets.remove(at: setIndex)
         undoRemovedExercise = nil
-        undoDeletedSet = DeletedSetUndo(exerciseItemId: exercises[exerciseIndex].id, setIndex: setIndex, row: removed)
+        undoDeletedSet = DeletedSetUndo(
+            exerciseItemId: exercises[exerciseIndex].id,
+            setIndex: setIndex,
+            row: removed
+        )
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
     }
 
@@ -690,7 +711,11 @@ final class ActiveWorkoutViewModel {
             selectedExerciseIndex = max(0, min(index, exercises.count - 1))
         }
         undoDeletedSet = nil
-        undoRemovedExercise = RemovedExerciseUndo(index: index, item: removed, unlinkedPartnerId: unlinkedPartnerId)
+        undoRemovedExercise = RemovedExerciseUndo(
+            index: index,
+            item: removed,
+            unlinkedPartnerId: unlinkedPartnerId
+        )
     }
 
     func restoreRemovedExercise() {
@@ -698,7 +723,9 @@ final class ActiveWorkoutViewModel {
         var item = undo.item
         if let group = item.supersetGroup {
             if let partnerId = undo.unlinkedPartnerId,
-                let partner = exercises.firstIndex(where: { $0.id == partnerId && $0.supersetGroup == nil }),
+                let partner = exercises.firstIndex(where: {
+                    $0.id == partnerId && $0.supersetGroup == nil
+                }),
                 !exercises.contains(where: { $0.supersetGroup == group })
             {
                 exercises[partner].supersetGroup = group
@@ -720,7 +747,9 @@ final class ActiveWorkoutViewModel {
         guard exercises.indices.contains(exerciseIndex),
             let group = exercises[exerciseIndex].supersetGroup
         else { return [] }
-        return exercises.indices.filter { exercises[$0].supersetGroup == group && !exercises[$0].isSkipped }
+        return exercises.indices.filter {
+            exercises[$0].supersetGroup == group && !exercises[$0].isSkipped
+        }
     }
 
     func pillLabel(for index: Int) -> String {
@@ -745,12 +774,18 @@ final class ActiveWorkoutViewModel {
         keepingSelection { $0.linkSuperset(indexA, with: indexB) }
     }
 
-    private func handleSupersetAlternationAndRest(exerciseIndex: Int, exerciseName: String, store: GymStore) {
+    private func handleSupersetAlternationAndRest(
+        exerciseIndex: Int,
+        exerciseName: String,
+        store: GymStore
+    ) {
         let partners = supersetPartnerIndices(for: exerciseIndex)
         if partners.count >= 2, let position = partners.firstIndex(of: exerciseIndex) {
             let isLastInRound = position == partners.count - 1
             let nextPartner = partners[(position + 1) % partners.count]
-            let nextPartnerName = store.snapshot.exercises.first(where: { $0.id == exercises[nextPartner].exerciseId })?.name ?? ""
+            let nextPartnerName =
+                store.snapshot.exercises.first(where: { $0.id == exercises[nextPartner].exerciseId }
+                )?.name ?? ""
             if nextUnloggedSetIndex(for: nextPartner) != nil {
                 selectedExerciseIndex = nextPartner
             }
@@ -759,7 +794,8 @@ final class ActiveWorkoutViewModel {
                 nextSetLabel: setProgressLabel(for: nextPartner),
                 targetSummary: nextTargetSummary(for: nextPartner, store: store),
                 restSeconds: exercises[exerciseIndex].restSeconds,
-                suppressRest: exercises[exerciseIndex].restSeconds <= 0 || !isLastInRound || !hasOpenWorkingSet
+                suppressRest: exercises[exerciseIndex].restSeconds <= 0 || !isLastInRound
+                    || !hasOpenWorkingSet
             )
             onWorkingSetRestEvent?(event)
         } else {
@@ -785,7 +821,8 @@ final class ActiveWorkoutViewModel {
     func manualRestEvent(store: GymStore) -> CompletedSetRestEvent? {
         guard let item = currentExercise else { return nil }
         return CompletedSetRestEvent(
-            exerciseName: store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name ?? "",
+            exerciseName: store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name
+                ?? "",
             nextSetLabel: setProgressLabel(for: selectedExerciseIndex),
             targetSummary: nextTargetSummary(for: selectedExerciseIndex, store: store),
             restSeconds: item.restSeconds,
@@ -831,14 +868,17 @@ final class ActiveWorkoutViewModel {
             let nextIdx = nextUnloggedSetIndex(for: index)
         else { return "" }
         let row = exercises[index].sets[nextIdx]
-        let variant = exercises[index].variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
+        let variant = exercises[index].variantId.flatMap { id in
+            store.snapshot.variants.first(where: { $0.id == id })
+        }
         let compact = AppFormatting.formatSetCompact(
             WorkoutSet(type: row.type, weight: row.weight, reps: row.reps),
             unit: store.weightUnit(forGym: gymId),
             kind: variant?.weightKind ?? .absolute
         )
         if let breakdown = variant?.machineLoadBreakdown(forLoggedWeight: row.weight) {
-            return "\(compact) (\(AppFormatting.formatMachineLoadCue(breakdown, unit: store.weightUnit(forGym: gymId))))"
+            return
+                "\(compact) (\(AppFormatting.formatMachineLoadCue(breakdown, unit: store.weightUnit(forGym: gymId))))"
         }
         return compact
     }
@@ -865,7 +905,8 @@ final class ActiveWorkoutViewModel {
 
     /// Whether switching the variant has to be clear about the sets that were already logged with the current one.
     func hasLoggedSets(exerciseIndex: Int) -> Bool {
-        exercises.indices.contains(exerciseIndex) && exercises[exerciseIndex].sets.contains(where: \.isCompleted)
+        exercises.indices.contains(exerciseIndex)
+            && exercises[exerciseIndex].sets.contains(where: \.isCompleted)
     }
 
     /// Uses another variant from now on. Sets already logged stay with the variant they were done with.
@@ -966,7 +1007,7 @@ final class ActiveWorkoutViewModel {
             let resetWeight = exercises[exerciseIndex].stagnationResetWeight
         else { return }
         for idx in exercises[exerciseIndex].sets.indices
-            where !exercises[exerciseIndex].sets[idx].isCompleted
+        where !exercises[exerciseIndex].sets[idx].isCompleted
             && exercises[exerciseIndex].sets[idx].type == .working
         {
             exercises[exerciseIndex].sets[idx].weight = resetWeight
@@ -997,7 +1038,8 @@ final class ActiveWorkoutViewModel {
             from: store.snapshot.variants,
             sessions: store.snapshot.sessions
         )
-        let variant = variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
+        let variant =
+            variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
             ?? preferred
         let item = Self.populateItem(
             exerciseId: exerciseId,
@@ -1132,9 +1174,12 @@ final class ActiveWorkoutViewModel {
 
         let item = exercises[target.exerciseIndex]
         let row = item.sets[target.setIndex]
-        let exName = store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name
+        let exName =
+            store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name
             ?? String(appLocalized: "Exercise")
-        let variant = item.variantId.flatMap { id in store.snapshot.variants.first(where: { $0.id == id }) }
+        let variant = item.variantId.flatMap { id in
+            store.snapshot.variants.first(where: { $0.id == id })
+        }
         let kind = variant?.weightKind ?? .absolute
 
         let hasVariant = variant != nil
@@ -1150,7 +1195,11 @@ final class ActiveWorkoutViewModel {
         } else if let w = row.weight, let r = row.reps {
             targetSummary = weightAndReps(w, r, kind: kind, store: store)
         } else if let w = row.weight {
-            targetSummary = AppFormatting.formatWeight(w, kind: kind, unit: store.weightUnit(forGym: gymId))
+            targetSummary = AppFormatting.formatWeight(
+                w,
+                kind: kind,
+                unit: store.weightUnit(forGym: gymId)
+            )
         } else if let r = row.reps {
             targetSummary = String(appLocalized: "\(r) reps · enter weight in app")
         } else {
@@ -1158,7 +1207,9 @@ final class ActiveWorkoutViewModel {
         }
 
         var suggestionSummary: String?
-        if hasVariant, kind != .bodyweight, let weight = row.suggestedWeight, let reps = row.suggestedReps ?? row.reps {
+        if hasVariant, kind != .bodyweight, let weight = row.suggestedWeight,
+            let reps = row.suggestedReps ?? row.reps
+        {
             let summary = weightAndReps(weight, reps, kind: kind, store: store)
             suggestionSummary = summary == targetSummary ? nil : summary
         }
@@ -1210,7 +1261,9 @@ final class ActiveWorkoutViewModel {
         return true
     }
 
-    private func weightAndReps(_ weight: Double, _ reps: Int, kind: WeightKind, store: GymStore) -> String {
+    private func weightAndReps(_ weight: Double, _ reps: Int, kind: WeightKind, store: GymStore)
+        -> String
+    {
         "\(AppFormatting.formatWeight(weight, kind: kind, unit: store.weightUnit(forGym: gymId))) × \(reps)"
     }
 
@@ -1218,7 +1271,8 @@ final class ActiveWorkoutViewModel {
 
     func buildSession() -> WorkoutSession {
         let elapsed = max(0, Int(now().timeIntervalSince(startedAt)))
-        let sessionExercises: [SessionExercise] = exercises
+        let sessionExercises: [SessionExercise] =
+            exercises
             .compactMap { item in
                 guard let variantId = item.variantId else { return nil }
                 let completedSets = item.sets

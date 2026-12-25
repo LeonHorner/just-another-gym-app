@@ -35,10 +35,11 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "en-rUS-w393dp-h852dp-xhdpi")
 class KeyboardUiTests {
-    @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    /** The test window gives a cleared focus back to the field at once, so the changes are recorded. */
+    /**
+     * The test window gives a cleared focus back to the field at once, so the changes are recorded.
+     */
     private val focusChanges = mutableListOf<Boolean>()
     private var formHeight by mutableStateOf(700.dp)
 
@@ -52,7 +53,10 @@ class KeyboardUiTests {
                         OutlinedTextField(
                             value = "",
                             onValueChange = {},
-                            modifier = Modifier.testTag("field").onFocusChanged { focusChanges += it.isFocused },
+                            modifier =
+                                Modifier.testTag("field").onFocusChanged {
+                                    focusChanges += it.isFocused
+                                },
                         )
                     }
                 }
@@ -81,7 +85,10 @@ class KeyboardUiTests {
 
     @Test
     fun `closes the keyboard on a tap on an empty area`() {
-        compose.onNodeWithTag("form").performTouchInput { down(topCenter); up() }
+        compose.onNodeWithTag("form").performTouchInput {
+            down(topCenter)
+            up()
+        }
 
         compose.waitForIdle()
         assertEquals(false, focusChanges.firstOrNull())

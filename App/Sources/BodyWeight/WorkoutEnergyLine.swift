@@ -12,7 +12,9 @@ struct WorkoutEnergyLine: View {
     var body: some View {
         let bodyWeights = store.snapshot.bodyWeights
         let estimate = WorkoutEnergyEstimator.estimate(
-            startedAt: startedAt, durationSeconds: durationSeconds, bodyWeights: bodyWeights
+            startedAt: startedAt,
+            durationSeconds: durationSeconds,
+            bodyWeights: bodyWeights
         )
         if estimate != nil || bodyWeights.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
@@ -21,8 +23,15 @@ struct WorkoutEnergyLine: View {
                         .font(.subheadline)
                 }
                 if let estimate, estimate.isBodyWeightOutdated {
-                    let weight = AppFormatting.formatWeight(estimate.bodyWeight.weight, unit: store.weightUnit)
-                    let day = AppFormatting.formatDate(estimate.bodyWeight.measuredAt, date: .abbreviated, time: .omitted)
+                    let weight = AppFormatting.formatWeight(
+                        estimate.bodyWeight.weight,
+                        unit: store.weightUnit
+                    )
+                    let day = AppFormatting.formatDate(
+                        estimate.bodyWeight.measuredAt,
+                        date: .abbreviated,
+                        time: .omitted
+                    )
                     hint(String(appLocalized: "Estimated with \(weight) from \(day)"))
                 } else if bodyWeights.isEmpty {
                     hint(String(appLocalized: "Log your weight to estimate calories"))

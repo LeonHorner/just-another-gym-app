@@ -84,7 +84,8 @@ public enum AIPlanProposalError: Error, Equatable, Sendable, LocalizedError {
         case .missingFormatVersion:
             return "Missing required field 'formatVersion'."
         case .unsupportedFormatVersion(let version):
-            return "Unsupported proposal formatVersion \(version). Expected \(AIPlanProposal.currentFormatVersion)."
+            return
+                "Unsupported proposal formatVersion \(version). Expected \(AIPlanProposal.currentFormatVersion)."
         case .emptySummary:
             return "Proposal summary must not be empty."
         case .emptyDays:
@@ -100,7 +101,8 @@ public enum AIPlanProposalError: Error, Equatable, Sendable, LocalizedError {
         case .invalidRestSeconds(let dayName, let name, let restSeconds):
             return "'\(name)' in '\(dayName)' has invalid rest duration (\(restSeconds) s)."
         case .invalidSupersetGroup(let dayName, let name, let group):
-            return "'\(name)' in '\(dayName)' has invalid superset group (\(group)). Must be at least 1."
+            return
+                "'\(name)' in '\(dayName)' has invalid superset group (\(group)). Must be at least 1."
         case .missingReason(let dayName, let name):
             return "'\(name)' in '\(dayName)' must include a non-empty reason."
         }
@@ -118,7 +120,9 @@ public enum AIPlanChangeKind: String, Sendable, Equatable {
 
 /// Diff entry describing how a single exercise changes between the current plan and a proposal.
 public struct AIPlanExerciseChange: Sendable, Equatable, Identifiable {
-    public var id: String { "\(dayName)::\(exerciseName)::\(kind.rawValue)::\(newIndex ?? -1)::\(oldIndex ?? -1)" }
+    public var id: String {
+        "\(dayName)::\(exerciseName)::\(kind.rawValue)::\(newIndex ?? -1)::\(oldIndex ?? -1)"
+    }
     public var dayName: String
     public var exerciseName: String
     public var kind: AIPlanChangeKind
@@ -249,7 +253,13 @@ public enum AIExporter {
             for entry in session.exercises {
                 let workingSets = entry.sets
                     .filter { $0.type == .working }
-                    .map { HistorySet(weight: $0.weight.map(unit.value(fromKilograms:)), reps: $0.reps, rir: $0.rir) }
+                    .map {
+                        HistorySet(
+                            weight: $0.weight.map(unit.value(fromKilograms:)),
+                            reps: $0.reps,
+                            rir: $0.rir
+                        )
+                    }
                 guard !workingSets.isEmpty else { continue }
                 sessionsByVariant[entry.variantId, default: []].append(
                     HistorySession(date: dateString, sets: workingSets)
@@ -282,24 +292,35 @@ public enum AIExporter {
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        let compactHistoryJSON = (try? encoder.encode(historyPayload))
+        let compactHistoryJSON =
+            (try? encoder.encode(historyPayload))
             .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
 
         var lines: [String] = []
         lines.append("# Training Plan Review Request")
         lines.append("")
-        lines.append("Please review my strength training plan and recent history below and respond with a JSON plan proposal matching formatVersion \(AIPlanProposal.currentFormatVersion).")
+        lines.append(
+            "Please review my strength training plan and recent history below and respond with a JSON plan proposal matching formatVersion \(AIPlanProposal.currentFormatVersion)."
+        )
         lines.append("Return ONLY valid JSON with this structure (no markdown fences needed):")
-        lines.append("""
-        {"formatVersion":1,"summary":"Short rationale","days":[{"name":"Day name","exercises":[{"exerciseName":"Name","sets":3,"repMin":8,"repMax":12,"restSeconds":90,"supersetGroup":null,"note":null,"reason":"Why this exercise is kept, changed, added, or removed"}]}]}
-        """)
+        lines.append(
+            """
+            {"formatVersion":1,"summary":"Short rationale","days":[{"name":"Day name","exercises":[{"exerciseName":"Name","sets":3,"repMin":8,"repMax":12,"restSeconds":90,"supersetGroup":null,"note":null,"reason":"Why this exercise is kept, changed, added, or removed"}]}]}
+            """
+        )
         lines.append("")
         lines.append("## Progression Rules")
         lines.append("- Double progression per variant (working sets only; warm-ups excluded).")
-        lines.append("- If all working sets reach repMax at the working weight: increase load by one step next session and reset target to repMin.")
+        lines.append(
+            "- If all working sets reach repMax at the working weight: increase load by one step next session and reset target to repMin."
+        )
         lines.append("- Otherwise hold weight and add +1 rep per set (capped at repMax).")
-        lines.append("- If the first working set falls below repMin: decrease one step next session.")
-        lines.append("- Three flat sessions at the same load flag stagnation (manual reset decision only).")
+        lines.append(
+            "- If the first working set falls below repMin: decrease one step next session."
+        )
+        lines.append(
+            "- Three flat sessions at the same load flag stagnation (manual reset decision only)."
+        )
         lines.append("")
         lines.append("## Weight Unit")
         lines.append(unit.rawValue)
@@ -315,10 +336,15 @@ public enum AIExporter {
         }
         for variant in snapshot.variants.sorted(by: { $0.equipment < $1.equipment }) {
             let exName = exerciseById[variant.exerciseId]?.name ?? "Unknown"
-            let availability = variant.gymAvailability == .allGyms ? "all gyms" : "\(variant.gymIds.count) selected gym(s)"
-            let baseSuffix = variant.baseWeight.map { ", base \(unit.value(fromKilograms: $0))" } ?? ""
+            let availability =
+                variant.gymAvailability == .allGyms
+                ? "all gyms" : "\(variant.gymIds.count) selected gym(s)"
+            let baseSuffix =
+                variant.baseWeight.map { ", base \(unit.value(fromKilograms: $0))" } ?? ""
             let settingsSuffix = variant.settings.isEmpty ? "" : " | settings: \(variant.settings)"
-            lines.append("- \(exName) — \(variant.equipment) (\(variant.weightKind.rawValue)\(baseSuffix), \(availability))\(settingsSuffix)")
+            lines.append(
+                "- \(exName) — \(variant.equipment) (\(variant.weightKind.rawValue)\(baseSuffix), \(availability))\(settingsSuffix)"
+            )
         }
         lines.append("")
 
@@ -331,7 +357,9 @@ public enum AIExporter {
                     let name = exerciseById[ex.exerciseId]?.name ?? "Unknown"
                     let superset = ex.supersetGroup.map { " [Superset \($0)]" } ?? ""
                     let rest = ex.restSeconds.map { ", rest \($0)s" } ?? ""
-                    lines.append("\(index + 1). \(name): \(ex.sets)×\(ex.repRange.min)-\(ex.repRange.max)\(rest)\(superset)")
+                    lines.append(
+                        "\(index + 1). \(name): \(ex.sets)×\(ex.repRange.min)-\(ex.repRange.max)\(rest)\(superset)"
+                    )
                 }
             }
         } else {
@@ -342,7 +370,9 @@ public enum AIExporter {
         lines.append("## Recent History (last \(clampedWeeks) weeks, compact JSON)")
         lines.append(compactHistoryJSON)
 
-        if let request = userRequest?.trimmingCharacters(in: .whitespacesAndNewlines), !request.isEmpty {
+        if let request = userRequest?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !request.isEmpty
+        {
             lines.append("")
             lines.append("## User Request")
             lines.append(request)
@@ -401,10 +431,17 @@ public enum AIPlanProposalValidator {
             for (exIndex, ex) in day.exercises.enumerated() {
                 let exName = ex.exerciseName.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !exName.isEmpty else {
-                    throw AIPlanProposalError.emptyExerciseName(dayName: dayName, exerciseIndex: exIndex)
+                    throw AIPlanProposalError.emptyExerciseName(
+                        dayName: dayName,
+                        exerciseIndex: exIndex
+                    )
                 }
                 guard ex.sets >= 1 else {
-                    throw AIPlanProposalError.invalidSetCount(dayName: dayName, exerciseName: exName, sets: ex.sets)
+                    throw AIPlanProposalError.invalidSetCount(
+                        dayName: dayName,
+                        exerciseName: exName,
+                        sets: ex.sets
+                    )
                 }
                 guard ex.repMin >= 1, ex.repMax >= ex.repMin else {
                     throw AIPlanProposalError.invalidRepRange(
@@ -415,10 +452,18 @@ public enum AIPlanProposalValidator {
                     )
                 }
                 if let rest = ex.restSeconds, rest < 0 {
-                    throw AIPlanProposalError.invalidRestSeconds(dayName: dayName, exerciseName: exName, restSeconds: rest)
+                    throw AIPlanProposalError.invalidRestSeconds(
+                        dayName: dayName,
+                        exerciseName: exName,
+                        restSeconds: rest
+                    )
                 }
                 if let group = ex.supersetGroup, group < 1 {
-                    throw AIPlanProposalError.invalidSupersetGroup(dayName: dayName, exerciseName: exName, group: group)
+                    throw AIPlanProposalError.invalidSupersetGroup(
+                        dayName: dayName,
+                        exerciseName: exName,
+                        group: group
+                    )
                 }
                 guard !ex.reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                     throw AIPlanProposalError.missingReason(dayName: dayName, exerciseName: exName)
@@ -476,7 +521,11 @@ public enum AIPlanProposalValidator {
             matchedDayIndices.insert(oldDayIndex)
             let oldDay = currentDays[oldDayIndex]
 
-            var oldEntries: [(index: Int, name: String, summary: String, sets: Int, repMin: Int, repMax: Int, restSeconds: Int?, supersetGroup: Int?, note: String?)] = []
+            var oldEntries:
+                [(
+                    index: Int, name: String, summary: String, sets: Int, repMin: Int, repMax: Int,
+                    restSeconds: Int?, supersetGroup: Int?, note: String?
+                )] = []
             for (idx, ex) in oldDay.exercises.enumerated() {
                 let name = exerciseNameById[ex.exerciseId] ?? "Unknown"
                 oldEntries.append(
@@ -494,7 +543,10 @@ public enum AIPlanProposalValidator {
                 )
             }
 
-            let oldByKey = Dictionary(oldEntries.map { (normalize($0.name), $0) }, uniquingKeysWith: { first, _ in first })
+            let oldByKey = Dictionary(
+                oldEntries.map { (normalize($0.name), $0) },
+                uniquingKeysWith: { first, _ in first }
+            )
             var matchedOldKeys = Set<String>()
             var changes: [AIPlanExerciseChange] = []
 
@@ -557,7 +609,9 @@ public enum AIPlanProposalValidator {
                 )
             }
 
-            dayDiffs.append(AIPlanDayDiff(id: dayDiffs.count, name: proposedDay.name, changes: changes))
+            dayDiffs.append(
+                AIPlanDayDiff(id: dayDiffs.count, name: proposedDay.name, changes: changes)
+            )
         }
 
         for (index, oldDay) in currentDays.enumerated() where !matchedDayIndices.contains(index) {
@@ -603,7 +657,9 @@ public enum AIPlanProposalValidator {
                 if let existing = exerciseByKey[key] {
                     exercise = existing
                 } else {
-                    let created = Exercise(name: ex.exerciseName.trimmingCharacters(in: .whitespacesAndNewlines))
+                    let created = Exercise(
+                        name: ex.exerciseName.trimmingCharacters(in: .whitespacesAndNewlines)
+                    )
                     exerciseByKey[key] = created
                     newExercises.append(created)
                     exercise = created
@@ -618,7 +674,10 @@ public enum AIPlanProposalValidator {
                     note: ex.note
                 )
             }
-            return TrainingDay(name: day.name.trimmingCharacters(in: .whitespacesAndNewlines), exercises: planExercises)
+            return TrainingDay(
+                name: day.name.trimmingCharacters(in: .whitespacesAndNewlines),
+                exercises: planExercises
+            )
         }
 
         let version = PlanVersion(

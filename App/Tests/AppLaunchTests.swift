@@ -19,7 +19,9 @@ private struct NoHealthClient: HealthClient {
 @Suite("Launch with the stored data")
 @MainActor
 struct AppLaunchTests {
-    private let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    private let directory = FileManager.default.temporaryDirectory.appending(
+        path: UUID().uuidString
+    )
     /// Bytes that are no database.
     private let unreadable = Data(repeating: 0x2A, count: 8192)
     private let defaults: UserDefaults
@@ -106,7 +108,9 @@ struct AppLaunchTests {
         #expect(failureDetails(of: launch) == nil)
     }
 
-    @Test("starting with empty data sets the unreadable data aside and offers the standard exercises again")
+    @Test(
+        "starting with empty data sets the unreadable data aside and offers the standard exercises again"
+    )
     func startsWithEmptyData() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let draft = Data("workout that was running".utf8)

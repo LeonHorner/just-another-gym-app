@@ -116,9 +116,11 @@ final class AppPreferences {
         self.defaultsDomain = defaultsDomain
         self.localization = localization
 
-        let storedAppearance = userDefaults.string(forKey: Self.appearanceKey)
+        let storedAppearance =
+            userDefaults.string(forKey: Self.appearanceKey)
             .flatMap(AppAppearance.init(rawValue:)) ?? .system
-        let storedLanguage = userDefaults.string(forKey: Self.languageKey)
+        let storedLanguage =
+            userDefaults.string(forKey: Self.languageKey)
             .flatMap(AppLanguage.init(rawValue:)) ?? .system
 
         self.appearance = storedAppearance

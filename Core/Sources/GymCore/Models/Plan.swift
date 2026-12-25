@@ -129,7 +129,8 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable, Hashable {
         name = try container.decode(String.self, forKey: .name)
         versions = try container.decode([PlanVersion].self, forKey: .versions)
         // Optional so that backups written before cycle tracking stay importable.
-        skippedDays = try container.decodeIfPresent([SkippedTrainingDay].self, forKey: .skippedDays) ?? []
+        skippedDays =
+            try container.decodeIfPresent([SkippedTrainingDay].self, forKey: .skippedDays) ?? []
         durationCycles = try container.decodeIfPresent(Int.self, forKey: .durationCycles)
     }
 
@@ -143,7 +144,8 @@ extension Collection where Element == Plan {
     /// Plan whose latest version was created last; the first one wins a tie.
     public var newest: Plan? {
         self.max {
-            ($0.latestVersion?.createdAt ?? .distantPast) < ($1.latestVersion?.createdAt ?? .distantPast)
+            ($0.latestVersion?.createdAt ?? .distantPast)
+                < ($1.latestVersion?.createdAt ?? .distantPast)
         }
     }
 }

@@ -63,8 +63,14 @@ struct SecondaryTextContrastTests {
 
     /// Contrast ratio of `text`, which may let the background shine through, on `background`.
     private func contrast(of text: UIColor, on background: UIColor) -> CGFloat {
-        var textRed: CGFloat = 0, textGreen: CGFloat = 0, textBlue: CGFloat = 0, textAlpha: CGFloat = 0
-        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        var textRed: CGFloat = 0
+        var textGreen: CGFloat = 0
+        var textBlue: CGFloat = 0
+        var textAlpha: CGFloat = 0
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
         text.getRed(&textRed, green: &textGreen, blue: &textBlue, alpha: &textAlpha)
         background.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         let textLuminance = luminance(
@@ -73,7 +79,8 @@ struct SecondaryTextContrastTests {
             blue: textAlpha * textBlue + (1 - textAlpha) * blue
         )
         let backgroundLuminance = luminance(red: red, green: green, blue: blue)
-        return (max(textLuminance, backgroundLuminance) + 0.05) / (min(textLuminance, backgroundLuminance) + 0.05)
+        return (max(textLuminance, backgroundLuminance) + 0.05)
+            / (min(textLuminance, backgroundLuminance) + 0.05)
     }
 
     @Test("black on white has the highest contrast, 21:1")
@@ -92,7 +99,8 @@ struct SecondaryTextContrastTests {
 
     @Test(
         "secondary text has a contrast of at least 4.5:1",
-        arguments: Appearance.all, TextBackground.allCases
+        arguments: Appearance.all,
+        TextBackground.allCases
     )
     func contrastOfSecondaryText(appearance: Appearance, background: TextBackground) {
         let traits = appearance.traits

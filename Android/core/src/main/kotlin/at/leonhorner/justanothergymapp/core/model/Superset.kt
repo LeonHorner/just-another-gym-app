@@ -1,6 +1,8 @@
 package at.leonhorner.justanothergymapp.core.model
 
-/** An exercise of a plan or workout that can share a [supersetGroup] with others of the same list. */
+/**
+ * An exercise of a plan or workout that can share a [supersetGroup] with others of the same list.
+ */
 interface SupersetMember<T> {
     val supersetGroup: Int?
 
@@ -8,8 +10,8 @@ interface SupersetMember<T> {
 }
 
 /**
- * Position labels such as "1", "2A", "2B", "3". A superset takes one number at the place of its first exercise;
- * the stored group number only identifies the superset and is never shown.
+ * Position labels such as "1", "2A", "2B", "3". A superset takes one number at the place of its
+ * first exercise; the stored group number only identifies the superset and is never shown.
  */
 fun List<SupersetMember<*>>.supersetLabels(): List<String> {
     val sizes = mapNotNull { it.supersetGroup }.groupingBy { it }.eachCount()
@@ -51,12 +53,17 @@ fun <T : SupersetMember<T>> List<T>.linkingSuperset(index: Int, other: Int): Lis
         linked.filterIndexed { i, _ -> i > end && i !in joining }
 }
 
-/** Separates the exercise at [index] from the next one; two or more exercises on either side stay a superset. */
+/**
+ * Separates the exercise at [index] from the next one; two or more exercises on either side stay a
+ * superset.
+ */
 fun <T : SupersetMember<T>> List<T>.splittingSupersetAfter(index: Int): List<T> {
     if (!isLinkedToNext(index)) return this
     val group = this[index].supersetGroup
     val newGroup = unusedSupersetGroup()
-    return mapIndexed { i, item -> if (i > index && item.supersetGroup == group) item.withSupersetGroup(newGroup) else item }
+    return mapIndexed { i, item ->
+            if (i > index && item.supersetGroup == group) item.withSupersetGroup(newGroup) else item
+        }
         .clearingSingleSuperset(group)
         .clearingSingleSuperset(newGroup)
 }
@@ -67,7 +74,9 @@ fun <T : SupersetMember<T>> List<T>.removingSupersetMember(index: Int): List<T> 
     return filterIndexed { i, _ -> i != index }.clearingSingleSuperset(removed.supersetGroup)
 }
 
-/** Places the exercises of each superset next to each other, at the position of its first exercise. */
+/**
+ * Places the exercises of each superset next to each other, at the position of its first exercise.
+ */
 fun <T : SupersetMember<T>> List<T>.gatheringSupersets(): List<T> {
     val seen = mutableSetOf<Int>()
     return flatMap { item ->
@@ -81,8 +90,9 @@ fun <T : SupersetMember<T>> List<T>.gatheringSupersets(): List<T> {
 }
 
 /**
- * Moves one exercise to [target]; nothing else moves with it. Linked exercises stay linked only while they are
- * next to each other, so an exercise between them dissolves their link and never joins them.
+ * Moves one exercise to [target]; nothing else moves with it. Linked exercises stay linked only
+ * while they are next to each other, so an exercise between them dissolves their link and never
+ * joins them.
  */
 fun <T : SupersetMember<T>> List<T>.movingExercise(source: Int, target: Int): List<T> {
     if (source !in indices || target !in indices || source == target) return this
@@ -90,8 +100,8 @@ fun <T : SupersetMember<T>> List<T>.movingExercise(source: Int, target: Int): Li
 }
 
 /**
- * Where the exercise at [index] goes when it moves one step: it swaps with a linked neighbor and passes another
- * exercise or a complete superset. Null at the edge of the list.
+ * Where the exercise at [index] goes when it moves one step: it swaps with a linked neighbor and
+ * passes another exercise or a complete superset. Null at the edge of the list.
  */
 fun List<SupersetMember<*>>.stepTarget(index: Int, later: Boolean): Int? {
     val neighbor = if (later) index + 1 else index - 1
@@ -102,7 +112,9 @@ fun List<SupersetMember<*>>.stepTarget(index: Int, later: Boolean): Int? {
     return target
 }
 
-/** Dissolves supersets where other exercises are in between. Two or more neighbors stay a superset. */
+/**
+ * Dissolves supersets where other exercises are in between. Two or more neighbors stay a superset.
+ */
 fun <T : SupersetMember<T>> List<T>.unlinkingSeparatedExercises(): List<T> {
     val result = toMutableList()
     val seen = mutableSetOf<Int>()
@@ -112,11 +124,12 @@ fun <T : SupersetMember<T>> List<T>.unlinkingSeparatedExercises(): List<T> {
         while (result.isLinkedToNext(end)) end++
         val group = result[start].supersetGroup
         if (group != null) {
-            val kept = when {
-                start == end -> null
-                seen.add(group) -> group
-                else -> result.unusedSupersetGroup().also { seen.add(it) }
-            }
+            val kept =
+                when {
+                    start == end -> null
+                    seen.add(group) -> group
+                    else -> result.unusedSupersetGroup().also { seen.add(it) }
+                }
             for (i in start..end) result[i] = result[i].withSupersetGroup(kept)
         }
         start = end + 1
@@ -129,7 +142,8 @@ private fun List<SupersetMember<*>>.supersetIndices(index: Int): List<Int> {
     return indices.filter { this[it].supersetGroup == group }
 }
 
-private fun List<SupersetMember<*>>.unusedSupersetGroup(): Int = (mapNotNull { it.supersetGroup }.maxOrNull() ?: 0) + 1
+private fun List<SupersetMember<*>>.unusedSupersetGroup(): Int =
+    (mapNotNull { it.supersetGroup }.maxOrNull() ?: 0) + 1
 
 private fun <T : SupersetMember<T>> List<T>.clearingSingleSuperset(group: Int?): List<T> {
     if (group == null || count { it.supersetGroup == group } != 1) return this

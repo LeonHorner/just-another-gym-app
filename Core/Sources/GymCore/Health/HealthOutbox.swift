@@ -80,7 +80,8 @@ public struct HealthOutbox: Codable, Sendable, Equatable {
         ignoredBodyWeightIds = try container.decode(Set<UUID>.self, forKey: .ignoredBodyWeightIds)
         // Version 1.1.0-beta.2 did not remember it, so every workout may have calories.
         workoutsWithCalories =
-            try container.decodeIfPresent(Set<UUID>.self, forKey: .workoutsWithCalories) ?? workouts.written
+            try container.decodeIfPresent(Set<UUID>.self, forKey: .workoutsWithCalories)
+            ?? workouts.written
     }
 
     public mutating func finishWritingWorkout(_ id: UUID, withCalories: Bool) {

@@ -16,10 +16,21 @@ struct ActiveWorkoutViewModelTests {
         let press = store.saveExercise(Exercise(name: "Chest Press", primaryMuscles: ["Chest"]))
         let row = store.saveExercise(Exercise(name: "Cable Row", primaryMuscles: ["Back"]))
         let pressVar = store.saveVariant(
-            Variant(exerciseId: press.id, gymAvailability: .selectedGyms, gymIds: [gym.id], equipment: "Machine", weightStep: 2.5)
+            Variant(
+                exerciseId: press.id,
+                gymAvailability: .selectedGyms,
+                gymIds: [gym.id],
+                equipment: "Machine",
+                weightStep: 2.5
+            )
         )
         let rowVar = store.saveVariant(
-            Variant(exerciseId: row.id, gymAvailability: .allGyms, equipment: "Cable", weightStep: 5.0)
+            Variant(
+                exerciseId: row.id,
+                gymAvailability: .allGyms,
+                equipment: "Cable",
+                weightStep: 5.0
+            )
         )
         // Seed one previous session so suggestions and Rule 4 reduction work.
         let prev = WorkoutSession(
@@ -41,13 +52,21 @@ struct ActiveWorkoutViewModelTests {
     @Test("sequential check-off blocks skipping ahead and enables unchecking")
     func sequentialCheckOff() throws {
         let (store, gym, press, _, _, _) = try makeFixture()
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
 
         #expect(vm.canCheckOff(exerciseIndex: 0, setIndex: 0) == true)
         #expect(vm.canCheckOff(exerciseIndex: 0, setIndex: 1) == false)
 
-        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 1, store: store) // ignored
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 1, store: store)  // ignored
         #expect(vm.exercises[0].sets[1].isCompleted == false)
 
         vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
@@ -61,9 +80,17 @@ struct ActiveWorkoutViewModelTests {
     @Test("A completed plan workout can be discarded again after a set or an exercise was added")
     func discardAfterAddingToCompletedWorkout() throws {
         let (store, gym, press, row, _, _) = try makeFixture()
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 1, repRange: .hypertrophy)])
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 1, repRange: .hypertrophy)]
+        )
         func completedWorkout() -> ActiveWorkoutViewModel {
-            let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+            let vm = ActiveWorkoutViewModel.startPlanDay(
+                day: day,
+                planVersionId: UUID(),
+                gymId: gym.id,
+                store: store
+            )
             vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
             return vm
         }
@@ -85,35 +112,88 @@ struct ActiveWorkoutViewModelTests {
     func suggestionsInGymUnit() throws {
         let (store, gym, press, _, _, _) = try makeFixture()
         store.setWeightUnit(.lb, ofGym: gym.id)
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
 
-        let shown = vm.exercises[0].sets.map { AppFormatting.formatSignedWeightCell($0.weight, kind: .absolute, unit: .lb) }
-        #expect(shown == ["130", "130"]) // 60 kg are 132.3 lb, the step is 5 lb.
+        let shown = vm.exercises[0].sets.map {
+            AppFormatting.formatSignedWeightCell($0.weight, kind: .absolute, unit: .lb)
+        }
+        #expect(shown == ["130", "130"])  // 60 kg are 132.3 lb, the step is 5 lb.
         #expect(store.snapshot.sessions.first?.exercises.first?.sets.first?.weight == 60)
     }
 
     @Test("Rule 4 live reduction lowers remaining unlogged sets when reps fall below repMin")
     func rule4Reduction() throws {
         let (store, gym, press, _, _, _) = try makeFixture()
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
 
-        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 6, rir: nil, confirmCheckOff: true, store: store)
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 0,
+            weight: 60,
+            reps: 6,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
         #expect(vm.exercises[0].reductionWeight == 57.5)
         #expect(vm.exercises[0].sets[1].weight == 57.5)
     }
 
-    @Test("correcting or unchecking a set with too few reps brings the former weight back", arguments: [true, false])
+    @Test(
+        "correcting or unchecking a set with too few reps brings the former weight back",
+        arguments: [true, false]
+    )
     func rule4ReductionIsUndone(corrects: Bool) throws {
         let (store, gym, press, _, _, _) = try makeFixture()
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 3, repRange: .hypertrophy)])
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
-        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 1, rir: nil, confirmCheckOff: true, store: store)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 3, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 0,
+            weight: 60,
+            reps: 1,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
         #expect(vm.exercises[0].sets.dropFirst().map(\.weight) == [57.5, 57.5])
 
         if corrects {
-            vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 10, rir: nil, confirmCheckOff: false, store: store)
+            vm.updateSet(
+                exerciseIndex: 0,
+                setIndex: 0,
+                weight: 60,
+                reps: 10,
+                rir: nil,
+                confirmCheckOff: false,
+                store: store
+            )
         } else {
             vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
         }
@@ -126,12 +206,44 @@ struct ActiveWorkoutViewModelTests {
     @Test("an own weight is logged as entered after a set with too few reps")
     func ownWeightAfterRule4Reduction() throws {
         let (store, gym, press, _, _, _) = try makeFixture()
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 3, repRange: .hypertrophy)])
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
-        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 1, rir: nil, confirmCheckOff: true, store: store)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 3, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 0,
+            weight: 60,
+            reps: 1,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
 
-        vm.updateSet(exerciseIndex: 0, setIndex: 2, weight: 45, reps: 10, rir: nil, confirmCheckOff: false, store: store)
-        vm.updateSet(exerciseIndex: 0, setIndex: 1, weight: 50, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 2,
+            weight: 45,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: false,
+            store: store
+        )
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 1,
+            weight: 50,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
 
         #expect(vm.exercises[0].sets.map(\.weight) == [60, 50, 45])
         #expect(vm.exercises[0].sets[1].isCompleted)
@@ -140,15 +252,33 @@ struct ActiveWorkoutViewModelTests {
     @Test("continuing with another variant keeps the logged sets with their own variant")
     func continueWithVariant() throws {
         let (store, gym, press, _, pressVar, _) = try makeFixture()
-        let other = store.saveVariant(Variant(exerciseId: press.id, gymAvailability: .allGyms, equipment: "Barbell"))
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 3, repRange: .hypertrophy)])
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let other = store.saveVariant(
+            Variant(exerciseId: press.id, gymAvailability: .allGyms, equipment: "Barbell")
+        )
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 3, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
         vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
 
         vm.continueWithVariant(other, forExerciseAt: 0, store: store)
         #expect(vm.selectedExerciseIndex == 1)
         #expect(vm.exercises[1].sets.count == 2)
-        vm.updateSet(exerciseIndex: 1, setIndex: 0, weight: 40, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        vm.updateSet(
+            exerciseIndex: 1,
+            setIndex: 0,
+            weight: 40,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
 
         let saved = vm.buildSession().exercises
         #expect(saved.map(\.variantId) == [pressVar.id, other.id])
@@ -158,13 +288,22 @@ struct ActiveWorkoutViewModelTests {
     @Test("warm-up adds one set per tap and delete supports undo")
     func warmUpAndUndoDelete() throws {
         let (store, gym, press, _, _, _) = try makeFixture()
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
 
         vm.addWarmUpSet(exerciseIndex: 0, store: store)
         #expect(vm.exercises[0].sets.count == 3)
         #expect(vm.exercises[0].sets[0].type == .warmUp)
-        #expect(vm.exercises[0].sets[0].weight == 35.0) // 60 * 0.6 = 36 -> rounded to 35.0 (step 2.5)
+        // 60 * 0.6 = 36 -> rounded to 35.0 (step 2.5)
+        #expect(vm.exercises[0].sets[0].weight == 35.0)
 
         vm.deleteSet(exerciseIndex: 0, setIndex: 0, store: store)
         #expect(vm.exercises[0].sets.count == 2)
@@ -173,17 +312,36 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.exercises[0].sets[0].type == .warmUp)
     }
 
-    @Test("superset alternates A to B suppressing rest after A and triggering rest after B; split clears pairing")
+    @Test(
+        "superset alternates A to B suppressing rest after A and triggering rest after B; split clears pairing"
+    )
     func supersetAlternationAndSplit() throws {
         let (store, gym, press, row, _, _) = try makeFixture()
         let day = TrainingDay(
             name: "Upper",
             exercises: [
-                PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy, restSeconds: 120, supersetGroup: 1),
-                PlanExercise(exerciseId: row.id, sets: 2, repRange: .hypertrophy, restSeconds: 90, supersetGroup: 1),
+                PlanExercise(
+                    exerciseId: press.id,
+                    sets: 2,
+                    repRange: .hypertrophy,
+                    restSeconds: 120,
+                    supersetGroup: 1
+                ),
+                PlanExercise(
+                    exerciseId: row.id,
+                    sets: 2,
+                    repRange: .hypertrophy,
+                    restSeconds: 90,
+                    supersetGroup: 1
+                ),
             ]
         )
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
         var events: [CompletedSetRestEvent] = []
         vm.onWorkingSetRestEvent = { events.append($0) }
 
@@ -220,8 +378,16 @@ struct ActiveWorkoutViewModelTests {
     func adoptVariantInWorkout() throws {
         let (store, _, press, _, pressVar, _) = try makeFixture()
         let gymB = try #require(store.addGym(name: "Travel Gym"))
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gymB.id, store: store)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gymB.id,
+            store: store
+        )
 
         #expect(vm.exercises[0].variantId == nil)
         vm.adoptVariant(pressVar, forExerciseAt: 0, store: store)
@@ -263,19 +429,43 @@ struct ActiveWorkoutViewModelTests {
             )
         )
 
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: dips.id, sets: 2, repRange: .hypertrophy)])
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: dips.id, sets: 2, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
 
         #expect(vm.exercises[0].sets[0].weight == 22.5)
-        let breakdown = try #require(dipVar.machineLoadBreakdown(forLoggedWeight: vm.exercises[0].sets[0].weight))
-        #expect(breakdown == Variant.MachineLoadBreakdown(kind: .assistedMachineSetting, value: 57.5, baseWeight: 35))
+        let breakdown = try #require(
+            dipVar.machineLoadBreakdown(forLoggedWeight: vm.exercises[0].sets[0].weight)
+        )
+        #expect(
+            breakdown
+                == Variant.MachineLoadBreakdown(
+                    kind: .assistedMachineSetting,
+                    value: 57.5,
+                    baseWeight: 35
+                )
+        )
     }
 
-    @Test("refreshVariant preserves logged sets when completed and reloads suggestions when switching before logging")
+    @Test(
+        "refreshVariant preserves logged sets when completed and reloads suggestions when switching before logging"
+    )
     func refreshVariantBehavior() throws {
         let (store, gym, press, _, pressVar, _) = try makeFixture()
         let altVar = store.saveVariant(
-            Variant(exerciseId: press.id, gymAvailability: .allGyms, equipment: "Barbell", weightStep: 5.0)
+            Variant(
+                exerciseId: press.id,
+                gymAvailability: .allGyms,
+                equipment: "Barbell",
+                weightStep: 5.0
+            )
         )
         store.saveSession(
             WorkoutSession(
@@ -292,8 +482,16 @@ struct ActiveWorkoutViewModelTests {
                 ]
             )
         )
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
 
         // Before any set is completed, switching variant reloads suggestions from altVar history.
         #expect(vm.exercises[0].variantId == pressVar.id)
@@ -302,7 +500,15 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.exercises[0].sets[0].weight == 80)
 
         // After completing a set, switching/editing variant keeps logged sets intact.
-        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 82.5, reps: 9, rir: nil, confirmCheckOff: true, store: store)
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 0,
+            weight: 82.5,
+            reps: 9,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
         vm.refreshVariant(pressVar, forExerciseAt: 0, store: store)
         #expect(vm.exercises[0].variantId == pressVar.id)
         #expect(vm.exercises[0].sets[0].isCompleted == true)
@@ -320,7 +526,12 @@ struct ActiveWorkoutViewModelTests {
                 PlanExercise(exerciseId: row.id, sets: 1, repRange: .hypertrophy),
             ]
         )
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
 
         #expect(vm.nextOpenExerciseIndex(after: 0) == 1)
         #expect(vm.nextOpenExerciseIndex(after: 1) == 0)
@@ -336,7 +547,13 @@ struct ActiveWorkoutViewModelTests {
         let gym = try #require(store.addGym(name: "Main"))
         let press = store.saveExercise(Exercise(name: "Chest Press", primaryMuscles: ["Chest"]))
         let pressVar = store.saveVariant(
-            Variant(exerciseId: press.id, gymAvailability: .selectedGyms, gymIds: [gym.id], equipment: "Machine", weightStep: 2.5)
+            Variant(
+                exerciseId: press.id,
+                gymAvailability: .selectedGyms,
+                gymIds: [gym.id],
+                equipment: "Machine",
+                weightStep: 2.5
+            )
         )
         // Three flat sessions at 60 kg x 10 trigger stagnation flag with 90% reset suggestion (55 kg rounded down to 2.5 step).
         for daysAgo in [9, 6, 3] {
@@ -356,8 +573,16 @@ struct ActiveWorkoutViewModelTests {
             )
         }
 
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
 
         let resetWeight = try #require(vm.exercises[0].stagnationResetWeight)
         #expect(resetWeight == 55.0)
@@ -371,14 +596,21 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.exercises[0].sets[1].weight == 55.0)
     }
 
-    @Test("Live Activity snapshot tracks current set, blocks check-off without weight, and finishes cleanly")
+    @Test(
+        "Live Activity snapshot tracks current set, blocks check-off without weight, and finishes cleanly"
+    )
     func liveActivitySnapshotAndCheckOff() throws {
         let (store, gym, _, row, _, _) = try makeFixture()
         let day = TrainingDay(
             name: "Pull",
             exercises: [PlanExercise(exerciseId: row.id, sets: 2, repRange: .hypertrophy)]
         )
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
 
         // Missing weight (no history for row yet) should disable direct check-off.
         let initial = vm.currentLiveActivitySnapshot(store: store)
@@ -388,7 +620,15 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.checkOffCurrentSetFromLiveActivity(store: store) == false)
 
         // Once weight and reps are present, direct check-off succeeds and advances to Set 2.
-        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 60, reps: 10, rir: nil, confirmCheckOff: false, store: store)
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 0,
+            weight: 60,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: false,
+            store: store
+        )
         let ready = vm.currentLiveActivitySnapshot(store: store)
         #expect(ready.canCheckOff == true)
         #expect(ready.completedSets == 0)
@@ -397,7 +637,15 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.exercises[0].sets[0].isCompleted == true)
 
         // Check off Set 2 -> workout complete state.
-        vm.updateSet(exerciseIndex: 0, setIndex: 1, weight: 60, reps: 9, rir: nil, confirmCheckOff: false, store: store)
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 1,
+            weight: 60,
+            reps: 9,
+            rir: nil,
+            confirmCheckOff: false,
+            store: store
+        )
         #expect(vm.checkOffCurrentSetFromLiveActivity(store: store) == true)
         let done = vm.currentLiveActivitySnapshot(store: store)
         #expect(done.isWorkoutComplete == true)
@@ -411,13 +659,36 @@ struct ActiveWorkoutViewModelTests {
     /// Two sets of the press. With history (60 kg × 10, 10) the suggestion is 60 kg × 11 for the first set.
     private func startPress() throws -> (GymStore, ActiveWorkoutViewModel) {
         let (store, gym, press, _, _, _) = try makeFixture()
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
-        return (store, ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store))
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)]
+        )
+        return (
+            store,
+            ActiveWorkoutViewModel.startPlanDay(
+                day: day,
+                planVersionId: UUID(),
+                gymId: gym.id,
+                store: store
+            )
+        )
     }
 
-    private func enter(_ weight: Double?, _ reps: Int?, inSet index: Int, _ vm: ActiveWorkoutViewModel, _ store: GymStore) {
+    private func enter(
+        _ weight: Double?,
+        _ reps: Int?,
+        inSet index: Int,
+        _ vm: ActiveWorkoutViewModel,
+        _ store: GymStore
+    ) {
         vm.updateSet(
-            exerciseIndex: 0, setIndex: index, weight: weight, reps: reps, rir: nil, confirmCheckOff: false, store: store
+            exerciseIndex: 0,
+            setIndex: index,
+            weight: weight,
+            reps: reps,
+            rir: nil,
+            confirmCheckOff: false,
+            store: store
         )
     }
 
@@ -439,7 +710,9 @@ struct ActiveWorkoutViewModelTests {
         let suggested = vm.currentLiveActivitySnapshot(store: store).targetSummary
         let row = vm.exercises[0].sets[0]
 
-        let entries: [(Double?, Int?)] = [(62.5, row.suggestedReps), (row.suggestedWeight, 7), (nil, row.suggestedReps)]
+        let entries: [(Double?, Int?)] = [
+            (62.5, row.suggestedReps), (row.suggestedWeight, 7), (nil, row.suggestedReps),
+        ]
         for (weight, reps) in entries {
             enter(weight, reps, inSet: 0, vm, store)
             #expect(vm.currentLiveActivitySnapshot(store: store).suggestionSummary == suggested)
@@ -486,13 +759,24 @@ struct ActiveWorkoutViewModelTests {
         let (store, gym, _, row, _, _) = try makeFixture()
         let pullUp = store.saveExercise(Exercise(name: "Pull-Up"))
         store.saveVariant(
-            Variant(exerciseId: pullUp.id, gymAvailability: .allGyms, equipment: "Bar", weightKind: .bodyweight)
+            Variant(
+                exerciseId: pullUp.id,
+                gymAvailability: .allGyms,
+                equipment: "Bar",
+                weightKind: .bodyweight
+            )
         )
         for exercise in [row, pullUp] {
             let day = TrainingDay(
-                name: "Pull", exercises: [PlanExercise(exerciseId: exercise.id, sets: 1, repRange: .hypertrophy)]
+                name: "Pull",
+                exercises: [PlanExercise(exerciseId: exercise.id, sets: 1, repRange: .hypertrophy)]
             )
-            let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+            let vm = ActiveWorkoutViewModel.startPlanDay(
+                day: day,
+                planVersionId: UUID(),
+                gymId: gym.id,
+                store: store
+            )
             enter(exercise.id == row.id ? 50 : nil, 5, inSet: 0, vm, store)
 
             #expect(vm.currentLiveActivitySnapshot(store: store).canCheckOff)
@@ -513,7 +797,12 @@ struct ActiveWorkoutViewModelTests {
                 PlanExercise(exerciseId: curl.id, sets: 1, repRange: .hypertrophy),
             ]
         )
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
         let pressItemId = vm.exercises[0].id
 
         vm.selectedExerciseIndex = 0
@@ -538,7 +827,12 @@ struct ActiveWorkoutViewModelTests {
                 PlanExercise(exerciseId: row.id, sets: 2, repRange: .hypertrophy),
             ]
         )
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
         var suppressed: [Bool] = []
         vm.onWorkingSetRestEvent = { suppressed.append($0.suppressRest) }
 
@@ -559,7 +853,12 @@ struct ActiveWorkoutViewModelTests {
                 PlanExercise(exerciseId: row.id, sets: 2, repRange: .hypertrophy),
             ]
         )
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
         var suppressed: [Bool] = []
         vm.onWorkingSetRestEvent = { suppressed.append($0.suppressRest) }
         vm.toggleSkip(exerciseIndex: 1)
@@ -571,19 +870,37 @@ struct ActiveWorkoutViewModelTests {
 
     @Test("a plan day starts with the variant last used on that day")
     func planDayPreselectsLastUsedVariant() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         let press = Exercise(name: "Bench Press")
         let barbell = Variant(exerciseId: press.id, gymAvailability: .allGyms, equipment: "Barbell")
         let machine = Variant(exerciseId: press.id, gymAvailability: .allGyms, equipment: "Machine")
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 1, repRange: .hypertrophy)])
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 1, repRange: .hypertrophy)]
+        )
         let session = WorkoutSession(
             trainingDayId: day.id,
             startedAt: fixedNow.addingTimeInterval(-86_400),
-            exercises: [SessionExercise(variantId: machine.id, sets: [WorkoutSet(type: .working, weight: 50, reps: 8)])]
+            exercises: [
+                SessionExercise(
+                    variantId: machine.id,
+                    sets: [WorkoutSet(type: .working, weight: 50, reps: 8)]
+                )
+            ]
         )
-        store.mergeImportedSnapshot(GymDataSnapshot(exercises: [press], variants: [barbell, machine], sessions: [session]))
+        store.mergeImportedSnapshot(
+            GymDataSnapshot(exercises: [press], variants: [barbell, machine], sessions: [session])
+        )
 
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: nil, store: store)
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: nil,
+            store: store
+        )
 
         #expect(vm.exercises.first?.variantId == machine.id)
     }
@@ -594,11 +911,21 @@ struct ActiveWorkoutViewModelTests {
         let day = TrainingDay(
             name: "Upper",
             exercises: [
-                PlanExercise(exerciseId: press.id, sets: 1, repRange: .hypertrophy, restSeconds: 120),
+                PlanExercise(
+                    exerciseId: press.id,
+                    sets: 1,
+                    repRange: .hypertrophy,
+                    restSeconds: 120
+                ),
                 PlanExercise(exerciseId: row.id, sets: 1, repRange: .hypertrophy, restSeconds: 60),
             ]
         )
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
         vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
         vm.toggleCheckOff(exerciseIndex: 1, setIndex: 0, store: store)
 
@@ -621,8 +948,16 @@ struct ActiveWorkoutViewModelTests {
     @Test("the Live Activity shows the current set with the planned number of working sets")
     func liveActivityShowsPlannedSetCount() throws {
         let (store, gym, press, _, _, _) = try makeFixture()
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 4, repRange: .hypertrophy)])
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 4, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
         vm.addWarmUpSet(exerciseIndex: 0, store: store)
         vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
         vm.toggleCheckOff(exerciseIndex: 0, setIndex: 1, store: store)
@@ -634,12 +969,20 @@ struct ActiveWorkoutViewModelTests {
 
     @Test(
         "the weight to load is the next open set's, then the last logged one",
-        arguments: [([true, false], 62.5), ([true, true], 62.5), ([false, false], 60.0)] as [([Bool], Double)]
+        arguments: [([true, false], 62.5), ([true, true], 62.5), ([false, false], 60.0)]
+            as [([Bool], Double)]
     )
     func nextDisplayWeight(logged: [Bool], expected: Double) {
-        let sets = zip([60.0, 62.5], logged).map { ActiveSetRow(type: .working, weight: $0, reps: 10, isCompleted: $1) }
+        let sets = zip([60.0, 62.5], logged).map {
+            ActiveSetRow(type: .working, weight: $0, reps: 10, isCompleted: $1)
+        }
         let item = ActiveExerciseItem(
-            exerciseId: UUID(), variantId: nil, repRange: .hypertrophy, plannedSets: 2, restSeconds: 90, sets: sets
+            exerciseId: UUID(),
+            variantId: nil,
+            repRange: .hypertrophy,
+            plannedSets: 2,
+            restSeconds: 90,
+            sets: sets
         )
 
         #expect(item.nextDisplayWeight == expected)
@@ -651,16 +994,37 @@ struct ActiveWorkoutViewModelTests {
         let (store, gym, press, row, _, _) = try makeFixture()
         let day = TrainingDay(
             name: "Upper",
-            exercises: [press, row].map { PlanExercise(exerciseId: $0.id, sets: sets, repRange: .hypertrophy) }
+            exercises: [press, row].map {
+                PlanExercise(exerciseId: $0.id, sets: sets, repRange: .hypertrophy)
+            }
         )
-        return (store, ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store))
+        return (
+            store,
+            ActiveWorkoutViewModel.startPlanDay(
+                day: day,
+                planVersionId: UUID(),
+                gymId: gym.id,
+                store: store
+            )
+        )
     }
 
     private func log(_ vm: ActiveWorkoutViewModel, exercise: Int, set: Int, store: GymStore) {
-        vm.updateSet(exerciseIndex: exercise, setIndex: set, weight: 60, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        vm.updateSet(
+            exerciseIndex: exercise,
+            setIndex: set,
+            weight: 60,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
     }
 
-    @Test("no set can be logged before a variant is chosen, with and without a gym", arguments: [true, false])
+    @Test(
+        "no set can be logged before a variant is chosen, with and without a gym",
+        arguments: [true, false]
+    )
     func loggingNeedsAVariant(hasGym: Bool) throws {
         let (store, gym, _, _, _, _) = try makeFixture()
         let exercise = store.saveExercise(Exercise(name: "Without variant"))
@@ -698,7 +1062,9 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.selectedExerciseIndex == 0)
     }
 
-    @Test("swapping an exercise with logged sets keeps them and gives the open ones to the new exercise")
+    @Test(
+        "swapping an exercise with logged sets keeps them and gives the open ones to the new exercise"
+    )
     func swappingKeepsLoggedSets() throws {
         let (store, vm) = try startPressAndRow()
         let press = vm.exercises[0].exerciseId
@@ -731,9 +1097,22 @@ struct ActiveWorkoutViewModelTests {
     func newTargetUpdatesOpenSets() throws {
         let (store, vm) = try startPressAndRow()
         log(vm, exercise: 0, set: 0, store: store)
-        vm.updateSet(exerciseIndex: 0, setIndex: 1, weight: 65, reps: 10, rir: nil, confirmCheckOff: false, store: store)
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 1,
+            weight: 65,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: false,
+            store: store
+        )
 
-        vm.updateTarget(exerciseIndex: 0, repRange: RepRange(min: 3, max: 5), restSeconds: 180, store: store)
+        vm.updateTarget(
+            exerciseIndex: 0,
+            repRange: RepRange(min: 3, max: 5),
+            restSeconds: 180,
+            store: store
+        )
 
         // Last time every set had 10 repetitions, so the shorter range asks for more weight.
         #expect(vm.exercises[0].sets.map(\.weight) == [60, 65, 62.5])
@@ -745,7 +1124,12 @@ struct ActiveWorkoutViewModelTests {
     @Test("a rest of 0 seconds starts no timer", arguments: [(0, true), (15, false)])
     func zeroRestStartsNoTimer(restSeconds: Int, isSuppressed: Bool) throws {
         let (store, vm) = try startPressAndRow()
-        vm.updateTarget(exerciseIndex: 0, repRange: .hypertrophy, restSeconds: restSeconds, store: store)
+        vm.updateTarget(
+            exerciseIndex: 0,
+            repRange: .hypertrophy,
+            restSeconds: restSeconds,
+            store: store
+        )
         var suppressed: [Bool] = []
         vm.onWorkingSetRestEvent = { suppressed.append($0.suppressRest) }
 
@@ -771,7 +1155,15 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.referenceWeight(exerciseIndex: 0, setIndex: 0) == 60)
         #expect(vm.referenceWeight(exerciseIndex: 1, setIndex: 0) == nil)
 
-        vm.updateSet(exerciseIndex: 1, setIndex: 0, weight: 40, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        vm.updateSet(
+            exerciseIndex: 1,
+            setIndex: 0,
+            weight: 40,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
         #expect(vm.referenceWeight(exerciseIndex: 1, setIndex: 1) == 40)
     }
 
@@ -779,8 +1171,19 @@ struct ActiveWorkoutViewModelTests {
 
     private func startRowWorkout(sets: Int) throws -> (GymStore, ActiveWorkoutViewModel) {
         let (store, gym, _, row, _, _) = try makeFixture()
-        let day = TrainingDay(name: "Pull", exercises: [PlanExercise(exerciseId: row.id, sets: sets, repRange: .hypertrophy)])
-        return (store, ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store))
+        let day = TrainingDay(
+            name: "Pull",
+            exercises: [PlanExercise(exerciseId: row.id, sets: sets, repRange: .hypertrophy)]
+        )
+        return (
+            store,
+            ActiveWorkoutViewModel.startPlanDay(
+                day: day,
+                planVersionId: UUID(),
+                gymId: gym.id,
+                store: store
+            )
+        )
     }
 
     @Test("without history the first set is empty and each logged weight pre-fills the open sets")
@@ -788,10 +1191,26 @@ struct ActiveWorkoutViewModelTests {
         let (store, vm) = try startRowWorkout(sets: 3)
         #expect(vm.exercises[0].sets.map(\.weight) == [nil, nil, nil])
 
-        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 40, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 0,
+            weight: 40,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
         #expect(vm.exercises[0].sets.map(\.weight) == [40, 40, 40])
 
-        vm.updateSet(exerciseIndex: 0, setIndex: 1, weight: 45, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 1,
+            weight: 45,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
         #expect(vm.exercises[0].sets.map(\.weight) == [40, 45, 45])
     }
 
@@ -799,7 +1218,15 @@ struct ActiveWorkoutViewModelTests {
     func doesNotCarryUnloggedWeight() throws {
         let (store, vm) = try startRowWorkout(sets: 2)
 
-        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 40, reps: 10, rir: nil, confirmCheckOff: false, store: store)
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 0,
+            weight: 40,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: false,
+            store: store
+        )
 
         #expect(vm.exercises[0].sets.map(\.weight) == [40, nil])
     }
@@ -807,20 +1234,54 @@ struct ActiveWorkoutViewModelTests {
     @Test("a weight the user already entered for a later set is kept")
     func keepsManuallyEnteredLaterWeight() throws {
         let (store, vm) = try startRowWorkout(sets: 3)
-        vm.updateSet(exerciseIndex: 0, setIndex: 2, weight: 50, reps: 8, rir: nil, confirmCheckOff: false, store: store)
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 2,
+            weight: 50,
+            reps: 8,
+            rir: nil,
+            confirmCheckOff: false,
+            store: store
+        )
 
-        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 40, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 0,
+            weight: 40,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
 
         #expect(vm.exercises[0].sets.map(\.weight) == [40, 40, 50])
     }
 
-    @Test("with history the suggested weight stays when an earlier set is logged with another weight")
+    @Test(
+        "with history the suggested weight stays when an earlier set is logged with another weight"
+    )
     func keepsSuggestionWithHistory() throws {
         let (store, gym, press, _, _, _) = try makeFixture()
-        let day = TrainingDay(name: "Push", exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)])
-        let vm = ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: press.id, sets: 2, repRange: .hypertrophy)]
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
 
-        vm.updateSet(exerciseIndex: 0, setIndex: 0, weight: 65, reps: 10, rir: nil, confirmCheckOff: true, store: store)
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: 0,
+            weight: 65,
+            reps: 10,
+            rir: nil,
+            confirmCheckOff: true,
+            store: store
+        )
 
         #expect(vm.exercises[0].sets.map(\.weight) == [65, 60])
     }
@@ -828,7 +1289,9 @@ struct ActiveWorkoutViewModelTests {
     // MARK: - Removing exercises
 
     /// Press, row and curl with two sets each; `supersetGroups` links them in order.
-    private func startThreeExercises(supersetGroups: [Int?] = [nil, nil, nil]) throws -> (GymStore, ActiveWorkoutViewModel) {
+    private func startThreeExercises(supersetGroups: [Int?] = [nil, nil, nil]) throws -> (
+        GymStore, ActiveWorkoutViewModel
+    ) {
         let (store, gym, press, row, _, _) = try makeFixture()
         let curl = store.saveExercise(Exercise(name: "Curl", primaryMuscles: ["Biceps"]))
         let day = TrainingDay(
@@ -837,7 +1300,15 @@ struct ActiveWorkoutViewModelTests {
                 PlanExercise(exerciseId: id, sets: 2, repRange: .hypertrophy, supersetGroup: group)
             }
         )
-        return (store, ActiveWorkoutViewModel.startPlanDay(day: day, planVersionId: UUID(), gymId: gym.id, store: store))
+        return (
+            store,
+            ActiveWorkoutViewModel.startPlanDay(
+                day: day,
+                planVersionId: UUID(),
+                gymId: gym.id,
+                store: store
+            )
+        )
     }
 
     @Test(
@@ -984,14 +1455,22 @@ struct ExerciseReorderLayoutTests {
     )
     func targetIndex(source: Int, translation: Double, target: Int) {
         #expect(
-            ExerciseReorderLayout.targetIndex(source: source, translation: translation, frames: frames) == target
+            ExerciseReorderLayout.targetIndex(
+                source: source,
+                translation: translation,
+                frames: frames
+            ) == target
         )
     }
 
     @Test("only the pills between source and target move aside")
     func displacement() {
-        let right = (0..<4).map { ExerciseReorderLayout.displacement(of: $0, source: 0, target: 2, draggedWidth: 100) }
-        let left = (0..<4).map { ExerciseReorderLayout.displacement(of: $0, source: 3, target: 2, draggedWidth: 100) }
+        let right = (0..<4).map {
+            ExerciseReorderLayout.displacement(of: $0, source: 0, target: 2, draggedWidth: 100)
+        }
+        let left = (0..<4).map {
+            ExerciseReorderLayout.displacement(of: $0, source: 3, target: 2, draggedWidth: 100)
+        }
 
         #expect(right == [0, -108, -108, 0])
         #expect(left == [0, 0, 108, 0])

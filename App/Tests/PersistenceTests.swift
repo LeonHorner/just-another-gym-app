@@ -10,14 +10,20 @@ import Testing
 struct PersistenceTests {
     private let fixedNow = Date(timeIntervalSince1970: 1_800_000_000)
 
-    @Test("round-trips gyms, multi-gym & allGyms variants, versioned plans, free workouts and session supersets")
+    @Test(
+        "round-trips gyms, multi-gym & allGyms variants, versioned plans, free workouts and session supersets"
+    )
     func fullSnapshotRoundTrip() throws {
         let container = try ModelContainerFactory.makeContainer(inMemory: true)
         let store = GymStore(modelContainer: container, now: { fixedNow })
 
         let gymA = Gym(name: "Studio A")
         let gymB = Gym(name: "Studio B")
-        let press = Exercise(name: "Chest Press", primaryMuscles: ["Chest"], secondaryMuscles: ["Triceps"])
+        let press = Exercise(
+            name: "Chest Press",
+            primaryMuscles: ["Chest"],
+            secondaryMuscles: ["Triceps"]
+        )
         let row = Exercise(name: "Cable Row", primaryMuscles: ["Back"])
 
         let multiGymVariant = Variant(
@@ -44,8 +50,18 @@ struct PersistenceTests {
                 TrainingDay(
                     name: "Day A",
                     exercises: [
-                        PlanExercise(exerciseId: press.id, sets: 3, repRange: .hypertrophy, restSeconds: 120),
-                        PlanExercise(exerciseId: row.id, sets: 3, repRange: .hypertrophy, restSeconds: 90),
+                        PlanExercise(
+                            exerciseId: press.id,
+                            sets: 3,
+                            repRange: .hypertrophy,
+                            restSeconds: 120
+                        ),
+                        PlanExercise(
+                            exerciseId: row.id,
+                            sets: 3,
+                            repRange: .hypertrophy,
+                            restSeconds: 90
+                        ),
                     ]
                 )
             ]
@@ -88,8 +104,15 @@ struct PersistenceTests {
 
         let reloaded = store.snapshot
         #expect(reloaded.gyms.count == 2)
-        #expect(reloaded.variants.first(where: { $0.id == multiGymVariant.id })?.gymIds == [gymA.id, gymB.id])
-        #expect(reloaded.variants.first(where: { $0.id == allGymsVariant.id })?.gymAvailability == .allGyms)
+        #expect(
+            reloaded.variants.first(where: { $0.id == multiGymVariant.id })?.gymIds == [
+                gymA.id, gymB.id,
+            ]
+        )
+        #expect(
+            reloaded.variants.first(where: { $0.id == allGymsVariant.id })?.gymAvailability
+                == .allGyms
+        )
         #expect(reloaded.plans.first?.versions.first?.days.first?.exercises.count == 2)
         #expect(reloaded.sessions.first?.isFreeWorkout == true)
         #expect(reloaded.sessions.first?.exercises.map(\.supersetGroup) == [1, 1])
@@ -104,7 +127,14 @@ struct PersistenceTests {
         let gymA = try #require(store.addGym(name: "A"))
         let gymB = try #require(store.addGym(name: "B"))
         let ex = store.saveExercise(Exercise(name: "Row"))
-        let variant = store.saveVariant(Variant(exerciseId: ex.id, gymAvailability: .selectedGyms, gymIds: [gymA.id], equipment: "Cable"))
+        let variant = store.saveVariant(
+            Variant(
+                exerciseId: ex.id,
+                gymAvailability: .selectedGyms,
+                gymIds: [gymA.id],
+                equipment: "Cable"
+            )
+        )
 
         store.adoptVariant(variant.id, forGym: gymB.id)
         let updated = try #require(store.snapshot.variants.first { $0.id == variant.id })
@@ -115,7 +145,9 @@ struct PersistenceTests {
     private func makeStoreWithOwnDefaults() throws -> (store: GymStore, defaults: UserDefaults) {
         let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
         let container = try ModelContainerFactory.makeContainer(inMemory: true)
-        return (GymStore(modelContainer: container, now: { fixedNow }, userDefaults: defaults), defaults)
+        return (
+            GymStore(modelContainer: container, now: { fixedNow }, userDefaults: defaults), defaults
+        )
     }
 
     @Test("standard exercises are added once, deleted ones stay deleted until all data is deleted")
@@ -128,7 +160,11 @@ struct PersistenceTests {
         let squat = try #require(store.snapshot.exercises.first { $0.name == "Kniebeuge" })
         store.deleteExercise(id: squat.id)
 
-        let restarted = GymStore(modelContainer: store.modelContainer, now: { fixedNow }, userDefaults: defaults)
+        let restarted = GymStore(
+            modelContainer: store.modelContainer,
+            now: { fixedNow },
+            userDefaults: defaults
+        )
         #expect(restarted.addStandardExercises(useGerman: true) == 0)
         #expect(!restarted.snapshot.exercises.contains { $0.id == squat.id })
 
@@ -208,7 +244,11 @@ struct PersistenceTests {
         #expect(reloaded.baseWeight == 35)
         #expect(
             reloaded.machineLoadBreakdown(forLoggedWeight: 25)
-                == Variant.MachineLoadBreakdown(kind: .assistedMachineSetting, value: 60, baseWeight: 35)
+                == Variant.MachineLoadBreakdown(
+                    kind: .assistedMachineSetting,
+                    value: 60,
+                    baseWeight: 35
+                )
         )
     }
 
@@ -224,12 +264,18 @@ struct PersistenceTests {
 
         do {
             let schema = Schema(versionedSchema: SchemaV1.self)
-            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url)]
+            )
             container.mainContext.insert(GymCoreMapper.makePlanModel(plan))
             try container.mainContext.save()
         }
 
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(storeURL: url), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(storeURL: url),
+            now: { fixedNow }
+        )
         #expect(store.snapshot.plans == [plan])
 
         store.skipTrainingDay(plan.versions[0].days[0].id, inPlan: plan.id)
@@ -237,7 +283,9 @@ struct PersistenceTests {
         #expect(store.snapshot.plans.first?.skippedDays.count == 1)
     }
 
-    @Test("A store created with SchemaV2 keeps its variants and accepts own instructions after the migration")
+    @Test(
+        "A store created with SchemaV2 keeps its variants and accepts own instructions after the migration"
+    )
     func migratesFromSchemaV2() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -246,19 +294,29 @@ struct PersistenceTests {
         let exercise = Exercise(name: "Sled Push")
         var variant = Variant(exerciseId: exercise.id, equipment: "Sled", settings: "Lane 2")
         var plan = makePlan()
-        plan.skippedDays = [SkippedTrainingDay(trainingDayId: plan.versions[0].days[0].id, skippedAt: fixedNow)]
+        plan.skippedDays = [
+            SkippedTrainingDay(trainingDayId: plan.versions[0].days[0].id, skippedAt: fixedNow)
+        ]
 
         do {
             let schema = Schema(versionedSchema: SchemaV2.self)
-            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url)]
+            )
             container.mainContext.insert(GymCoreMapper.makeExerciseModel(exercise))
             container.mainContext.insert(GymCoreMapper.makeVariantModel(variant))
             container.mainContext.insert(GymCoreMapper.makePlanModel(plan))
-            container.mainContext.insert(GymCoreMapper.makeSkippedDayModel(plan.skippedDays[0], planId: plan.id))
+            container.mainContext.insert(
+                GymCoreMapper.makeSkippedDayModel(plan.skippedDays[0], planId: plan.id)
+            )
             try container.mainContext.save()
         }
 
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(storeURL: url), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(storeURL: url),
+            now: { fixedNow }
+        )
         #expect(store.snapshot.exercises == [exercise])
         #expect(store.snapshot.variants == [variant])
         #expect(store.snapshot.plans == [plan])
@@ -269,7 +327,9 @@ struct PersistenceTests {
         #expect(store.snapshot.variants == [variant])
     }
 
-    @Test("A store created with SchemaV3 keeps its plans and accepts a duration after the migration")
+    @Test(
+        "A store created with SchemaV3 keeps its plans and accepts a duration after the migration"
+    )
     func migratesFromSchemaV3() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -279,12 +339,18 @@ struct PersistenceTests {
 
         do {
             let schema = Schema(versionedSchema: SchemaV3.self)
-            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url)]
+            )
             container.mainContext.insert(GymCoreMapper.makePlanModel(plan))
             try container.mainContext.save()
         }
 
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(storeURL: url), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(storeURL: url),
+            now: { fixedNow }
+        )
         #expect(store.snapshot.plans == [plan])
 
         store.setPlanDuration(8, ofPlan: plan.id)
@@ -305,15 +371,28 @@ struct PersistenceTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appending(path: "test.store")
         let exercise = Exercise(name: "Bench Press")
-        let variant = Variant(exerciseId: exercise.id, equipment: "Barbell", weightStep: 5, baseWeight: 45)
+        let variant = Variant(
+            exerciseId: exercise.id,
+            equipment: "Barbell",
+            weightStep: 5,
+            baseWeight: 45
+        )
         let session = WorkoutSession(
             startedAt: fixedNow,
-            exercises: [SessionExercise(variantId: variant.id, sets: [WorkoutSet(type: .working, weight: 135, reps: 8)])]
+            exercises: [
+                SessionExercise(
+                    variantId: variant.id,
+                    sets: [WorkoutSet(type: .working, weight: 135, reps: 8)]
+                )
+            ]
         )
 
         do {
             let schema = Schema(versionedSchema: SchemaV4.self)
-            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url)]
+            )
             container.mainContext.insert(SchemaV1.SDAppSettings(weightUnitRaw: unit.rawValue))
             container.mainContext.insert(GymCoreMapper.makeExerciseModel(exercise))
             container.mainContext.insert(GymCoreMapper.makeVariantModel(variant))
@@ -323,7 +402,10 @@ struct PersistenceTests {
 
         // Opening the migrated store again must not convert a second time.
         for _ in 1...2 {
-            let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(storeURL: url), now: { fixedNow })
+            let store = GymStore(
+                modelContainer: try ModelContainerFactory.makeContainer(storeURL: url),
+                now: { fixedNow }
+            )
             #expect(store.lastError == nil)
             #expect(store.weightUnit == unit)
             #expect(store.snapshot.sessions.first?.exercises.first?.sets.first?.weight == weight)
@@ -332,7 +414,9 @@ struct PersistenceTests {
         }
     }
 
-    @Test("A store created with SchemaV5 keeps its gyms and variants and accepts plate sets after the migration")
+    @Test(
+        "A store created with SchemaV5 keeps its gyms and variants and accepts plate sets after the migration"
+    )
     func migratesFromSchemaV5() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -340,19 +424,34 @@ struct PersistenceTests {
         let url = directory.appending(path: "test.store")
         let gym = Gym(name: "North", weightUnit: .lb)
         let exercise = Exercise(name: "Bench Press")
-        let variant = Variant(exerciseId: exercise.id, equipment: "Barbell", weightStep: 2.5, baseWeight: 20)
+        let variant = Variant(
+            exerciseId: exercise.id,
+            equipment: "Barbell",
+            weightStep: 2.5,
+            baseWeight: 20
+        )
 
         do {
             let schema = Schema(versionedSchema: SchemaV5.self)
-            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
-            container.mainContext.insert(SchemaV1.SDGym(id: gym.id, name: gym.name, createdAt: fixedNow))
-            container.mainContext.insert(SchemaV5.SDGymWeightUnit(gymId: gym.id, weightUnitRaw: "lb"))
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url)]
+            )
+            container.mainContext.insert(
+                SchemaV1.SDGym(id: gym.id, name: gym.name, createdAt: fixedNow)
+            )
+            container.mainContext.insert(
+                SchemaV5.SDGymWeightUnit(gymId: gym.id, weightUnitRaw: "lb")
+            )
             container.mainContext.insert(GymCoreMapper.makeExerciseModel(exercise))
             container.mainContext.insert(GymCoreMapper.makeVariantModel(variant))
             try container.mainContext.save()
         }
 
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(storeURL: url), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(storeURL: url),
+            now: { fixedNow }
+        )
         #expect(store.snapshot.gyms == [gym])
         #expect(store.snapshot.variants == [variant])
 
@@ -362,7 +461,9 @@ struct PersistenceTests {
         #expect(store.snapshot.gyms.first?.defaultPlateSet == rack)
     }
 
-    @Test("A store created with SchemaV6 keeps its data and accepts body weights after the migration")
+    @Test(
+        "A store created with SchemaV6 keeps its data and accepts body weights after the migration"
+    )
     func migratesFromSchemaV6() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -372,12 +473,18 @@ struct PersistenceTests {
 
         do {
             let schema = Schema(versionedSchema: SchemaV6.self)
-            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url)]
+            )
             container.mainContext.insert(GymCoreMapper.makeSessionModel(session))
             try container.mainContext.save()
         }
 
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(storeURL: url), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(storeURL: url),
+            now: { fixedNow }
+        )
         #expect(store.snapshot.sessions == [session])
         #expect(store.snapshot.bodyWeights.isEmpty)
 
@@ -389,8 +496,15 @@ struct PersistenceTests {
 
     @Test("Body weights are replaced by id, sorted by date, restored from a backup and deleted")
     func bodyWeights() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
-        let older = BodyWeightEntry(measuredAt: fixedNow.addingTimeInterval(-86_400), weight: 79.6, source: .health)
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
+        let older = BodyWeightEntry(
+            measuredAt: fixedNow.addingTimeInterval(-86_400),
+            weight: 79.6,
+            source: .health
+        )
         var newer = BodyWeightEntry(measuredAt: fixedNow, weight: 78.2)
         store.saveBodyWeight(newer)
         store.saveBodyWeight(older)
@@ -409,13 +523,23 @@ struct PersistenceTests {
         #expect(store.snapshot.bodyWeights == [newer])
     }
 
-    @Test("Plate sets keep order, default and assignments, are restored from a backup and removed with gym and variant")
+    @Test(
+        "Plate sets keep order, default and assignments, are restored from a backup and removed with gym and variant"
+    )
     func plateSetsFollowGymAndVariant() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         let gym = try #require(store.addGym(name: "North"))
         let exercise = store.saveExercise(Exercise(name: "Leg Press"))
         let variant = store.saveVariant(
-            Variant(exerciseId: exercise.id, equipment: "Plate Machine", baseWeight: 40, plateLoading: .perSide)
+            Variant(
+                exerciseId: exercise.id,
+                equipment: "Plate Machine",
+                baseWeight: 40,
+                plateLoading: .perSide
+            )
         )
         let rack = PlateSet(name: "Rack", plates: [Plate(weight: 20), Plate(weight: 2.5)])
         let heavy = PlateSet(name: "Heavy", plates: [Plate(weight: 50, count: 6)])
@@ -447,10 +571,16 @@ struct PersistenceTests {
 
     @Test("A duration is kept by new versions, restored from a backup and removed with its plan")
     func durationFollowsItsPlan() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         let version = PlanVersion(createdAt: fixedNow, days: [TrainingDay(name: "Push")])
         let plan = store.createPlan(name: "Split", initialVersion: version, durationCycles: 8)
-        store.appendPlanVersion(PlanVersion(createdAt: fixedNow.addingTimeInterval(60), days: version.days), toPlan: plan.id)
+        store.appendPlanVersion(
+            PlanVersion(createdAt: fixedNow.addingTimeInterval(60), days: version.days),
+            toPlan: plan.id
+        )
         #expect(store.snapshot.plans.first?.durationCycles == 8)
 
         let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
@@ -466,18 +596,28 @@ struct PersistenceTests {
         #expect(try context.fetch(FetchDescriptor<SchemaV4.SDPlanDuration>()).isEmpty)
     }
 
-    @Test("Own instructions are saved, reset, restored from a backup and removed with their variant")
+    @Test(
+        "Own instructions are saved, reset, restored from a backup and removed with their variant"
+    )
     func ownInstructionsFollowTheirVariant() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         let exercise = store.saveExercise(Exercise(name: "Bench Press"))
-        var variant = store.saveVariant(Variant(exerciseId: exercise.id, equipment: "Barbell", setup: "Hook 7"))
+        var variant = store.saveVariant(
+            Variant(exerciseId: exercise.id, equipment: "Barbell", setup: "Hook 7")
+        )
         #expect(store.instructions(for: variant)?.setup.en == "Hook 7")
 
         let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
         variant.setup = nil
         store.saveVariant(variant)
         #expect(store.snapshot.variants == [variant])
-        #expect(store.instructions(for: variant)?.setup == store.standardInstructions(for: variant)?.setup)
+        #expect(
+            store.instructions(for: variant)?.setup
+                == store.standardInstructions(for: variant)?.setup
+        )
 
         store.deleteAllData()
         store.mergeImportedSnapshot(backup)
@@ -490,7 +630,10 @@ struct PersistenceTests {
 
     @Test("Skipping advances the cycle without a session and can be undone")
     func skipAndUndo() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         let plan = makePlan()
         store.mergeImportedSnapshot(GymDataSnapshot(plans: [plan]))
         let days = plan.versions[0].days
@@ -506,24 +649,42 @@ struct PersistenceTests {
 
     @Test("Skipped days are restored from a backup and removed with their plan")
     func skippedDaysFollowTheirPlan() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         var plan = makePlan()
-        plan.skippedDays = [SkippedTrainingDay(trainingDayId: plan.versions[0].days[0].id, skippedAt: fixedNow)]
+        plan.skippedDays = [
+            SkippedTrainingDay(trainingDayId: plan.versions[0].days[0].id, skippedAt: fixedNow)
+        ]
 
         store.mergeImportedSnapshot(GymDataSnapshot(plans: [plan]))
         #expect(store.snapshot.plans == [plan])
 
         store.deletePlan(id: plan.id)
-        let skips = try store.modelContainer.mainContext.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>())
+        let skips = try store.modelContainer.mainContext.fetch(
+            FetchDescriptor<SchemaV2.SDSkippedTrainingDay>()
+        )
         #expect(skips.isEmpty)
     }
 
-    @Test("An import without existing plans activates the newest plan, later imports keep the active one")
+    @Test(
+        "An import without existing plans activates the newest plan, later imports keep the active one"
+    )
     func importActivatesNewestPlan() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
-        let old = Plan(name: "A", versions: [PlanVersion(createdAt: fixedNow.addingTimeInterval(-60))])
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
+        let old = Plan(
+            name: "A",
+            versions: [PlanVersion(createdAt: fixedNow.addingTimeInterval(-60))]
+        )
         let new = Plan(name: "B", versions: [PlanVersion(createdAt: fixedNow)])
-        let later = Plan(name: "C", versions: [PlanVersion(createdAt: fixedNow.addingTimeInterval(60))])
+        let later = Plan(
+            name: "C",
+            versions: [PlanVersion(createdAt: fixedNow.addingTimeInterval(60))]
+        )
 
         store.mergeImportedSnapshot(GymDataSnapshot(plans: [old, new]))
         #expect(store.activePlan?.id == new.id)
@@ -533,7 +694,10 @@ struct PersistenceTests {
     }
 
     private func makePlan() -> Plan {
-        let version = PlanVersion(createdAt: fixedNow, days: [TrainingDay(name: "Push"), TrainingDay(name: "Pull")])
+        let version = PlanVersion(
+            createdAt: fixedNow,
+            days: [TrainingDay(name: "Push"), TrainingDay(name: "Pull")]
+        )
         return Plan(name: "Push / Pull", versions: [version])
     }
 }

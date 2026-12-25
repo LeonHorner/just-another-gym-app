@@ -26,9 +26,9 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.UnfoldMore
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -105,12 +105,14 @@ fun HomeScreen(
     var openedSession by remember { mutableStateOf<WorkoutSession?>(null) }
     var dayToRestart by remember { mutableStateOf<TrainingDay?>(null) }
 
-    val selectedGym = state.lastSelectedGymId?.let { id -> state.snapshot.gyms.firstOrNull { it.id == id } }
+    val selectedGym =
+        state.lastSelectedGymId?.let { id -> state.snapshot.gyms.firstOrNull { it.id == id } }
     val activePlan = state.activePlan
     val latestVersion = activePlan?.latestVersion
-    val cycle = remember(activePlan, state.snapshot.sessions) {
-        activePlan?.let { PlanCycle.status(it, state.snapshot.sessions) }
-    }
+    val cycle =
+        remember(activePlan, state.snapshot.sessions) {
+            activePlan?.let { PlanCycle.status(it, state.snapshot.sessions) }
+        }
     val nextDay = cycle?.nextDay
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -124,7 +126,10 @@ fun HomeScreen(
                     Spacer(Modifier.height(14.dp))
                     Text(
                         text = stringResource(R.string.home_welcome_title),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        style =
+                            MaterialTheme.typography.headlineSmall.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -171,11 +176,21 @@ fun HomeScreen(
                 )
             }
         } else {
-            item { WeekCard(store.now(), state.snapshot.sessions, onClick = { showCalendarSheet = true }) }
+            item {
+                WeekCard(
+                    store.now(),
+                    state.snapshot.sessions,
+                    onClick = { showCalendarSheet = true },
+                )
+            }
 
             item {
                 GymSectionCard(contentPadding = PaddingValues(20.dp)) {
-                    val hasNextDay = activePlan != null && latestVersion != null && cycle != null && nextDay != null
+                    val hasNextDay =
+                        activePlan != null &&
+                            latestVersion != null &&
+                            cycle != null &&
+                            nextDay != null
                     GymPicker(
                         selectedName = selectedGym?.name,
                         gyms = state.snapshot.gyms,
@@ -192,13 +207,21 @@ fun HomeScreen(
                         Text(text = nextDay!!.name, style = MaterialTheme.typography.headlineMedium)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = pluralStringResource(R.plurals.exercise_count, nextDay.exercises.size, nextDay.exercises.size),
+                            text =
+                                pluralStringResource(
+                                    R.plurals.exercise_count,
+                                    nextDay.exercises.size,
+                                    nextDay.exercises.size,
+                                ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         CycleProgress(cycle!!, Modifier.padding(top = 2.dp))
                     } else {
-                        Text(text = stringResource(R.string.session_free_title), style = MaterialTheme.typography.headlineMedium)
+                        Text(
+                            text = stringResource(R.string.session_free_title),
+                            style = MaterialTheme.typography.headlineMedium,
+                        )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = stringResource(R.string.home_start_free_sub),
@@ -208,7 +231,8 @@ fun HomeScreen(
                     }
                     Spacer(Modifier.height(18.dp))
                     when {
-                        activeWorkoutTitle != null -> ResumeWorkoutButton(activeWorkoutTitle, onResumeWorkout)
+                        activeWorkoutTitle != null ->
+                            ResumeWorkoutButton(activeWorkoutTitle, onResumeWorkout)
                         hasNextDay -> {
                             StartButton(stringResource(R.string.home_start_day, nextDay!!.name)) {
                                 onStartPlanDay(latestVersion!!, nextDay, selectedGym?.id)
@@ -232,15 +256,25 @@ fun HomeScreen(
                             }
                         }
                         else -> {
-                            StartButton(stringResource(R.string.home_start_free)) { onStartFreeWorkout(selectedGym?.id) }
-                            TextButton(onClick = onOpenCreatePlan, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            StartButton(stringResource(R.string.home_start_free)) {
+                                onStartFreeWorkout(selectedGym?.id)
+                            }
+                            TextButton(
+                                onClick = onOpenCreatePlan,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            ) {
                                 Text(stringResource(R.string.plans_new))
                             }
                         }
                     }
                     cycle?.undoableSkip?.let { skip ->
                         SkippedDayRow(
-                            dayName = latestVersion?.days?.firstOrNull { it.id == skip.trainingDayId }?.name.orEmpty(),
+                            dayName =
+                                latestVersion
+                                    ?.days
+                                    ?.firstOrNull { it.id == skip.trainingDayId }
+                                    ?.name
+                                    .orEmpty(),
                             onUndo = { store.undoSkippedDay(skip.id, activePlan!!.id) },
                         )
                     }
@@ -257,7 +291,12 @@ fun HomeScreen(
                             val startLabel = stringResource(R.string.home_start_day, day.name)
                             GymListRow(
                                 title = day.name,
-                                subtitle = pluralStringResource(R.plurals.exercise_count, day.exercises.size, day.exercises.size),
+                                subtitle =
+                                    pluralStringResource(
+                                        R.plurals.exercise_count,
+                                        day.exercises.size,
+                                        day.exercises.size,
+                                    ),
                                 onClick = {
                                     if (cycle?.restart(day.id) == null) {
                                         onStartPlanDay(latestVersion, day, selectedGym?.id)
@@ -280,11 +319,16 @@ fun HomeScreen(
                 }
             }
 
-            val recent = state.snapshot.sessions.sortedByDescending { it.startedAt }.take(RECENT_SESSION_COUNT)
+            val recent =
+                state.snapshot.sessions
+                    .sortedByDescending { it.startedAt }
+                    .take(RECENT_SESSION_COUNT)
             if (recent.isNotEmpty()) {
                 item {
                     GymSectionTitle(stringResource(R.string.home_recent_workouts)) {
-                        TextButton(onClick = { showHistorySheet = true }) { Text(stringResource(R.string.home_see_all)) }
+                        TextButton(onClick = { showHistorySheet = true }) {
+                            Text(stringResource(R.string.home_see_all))
+                        }
                     }
                 }
                 items(recent, key = { it.id }) { session ->
@@ -331,13 +375,19 @@ fun HomeScreen(
                         showNewGymDialog = false
                         newGymName = ""
                     },
-                ) { Text(stringResource(R.string.common_add)) }
+                ) {
+                    Text(stringResource(R.string.common_add))
+                }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    showNewGymDialog = false
-                    newGymName = ""
-                }) { Text(stringResource(R.string.common_cancel)) }
+                TextButton(
+                    onClick = {
+                        showNewGymDialog = false
+                        newGymName = ""
+                    }
+                ) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             },
         )
     }
@@ -345,7 +395,8 @@ fun HomeScreen(
     if (showCalendarSheet) {
         TrainingCalendarSheet(
             store = store,
-            // The workout opens above the calendar, which keeps its day and position for the way back.
+            // The workout opens above the calendar, which keeps its day and position for the way
+            // back.
             onSelectSession = { openedSession = it },
             onDismiss = { showCalendarSheet = false },
         )
@@ -390,30 +441,51 @@ private fun WeekCard(now: Instant, sessions: List<WorkoutSession>, onClick: () -
         // The count above says the same to TalkBack without reading out 14 numbers and letters.
         Row(modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}) {
             weekDays.forEachIndexed { index, cell ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f),
+                ) {
                     Text(
                         text = labels[index],
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (cell.isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color =
+                            if (cell.isToday) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(6.dp))
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(if (cell.hasSession) GymThemeTokens.SolidGreen else MaterialTheme.colorScheme.surfaceVariant)
-                            .then(
-                                if (cell.isToday) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier,
-                            ),
+                        modifier =
+                            Modifier.size(36.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (cell.hasSession) GymThemeTokens.SolidGreen
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                                .then(
+                                    if (cell.isToday)
+                                        Modifier.border(
+                                            2.dp,
+                                            MaterialTheme.colorScheme.primary,
+                                            CircleShape,
+                                        )
+                                    else Modifier
+                                ),
                     ) {
                         if (cell.hasSession) {
-                            Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                            Icon(
+                                Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp),
+                            )
                         } else {
                             Text(
                                 text = "${cell.date.dayOfMonth}",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (cell.isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color =
+                                    if (cell.isToday) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -425,7 +497,12 @@ private fun WeekCard(now: Instant, sessions: List<WorkoutSession>, onClick: () -
 
 /** Pill with the gym of the next workout and a menu to change it. */
 @Composable
-private fun GymPicker(selectedName: String?, gyms: List<Gym>, onSelect: (UUID?) -> Unit, onAdd: () -> Unit) {
+private fun GymPicker(
+    selectedName: String?,
+    gyms: List<Gym>,
+    onSelect: (UUID?) -> Unit,
+    onAdd: () -> Unit,
+) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
         Surface(
@@ -444,7 +521,10 @@ private fun GymPicker(selectedName: String?, gyms: List<Gym>, onSelect: (UUID?) 
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp),
                 )
-                Text(selectedName ?: stringResource(R.string.home_no_gym), style = MaterialTheme.typography.labelLarge)
+                Text(
+                    selectedName ?: stringResource(R.string.home_no_gym),
+                    style = MaterialTheme.typography.labelLarge,
+                )
                 Icon(
                     Icons.Filled.UnfoldMore,
                     contentDescription = null,
@@ -493,9 +573,19 @@ private fun StartButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun HomeChoiceCard(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+private fun HomeChoiceCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
     GymSectionCard(contentPadding = PaddingValues(vertical = 4.dp)) {
-        GymListRow(title = title, subtitle = subtitle, onClick = onClick, leading = { GymIconBadge(icon, size = 40.dp) })
+        GymListRow(
+            title = title,
+            subtitle = subtitle,
+            onClick = onClick,
+            leading = { GymIconBadge(icon, size = 40.dp) },
+        )
     }
 }
 
@@ -508,13 +598,16 @@ private fun RestartDayDialog(
     onStart: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val (title, message) = when (restart) {
-        PlanDayRestart.ALREADY_TRAINED ->
-            stringResource(R.string.home_repeat_day_title, day.name) to stringResource(R.string.home_repeat_day_message, cycleNumber)
-        PlanDayRestart.MAKES_UP_SKIP ->
-            stringResource(R.string.home_make_up_day_title, day.name) to stringResource(R.string.home_make_up_day_message)
-        null -> return
-    }
+    val (title, message) =
+        when (restart) {
+            PlanDayRestart.ALREADY_TRAINED ->
+                stringResource(R.string.home_repeat_day_title, day.name) to
+                    stringResource(R.string.home_repeat_day_message, cycleNumber)
+            PlanDayRestart.MAKES_UP_SKIP ->
+                stringResource(R.string.home_make_up_day_title, day.name) to
+                    stringResource(R.string.home_make_up_day_message)
+            null -> return
+        }
     GymConfirmDialog(
         title = title,
         message = message,
@@ -541,12 +634,15 @@ private fun SkippedDayRow(dayName: String, onUndo: () -> Unit) {
             text = stringResource(R.string.home_day_skipped, dayName),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 6.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
+            modifier =
+                Modifier.weight(1f).padding(horizontal = 6.dp).semantics {
+                    liveRegion = LiveRegionMode.Polite
+                },
         )
-        TextButton(onClick = onUndo, modifier = Modifier.semantics { contentDescription = undoLabel }) {
+        TextButton(
+            onClick = onUndo,
+            modifier = Modifier.semantics { contentDescription = undoLabel },
+        ) {
             Text(stringResource(R.string.workout_undo))
         }
     }
@@ -558,14 +654,24 @@ private fun ResumeWorkoutButton(title: String, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
-        colors = ButtonDefaults.buttonColors(containerColor = GymThemeTokens.SolidGreen, contentColor = Color.White),
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = GymThemeTokens.SolidGreen,
+                contentColor = Color.White,
+            ),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) {
         Icon(Icons.Filled.FitnessCenter, contentDescription = null)
         Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(stringResource(R.string.home_resume_workout), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.home_in_progress, title), style = MaterialTheme.typography.bodySmall)
+            Text(
+                stringResource(R.string.home_resume_workout),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                stringResource(R.string.home_in_progress, title),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
     }

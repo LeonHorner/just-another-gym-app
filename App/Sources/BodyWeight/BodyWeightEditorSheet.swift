@@ -33,7 +33,11 @@ struct BodyWeightEditorSheet: View {
             Form {
                 Section {
                     HStack(spacing: 12) {
-                        stepButton(steps: -1, systemImage: "minus", label: String(appLocalized: "Decrease"))
+                        stepButton(
+                            steps: -1,
+                            systemImage: "minus",
+                            label: String(appLocalized: "Decrease")
+                        )
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             TextField("—", text: $form.weightText)
                                 .keyboardType(.decimalPad)
@@ -48,7 +52,11 @@ struct BodyWeightEditorSheet: View {
                                 .foregroundStyle(.secondaryText)
                                 .accessibilityHidden(true)
                         }
-                        stepButton(steps: 1, systemImage: "plus", label: String(appLocalized: "Increase"))
+                        stepButton(
+                            steps: 1,
+                            systemImage: "plus",
+                            label: String(appLocalized: "Increase")
+                        )
                     }
                 } footer: {
                     if showsError {
@@ -88,18 +96,29 @@ struct BodyWeightEditorSheet: View {
                 }
             }
             .dismissibleKeyboard()
-            .navigationTitle(editedEntry == nil ? String(appLocalized: "Log weight") : String(appLocalized: "Edit weight"))
+            .navigationTitle(
+                editedEntry == nil
+                    ? String(appLocalized: "Log weight") : String(appLocalized: "Edit weight")
+            )
             .navigationBarTitleDisplayMode(.inline)
             .confirmsDiscardingChanges(form != originalForm) { dismiss() }
             .onChange(of: form) { showsError = false }
-            .alert(String(appLocalized: "Delete entry"), isPresented: $asksToDelete, presenting: editedEntry) { entry in
+            .alert(
+                String(appLocalized: "Delete entry"),
+                isPresented: $asksToDelete,
+                presenting: editedEntry
+            ) { entry in
                 Button(String(appLocalized: "Delete"), role: .destructive) {
                     store.deleteBodyWeight(id: entry.id)
                     dismiss()
                 }
                 Button(String(appLocalized: "Cancel"), role: .cancel) {}
             } message: { entry in
-                let day = AppFormatting.formatDate(entry.measuredAt, date: .abbreviated, time: .omitted)
+                let day = AppFormatting.formatDate(
+                    entry.measuredAt,
+                    date: .abbreviated,
+                    time: .omitted
+                )
                 Text(String(appLocalized: "The body weight of \(day) is removed."))
             }
         }

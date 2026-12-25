@@ -11,7 +11,13 @@ class ThemeAndShellSmokeTest {
     fun hasFiveTopLevelTabsMatchingIos() {
         assertEquals(5, AppTab.entries.size)
         assertEquals(
-            listOf(AppTab.TRAINING, AppTab.PLANS, AppTab.STATISTICS, AppTab.EXERCISES, AppTab.SETTINGS),
+            listOf(
+                AppTab.TRAINING,
+                AppTab.PLANS,
+                AppTab.STATISTICS,
+                AppTab.EXERCISES,
+                AppTab.SETTINGS,
+            ),
             AppTab.entries,
         )
     }

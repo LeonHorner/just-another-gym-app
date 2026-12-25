@@ -26,12 +26,20 @@ struct StoreAndLibraryTests {
 
     @Test("switching the unit of a gym or the default unit keeps the stored weights")
     func switchingUnitsKeepsWeights() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         let gym = try #require(store.addGym(name: "Hotel Gym"))
         let session = WorkoutSession(
             gymId: gym.id,
             startedAt: fixedNow,
-            exercises: [SessionExercise(variantId: UUID(), sets: [WorkoutSet(type: .working, weight: 82.5, reps: 8)])]
+            exercises: [
+                SessionExercise(
+                    variantId: UUID(),
+                    sets: [WorkoutSet(type: .working, weight: 82.5, reps: 8)]
+                )
+            ]
         )
         store.saveSession(session)
 
@@ -50,7 +58,10 @@ struct StoreAndLibraryTests {
 
     @Test("imported gyms keep their unit without changing the default unit of a used app")
     func importKeepsGymUnit() throws {
-        let store = GymStore(modelContainer: try ModelContainerFactory.makeContainer(inMemory: true), now: { fixedNow })
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
         store.saveSession(WorkoutSession(startedAt: fixedNow))
         let gym = Gym(name: "Hotel Gym")
 
@@ -70,7 +81,12 @@ struct StoreAndLibraryTests {
 
         let ex = store.saveExercise(Exercise(name: "Row"))
         let variant = store.saveVariant(
-            Variant(exerciseId: ex.id, gymAvailability: .selectedGyms, gymIds: [gym.id], equipment: "Cable")
+            Variant(
+                exerciseId: ex.id,
+                gymAvailability: .selectedGyms,
+                gymIds: [gym.id],
+                equipment: "Cable"
+            )
         )
         #expect(variant.isAvailable(in: gym.id))
 
@@ -92,21 +108,32 @@ struct StoreAndLibraryTests {
 
         let ex = store.saveExercise(Exercise(name: "Chest Press"))
         let variant = store.saveVariant(
-            Variant(exerciseId: ex.id, gymAvailability: .selectedGyms, gymIds: [], equipment: "Machine")
+            Variant(
+                exerciseId: ex.id,
+                gymAvailability: .selectedGyms,
+                gymIds: [],
+                equipment: "Machine"
+            )
         )
         #expect(!variant.isAvailable(in: gym.id))
 
         store.adoptVariant(variant.id, forGym: gym.id)
-        let afterAssign = try #require(store.snapshot.variants.first(where: { $0.id == variant.id }))
+        let afterAssign = try #require(
+            store.snapshot.variants.first(where: { $0.id == variant.id })
+        )
         #expect(afterAssign.gymIds == [gym.id])
 
         store.removeVariant(variant.id, fromGym: gym.id)
-        let afterRemove = try #require(store.snapshot.variants.first(where: { $0.id == variant.id }))
+        let afterRemove = try #require(
+            store.snapshot.variants.first(where: { $0.id == variant.id })
+        )
         #expect(afterRemove.gymIds.isEmpty)
         #expect(afterRemove.equipment == "Machine")
     }
 
-    @Test("deletePlan falls back to remaining plan and bulk delete actions clear targeted data cleanly")
+    @Test(
+        "deletePlan falls back to remaining plan and bulk delete actions clear targeted data cleanly"
+    )
     func planSessionAndFullDataDeletion() throws {
         let container = try ModelContainerFactory.makeContainer(inMemory: true)
         let store = GymStore(modelContainer: container, now: { fixedNow })
@@ -114,17 +141,30 @@ struct StoreAndLibraryTests {
         let gym = try #require(store.addGym(name: "Main Gym"))
         let ex = store.saveExercise(Exercise(name: "Squat"))
         let variant = store.saveVariant(
-            Variant(exerciseId: ex.id, gymAvailability: .selectedGyms, gymIds: [gym.id], equipment: "Barbell")
+            Variant(
+                exerciseId: ex.id,
+                gymAvailability: .selectedGyms,
+                gymIds: [gym.id],
+                equipment: "Barbell"
+            )
         )
         let v1 = PlanVersion(createdAt: fixedNow, days: [TrainingDay(name: "Day A")])
         let planA = store.createPlan(name: "Plan A", initialVersion: v1)
-        let planB = store.createPlan(name: "Plan B", initialVersion: PlanVersion(createdAt: fixedNow, days: [TrainingDay(name: "Day B")]))
+        let planB = store.createPlan(
+            name: "Plan B",
+            initialVersion: PlanVersion(createdAt: fixedNow, days: [TrainingDay(name: "Day B")])
+        )
         store.setActivePlan(planA.id)
 
         store.saveSession(
             WorkoutSession(
                 startedAt: fixedNow,
-                exercises: [SessionExercise(variantId: variant.id, sets: [WorkoutSet(type: .working, weight: 100, reps: 5)])]
+                exercises: [
+                    SessionExercise(
+                        variantId: variant.id,
+                        sets: [WorkoutSet(type: .working, weight: 100, reps: 5)]
+                    )
+                ]
             )
         )
 
@@ -145,7 +185,12 @@ struct StoreAndLibraryTests {
         store.saveSession(
             WorkoutSession(
                 startedAt: fixedNow,
-                exercises: [SessionExercise(variantId: variant.id, sets: [WorkoutSet(type: .working, weight: 102.5, reps: 5)])]
+                exercises: [
+                    SessionExercise(
+                        variantId: variant.id,
+                        sets: [WorkoutSet(type: .working, weight: 102.5, reps: 5)]
+                    )
+                ]
             )
         )
         store.deleteAllPlans()

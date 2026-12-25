@@ -29,7 +29,9 @@ struct PlanVersionHistoryView: View {
                                     .foregroundStyle(.secondaryText)
                             }
                             let labels = day.exercises.supersetLabels
-                            ForEach(Array(day.exercises.enumerated()), id: \.offset) { index, exercise in
+                            ForEach(Array(day.exercises.enumerated()), id: \.offset) {
+                                index,
+                                exercise in
                                 Text(exerciseLine(exercise, label: labels[index]))
                                     .font(.caption)
                                     .foregroundStyle(.secondaryText)
@@ -40,7 +42,13 @@ struct PlanVersionHistoryView: View {
                     HStack {
                         Text(String(appLocalized: "Version \(versionsNewestFirst.count - idx)"))
                         Spacer()
-                        Text(AppFormatting.formatDate(version.createdAt, date: .abbreviated, time: .shortened))
+                        Text(
+                            AppFormatting.formatDate(
+                                version.createdAt,
+                                date: .abbreviated,
+                                time: .shortened
+                            )
+                        )
                     }
                 }
             }
@@ -49,7 +57,10 @@ struct PlanVersionHistoryView: View {
     }
 
     private func exerciseLine(_ exercise: PlanExercise, label: String) -> String {
-        let name = store.snapshot.exercises.first { $0.id == exercise.exerciseId }?.name ?? String(appLocalized: "Exercise")
-        return "\(label). \(name) · \(exercise.sets)×\(AppFormatting.formatRepRange(exercise.repRange))"
+        let name =
+            store.snapshot.exercises.first { $0.id == exercise.exerciseId }?.name
+            ?? String(appLocalized: "Exercise")
+        return
+            "\(label). \(name) · \(exercise.sets)×\(AppFormatting.formatRepRange(exercise.repRange))"
     }
 }

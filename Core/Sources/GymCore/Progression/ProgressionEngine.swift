@@ -92,7 +92,8 @@ public enum ProgressionEngine {
         let firstReps = firstSet.reps ?? repRange.min
 
         let isStagnating = detectStagnation(in: workingSessions)
-        let resetWeight: Double? = isStagnating
+        let resetWeight: Double? =
+            isStagnating
             ? computeResetWeight(from: lastWorkingWeight, variant: variant)
             : nil
 
@@ -152,7 +153,8 @@ public enum ProgressionEngine {
 
         // Rule 3: otherwise keep working weight and add +1 rep per set (capped at max).
         let targetReps: [Int] = (0..<max(0, plannedSets)).map { index in
-            guard index < lastWorkingSets.count, let previousReps = lastWorkingSets[index].reps else {
+            guard index < lastWorkingSets.count, let previousReps = lastWorkingSets[index].reps
+            else {
                 return repRange.min
             }
             return min(previousReps + 1, repRange.max)
@@ -180,7 +182,8 @@ public enum ProgressionEngine {
         guard variant.weightKind != .bodyweight else { return nil }
         let workingSets = currentSessionSets.filter { $0.type == .working }
         guard
-            let triggeredSet = workingSets.last(where: { ($0.reps ?? repRange.min) < repRange.min }),
+            let triggeredSet = workingSets.last(where: { ($0.reps ?? repRange.min) < repRange.min }
+            ),
             let triggeredWeight = triggeredSet.weight
         else {
             return nil
@@ -229,7 +232,8 @@ public enum ProgressionEngine {
 
     /// Computes a reset load (~90 % for absolute/added, ~110 % assistance for assisted), rounded with ties down
     /// and at least one step lighter than the working weight. Returns `nil` if there is no lighter load.
-    public static func computeResetWeight(from workingWeight: Double?, variant: Variant) -> Double? {
+    public static func computeResetWeight(from workingWeight: Double?, variant: Variant) -> Double?
+    {
         guard variant.weightKind != .bodyweight, let workingWeight else { return nil }
         let factor = variant.weightKind == .assisted ? 1.1 : 0.9
         let rounded = WeightMath.roundToNearest(
@@ -248,7 +252,11 @@ public enum ProgressionEngine {
             .first { isUsableReset($0, from: workingWeight, kind: variant.weightKind) }
     }
 
-    private static func isUsableReset(_ weight: Double, from workingWeight: Double, kind: WeightKind) -> Bool {
+    private static func isUsableReset(
+        _ weight: Double,
+        from workingWeight: Double,
+        kind: WeightKind
+    ) -> Bool {
         if kind == .assisted { return weight > workingWeight + WeightMath.epsilon }
         // Without any weight an absolute exercise has no load left.
         if kind == .absolute && weight <= WeightMath.epsilon { return false }

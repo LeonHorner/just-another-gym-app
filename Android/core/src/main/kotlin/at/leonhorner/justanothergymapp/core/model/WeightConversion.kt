@@ -39,17 +39,19 @@ fun WeightUnit.fromKilograms(kilograms: Double): Double {
  * The weight to store for a number entered in this unit. Returns [replacing] when the number shown
  * for it was not changed.
  */
-fun WeightUnit.toKilograms(value: Double, replacing: Double? = null): Double = when {
-    replacing != null && WeightMath.areEqual(fromKilograms(replacing), value) -> replacing
-    this == WeightUnit.kg -> value
-    else -> value * KILOGRAMS_PER_POUND
-}
+fun WeightUnit.toKilograms(value: Double, replacing: Double? = null): Double =
+    when {
+        replacing != null && WeightMath.areEqual(fromKilograms(replacing), value) -> replacing
+        this == WeightUnit.kg -> value
+        else -> value * KILOGRAMS_PER_POUND
+    }
 
 /**
- * Weight steps map to the usual step of the other unit instead of the exact equivalent:
- * 2.5 kg and 5 lb, 1.25 kg and 2.5 lb.
+ * Weight steps map to the usual step of the other unit instead of the exact equivalent: 2.5 kg and
+ * 5 lb, 1.25 kg and 2.5 lb.
  */
-fun WeightUnit.stepFromKilograms(step: Double): Double = if (this == WeightUnit.kg) step else step * 2
+fun WeightUnit.stepFromKilograms(step: Double): Double =
+    if (this == WeightUnit.kg) step else step * 2
 
 /** Reverses [stepFromKilograms]. */
 fun WeightUnit.stepToKilograms(step: Double): Double = if (this == WeightUnit.kg) step else step / 2
@@ -66,14 +68,16 @@ fun Variant.expressedIn(unit: WeightUnit): Variant {
 }
 
 /**
- * Reverses [expressedIn]: this variant has numbers in [unit], the result has kilograms.
- * Weights that show the same number as in [original] keep their stored value.
+ * Reverses [expressedIn]: this variant has numbers in [unit], the result has kilograms. Weights
+ * that show the same number as in [original] keep their stored value.
  */
-fun Variant.storedFrom(unit: WeightUnit, original: Variant? = null): Variant = copy(
-    weightStep = weightStep?.let(unit::stepToKilograms),
-    baseWeight = baseWeight?.let { unit.toKilograms(it, original?.normalizedBaseWeight) },
-    availableWeights = availableWeights?.map { original?.toKilograms(it, unit) ?: unit.toKilograms(it) },
-)
+fun Variant.storedFrom(unit: WeightUnit, original: Variant? = null): Variant =
+    copy(
+        weightStep = weightStep?.let(unit::stepToKilograms),
+        baseWeight = baseWeight?.let { unit.toKilograms(it, original?.normalizedBaseWeight) },
+        availableWeights =
+            availableWeights?.map { original?.toKilograms(it, unit) ?: unit.toKilograms(it) },
+    )
 
 /**
  * The weight to store for a number entered or suggested in [unit]. A fixed weight of the other unit
@@ -87,8 +91,8 @@ fun Variant.toKilograms(value: Double, unit: WeightUnit, replacing: Double? = nu
 }
 
 /**
- * A stored weight as a number in [unit] that can be loaded there. A weight entered in the other unit
- * moves to the nearest step or fixed weight, so 80 kg counts as 175 lb with a step of 5 lb.
+ * A stored weight as a number in [unit] that can be loaded there. A weight entered in the other
+ * unit moves to the nearest step or fixed weight, so 80 kg counts as 175 lb with a step of 5 lb.
  */
 fun Variant.loadableValue(kilograms: Double, unit: WeightUnit): Double {
     val shown = unit.fromKilograms(kilograms)
@@ -102,7 +106,9 @@ fun Variant.loadableValue(kilograms: Double, unit: WeightUnit): Double {
 
 /** [sets] with weights as loadable numbers in [unit], for comparisons and suggestions. */
 internal fun Variant.loadableSets(sets: List<WorkoutSet>, unit: WeightUnit): List<WorkoutSet> =
-    sets.map { set -> set.copy(weight = set.weight?.let { loadableValue(it, unit) }) }
+    sets.map { set ->
+        set.copy(weight = set.weight?.let { loadableValue(it, unit) })
+    }
 
 /** The unit of the gym, or the default unit without a gym or without an own unit. */
 fun GymDataSnapshot.weightUnitForGym(gymId: UUID?): WeightUnit =
@@ -111,38 +117,51 @@ fun GymDataSnapshot.weightUnitForGym(gymId: UUID?): WeightUnit =
 /** The unit all gyms of the variant share, otherwise the default unit. */
 fun GymDataSnapshot.weightUnitForVariant(variant: Variant): WeightUnit {
     if (variant.gymAvailability != GymAvailability.selectedGyms) return weightUnit
-    return gyms.filter { it.id in variant.gymIds }.map { it.weightUnit ?: weightUnit }.distinct().singleOrNull()
-        ?: weightUnit
+    return gyms
+        .filter { it.id in variant.gymIds }
+        .map { it.weightUnit ?: weightUnit }
+        .distinct()
+        .singleOrNull() ?: weightUnit
 }
 
 /** Converts data of older versions, whose numbers are in [unit], to kilograms. */
 fun GymDataSnapshot.convertedToKilograms(unit: WeightUnit): GymDataSnapshot {
     if (unit == WeightUnit.kg) return this
     return copy(
-        gyms = gyms.map { gym ->
-            gym.copy(
-                plateSets = gym.plateSets.map { set ->
-                    set.copy(plates = set.plates.map { it.copy(weight = unit.toKilograms(it.weight)) })
-                },
-            )
-        },
+        gyms =
+            gyms.map { gym ->
+                gym.copy(
+                    plateSets =
+                        gym.plateSets.map { set ->
+                            set.copy(
+                                plates =
+                                    set.plates.map { it.copy(weight = unit.toKilograms(it.weight)) }
+                            )
+                        }
+                )
+            },
         variants = variants.map { it.storedFrom(unit) },
-        sessions = sessions.map { session ->
-            session.copy(
-                exercises = session.exercises.map { exercise ->
-                    exercise.copy(
-                        sets = exercise.sets.map { set -> set.copy(weight = set.weight?.let { unit.toKilograms(it) }) },
-                    )
-                },
-            )
-        },
+        sessions =
+            sessions.map { session ->
+                session.copy(
+                    exercises =
+                        session.exercises.map { exercise ->
+                            exercise.copy(
+                                sets =
+                                    exercise.sets.map { set ->
+                                        set.copy(weight = set.weight?.let { unit.toKilograms(it) })
+                                    }
+                            )
+                        }
+                )
+            },
         bodyWeights = bodyWeights.map { it.copy(weight = unit.toKilograms(it.weight)) },
     )
 }
 
 /**
- * Prepares an import into [existing]: the default unit is only taken over when nothing was logged yet.
- * Otherwise gyms that followed the incoming default unit keep it as their own.
+ * Prepares an import into [existing]: the default unit is only taken over when nothing was logged
+ * yet. Otherwise gyms that followed the incoming default unit keep it as their own.
  */
 fun GymDataSnapshot.adaptingWeightUnitTo(existing: GymDataSnapshot): GymDataSnapshot {
     if (existing.sessions.isEmpty() || existing.weightUnit == weightUnit) return this

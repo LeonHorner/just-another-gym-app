@@ -29,10 +29,15 @@ struct BodyWeightCard: View {
                     Text(String(appLocalized: "Log weight"))
                         .font(.headline)
                         .foregroundStyle(Color.primary)
-                    Text(String(appLocalized: "Optional. Helps with pull-ups, dips and other exercises that move your own body."))
-                        .font(.caption)
-                        .foregroundStyle(Color.secondaryText)
-                        .multilineTextAlignment(.leading)
+                    Text(
+                        String(
+                            appLocalized:
+                                "Optional. Helps with pull-ups, dips and other exercises that move your own body."
+                        )
+                    )
+                    .font(.caption)
+                    .foregroundStyle(Color.secondaryText)
+                    .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "plus")
@@ -48,7 +53,8 @@ struct BodyWeightCard: View {
         VStack(alignment: .leading, spacing: 8) {
             let header =
                 dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout())
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout())
             header {
                 Text(String(appLocalized: "Body weight"))
                     .font(.headline)
@@ -74,7 +80,11 @@ struct BodyWeightCard: View {
                             .multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 0)
-                    let recent = BodyWeightLog.entries(store.snapshot.bodyWeights, in: .twelveWeeks, now: store.now())
+                    let recent = BodyWeightLog.entries(
+                        store.snapshot.bodyWeights,
+                        in: .twelveWeeks,
+                        now: store.now()
+                    )
                     if recent.count > 1, !dynamicTypeSize.isAccessibilitySize {
                         BodyWeightChart(entries: recent, unit: store.weightUnit, isCompact: true)
                             .frame(width: 110, height: 44)
@@ -98,10 +108,17 @@ struct BodyWeightCard: View {
             Calendar.current.isDate(latest.measuredAt, inSameDayAs: now)
             ? String(appLocalized: "Today")
             : AppFormatting.formatDate(latest.measuredAt, date: .abbreviated, time: .omitted)
-        guard let change = BodyWeightLog.change(in: store.snapshot.bodyWeights, period: .twelveWeeks, now: now) else {
+        guard
+            let change = BodyWeightLog.change(
+                in: store.snapshot.bodyWeights,
+                period: .twelveWeeks,
+                now: now
+            )
+        else {
             return day
         }
-        return "\(day) · \(AppFormatting.formatWeightChange(change, in: .twelveWeeks, unit: store.weightUnit))"
+        return
+            "\(day) · \(AppFormatting.formatWeightChange(change, in: .twelveWeeks, unit: store.weightUnit))"
     }
 }
 

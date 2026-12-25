@@ -36,7 +36,10 @@ struct BodyWeightTests {
     func weightForWorkout() {
         let entries = [entry(daysAgo: 10, 80), entry(daysAgo: 5, 79), entry(daysAgo: 1, 78)]
         func weight(daysAgo: Double, _ entries: [BodyWeightEntry]) -> Double? {
-            BodyWeightLog.entry(forWorkoutEndingAt: now.addingTimeInterval(-daysAgo * 86_400), in: entries)?.weight
+            BodyWeightLog.entry(
+                forWorkoutEndingAt: now.addingTimeInterval(-daysAgo * 86_400),
+                in: entries
+            )?.weight
         }
         #expect(weight(daysAgo: 5, entries) == 79)
         #expect(weight(daysAgo: 4, entries) == 79)
@@ -45,12 +48,20 @@ struct BodyWeightTests {
         #expect(weight(daysAgo: 0, []) == nil)
     }
 
-    @Test("an estimate names a body weight that is more than 30 days away", arguments: [(0.0, false), (30, false), (31, true)])
+    @Test(
+        "an estimate names a body weight that is more than 30 days away",
+        arguments: [(0.0, false), (30, false), (31, true)]
+    )
     func outdatedWeight(daysAgo: Double, isOutdated: Bool) {
-        let weight = BodyWeightEntry(measuredAt: now.addingTimeInterval(-daysAgo * 86_400), weight: 80)
+        let weight = BodyWeightEntry(
+            measuredAt: now.addingTimeInterval(-daysAgo * 86_400),
+            weight: 80
+        )
         func estimate(_ entries: [BodyWeightEntry]) -> WorkoutEnergyEstimate? {
             WorkoutEnergyEstimator.estimate(
-                startedAt: now.addingTimeInterval(-3600), durationSeconds: 3600, bodyWeights: entries
+                startedAt: now.addingTimeInterval(-3600),
+                durationSeconds: 3600,
+                bodyWeights: entries
             )
         }
         #expect(estimate([weight])?.kilocalories == 200)
@@ -64,18 +75,29 @@ struct BodyWeightTests {
 
     @Test(
         "estimates active calories from duration and body weight",
-        arguments: [(3600, 80.0, 200), (2700, 80, 150), (3600, 20, 50), (3600, 500, 1250), (3599, 78.2, 195)]
+        arguments: [
+            (3600, 80.0, 200), (2700, 80, 150), (3600, 20, 50), (3600, 500, 1250),
+            (3599, 78.2, 195),
+        ]
     )
     func calories(seconds: Int, weight: Double, expected: Int) {
-        #expect(WorkoutEnergyEstimator.activeKilocalories(durationSeconds: seconds, bodyWeight: weight) == expected)
+        #expect(
+            WorkoutEnergyEstimator.activeKilocalories(durationSeconds: seconds, bodyWeight: weight)
+                == expected
+        )
     }
 
     @Test(
         "estimates nothing without a usable duration or body weight",
-        arguments: [(nil, 80), (0, 80), (-1, 80), (3600, nil), (3600, 19.9), (3600, 500.1), (1, 20)] as [(Int?, Double?)]
+        arguments: [
+            (nil, 80), (0, 80), (-1, 80), (3600, nil), (3600, 19.9), (3600, 500.1), (1, 20),
+        ] as [(Int?, Double?)]
     )
     func noCalories(seconds: Int?, weight: Double?) {
-        #expect(WorkoutEnergyEstimator.activeKilocalories(durationSeconds: seconds, bodyWeight: weight) == nil)
+        #expect(
+            WorkoutEnergyEstimator.activeKilocalories(durationSeconds: seconds, bodyWeight: weight)
+                == nil
+        )
     }
 
     @Test(
@@ -86,7 +108,9 @@ struct BodyWeightTests {
         ] as [(WeightKind, Double?, Double?)]
     )
     func totalLoad(kind: WeightKind, logged: Double?, expected: Double?) {
-        #expect(BodyWeightLog.totalLoad(kind: kind, loggedWeight: logged, bodyWeight: 80) == expected)
+        #expect(
+            BodyWeightLog.totalLoad(kind: kind, loggedWeight: logged, bodyWeight: 80) == expected
+        )
     }
 
     @Test("a backup keeps body weights and merges them by id")
@@ -94,7 +118,10 @@ struct BodyWeightTests {
         let own = entry(daysAgo: 1, 78.2)
         var fromHealth = entry(daysAgo: 2, 78.5)
         fromHealth.source = .health
-        let data = try BackupCodec.export(snapshot: GymDataSnapshot(bodyWeights: [own, fromHealth]), exportedAt: now)
+        let data = try BackupCodec.export(
+            snapshot: GymDataSnapshot(bodyWeights: [own, fromHealth]),
+            exportedAt: now
+        )
         #expect(try BackupCodec.decode(data).snapshot.bodyWeights == [own, fromHealth])
 
         var changed = own
@@ -104,7 +131,11 @@ struct BodyWeightTests {
         #expect(preview.addedBodyWeights == [fromHealth])
         #expect(preview.totalAdditions == 1)
         #expect(preview.totalSkipped == 1)
-        #expect(BackupCodec.applyImport(preview: preview, to: existing).bodyWeights.map(\.weight) == [70, 78.5])
+        #expect(
+            BackupCodec.applyImport(preview: preview, to: existing).bodyWeights.map(\.weight) == [
+                70, 78.5,
+            ]
+        )
     }
 
     @Test("converts body weights of a backup in pounds")

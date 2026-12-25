@@ -54,7 +54,8 @@ private struct ProgressionCasesDocument: Decodable {
 struct ProgressionSpecTests {
     @Test("every case in spec/progression/cases.json matches ProgressionEngine output")
     func allNormativeCasesMatch() throws {
-        let url = specRepositoryRoot
+        let url =
+            specRepositoryRoot
             .appendingPathComponent("spec")
             .appendingPathComponent("progression")
             .appendingPathComponent("cases.json")
@@ -81,7 +82,8 @@ struct ProgressionSpecTests {
                     currentSessionSets: currentSession.sets
                 )
                 #expect(
-                    actualNextWeight != nil && WeightMath.areEqual(actualNextWeight!, expectedNextWeight),
+                    actualNextWeight != nil
+                        && WeightMath.areEqual(actualNextWeight!, expectedNextWeight),
                     "Case '\(testCase.id)' failed: expected nextSetWeight \(expectedNextWeight), got \(String(describing: actualNextWeight))"
                 )
                 continue

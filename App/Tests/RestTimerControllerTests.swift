@@ -15,7 +15,8 @@ actor FakeNotificationScheduler: RestNotificationScheduling {
         return true
     }
 
-    func scheduleRestFinished(id: String, exerciseName: String, fireIn seconds: TimeInterval) async {
+    func scheduleRestFinished(id: String, exerciseName: String, fireIn seconds: TimeInterval) async
+    {
         scheduledEvents.append((id, exerciseName, seconds))
     }
 
@@ -43,11 +44,14 @@ actor FakeLiveActivityHost: WorkoutLiveActivityHosting {
         return running
     }
 
-    func request(sessionId: String, state: RestTimerAttributes.ContentState, staleDate: Date?) async {
+    func request(sessionId: String, state: RestTimerAttributes.ContentState, staleDate: Date?) async
+    {
         await Task.yield()
         requestCount += 1
         latestState = state
-        running.append(WorkoutLiveActivityReference(id: "activity-\(requestCount)", sessionId: sessionId))
+        running.append(
+            WorkoutLiveActivityReference(id: "activity-\(requestCount)", sessionId: sessionId)
+        )
     }
 
     func update(id: String, state: RestTimerAttributes.ContentState, staleDate: Date?) async {
@@ -91,7 +95,11 @@ struct RestTimerControllerTests {
         let scheduler = FakeNotificationScheduler()
         let controller = RestTimerController(now: { clock.now() }, scheduler: scheduler)
         let sessionId = UUID()
-        let context = RestTimerContext(exerciseName: "Chest Press", setLabel: "Set 2", targetSummary: "60 × 10")
+        let context = RestTimerContext(
+            exerciseName: "Chest Press",
+            setLabel: "Set 2",
+            targetSummary: "60 × 10"
+        )
 
         controller.startTimer(sessionId: sessionId, context: context, seconds: 60)
         #expect(controller.remainingSeconds == 60)
@@ -175,7 +183,11 @@ struct RestTimerControllerTests {
         let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
         let scheduler = FakeNotificationScheduler()
         let controller = RestTimerController(now: { clock.now() }, scheduler: scheduler)
-        let context = RestTimerContext(exerciseName: "Bench Press", setLabel: "Set 2", targetSummary: "80 × 8")
+        let context = RestTimerContext(
+            exerciseName: "Bench Press",
+            setLabel: "Set 2",
+            targetSummary: "80 × 8"
+        )
 
         controller.startTimer(sessionId: UUID(), context: context, seconds: 60)
         #expect(controller.remainingSeconds == 60)
@@ -206,7 +218,9 @@ struct RestTimerControllerTests {
         #expect(controller.remainingSeconds == 0)
     }
 
-    @Test("cancelAndDismiss keeps workout Live Activity snapshot while endWorkoutLiveActivity clears it")
+    @Test(
+        "cancelAndDismiss keeps workout Live Activity snapshot while endWorkoutLiveActivity clears it"
+    )
     func persistentSnapshotLifecycle() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let scheduler = FakeNotificationScheduler()
@@ -227,7 +241,11 @@ struct RestTimerControllerTests {
 
         controller.startTimer(
             sessionId: sessionId,
-            context: RestTimerContext(exerciseName: "Chest Press", setLabel: "Set 2", targetSummary: "60 kg × 10"),
+            context: RestTimerContext(
+                exerciseName: "Chest Press",
+                setLabel: "Set 2",
+                targetSummary: "60 kg × 10"
+            ),
             seconds: 90
         )
         #expect(controller.remainingSeconds == 90)
@@ -257,19 +275,30 @@ struct RestTimerControllerTests {
         )
     }
 
-    private let restContext = RestTimerContext(exerciseName: "Chest Press", setLabel: "Set 2/3", targetSummary: "60 × 10")
+    private let restContext = RestTimerContext(
+        exerciseName: "Chest Press",
+        setLabel: "Set 2/3",
+        targetSummary: "60 × 10"
+    )
 
-    @Test("concurrent snapshot and timer changes request exactly one Live Activity with the latest state")
+    @Test(
+        "concurrent snapshot and timer changes request exactly one Live Activity with the latest state"
+    )
     func concurrentUpdatesCreateOneActivity() async {
         let host = FakeLiveActivityHost()
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let controller = RestTimerController(
-            now: { now }, scheduler: FakeNotificationScheduler(), liveActivityHost: host
+            now: { now },
+            scheduler: FakeNotificationScheduler(),
+            liveActivityHost: host
         )
         let sessionId = UUID()
 
         controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot())
-        controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot(completedSets: 1))
+        controller.syncWorkoutLiveActivity(
+            sessionId: sessionId,
+            snapshot: snapshot(completedSets: 1)
+        )
         controller.startTimer(sessionId: sessionId, context: restContext, seconds: 60)
         await controller.waitForLiveActivity()
 
@@ -279,17 +308,27 @@ struct RestTimerControllerTests {
         #expect(await host.latestState?.completedSets == 1)
     }
 
-    @Test("a language change updates the Live Activity and reschedules the notification for the same end")
+    @Test(
+        "a language change updates the Live Activity and reschedules the notification for the same end"
+    )
     func languageChangeDuringRest() async {
         let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
         let host = FakeLiveActivityHost()
         let scheduler = FakeNotificationScheduler()
-        let localization = AppLocalization(ResolvedLanguage(language: .english, preferredLanguages: []))
+        let localization = AppLocalization(
+            ResolvedLanguage(language: .english, preferredLanguages: [])
+        )
         let controller = RestTimerController(
-            now: { clock.now() }, scheduler: scheduler, liveActivityHost: host, localization: localization
+            now: { clock.now() },
+            scheduler: scheduler,
+            liveActivityHost: host,
+            localization: localization
         )
         let sessionId = UUID()
-        controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot(completedSets: 1))
+        controller.syncWorkoutLiveActivity(
+            sessionId: sessionId,
+            snapshot: snapshot(completedSets: 1)
+        )
         controller.startTimer(sessionId: sessionId, context: restContext, seconds: 60)
         await controller.waitForLiveActivity()
         #expect(await host.latestState?.languageCode == "en")
@@ -301,7 +340,9 @@ struct RestTimerControllerTests {
         var german = snapshot(completedSets: 1)
         german.exerciseName = "Brustpresse"
         controller.applyLanguageChange(
-            sessionId: sessionId, snapshot: german, renamedExercises: ["Chest Press": "Brustpresse"]
+            sessionId: sessionId,
+            snapshot: german,
+            renamedExercises: ["Chest Press": "Brustpresse"]
         )
         await controller.waitForLiveActivity()
         while await scheduler.scheduledEvents.count < 2 { await Task.yield() }
@@ -320,7 +361,10 @@ struct RestTimerControllerTests {
             {"exerciseName": "Row", "setLabel": "Set 1/3", "targetSummary": "", "completedSets": 0, "totalSets": 3,
             "canCheckOff": false, "phase": "ready", "endDate": 0, "totalSeconds": 1}
             """
-        let state = try JSONDecoder().decode(RestTimerAttributes.ContentState.self, from: Data(json.utf8))
+        let state = try JSONDecoder().decode(
+            RestTimerAttributes.ContentState.self,
+            from: Data(json.utf8)
+        )
         #expect(state.languageCode == nil)
         #expect(state.suggestionSummary == nil)
     }
@@ -330,7 +374,9 @@ struct RestTimerControllerTests {
         let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
         let host = FakeLiveActivityHost()
         let controller = RestTimerController(
-            now: { clock.now() }, scheduler: FakeNotificationScheduler(), liveActivityHost: host
+            now: { clock.now() },
+            scheduler: FakeNotificationScheduler(),
+            liveActivityHost: host
         )
         let sessionId = UUID()
         var snapshot = self.snapshot()
@@ -341,7 +387,11 @@ struct RestTimerControllerTests {
         #expect(await host.latestState?.phase == .ready)
         #expect(await host.latestState?.suggestionSummary == "80 kg × 8")
 
-        let context = RestTimerContext(exerciseName: "Row", setLabel: "Set 2/3", targetSummary: "82.5 kg × 8")
+        let context = RestTimerContext(
+            exerciseName: "Row",
+            setLabel: "Set 2/3",
+            targetSummary: "82.5 kg × 8"
+        )
         controller.startTimer(sessionId: sessionId, context: context, seconds: 60)
         await controller.waitForLiveActivity()
         #expect(await host.latestState?.phase == .resting)
@@ -374,7 +424,10 @@ struct RestTimerControllerTests {
             WorkoutLiveActivityReference(id: "current", sessionId: sessionId.uuidString),
             WorkoutLiveActivityReference(id: "duplicate", sessionId: sessionId.uuidString),
         ])
-        let controller = RestTimerController(scheduler: FakeNotificationScheduler(), liveActivityHost: host)
+        let controller = RestTimerController(
+            scheduler: FakeNotificationScheduler(),
+            liveActivityHost: host
+        )
 
         controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot())
         await controller.waitForLiveActivity()
@@ -390,7 +443,10 @@ struct RestTimerControllerTests {
             WorkoutLiveActivityReference(id: "old", sessionId: UUID().uuidString),
             WorkoutLiveActivityReference(id: "current", sessionId: sessionId.uuidString),
         ])
-        let controller = RestTimerController(scheduler: FakeNotificationScheduler(), liveActivityHost: host)
+        let controller = RestTimerController(
+            scheduler: FakeNotificationScheduler(),
+            liveActivityHost: host
+        )
 
         controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot())
         controller.endWorkoutLiveActivity()
@@ -406,7 +462,9 @@ struct RestTimerControllerTests {
         let host = FakeLiveActivityHost()
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let controller = RestTimerController(
-            now: { now }, scheduler: FakeNotificationScheduler(), liveActivityHost: host
+            now: { now },
+            scheduler: FakeNotificationScheduler(),
+            liveActivityHost: host
         )
         let sessionId = UUID()
         controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot())
@@ -439,7 +497,9 @@ struct RestTimerControllerTests {
     func announcesOnlyLiveFinish(elapsed: TimeInterval, expectedAnnouncements: Int) {
         let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
         let controller = RestTimerController(
-            now: { clock.now() }, scheduler: FakeNotificationScheduler(), liveActivityHost: FakeLiveActivityHost()
+            now: { clock.now() },
+            scheduler: FakeNotificationScheduler(),
+            liveActivityHost: FakeLiveActivityHost()
         )
         controller.startTimer(sessionId: UUID(), context: restContext, seconds: 60)
 

@@ -38,7 +38,12 @@ final class AppLaunch {
         self.draftStore = draftStore
         self.now = now
         self.makeHealth = makeHealth
-        state = Self.open(storeURL: storeURL, userDefaults: userDefaults, now: now, makeHealth: makeHealth)
+        state = Self.open(
+            storeURL: storeURL,
+            userDefaults: userDefaults,
+            now: now,
+            makeHealth: makeHealth
+        )
     }
 
     private var isOpen: Bool {
@@ -55,7 +60,12 @@ final class AppLaunch {
     @discardableResult
     func retry() -> Bool {
         guard !isOpen else { return true }
-        state = Self.open(storeURL: storeURL, userDefaults: userDefaults, now: now, makeHealth: makeHealth)
+        state = Self.open(
+            storeURL: storeURL,
+            userDefaults: userDefaults,
+            now: now,
+            makeHealth: makeHealth
+        )
         return isOpen
     }
 

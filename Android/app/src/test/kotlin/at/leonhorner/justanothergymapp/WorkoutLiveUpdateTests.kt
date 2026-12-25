@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class WorkoutLiveUpdateTests {
-    private val allPhases = listOf(PHASE_READY, PHASE_RESTING, PHASE_REST_FINISHED, PHASE_WORKOUT_COMPLETE)
+    private val allPhases =
+        listOf(PHASE_READY, PHASE_RESTING, PHASE_REST_FINISHED, PHASE_WORKOUT_COMPLETE)
 
     @Test
     fun everyPhaseIsAnUncoloredLiveUpdateWhenAllowed() {
@@ -30,7 +31,11 @@ class WorkoutLiveUpdateTests {
             val presentation = presentation(phase, canPostLiveUpdates = false)
 
             assertFalse(presentation.requestsPromotion, phase)
-            assertEquals(phase == PHASE_RESTING || phase == PHASE_WORKOUT_COMPLETE, presentation.isColorized, phase)
+            assertEquals(
+                phase == PHASE_RESTING || phase == PHASE_WORKOUT_COMPLETE,
+                presentation.isColorized,
+                phase,
+            )
         }
     }
 
@@ -55,7 +60,10 @@ class WorkoutLiveUpdateTests {
     @Test
     fun theChipShowsTheSetProgressOutsideOfARest() {
         assertEquals("3/12", presentation(PHASE_READY, completedSets = 3, totalSets = 12).chipText)
-        assertEquals("12/12", presentation(PHASE_WORKOUT_COMPLETE, completedSets = 12, totalSets = 12).chipText)
+        assertEquals(
+            "12/12",
+            presentation(PHASE_WORKOUT_COMPLETE, completedSets = 12, totalSets = 12).chipText,
+        )
     }
 
     @Test
@@ -66,7 +74,11 @@ class WorkoutLiveUpdateTests {
     @Test
     fun theAlertAboutTheEndOfARestStaysOnlyWhileTheRestIsFinished() {
         for (phase in allPhases) {
-            assertEquals(phase == PHASE_REST_FINISHED, presentation(phase).keepsFinishedAlert, phase)
+            assertEquals(
+                phase == PHASE_REST_FINISHED,
+                presentation(phase).keepsFinishedAlert,
+                phase,
+            )
         }
     }
 
@@ -76,5 +88,12 @@ class WorkoutLiveUpdateTests {
         totalSets: Int = 4,
         canPostLiveUpdates: Boolean = true,
         wasDismissed: Boolean = false,
-    ) = WorkoutNotificationPresentation.of(phase, completedSets, totalSets, canPostLiveUpdates, wasDismissed)
+    ) =
+        WorkoutNotificationPresentation.of(
+            phase,
+            completedSets,
+            totalSets,
+            canPostLiveUpdates,
+            wasDismissed,
+        )
 }

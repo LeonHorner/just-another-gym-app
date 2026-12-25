@@ -7,7 +7,9 @@ private func exampleArchive(_ name: String) throws -> Data {
     let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
-    return try Data(contentsOf: root.appendingPathComponent("spec/media-backup").appendingPathComponent(name))
+    return try Data(
+        contentsOf: root.appendingPathComponent("spec/media-backup").appendingPathComponent(name)
+    )
 }
 
 /// Reads `data` in parts of `size` bytes.
@@ -56,12 +58,16 @@ struct ZipArchiveTests {
 
     @Test("reads back every file that was written, also an empty one and a name with an umlaut")
     func roundTrip() throws {
-        let data = try makeArchive(with: [("a.txt", "first file"), ("empty", ""), ("Übung.txt", "third")])
+        let data = try makeArchive(with: [
+            ("a.txt", "first file"), ("empty", ""), ("Übung.txt", "third"),
+        ])
 
         let result = try content(of: ZipArchiveReader(data: data))
 
         #expect(
-            result == ["a.txt": Data("first file".utf8), "empty": Data(), "Übung.txt": Data("third".utf8)]
+            result == [
+                "a.txt": Data("first file".utf8), "empty": Data(), "Übung.txt": Data("third".utf8),
+            ]
         )
     }
 
@@ -152,7 +158,9 @@ struct MediaBackupTests {
         return String(decoding: data, as: UTF8.self)
     }
 
-    private func makeArchive(manifest: String, other files: [String] = []) throws -> ZipArchiveReader {
+    private func makeArchive(manifest: String, other files: [String] = []) throws
+        -> ZipArchiveReader
+    {
         var output = Data()
         var writer = ZipArchiveWriter { output.append($0) }
         try writer.add(name: "backup.json") { chunks(of: Data("{}".utf8)) }
@@ -164,14 +172,21 @@ struct MediaBackupTests {
         return try ZipArchiveReader(data: output)
     }
 
-    @Test("reads the example archives of the specification", arguments: ["stored.zip", "written-by-java.zip"])
+    @Test(
+        "reads the example archives of the specification",
+        arguments: ["stored.zip", "written-by-java.zip"]
+    )
     func readsExamples(name: String) throws {
         let backup = try MediaBackup(archive: ZipArchiveReader(data: exampleArchive(name)))
 
         #expect(try BackupCodec.decode(backup.document).variants.map(\.id) == [Self.variantId])
         #expect(backup.files.map(\.id) == [Self.photoId, Self.videoId])
         #expect(backup.files.map(\.variantId) == [Self.variantId, Self.variantId])
-        #expect(try backup.files.map { try content(of: $0, in: backup) } == ["synthetic photo", "synthetic video"])
+        #expect(
+            try backup.files.map { try content(of: $0, in: backup) } == [
+                "synthetic photo", "synthetic video",
+            ]
+        )
         #expect(backup.files.map(backup.size(of:)) == [15, 15])
     }
 
@@ -182,8 +197,10 @@ struct MediaBackupTests {
         )
         var output = Data()
         try MediaBackup.write(
-            document: Data("{}".utf8), files: [photo, photo],
-            open: { _ in chunks(of: Data("a photo".utf8)) }, to: { output.append($0) }
+            document: Data("{}".utf8),
+            files: [photo, photo],
+            open: { _ in chunks(of: Data("a photo".utf8)) },
+            to: { output.append($0) }
         )
 
         let backup = try MediaBackup(archive: ZipArchiveReader(data: output))
@@ -212,7 +229,9 @@ struct MediaBackupTests {
     func reportsNewerVersion() throws {
         let archive = try makeArchive(manifest: #"{"formatVersion":2,"files":"changed"}"#)
 
-        #expect(throws: MediaBackupError.unsupportedVersion(2)) { try MediaBackup(archive: archive) }
+        #expect(throws: MediaBackupError.unsupportedVersion(2)) {
+            try MediaBackup(archive: archive)
+        }
     }
 
     @Test("an import adds only files that are new and whose variant exists")
@@ -220,7 +239,10 @@ struct MediaBackupTests {
         let backup = try MediaBackup(archive: ZipArchiveReader(data: exampleArchive("stored.zip")))
 
         #expect(backup.filesToAdd(existingIds: [], variantIds: [Self.variantId]).count == 2)
-        #expect(backup.filesToAdd(existingIds: [Self.photoId], variantIds: [Self.variantId]).map(\.id) == [Self.videoId])
+        #expect(
+            backup.filesToAdd(existingIds: [Self.photoId], variantIds: [Self.variantId]).map(\.id)
+                == [Self.videoId]
+        )
         #expect(backup.filesToAdd(existingIds: [], variantIds: []).isEmpty)
     }
 
@@ -232,7 +254,11 @@ struct MediaBackupTests {
         ]
     )
     func validExtensions(fileExtension: String, isValid: Bool) {
-        let file = MediaBackupFile(id: Self.photoId, variantId: Self.variantId, fileExtension: fileExtension)
+        let file = MediaBackupFile(
+            id: Self.photoId,
+            variantId: Self.variantId,
+            fileExtension: fileExtension
+        )
 
         #expect((file != nil) == isValid)
     }
@@ -259,7 +285,10 @@ struct MediaBackupTests {
             }
             let properties: Properties
         }
-        let schema = try JSONDecoder().decode(Schema.self, from: exampleArchive("../media-backup.schema.json"))
+        let schema = try JSONDecoder().decode(
+            Schema.self,
+            from: exampleArchive("../media-backup.schema.json")
+        )
 
         #expect(schema.properties.formatVersion.const == MediaBackup.currentVersion)
     }

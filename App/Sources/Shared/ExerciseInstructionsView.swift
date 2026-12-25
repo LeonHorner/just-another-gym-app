@@ -8,8 +8,14 @@ struct ExerciseInstructionsView: View {
     var body: some View {
         let german = AppFormatting.currentLanguageIsGerman()
         VStack(alignment: .leading, spacing: 12) {
-            block(title: String(appLocalized: "Setup"), text: instructions.setup.text(german: german))
-            block(title: String(appLocalized: "Execution"), text: instructions.execution.text(german: german))
+            block(
+                title: String(appLocalized: "Setup"),
+                text: instructions.setup.text(german: german)
+            )
+            block(
+                title: String(appLocalized: "Execution"),
+                text: instructions.execution.text(german: german)
+            )
         }
         .padding(.vertical, 4)
     }
@@ -34,7 +40,10 @@ struct ExerciseInstructionsView: View {
         ExerciseInstructionsView(
             instructions: ExerciseInstructions(
                 setup: LocalizedCopy(en: "Set the seat.", de: "Stell den Sitz ein."),
-                execution: LocalizedCopy(en: "Press the handles forward.", de: "Drück die Griffe nach vorne.")
+                execution: LocalizedCopy(
+                    en: "Press the handles forward.",
+                    de: "Drück die Griffe nach vorne."
+                )
             )
         )
     }

@@ -27,11 +27,11 @@ import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import at.leonhorner.justanothergymapp.core.statistics.StatisticsEngine
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutImprovement
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutSummaryEngine
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.Instant
-import java.util.UUID
 
 /** Mirrors `WeightConversionTests.swift`. */
 class WeightConversionTests {
@@ -44,28 +44,36 @@ class WeightConversionTests {
         step: Double? = 2.5,
         fixed: List<Double>? = null,
         gymIds: List<UUID> = emptyList(),
-    ) = Variant(
-        exerciseId = UUID.randomUUID(),
-        gymAvailability = if (gymIds.isEmpty()) GymAvailability.allGyms else GymAvailability.selectedGyms,
-        gymIds = gymIds,
-        equipment = "Machine",
-        weightKind = kind,
-        weightStep = step,
-        availableWeights = fixed,
-    )
+    ) =
+        Variant(
+            exerciseId = UUID.randomUUID(),
+            gymAvailability =
+                if (gymIds.isEmpty()) GymAvailability.allGyms else GymAvailability.selectedGyms,
+            gymIds = gymIds,
+            equipment = "Machine",
+            weightKind = kind,
+            weightStep = step,
+            availableWeights = fixed,
+        )
 
     private fun pounds(value: Double) = WeightUnit.lb.toKilograms(value)
 
-    private fun sets(weight: Double, vararg reps: Int) = reps.map { WorkoutSet(SetType.working, weight = weight, reps = it) }
+    private fun sets(weight: Double, vararg reps: Int) = reps.map {
+        WorkoutSet(SetType.working, weight = weight, reps = it)
+    }
 
-    private fun session(day: Long, sets: List<WorkoutSet>) = WorkoutSession(
-        startedAt = start.plusSeconds(day * 86_400),
-        exercises = listOf(SessionExercise(bench.id, sets = sets)),
-    )
+    private fun session(day: Long, sets: List<WorkoutSet>) =
+        WorkoutSession(
+            startedAt = start.plusSeconds(day * 86_400),
+            exercises = listOf(SessionExercise(bench.id, sets = sets)),
+        )
 
     @Test
     fun showsTheSameWeightInTheOtherUnit() {
-        assertEquals(listOf(176.4, 137.8, 0.0), listOf(80.0, 62.5, 0.0).map { WeightUnit.lb.fromKilograms(it) })
+        assertEquals(
+            listOf(176.4, 137.8, 0.0),
+            listOf(80.0, 62.5, 0.0).map { WeightUnit.lb.fromKilograms(it) },
+        )
         assertEquals(62.5, WeightUnit.kg.fromKilograms(62.5))
         assertEquals(79.38, WeightUnit.kg.fromKilograms(pounds(175.0)))
     }
@@ -101,7 +109,14 @@ class WeightConversionTests {
         val stack = variant(step = null, fixed = listOf(5.0, 10.0, 15.0))
         assertEquals(listOf(11.0, 22.0, 33.1), stack.expressedIn(WeightUnit.lb).availableWeights)
         assertEquals(10.0, stack.toKilograms(22.0, WeightUnit.lb))
-        val suggestion = ProgressionEngine.suggestNextSession(stack, range, 1, listOf(sets(10.0, 12)), WeightUnit.lb)
+        val suggestion =
+            ProgressionEngine.suggestNextSession(
+                stack,
+                range,
+                1,
+                listOf(sets(10.0, 12)),
+                WeightUnit.lb,
+            )
         assertEquals(15.0, suggestion.workingWeight)
     }
 
@@ -124,31 +139,57 @@ class WeightConversionTests {
         assertEquals(WeightUnit.lb, snapshot.weightUnitForGym(pound.id))
         assertEquals(WeightUnit.kg, snapshot.weightUnitForGym(following.id))
         assertEquals(WeightUnit.kg, snapshot.weightUnitForGym(null))
-        assertEquals(WeightUnit.lb, snapshot.weightUnitForVariant(variant(gymIds = listOf(pound.id))))
-        assertEquals(WeightUnit.kg, snapshot.weightUnitForVariant(variant(gymIds = listOf(pound.id, following.id))))
+        assertEquals(
+            WeightUnit.lb,
+            snapshot.weightUnitForVariant(variant(gymIds = listOf(pound.id))),
+        )
+        assertEquals(
+            WeightUnit.kg,
+            snapshot.weightUnitForVariant(variant(gymIds = listOf(pound.id, following.id))),
+        )
         assertEquals(WeightUnit.kg, snapshot.weightUnitForVariant(variant()))
     }
 
     @Test
     fun suggestionsCanBeLoadedInTheUnitOfTheGym() {
-        val inPounds = ProgressionEngine.suggestNextSession(bench, range, 3, listOf(sets(80.0, 12, 12, 12)), WeightUnit.lb)
+        val inPounds =
+            ProgressionEngine.suggestNextSession(
+                bench,
+                range,
+                3,
+                listOf(sets(80.0, 12, 12, 12)),
+                WeightUnit.lb,
+            )
         assertEquals(pounds(180.0), inPounds.workingWeight)
 
         val history = listOf(sets(80.0, 10, 10), sets(pounds(175.0), 10, 10))
-        assertEquals(80.0, ProgressionEngine.suggestNextSession(bench, range, 2, history, WeightUnit.kg).workingWeight)
+        assertEquals(
+            80.0,
+            ProgressionEngine.suggestNextSession(bench, range, 2, history, WeightUnit.kg)
+                .workingWeight,
+        )
 
         val assisted = variant(kind = WeightKind.assisted)
         assertEquals(
             pounds(55.0),
-            ProgressionEngine.suggestNextSetWeight(assisted, range, sets(pounds(50.0), 6), WeightUnit.lb),
+            ProgressionEngine.suggestNextSetWeight(
+                assisted,
+                range,
+                sets(pounds(50.0), 6),
+                WeightUnit.lb,
+            ),
         )
-        assertEquals(pounds(105.0), ProgressionEngine.suggestWarmUpSet(pounds(175.0), bench, 0, WeightUnit.lb).weight)
+        assertEquals(
+            pounds(105.0),
+            ProgressionEngine.suggestWarmUpSet(pounds(175.0), bench, 0, WeightUnit.lb).weight,
+        )
     }
 
     @Test
     fun stagnationIsNoticedAcrossUnits() {
         val history = listOf(sets(80.0, 9, 9), sets(pounds(175.0), 9, 9), sets(80.0, 9, 9))
-        val suggestion = ProgressionEngine.suggestNextSession(bench, range, 2, history, WeightUnit.lb)
+        val suggestion =
+            ProgressionEngine.suggestNextSession(bench, range, 2, history, WeightUnit.lb)
         assertTrue(suggestion.isStagnating)
         assertEquals(pounds(155.0), suggestion.resetWeight)
     }
@@ -166,19 +207,28 @@ class WeightConversionTests {
     fun roundingBetweenUnitsIsNoImprovementButRealProgressIs() {
         val before = session(0, sets(pounds(175.0), 10))
         val same = session(1, sets(80.0, 10))
-        val summary = WorkoutSummaryEngine.summarize(same, listOf(before, same), listOf(bench), WeightUnit.kg)
+        val summary =
+            WorkoutSummaryEngine.summarize(same, listOf(before, same), listOf(bench), WeightUnit.kg)
         assertEquals(emptyList<WorkoutImprovement>(), summary.exercises.single().improvements)
         assertEquals(800.0, summary.tonnage)
 
         val heavier = session(2, sets(pounds(180.0), 10))
-        val improvements = WorkoutSummaryEngine
-            .summarize(heavier, listOf(before, same, heavier), listOf(bench), WeightUnit.lb)
-            .exercises.single().improvements
+        val improvements =
+            WorkoutSummaryEngine.summarize(
+                    heavier,
+                    listOf(before, same, heavier),
+                    listOf(bench),
+                    WeightUnit.lb,
+                )
+                .exercises
+                .single()
+                .improvements
         assertTrue(WorkoutImprovement.MoreWeight(pounds(175.0), pounds(180.0)) in improvements)
         assertTrue(WorkoutImprovement.RecordWeight(pounds(180.0)) in improvements)
     }
 
-    private val poundBackup = """
+    private val poundBackup =
+        """
         {
           "formatVersion": 1, "exportedAt": "2026-12-20T12:00:00Z", "weightUnit": "lb",
           "gyms": [{"id": "11111111-1111-1111-1111-111111111111", "name": "A"}],
@@ -194,7 +244,8 @@ class WeightConversionTests {
             }]
           }]
         }
-    """.trimIndent()
+        """
+            .trimIndent()
 
     @Test
     fun olderExportInPoundsIsConverted() {
@@ -202,17 +253,21 @@ class WeightConversionTests {
         assertEquals(WeightUnit.lb, snapshot.weightUnit)
         assertEquals(2.5, snapshot.variants.single().weightStep)
         assertEquals(45.0, WeightUnit.lb.fromKilograms(snapshot.variants.single().baseWeight!!))
-        assertEquals(listOf(pounds(175.0), null), snapshot.sessions.single().exercises.single().sets.map { it.weight })
+        assertEquals(
+            listOf(pounds(175.0), null),
+            snapshot.sessions.single().exercises.single().sets.map { it.weight },
+        )
     }
 
     @Test
     fun exportStatesKilogramsAndKeepsAllUnits() {
-        val snapshot = GymDataSnapshot(
-            weightUnit = WeightUnit.lb,
-            gyms = listOf(Gym(name = "A", weightUnit = WeightUnit.kg), Gym(name = "B")),
-            variants = listOf(bench),
-            sessions = listOf(session(0, sets(pounds(175.0), 8))),
-        )
+        val snapshot =
+            GymDataSnapshot(
+                weightUnit = WeightUnit.lb,
+                gyms = listOf(Gym(name = "A", weightUnit = WeightUnit.kg), Gym(name = "B")),
+                variants = listOf(bench),
+                sessions = listOf(session(0, sets(pounds(175.0), 8))),
+            )
         val document = BackupCodec.decode(BackupCodec.export(snapshot, start))
         assertEquals(WeightUnit.kg, document.weightUnit)
         assertEquals(snapshot, document.snapshot)
@@ -235,15 +290,17 @@ class WeightConversionTests {
     @Test
     fun aiExportStatesWeightsInTheDefaultUnit() {
         val press = Exercise(name = "Press")
-        val text = AIExporter.buildExportText(
-            snapshot = GymDataSnapshot(
-                weightUnit = WeightUnit.lb,
-                exercises = listOf(press),
-                variants = listOf(bench.copy(exerciseId = press.id, baseWeight = 20.0)),
-                sessions = listOf(session(0, sets(pounds(175.0), 8))),
-            ),
-            now = start.plusSeconds(86_400),
-        )
+        val text =
+            AIExporter.buildExportText(
+                snapshot =
+                    GymDataSnapshot(
+                        weightUnit = WeightUnit.lb,
+                        exercises = listOf(press),
+                        variants = listOf(bench.copy(exerciseId = press.id, baseWeight = 20.0)),
+                        sessions = listOf(session(0, sets(pounds(175.0), 8))),
+                    ),
+                now = start.plusSeconds(86_400),
+            )
         assertTrue("base 44.1" in text)
         assertTrue("\"weight\":175" in text)
     }
@@ -252,7 +309,14 @@ class WeightConversionTests {
     fun variantsKeepFixedWeightsAndBaseWeightsInPounds() {
         val pounds = (1..1000).map { it / 2.0 }
         val stored = pounds.map { WeightUnit.lb.toKilograms(it) }
-        val variant = Variant(exerciseId = UUID.randomUUID(), equipment = "Stack", baseWeight = stored[88], availableWeights = stored).normalized()
+        val variant =
+            Variant(
+                    exerciseId = UUID.randomUUID(),
+                    equipment = "Stack",
+                    baseWeight = stored[88],
+                    availableWeights = stored,
+                )
+                .normalized()
         assertTrue(variant.availableWeights!!.all { WeightUnit.entryUnit(it) == WeightUnit.lb })
         assertEquals(pounds, variant.expressedIn(WeightUnit.lb).availableWeights)
         assertEquals(stored[88], variant.baseWeight!!, 1e-9)

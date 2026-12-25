@@ -45,7 +45,12 @@ struct RootTabView: View {
     @State private var didRestoreDraft = false
 
     private var replaceWorkoutMessage: String {
-        var parts = [String(appLocalized: "You already have an active workout. Resume it or replace it with a new one?")]
+        var parts = [
+            String(
+                appLocalized:
+                    "You already have an active workout. Resume it or replace it with a new one?"
+            )
+        ]
         if let count = activeWorkout?.completedSetCount, count > 0 {
             parts.append(String(appLocalized: "\(count) logged sets will be lost."))
         }
@@ -58,7 +63,11 @@ struct RootTabView: View {
     var body: some View {
         @Bindable var bindableStore = store
         TabView(selection: $selectedTab) {
-            Tab(String(appLocalized: "Training"), systemImage: "figure.strengthtraining.traditional", value: .training) {
+            Tab(
+                String(appLocalized: "Training"),
+                systemImage: "figure.strengthtraining.traditional",
+                value: .training
+            ) {
                 HomeView(
                     activeWorkoutTitle: activeWorkout?.title,
                     onResumeWorkout: {
@@ -88,7 +97,11 @@ struct RootTabView: View {
                 PlansView(openCreatePlanTrigger: $openCreatePlanFromEmpty)
             }
 
-            Tab(String(appLocalized: "Statistics"), systemImage: "chart.xyaxis.line", value: .statistics) {
+            Tab(
+                String(appLocalized: "Statistics"),
+                systemImage: "chart.xyaxis.line",
+                value: .statistics
+            ) {
                 StatisticsView()
             }
 
@@ -257,7 +270,9 @@ struct RootTabView: View {
 
     /// Updates everything that was written in the previous language; views follow on their own.
     private func applyLanguageChange() {
-        let renamedExercises = store.localizeStandardExercises(useGerman: AppFormatting.currentLanguageIsGerman())
+        let renamedExercises = store.localizeStandardExercises(
+            useGerman: AppFormatting.currentLanguageIsGerman()
+        )
         guard let vm = activeWorkout else { return }
         vm.applyLanguageChange()
         restTimer.applyLanguageChange(

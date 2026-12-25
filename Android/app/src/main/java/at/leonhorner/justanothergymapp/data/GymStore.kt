@@ -16,9 +16,9 @@ import at.leonhorner.justanothergymapp.core.model.SkippedTrainingDay
 import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.adaptingWeightUnitTo
 import at.leonhorner.justanothergymapp.core.model.newest
-import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import java.io.File
 import java.time.Instant
 import java.util.UUID
@@ -37,22 +37,28 @@ data class GymStoreState(
     val offeredStandardExerciseIds: Set<UUID> = emptySet(),
     val lastError: String? = null,
     /**
-     * Why the stored data could not be read, or `null`. While it is set, the state is empty and nothing
-     * is saved, because saving would replace the stored data.
+     * Why the stored data could not be read, or `null`. While it is set, the state is empty and
+     * nothing is saved, because saving would replace the stored data.
      */
     val loadFailure: String? = null,
 ) {
     val activePlan: Plan?
-        get() = activePlanId?.let { id -> snapshot.plans.firstOrNull { it.id == id } }
-            ?: snapshot.plans.firstOrNull()
+        get() =
+            activePlanId?.let { id -> snapshot.plans.firstOrNull { it.id == id } }
+                ?: snapshot.plans.firstOrNull()
 
     /** Default unit. Workouts at a gym use the unit of the gym, see `weightUnitForGym`. */
     val weightUnit: WeightUnit
         get() = snapshot.weightUnit
 
-    /** Localized equipment that tells the variants of an exercise apart, or `null` without a variant. */
+    /**
+     * Localized equipment that tells the variants of an exercise apart, or `null` without a
+     * variant.
+     */
     fun variantLabel(id: UUID?, isGerman: Boolean = AppFormatting.isGermanLocale()): String? =
-        snapshot.variants.firstOrNull { it.id == id }?.equipment
+        snapshot.variants
+            .firstOrNull { it.id == id }
+            ?.equipment
             ?.takeIf { it.isNotBlank() }
             ?.let { AppFormatting.localizedEquipment(it, isGerman) }
 
@@ -63,16 +69,21 @@ data class GymStoreState(
 /** A change of the user that other parts of the app can follow. Imported data is not reported. */
 sealed interface GymStoreChange {
     data class SessionSaved(val id: UUID, val isNew: Boolean) : GymStoreChange
+
     data class SessionDeleted(val id: UUID) : GymStoreChange
+
     data class BodyWeightSaved(val id: UUID, val isNew: Boolean) : GymStoreChange
+
     data class BodyWeightDeleted(val id: UUID) : GymStoreChange
+
     data object AllSessionsDeleted : GymStoreChange
+
     data object AllDataDeleted : GymStoreChange
 }
 
 /**
- * Central state store mediating between Jetpack Compose UI, atomic JSON storage,
- * and the pure Kotlin `core` domain engine.
+ * Central state store mediating between Jetpack Compose UI, atomic JSON storage, and the pure
+ * Kotlin `core` domain engine.
  */
 class GymStore(
     private val storage: GymLocalStorage,
@@ -94,26 +105,32 @@ class GymStore(
         try {
             val snapshot = storage.loadSnapshot()
             val meta = storage.loadMeta()
-            val mediaMap = meta.localMediaByVariant.mapNotNull { (key, files) ->
-                try {
-                    UUID.fromString(key) to files
-                } catch (_: Exception) {
-                    null
-                }
-            }.toMap()
-            _state.value = _state.value.copy(
-                snapshot = snapshot,
-                localMediaByVariant = mediaMap,
-                showRIRColumn = meta.showRIRColumn,
-                lastSelectedGymId = meta.lastSelectedGymId?.let(::parseUuidOrNull),
-                activePlanId = meta.activePlanId?.let(::parseUuidOrNull),
-                hasRequestedNotificationPermission = meta.hasRequestedNotificationPermission,
-                offeredStandardExerciseIds = meta.offeredStandardExerciseIds.mapNotNull(::parseUuidOrNull).toSet(),
-                lastError = null,
-                loadFailure = null,
-            )
+            val mediaMap =
+                meta.localMediaByVariant
+                    .mapNotNull { (key, files) ->
+                        try {
+                            UUID.fromString(key) to files
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                    .toMap()
+            _state.value =
+                _state.value.copy(
+                    snapshot = snapshot,
+                    localMediaByVariant = mediaMap,
+                    showRIRColumn = meta.showRIRColumn,
+                    lastSelectedGymId = meta.lastSelectedGymId?.let(::parseUuidOrNull),
+                    activePlanId = meta.activePlanId?.let(::parseUuidOrNull),
+                    hasRequestedNotificationPermission = meta.hasRequestedNotificationPermission,
+                    offeredStandardExerciseIds =
+                        meta.offeredStandardExerciseIds.mapNotNull(::parseUuidOrNull).toSet(),
+                    lastError = null,
+                    loadFailure = null,
+                )
         } catch (e: Exception) {
-            _state.value = _state.value.copy(loadFailure = e.message ?: "Failed to load local data.")
+            _state.value =
+                _state.value.copy(loadFailure = e.message ?: "Failed to load local data.")
         }
     }
 
@@ -122,8 +139,8 @@ class GymStore(
         get() = storage.snapshotFile.takeIf { _state.value.loadFailure != null && it.exists() }
 
     /**
-     * Starts with empty data after the stored data could not be read. The unreadable file is moved aside
-     * instead of deleted. Settings stay, and the standard exercises can be added again.
+     * Starts with empty data after the stored data could not be read. The unreadable file is moved
+     * aside instead of deleted. Settings stay, and the standard exercises can be added again.
      */
     fun startWithEmptyData() {
         if (_state.value.loadFailure == null) return
@@ -186,7 +203,8 @@ class GymStore(
         val trimmed = newName.trim()
         if (trimmed.isEmpty()) return
         updateState { current ->
-            val updatedGyms = current.snapshot.gyms.map { if (it.id == id) it.copy(name = trimmed) else it }
+            val updatedGyms =
+                current.snapshot.gyms.map { if (it.id == id) it.copy(name = trimmed) else it }
             current.copy(snapshot = current.snapshot.copy(gyms = updatedGyms))
         }
     }
@@ -194,7 +212,8 @@ class GymStore(
     /** Sets the unit of the gym, or lets it follow the default unit with null. */
     fun setGymWeightUnit(id: UUID, unit: WeightUnit?) {
         updateState { current ->
-            val updatedGyms = current.snapshot.gyms.map { if (it.id == id) it.copy(weightUnit = unit) else it }
+            val updatedGyms =
+                current.snapshot.gyms.map { if (it.id == id) it.copy(weightUnit = unit) else it }
             current.copy(snapshot = current.snapshot.copy(gyms = updatedGyms))
         }
     }
@@ -210,12 +229,16 @@ class GymStore(
     fun deleteGym(id: UUID) {
         updateState { current ->
             val updatedGyms = current.snapshot.gyms.filterNot { it.id == id }
-            val updatedVariants = current.snapshot.variants.map { variant ->
-                if (id in variant.gymIds) variant.copy(gymIds = variant.gymIds.filterNot { it == id }) else variant
-            }
+            val updatedVariants =
+                current.snapshot.variants.map { variant ->
+                    if (id in variant.gymIds)
+                        variant.copy(gymIds = variant.gymIds.filterNot { it == id })
+                    else variant
+                }
             current.copy(
                 snapshot = current.snapshot.copy(gyms = updatedGyms, variants = updatedVariants),
-                lastSelectedGymId = if (current.lastSelectedGymId == id) null else current.lastSelectedGymId,
+                lastSelectedGymId =
+                    if (current.lastSelectedGymId == id) null else current.lastSelectedGymId,
             )
         }
     }
@@ -225,11 +248,12 @@ class GymStore(
     fun saveExercise(exercise: Exercise): Exercise {
         updateState { current ->
             val existing = current.snapshot.exercises
-            val updated = if (existing.any { it.id == exercise.id }) {
-                existing.map { if (it.id == exercise.id) exercise else it }
-            } else {
-                existing + exercise
-            }
+            val updated =
+                if (existing.any { it.id == exercise.id }) {
+                    existing.map { if (it.id == exercise.id) exercise else it }
+                } else {
+                    existing + exercise
+                }
             current.copy(snapshot = current.snapshot.copy(exercises = updated))
         }
         return exercise
@@ -237,17 +261,20 @@ class GymStore(
 
     fun deleteExercise(id: UUID) {
         updateState { current ->
-            val removedVariantIds = current.snapshot.variants.filter { it.exerciseId == id }.map { it.id }.toSet()
+            val removedVariantIds =
+                current.snapshot.variants.filter { it.exerciseId == id }.map { it.id }.toSet()
             removedVariantIds.forEach { variantId ->
                 current.localMediaByVariant[variantId].orEmpty().forEach { mediaStorage.delete(it) }
             }
             current.copy(
-                snapshot = current.snapshot.copy(
-                    exercises = current.snapshot.exercises.filterNot { it.id == id },
-                    variants = current.snapshot.variants.filterNot { it.exerciseId == id },
-                    gyms = current.snapshot.gyms.withoutPlatesOf(removedVariantIds),
-                ),
-                localMediaByVariant = current.localMediaByVariant.filterKeys { it !in removedVariantIds },
+                snapshot =
+                    current.snapshot.copy(
+                        exercises = current.snapshot.exercises.filterNot { it.id == id },
+                        variants = current.snapshot.variants.filterNot { it.exerciseId == id },
+                        gyms = current.snapshot.gyms.withoutPlatesOf(removedVariantIds),
+                    ),
+                localMediaByVariant =
+                    current.localMediaByVariant.filterKeys { it !in removedVariantIds },
             )
         }
     }
@@ -256,16 +283,18 @@ class GymStore(
         val normalized = variant.normalized()
         updateState { current ->
             val existing = current.snapshot.variants
-            val updated = if (existing.any { it.id == normalized.id }) {
-                existing.map { if (it.id == normalized.id) normalized else it }
-            } else {
-                existing + normalized
-            }
-            val updatedMedia = if (localMediaFilenames != null) {
-                current.localMediaByVariant + (normalized.id to localMediaFilenames)
-            } else {
-                current.localMediaByVariant
-            }
+            val updated =
+                if (existing.any { it.id == normalized.id }) {
+                    existing.map { if (it.id == normalized.id) normalized else it }
+                } else {
+                    existing + normalized
+                }
+            val updatedMedia =
+                if (localMediaFilenames != null) {
+                    current.localMediaByVariant + (normalized.id to localMediaFilenames)
+                } else {
+                    current.localMediaByVariant
+                }
             current.copy(
                 snapshot = current.snapshot.copy(variants = updated),
                 localMediaByVariant = updatedMedia,
@@ -276,29 +305,32 @@ class GymStore(
 
     fun adoptVariant(variantId: UUID, gymId: UUID) {
         updateState { current ->
-            val updated = current.snapshot.variants.map { variant ->
-                if (variant.id == variantId &&
-                    variant.gymAvailability != GymAvailability.allGyms &&
-                    gymId !in variant.gymIds
-                ) {
-                    variant.copy(gymIds = variant.gymIds + gymId)
-                } else {
-                    variant
+            val updated =
+                current.snapshot.variants.map { variant ->
+                    if (
+                        variant.id == variantId &&
+                            variant.gymAvailability != GymAvailability.allGyms &&
+                            gymId !in variant.gymIds
+                    ) {
+                        variant.copy(gymIds = variant.gymIds + gymId)
+                    } else {
+                        variant
+                    }
                 }
-            }
             current.copy(snapshot = current.snapshot.copy(variants = updated))
         }
     }
 
     fun removeVariantFromGym(variantId: UUID, gymId: UUID) {
         updateState { current ->
-            val updated = current.snapshot.variants.map { variant ->
-                if (variant.id == variantId && gymId in variant.gymIds) {
-                    variant.copy(gymIds = variant.gymIds.filterNot { it == gymId })
-                } else {
-                    variant
+            val updated =
+                current.snapshot.variants.map { variant ->
+                    if (variant.id == variantId && gymId in variant.gymIds) {
+                        variant.copy(gymIds = variant.gymIds.filterNot { it == gymId })
+                    } else {
+                        variant
+                    }
                 }
-            }
             current.copy(snapshot = current.snapshot.copy(variants = updated))
         }
     }
@@ -307,18 +339,20 @@ class GymStore(
         updateState { current ->
             current.localMediaByVariant[id].orEmpty().forEach { mediaStorage.delete(it) }
             current.copy(
-                snapshot = current.snapshot.copy(
-                    variants = current.snapshot.variants.filterNot { it.id == id },
-                    gyms = current.snapshot.gyms.withoutPlatesOf(setOf(id)),
-                ),
+                snapshot =
+                    current.snapshot.copy(
+                        variants = current.snapshot.variants.filterNot { it.id == id },
+                        gyms = current.snapshot.gyms.withoutPlatesOf(setOf(id)),
+                    ),
                 localMediaByVariant = current.localMediaByVariant - id,
             )
         }
     }
 
     /**
-     * Adds the standard exercises that this library has never been offered. Exercises the user deleted
-     * do not come back, and own exercises with the same name are not duplicated. Returns the added count.
+     * Adds the standard exercises that this library has never been offered. Exercises the user
+     * deleted do not come back, and own exercises with the same name are not duplicated. Returns
+     * the added count.
      */
     fun addStandardExercises(useGerman: Boolean): Int {
         val current = _state.value
@@ -326,42 +360,57 @@ class GymStore(
         val offeredIds = standardExercises.exercises.map { it.id }.toSet()
         if (current.offeredStandardExerciseIds.containsAll(offeredIds)) return 0
 
-        val missing = standardExercises.missingEntries(current.snapshot, current.offeredStandardExerciseIds)
+        val missing =
+            standardExercises.missingEntries(current.snapshot, current.offeredStandardExerciseIds)
         updateState { state ->
             state.copy(
-                snapshot = state.snapshot.copy(
-                    exercises = state.snapshot.exercises + missing.map { it.exercise(useGerman) },
-                    variants = state.snapshot.variants +
-                        missing.flatMap { entry -> entry.variants.map { it.variant(entry.id) } },
-                ),
+                snapshot =
+                    state.snapshot.copy(
+                        exercises =
+                            state.snapshot.exercises + missing.map { it.exercise(useGerman) },
+                        variants =
+                            state.snapshot.variants +
+                                missing.flatMap { entry ->
+                                    entry.variants.map { it.variant(entry.id) }
+                                },
+                    ),
                 offeredStandardExerciseIds = state.offeredStandardExerciseIds + offeredIds,
             )
         }
         return missing.size
     }
 
-    /** Switches the standard exercises to the app language. Names and descriptions the user changed stay. */
+    /**
+     * Switches the standard exercises to the app language. Names and descriptions the user changed
+     * stay.
+     */
     fun localizeStandardExercises(useGerman: Boolean) {
         val current = _state.value
         if (current.loadFailure != null) return
-        val localized = current.snapshot.exercises.map { standardExercises.localized(it, useGerman) }
+        val localized =
+            current.snapshot.exercises.map { standardExercises.localized(it, useGerman) }
         if (localized == current.snapshot.exercises) return
         updateState { state -> state.copy(snapshot = state.snapshot.copy(exercises = localized)) }
     }
 
-    /** Setup and execution to show for [variant]: the user's own texts, completed by the standard ones. */
-    fun instructions(variant: Variant): ExerciseInstructions? = standardExercises.instructions(
-        variant = variant,
-        exerciseName = exerciseName(variant),
-        equipment = EquipmentCatalog.baseType(variant.equipment),
-    )
+    /**
+     * Setup and execution to show for [variant]: the user's own texts, completed by the standard
+     * ones.
+     */
+    fun instructions(variant: Variant): ExerciseInstructions? =
+        standardExercises.instructions(
+            variant = variant,
+            exerciseName = exerciseName(variant),
+            equipment = EquipmentCatalog.baseType(variant.equipment),
+        )
 
     /** Standard setup and execution of [variant] when it is, or matches, a standard exercise. */
-    fun standardInstructions(variant: Variant): ExerciseInstructions? = standardExercises.standardInstructions(
-        variant = variant,
-        exerciseName = exerciseName(variant),
-        equipment = EquipmentCatalog.baseType(variant.equipment),
-    )
+    fun standardInstructions(variant: Variant): ExerciseInstructions? =
+        standardExercises.standardInstructions(
+            variant = variant,
+            exerciseName = exerciseName(variant),
+            equipment = EquipmentCatalog.baseType(variant.equipment),
+        )
 
     private fun exerciseName(variant: Variant): String =
         _state.value.snapshot.exercises.firstOrNull { it.id == variant.exerciseId }?.name.orEmpty()
@@ -369,7 +418,12 @@ class GymStore(
     // MARK: - Plans & Versions
 
     fun createPlan(name: String, initialVersion: PlanVersion, durationCycles: Int? = null): Plan {
-        val plan = Plan(name = name.trim(), versions = listOf(initialVersion), durationCycles = durationCycles)
+        val plan =
+            Plan(
+                name = name.trim(),
+                versions = listOf(initialVersion),
+                durationCycles = durationCycles,
+            )
         updateState { current ->
             current.copy(
                 snapshot = current.snapshot.copy(plans = current.snapshot.plans + plan),
@@ -381,19 +435,23 @@ class GymStore(
 
     fun appendPlanVersion(version: PlanVersion, planId: UUID, newName: String? = null) {
         updateState { current ->
-            val updatedPlans = current.snapshot.plans.map { plan ->
-                if (plan.id == planId) {
-                    val resolvedName = newName?.trim()?.takeIf { it.isNotEmpty() } ?: plan.name
-                    plan.copy(name = resolvedName, versions = plan.versions + version)
-                } else {
-                    plan
+            val updatedPlans =
+                current.snapshot.plans.map { plan ->
+                    if (plan.id == planId) {
+                        val resolvedName = newName?.trim()?.takeIf { it.isNotEmpty() } ?: plan.name
+                        plan.copy(name = resolvedName, versions = plan.versions + version)
+                    } else {
+                        plan
+                    }
                 }
-            }
             current.copy(snapshot = current.snapshot.copy(plans = updatedPlans))
         }
     }
 
-    /** Adds a plan version with the changes of a workout. Does nothing when the day was changed meanwhile. */
+    /**
+     * Adds a plan version with the changes of a workout. Does nothing when the day was changed
+     * meanwhile.
+     */
     fun applyPlanUpdate(update: PlanUpdate, reason: String) {
         val plan = _state.value.snapshot.plans.firstOrNull { it.id == update.planId } ?: return
         val version = update.newVersion(plan, createdAt = now(), reason = reason) ?: return
@@ -412,7 +470,9 @@ class GymStore(
     }
 
     fun undoSkippedDay(skipId: UUID, planId: UUID) {
-        updatePlan(planId) { plan -> plan.copy(skippedDays = plan.skippedDays.filterNot { it.id == skipId }) }
+        updatePlan(planId) { plan ->
+            plan.copy(skippedDays = plan.skippedDays.filterNot { it.id == skipId })
+        }
     }
 
     private fun updatePlan(id: UUID, change: (Plan) -> Plan) {
@@ -427,7 +487,9 @@ class GymStore(
             val remaining = current.snapshot.plans.filterNot { it.id == id }
             current.copy(
                 snapshot = current.snapshot.copy(plans = remaining),
-                activePlanId = if (current.activePlanId == id) remaining.firstOrNull()?.id else current.activePlanId,
+                activePlanId =
+                    if (current.activePlanId == id) remaining.firstOrNull()?.id
+                    else current.activePlanId,
             )
         }
     }
@@ -447,18 +509,24 @@ class GymStore(
         val isNew = _state.value.snapshot.sessions.none { it.id == session.id }
         updateState(GymStoreChange.SessionSaved(session.id, isNew)) { current ->
             val existing = current.snapshot.sessions
-            val updated = if (existing.any { it.id == session.id }) {
-                existing.map { if (it.id == session.id) session else it }
-            } else {
-                existing + session
-            }
+            val updated =
+                if (existing.any { it.id == session.id }) {
+                    existing.map { if (it.id == session.id) session else it }
+                } else {
+                    existing + session
+                }
             current.copy(snapshot = current.snapshot.copy(sessions = updated))
         }
     }
 
     fun deleteSession(id: UUID) {
         updateState(GymStoreChange.SessionDeleted(id)) { current ->
-            current.copy(snapshot = current.snapshot.copy(sessions = current.snapshot.sessions.filterNot { it.id == id }))
+            current.copy(
+                snapshot =
+                    current.snapshot.copy(
+                        sessions = current.snapshot.sessions.filterNot { it.id == id }
+                    )
+            )
         }
     }
 
@@ -474,10 +542,15 @@ class GymStore(
     fun saveBodyWeight(entry: BodyWeightEntry) {
         if (!BodyWeightEntry.isValid(entry.weight)) return
         val isNew = _state.value.snapshot.bodyWeights.none { it.id == entry.id }
-        updateState(GymStoreChange.BodyWeightSaved(entry.id, isNew)) { it.withBodyWeights(listOf(entry)) }
+        updateState(GymStoreChange.BodyWeightSaved(entry.id, isNew)) {
+            it.withBodyWeights(listOf(entry))
+        }
     }
 
-    /** Adds or replaces entries that were read from Health Connect, which does not count as a change by the user. */
+    /**
+     * Adds or replaces entries that were read from Health Connect, which does not count as a change
+     * by the user.
+     */
     fun importBodyWeights(entries: List<BodyWeightEntry>) {
         if (entries.isEmpty()) return
         updateState { it.withBodyWeights(entries) }
@@ -486,25 +559,32 @@ class GymStore(
     private fun GymStoreState.withBodyWeights(entries: List<BodyWeightEntry>): GymStoreState {
         val ids = entries.map { it.id }.toSet()
         val others = snapshot.bodyWeights.filterNot { it.id in ids }
-        return copy(snapshot = snapshot.copy(bodyWeights = (others + entries).sortedBy { it.measuredAt }))
+        return copy(
+            snapshot = snapshot.copy(bodyWeights = (others + entries).sortedBy { it.measuredAt })
+        )
     }
 
     fun deleteBodyWeight(id: UUID) {
         updateState(GymStoreChange.BodyWeightDeleted(id)) { current ->
             current.copy(
-                snapshot = current.snapshot.copy(
-                    bodyWeights = current.snapshot.bodyWeights.filterNot { it.id == id },
-                ),
+                snapshot =
+                    current.snapshot.copy(
+                        bodyWeights = current.snapshot.bodyWeights.filterNot { it.id == id }
+                    )
             )
         }
     }
 
-    /** Not reported as a change, because the health store is only changed when the user asks for it. */
+    /**
+     * Not reported as a change, because the health store is only changed when the user asks for it.
+     */
     fun deleteAllBodyWeights() {
         updateState { it.copy(snapshot = it.snapshot.copy(bodyWeights = emptyList())) }
     }
 
-    /** Permanently deletes all training data, body weights and local variant media on this device. */
+    /**
+     * Permanently deletes all training data, body weights and local variant media on this device.
+     */
     fun deleteAllData() {
         mediaStorage.deleteAll()
         updateState(GymStoreChange.AllDataDeleted) { current ->
@@ -519,26 +599,32 @@ class GymStore(
 
     /** All photos and videos that exist on the device, in the order of the variants. */
     val storedMediaFiles: List<StoredMediaFile>
-        get() = _state.value.snapshot.variants.flatMap { variant ->
-            _state.value.localMediaByVariant[variant.id].orEmpty().mapNotNull { filename ->
-                mediaStorage.fileFor(filename)?.let { StoredMediaFile(variant.id, it) }
+        get() =
+            _state.value.snapshot.variants.flatMap { variant ->
+                _state.value.localMediaByVariant[variant.id].orEmpty().mapNotNull { filename ->
+                    mediaStorage.fileFor(filename)?.let { StoredMediaFile(variant.id, it) }
+                }
             }
-        }
 
     val storedMediaIds: Set<UUID>
         get() = storedMediaFiles.mapNotNull { MediaBackupFile.idOfStoredFile(it.file.name) }.toSet()
 
     /**
-     * Imports a backup and the media that was unpacked from it. Media whose variant does not exist afterwards is
-     * left out. Returns the number of added media files, or `null` when the import failed.
+     * Imports a backup and the media that was unpacked from it. Media whose variant does not exist
+     * afterwards is left out. Returns the number of added media files, or `null` when the import
+     * failed.
      */
     fun importBackup(imported: GymDataSnapshot, media: UnpackedMediaBackup?): Int? {
         mergeImportedSnapshot(imported)
         if (_state.value.lastError != null) return null
         if (media == null) return 0
         val variantIds = _state.value.snapshot.variants.map { it.id }.toSet()
-        val adopted = media.files.filter { it.variantId in variantIds }
-            .mapNotNull { file -> mediaStorage.adopt(file, media.directory)?.let { file.variantId to it } }
+        val adopted =
+            media.files
+                .filter { it.variantId in variantIds }
+                .mapNotNull { file ->
+                    mediaStorage.adopt(file, media.directory)?.let { file.variantId to it }
+                }
         if (adopted.isEmpty()) return 0
         updateState { current ->
             val merged = current.localMediaByVariant.toMutableMap()
@@ -554,31 +640,35 @@ class GymStore(
         return adopted.size
     }
 
-    fun exportBackupJson(): String = BackupCodec.export(_state.value.snapshot, exportedAt = now(), prettyPrinted = true)
+    fun exportBackupJson(): String =
+        BackupCodec.export(_state.value.snapshot, exportedAt = now(), prettyPrinted = true)
 
     /** Previews what importing the backup [rawJson] would add. */
-    fun previewBackup(rawJson: String): BackupMergePreview = BackupCodec.previewImport(
-        rawJson,
-        _state.value.snapshot,
-        standardExercises,
-        keepingVariantIds = variantIdsWithMedia(_state.value),
-    )
+    fun previewBackup(rawJson: String): BackupMergePreview =
+        BackupCodec.previewImport(
+            rawJson,
+            _state.value.snapshot,
+            standardExercises,
+            keepingVariantIds = variantIdsWithMedia(_state.value),
+        )
 
     private fun variantIdsWithMedia(state: GymStoreState): Set<UUID> =
         state.localMediaByVariant.filterValues { it.isNotEmpty() }.keys
 
     /**
-     * Merges incoming data strictly by UUID. Only standard exercises the user never touched give way
-     * to the incoming version. An id that [imported] contains twice is stored once, with its first entry.
+     * Merges incoming data strictly by UUID. Only standard exercises the user never touched give
+     * way to the incoming version. An id that [imported] contains twice is stored once, with its
+     * first entry.
      */
     fun mergeImportedSnapshot(imported: GymDataSnapshot) {
         val incoming = imported.keepingFirstEntryOfEachId()
         updateState { current ->
-            val existing = standardExercises.importBase(
-                existing = current.snapshot,
-                incoming = incoming,
-                keepingVariantIds = variantIdsWithMedia(current),
-            )
+            val existing =
+                standardExercises.importBase(
+                    existing = current.snapshot,
+                    incoming = incoming,
+                    keepingVariantIds = variantIdsWithMedia(current),
+                )
             val adapted = incoming.adaptingWeightUnitTo(existing)
             val gymIds = existing.gyms.map { it.id }.toSet()
             val exIds = existing.exercises.map { it.id }.toSet()
@@ -588,16 +678,22 @@ class GymStore(
             val bodyWeightIds = existing.bodyWeights.map { it.id }.toSet()
 
             val mergedPlans = existing.plans + incoming.plans.filter { it.id !in planIds }
-            val merged = existing.copy(
-                weightUnit = adapted.weightUnit,
-                gyms = existing.gyms + adapted.gyms.filter { it.id !in gymIds },
-                exercises = existing.exercises + incoming.exercises.filter { it.id !in exIds },
-                variants = existing.variants + incoming.variants.filter { it.id !in varIds }.map { it.normalized() },
-                plans = mergedPlans,
-                sessions = existing.sessions + incoming.sessions.filter { it.id !in sessionIds },
-                bodyWeights = (existing.bodyWeights + incoming.bodyWeights.filter { it.id !in bodyWeightIds })
-                    .sortedBy { it.measuredAt },
-            )
+            val merged =
+                existing.copy(
+                    weightUnit = adapted.weightUnit,
+                    gyms = existing.gyms + adapted.gyms.filter { it.id !in gymIds },
+                    exercises = existing.exercises + incoming.exercises.filter { it.id !in exIds },
+                    variants =
+                        existing.variants +
+                            incoming.variants.filter { it.id !in varIds }.map { it.normalized() },
+                    plans = mergedPlans,
+                    sessions =
+                        existing.sessions + incoming.sessions.filter { it.id !in sessionIds },
+                    bodyWeights =
+                        (existing.bodyWeights +
+                                incoming.bodyWeights.filter { it.id !in bodyWeightIds })
+                            .sortedBy { it.measuredAt },
+                )
             current.copy(
                 snapshot = merged,
                 activePlanId = current.activePlanId ?: mergedPlans.newest?.id,
@@ -606,11 +702,16 @@ class GymStore(
     }
 
     private fun List<Gym>.withoutPlatesOf(variantIds: Set<UUID>): List<Gym> = map { gym ->
-        gym.copy(plateSetAssignments = gym.plateSetAssignments.filterNot { it.variantId in variantIds })
+        gym.copy(
+            plateSetAssignments = gym.plateSetAssignments.filterNot { it.variantId in variantIds }
+        )
     }
 
     /** [change] is reported after the new state was saved. */
-    private fun updateState(change: GymStoreChange? = null, transform: (GymStoreState) -> GymStoreState) {
+    private fun updateState(
+        change: GymStoreChange? = null,
+        transform: (GymStoreState) -> GymStoreState,
+    ) {
         // After a failed load the state is empty, and saving it would replace the stored data.
         if (_state.value.loadFailure != null) return
         val next = transform(_state.value)
@@ -623,8 +724,9 @@ class GymStore(
                     activePlanId = next.activePlanId?.toString(),
                     hasRequestedNotificationPermission = next.hasRequestedNotificationPermission,
                     localMediaByVariant = next.localMediaByVariant.mapKeys { it.key.toString() },
-                    offeredStandardExerciseIds = next.offeredStandardExerciseIds.map { it.toString() },
-                ),
+                    offeredStandardExerciseIds =
+                        next.offeredStandardExerciseIds.map { it.toString() },
+                )
             )
             _state.value = next.copy(lastError = null)
         } catch (e: Exception) {
@@ -634,9 +736,10 @@ class GymStore(
         change?.let { onChange?.invoke(it) }
     }
 
-    private fun parseUuidOrNull(raw: String): UUID? = try {
-        UUID.fromString(raw)
-    } catch (_: Exception) {
-        null
-    }
+    private fun parseUuidOrNull(raw: String): UUID? =
+        try {
+            UUID.fromString(raw)
+        } catch (_: Exception) {
+            null
+        }
 }

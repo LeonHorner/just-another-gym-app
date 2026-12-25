@@ -21,6 +21,8 @@ import at.leonhorner.justanothergymapp.training.ExerciseReorderLayout
 import at.leonhorner.justanothergymapp.training.PillBounds
 import at.leonhorner.justanothergymapp.training.RestTimerState
 import at.leonhorner.justanothergymapp.ui.training.SetTableLayout
+import java.io.File
+import java.time.Instant
 import java.util.Locale
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -32,15 +34,15 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
-import java.io.File
-import java.time.Instant
 
-/** Changing a running workout: carried weights, removing and reordering exercises. The plan never changes. */
+/**
+ * Changing a running workout: carried weights, removing and reordering exercises. The plan never
+ * changes.
+ */
 class ActiveWorkoutEditingTests {
     private val fixedNow = Instant.parse("2026-12-22T10:00:00Z")
 
-    @TempDir
-    lateinit var tempDir: File
+    @TempDir lateinit var tempDir: File
     private lateinit var store: GymStore
 
     @BeforeEach
@@ -57,29 +59,56 @@ class ActiveWorkoutEditingTests {
     ): ActiveWorkoutController {
         val planExercises = supersetGroups.mapIndexed { index, group ->
             val exercise = store.saveExercise(Exercise(name = "Exercise $index"))
-            val variant = store.saveVariant(
-                Variant(exerciseId = exercise.id, gymAvailability = GymAvailability.allGyms, equipment = "Barbell", weightStep = 2.5),
-            )
+            val variant =
+                store.saveVariant(
+                    Variant(
+                        exerciseId = exercise.id,
+                        gymAvailability = GymAvailability.allGyms,
+                        equipment = "Barbell",
+                        weightStep = 2.5,
+                    )
+                )
             if (lastWeight != null) {
                 store.saveSession(
                     WorkoutSession(
                         startedAt = fixedNow.minusSeconds(86_400),
                         durationSeconds = 1800,
-                        exercises = listOf(
-                            SessionExercise(variant.id, sets = List(sets) { WorkoutSet(SetType.working, lastWeight, 8) }),
-                        ),
-                    ),
+                        exercises =
+                            listOf(
+                                SessionExercise(
+                                    variant.id,
+                                    sets =
+                                        List(sets) { WorkoutSet(SetType.working, lastWeight, 8) },
+                                )
+                            ),
+                    )
                 )
             }
-            PlanExercise(exerciseId = exercise.id, sets = sets, repRange = RepRange(8, 12), supersetGroup = group)
+            PlanExercise(
+                exerciseId = exercise.id,
+                sets = sets,
+                repRange = RepRange(8, 12),
+                supersetGroup = group,
+            )
         }
         val day = TrainingDay(name = "Day", exercises = planExercises)
-        return ActiveWorkoutController.startPlanDay(day, PlanVersion(createdAt = fixedNow).id, gymId, store)
+        return ActiveWorkoutController.startPlanDay(
+            day,
+            PlanVersion(createdAt = fixedNow).id,
+            gymId,
+            store,
+        )
     }
 
-    private val ActiveWorkoutController.exercises get() = state.value.exercises
-    private val ActiveWorkoutController.supersetGroups get() = exercises.map { it.supersetGroup }
-    private fun ActiveWorkoutController.weights(exercise: Int = 0) = exercises[exercise].sets.map { it.weight }
+    private val ActiveWorkoutController.exercises
+        get() = state.value.exercises
+
+    private val ActiveWorkoutController.supersetGroups
+        get() = exercises.map { it.supersetGroup }
+
+    private fun ActiveWorkoutController.weights(exercise: Int = 0) =
+        exercises[exercise].sets.map { it.weight }
+
     private fun ActiveWorkoutController.enter(set: Int, weight: Double, log: Boolean) =
         updateSet(0, set, weight, reps = 10, rir = null, confirmCheckOff = log, store = store)
 
@@ -92,19 +121,29 @@ class ActiveWorkoutEditingTests {
 
         val controller = startWorkout(exerciseCount = 1, lastWeight = 80.0, gymId = gym.id)
 
-        val shown = controller.weights().map { AppFormatting.formatWeight(it, unit = WeightUnit.lb, locale = Locale.US) }
+        val shown =
+            controller.weights().map {
+                AppFormatting.formatWeight(it, unit = WeightUnit.lb, locale = Locale.US)
+            }
         assertEquals(listOf("175 lb", "175 lb"), shown)
-        assertEquals(80.0, store.state.value.snapshot.sessions.single().exercises.single().sets.first().weight)
-        assertEquals(listOf(80.0, 80.0), startWorkout(exerciseCount = 1, lastWeight = 80.0).weights())
+        assertEquals(
+            80.0,
+            store.state.value.snapshot.sessions.single().exercises.single().sets.first().weight,
+        )
+        assertEquals(
+            listOf(80.0, 80.0),
+            startWorkout(exerciseCount = 1, lastWeight = 80.0).weights(),
+        )
     }
 
     // Discarding from the finish dialog
 
     @Test
     fun aCompletedPlanWorkoutCanBeDiscardedAgainAfterSomethingWasAdded() {
-        fun completedWorkout() = startWorkout(exerciseCount = 1, sets = 1, lastWeight = 60.0).apply {
-            enter(set = 0, weight = 60.0, log = true)
-        }
+        fun completedWorkout() =
+            startWorkout(exerciseCount = 1, sets = 1, lastWeight = 60.0).apply {
+                enter(set = 0, weight = 60.0, log = true)
+            }
         val added = store.saveExercise(Exercise(name = "Added"))
 
         val withSet = completedWorkout()
@@ -122,10 +161,20 @@ class ActiveWorkoutEditingTests {
     @Test
     fun aFreeWorkoutCanAlwaysBeDiscarded() {
         val exercise = store.saveExercise(Exercise(name = "Added"))
-        store.saveVariant(Variant(exerciseId = exercise.id, gymAvailability = GymAvailability.allGyms, equipment = "Barbell", weightStep = 2.5))
-        val controller = ActiveWorkoutController.startFreeWorkout("Free", gymId = null, store = store)
+        store.saveVariant(
+            Variant(
+                exerciseId = exercise.id,
+                gymAvailability = GymAvailability.allGyms,
+                equipment = "Barbell",
+                weightStep = 2.5,
+            )
+        )
+        val controller =
+            ActiveWorkoutController.startFreeWorkout("Free", gymId = null, store = store)
         controller.addExerciseToSession(exercise.id, store)
-        controller.exercises[0].sets.indices.forEach { controller.enter(set = it, weight = 60.0, log = true) }
+        controller.exercises[0].sets.indices.forEach {
+            controller.enter(set = it, weight = 60.0, log = true)
+        }
 
         assertTrue(controller.state.value.allPlannedSetsCompleted)
         assertTrue(controller.state.value.canDiscard)
@@ -259,7 +308,11 @@ class ActiveWorkoutEditingTests {
 
     @ParameterizedTest
     @CsvSource("1,0,1", "1,2,1", "1,1,2", "2,2,1")
-    fun removalKeepsTheSelectionOrFocusesANeighbor(selected: Int, removed: Int, expectedOriginalIndex: Int) {
+    fun removalKeepsTheSelectionOrFocusesANeighbor(
+        selected: Int,
+        removed: Int,
+        expectedOriginalIndex: Int,
+    ) {
         val controller = startWorkout(exerciseCount = 3)
         val ids = controller.exercises.map { it.id }
         controller.selectExercise(selected)
@@ -319,9 +372,13 @@ class ActiveWorkoutEditingTests {
 
     @Test
     fun aSupersetInTheMiddleOfAWorkoutContinuesTheNumbering() {
-        val controller = startWorkout(exerciseCount = 5, supersetGroups = listOf(null, null, 1, 1, null))
+        val controller =
+            startWorkout(exerciseCount = 5, supersetGroups = listOf(null, null, 1, 1, null))
 
-        assertEquals(listOf("1", "2", "3A", "3B", "4"), controller.exercises.indices.map(controller::pillLabel))
+        assertEquals(
+            listOf("1", "2", "3A", "3B", "4"),
+            controller.exercises.indices.map(controller::pillLabel),
+        )
     }
 
     @Test
@@ -398,7 +455,11 @@ class ActiveWorkoutEditingTests {
     /** Three pills of width 100 with a gap of 8: centers at 50, 158 and 266. */
     @ParameterizedTest
     @CsvSource("0,0,0", "0,58,0", "0,59,1", "0,167,2", "2,-58,2", "2,-59,1", "2,-400,0")
-    fun draggedPillTakesASlotOnceItsLeadingEdgePassesTheCenter(source: Int, translation: Float, target: Int) {
+    fun draggedPillTakesASlotOnceItsLeadingEdgePassesTheCenter(
+        source: Int,
+        translation: Float,
+        target: Int,
+    ) {
         val pills = listOf(0f, 108f, 216f).map { PillBounds(it, it + 100f) }
 
         assertEquals(target, ExerciseReorderLayout.targetIndex(source, translation, pills))
@@ -406,8 +467,26 @@ class ActiveWorkoutEditingTests {
 
     @Test
     fun onlyPillsBetweenSourceAndTargetMoveAside() {
-        val right = (0..3).map { ExerciseReorderLayout.displacement(it, source = 0, target = 2, draggedWidth = 100f, spacing = 8f) }
-        val left = (0..3).map { ExerciseReorderLayout.displacement(it, source = 3, target = 2, draggedWidth = 100f, spacing = 8f) }
+        val right =
+            (0..3).map {
+                ExerciseReorderLayout.displacement(
+                    it,
+                    source = 0,
+                    target = 2,
+                    draggedWidth = 100f,
+                    spacing = 8f,
+                )
+            }
+        val left =
+            (0..3).map {
+                ExerciseReorderLayout.displacement(
+                    it,
+                    source = 3,
+                    target = 2,
+                    draggedWidth = 100f,
+                    spacing = 8f,
+                )
+            }
 
         assertEquals(listOf(0f, -108f, -108f, 0f), right)
         assertEquals(listOf(0f, 0f, 108f, 0f), left)
@@ -415,7 +494,8 @@ class ActiveWorkoutEditingTests {
 
     // Comparison with the plan
 
-    private fun ActiveWorkoutController.layout() = workoutLayout().map { Triple(it.planIndex, it.workingSets, it.hasLoggedWorkingSet) }
+    private fun ActiveWorkoutController.layout() =
+        workoutLayout().map { Triple(it.planIndex, it.workingSets, it.hasLoggedWorkingSet) }
 
     @Test
     fun theLayoutKeepsTheOriginOfMovedSubstitutedAndAddedExercises() {
@@ -428,13 +508,14 @@ class ActiveWorkoutEditingTests {
         controller.addExerciseToSession(other.id, store)
         controller.moveExercise(3, 0)
 
-        val expected = listOf(
-            Triple(2, 3, false),
-            Triple(0, 1, true),
-            Triple(0, 2, false),
-            Triple(1, 3, false),
-            Triple(null, 3, false),
-        )
+        val expected =
+            listOf(
+                Triple(2, 3, false),
+                Triple(0, 1, true),
+                Triple(0, 2, false),
+                Triple(1, 3, false),
+                Triple(null, 3, false),
+            )
         assertEquals(expected, controller.layout())
     }
 
@@ -461,8 +542,18 @@ class ActiveWorkoutEditingTests {
     // Set table
 
     @ParameterizedTest
-    @CsvSource("300,220,80,PreviousInColumn", "300,221,80,PreviousBelow", "300,300,80,PreviousBelow", "300,301,80,Stacked")
-    fun setTableUsesTheFirstLayoutThatShowsEveryValue(available: Float, cells: Float, previous: Float, expected: SetTableLayout) {
+    @CsvSource(
+        "300,220,80,PreviousInColumn",
+        "300,221,80,PreviousBelow",
+        "300,300,80,PreviousBelow",
+        "300,301,80,Stacked",
+    )
+    fun setTableUsesTheFirstLayoutThatShowsEveryValue(
+        available: Float,
+        cells: Float,
+        previous: Float,
+        expected: SetTableLayout,
+    ) {
         assertEquals(expected, SetTableLayout.choose(available, cells, previous))
     }
 }

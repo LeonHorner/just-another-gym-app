@@ -64,13 +64,17 @@ public struct BackupDocument: Codable, Sendable, Equatable {
         formatVersion = try container.decode(Int.self, forKey: .formatVersion)
         exportedAt = try container.decode(Date.self, forKey: .exportedAt)
         weightUnit = try container.decode(WeightUnit.self, forKey: .weightUnit)
-        defaultWeightUnit = try container.decodeIfPresent(WeightUnit.self, forKey: .defaultWeightUnit)
+        defaultWeightUnit = try container.decodeIfPresent(
+            WeightUnit.self,
+            forKey: .defaultWeightUnit
+        )
         gyms = try container.decodeIfPresent([Gym].self, forKey: .gyms) ?? []
         exercises = try container.decodeIfPresent([Exercise].self, forKey: .exercises) ?? []
         variants = try container.decodeIfPresent([Variant].self, forKey: .variants) ?? []
         plans = try container.decodeIfPresent([Plan].self, forKey: .plans) ?? []
         sessions = try container.decodeIfPresent([WorkoutSession].self, forKey: .sessions) ?? []
-        bodyWeights = try container.decodeIfPresent([BodyWeightEntry].self, forKey: .bodyWeights) ?? []
+        bodyWeights =
+            try container.decodeIfPresent([BodyWeightEntry].self, forKey: .bodyWeights) ?? []
     }
 
     /// Converts this document into a `GymDataSnapshot`.
@@ -132,12 +136,14 @@ public struct BackupMergePreview: Sendable, Equatable {
     public var warnings: [String]
 
     public var totalAdditions: Int {
-        addedGyms.count + addedExercises.count + addedVariants.count + addedPlans.count + addedSessions.count
+        addedGyms.count + addedExercises.count + addedVariants.count + addedPlans.count
+            + addedSessions.count
             + addedBodyWeights.count
     }
 
     public var totalSkipped: Int {
-        skippedGymCount + skippedExerciseCount + skippedVariantCount + skippedPlanCount + skippedSessionCount
+        skippedGymCount + skippedExerciseCount + skippedVariantCount + skippedPlanCount
+            + skippedSessionCount
             + skippedBodyWeightCount
     }
 }
@@ -170,7 +176,8 @@ public enum BackupCodec {
     }
 
     /// Encodes a `BackupDocument` with UTC ISO 8601 dates.
-    public static func encode(_ document: BackupDocument, prettyPrinted: Bool = true) throws -> Data {
+    public static func encode(_ document: BackupDocument, prettyPrinted: Bool = true) throws -> Data
+    {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
@@ -232,11 +239,12 @@ public enum BackupCodec {
         keepingVariantIds: Set<UUID> = []
     ) throws -> BackupMergePreview {
         let document = try decode(data)
-        let existing = standardExercises?.importBase(
-            existing: current,
-            incoming: document.snapshot,
-            keepingVariantIds: keepingVariantIds
-        ) ?? current
+        let existing =
+            standardExercises?.importBase(
+                existing: current,
+                incoming: document.snapshot,
+                keepingVariantIds: keepingVariantIds
+            ) ?? current
 
         let existingGymIDs = Set(existing.gyms.map(\.id))
         let existingExerciseIDs = Set(existing.exercises.map(\.id))
@@ -250,7 +258,9 @@ public enum BackupCodec {
         let addedVariants = document.variants.filter { !existingVariantIDs.contains($0.id) }
         let addedPlans = document.plans.filter { !existingPlanIDs.contains($0.id) }
         let addedSessions = document.sessions.filter { !existingSessionIDs.contains($0.id) }
-        let addedBodyWeights = document.bodyWeights.filter { !existingBodyWeightIDs.contains($0.id) }
+        let addedBodyWeights = document.bodyWeights.filter {
+            !existingBodyWeightIDs.contains($0.id)
+        }
 
         return BackupMergePreview(
             document: document,

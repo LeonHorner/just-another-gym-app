@@ -41,26 +41,37 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "en-rUS-w393dp-h852dp-xhdpi")
 class PlansScreenUiTests {
-    @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @get:Rule
-    val folder = TemporaryFolder()
+    @get:Rule val folder = TemporaryFolder()
 
     private lateinit var store: GymStore
     private lateinit var summer: Plan
     private lateinit var winter: Plan
 
-    private val state get() = store.state.value
+    private val state
+        get() = store.state.value
 
     @Before
     fun showInactivePlan() {
-        store = GymStore(GymLocalStorage(folder.root), LocalMediaStorage(folder.root), { Instant.ofEpochSecond(1_800_000_000) })
+        store =
+            GymStore(
+                GymLocalStorage(folder.root),
+                LocalMediaStorage(folder.root),
+                { Instant.ofEpochSecond(1_800_000_000) },
+            )
         summer = store.createPlan("Summer", version("Beach day"))
         winter = store.createPlan("Winter", version("Snow day"))
-        val manager = ActiveWorkoutSessionManager(compose.activity, store, ActiveWorkoutDraftStore(File(folder.root, "draft.json")))
+        val manager =
+            ActiveWorkoutSessionManager(
+                compose.activity,
+                store,
+                ActiveWorkoutDraftStore(File(folder.root, "draft.json")),
+            )
         compose.setContent {
-            JustAnotherGymAppTheme { AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager) }
+            JustAnotherGymAppTheme {
+                AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager)
+            }
         }
         compose.onNodeWithText("Plans").performClick()
         compose.onNodeWithText("All plans").performClick()
@@ -68,7 +79,8 @@ class PlansScreenUiTests {
         compose.waitForIdle()
     }
 
-    private fun version(day: String) = PlanVersion(createdAt = store.now(), days = listOf(TrainingDay(name = day)))
+    private fun version(day: String) =
+        PlanVersion(createdAt = store.now(), days = listOf(TrainingDay(name = day)))
 
     @Test
     fun showingAPlanDoesNotActivateIt() {
@@ -140,7 +152,9 @@ class PlansScreenUiTests {
 
     /** Back to the plans tab, where the card of the active plan is. */
     private fun closeAllPlans() {
-        while (compose.onAllNodesWithContentDescription("Close").fetchSemanticsNodes().isNotEmpty()) {
+        while (
+            compose.onAllNodesWithContentDescription("Close").fetchSemanticsNodes().isNotEmpty()
+        ) {
             compose.onAllNodesWithContentDescription("Close").onLast().performClick()
             compose.waitForIdle()
         }

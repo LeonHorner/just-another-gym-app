@@ -9,14 +9,14 @@ import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WorkoutEnergyEstimate
 import at.leonhorner.justanothergymapp.core.model.WorkoutEnergyEstimator
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
 
 class BodyWeightTests {
     private val now = Instant.parse("2026-12-24T08:00:00Z")
@@ -51,7 +51,8 @@ class BodyWeightTests {
     @Test
     fun workoutUsesTheWeightMeasuredClosestToItsEnd() {
         val entries = listOf(entry(10, 80.0), entry(5, 79.0), entry(1, 78.0))
-        fun weight(daysAgo: Long) = BodyWeightLog.entryForWorkout(now.minus(Duration.ofDays(daysAgo)), entries)?.weight
+        fun weight(daysAgo: Long) =
+            BodyWeightLog.entryForWorkout(now.minus(Duration.ofDays(daysAgo)), entries)?.weight
         assertEquals(listOf(79.0, 79.0, 78.0, 80.0), listOf(5L, 4L, 2L, 20L).map(::weight))
         assertNull(BodyWeightLog.entryForWorkout(now, emptyList()))
     }
@@ -71,8 +72,18 @@ class BodyWeightTests {
     }
 
     @ParameterizedTest
-    @CsvSource("3600, 80, 200", "2700, 80, 150", "3600, 20, 50", "3600, 500, 1250", "3599, 78.2, 195")
-    fun estimatesActiveCaloriesFromDurationAndBodyWeight(seconds: Int, weight: Double, expected: Int) {
+    @CsvSource(
+        "3600, 80, 200",
+        "2700, 80, 150",
+        "3600, 20, 50",
+        "3600, 500, 1250",
+        "3599, 78.2, 195",
+    )
+    fun estimatesActiveCaloriesFromDurationAndBodyWeight(
+        seconds: Int,
+        weight: Double,
+        expected: Int,
+    ) {
         assertEquals(expected, WorkoutEnergyEstimator.activeKilocalories(seconds, weight))
     }
 
@@ -88,8 +99,19 @@ class BodyWeightTests {
     }
 
     @ParameterizedTest
-    @CsvSource("absolute,60,", "bodyweight,,80", "added,20,100", "added,,80", "assisted,25,55", "assisted,90,0")
-    fun totalLoadContainsTheBodyOnlyWhereItIsMoved(kind: WeightKind, logged: Double?, expected: Double?) {
+    @CsvSource(
+        "absolute,60,",
+        "bodyweight,,80",
+        "added,20,100",
+        "added,,80",
+        "assisted,25,55",
+        "assisted,90,0",
+    )
+    fun totalLoadContainsTheBodyOnlyWhereItIsMoved(
+        kind: WeightKind,
+        logged: Double?,
+        expected: Double?,
+    ) {
         assertEquals(expected, BodyWeightLog.totalLoad(kind, logged, bodyWeight = 80.0))
     }
 
@@ -105,16 +127,20 @@ class BodyWeightTests {
         assertEquals(listOf(fromHealth), preview.addedBodyWeights)
         assertEquals(1, preview.totalAdditions)
         assertEquals(1, preview.totalSkipped)
-        assertEquals(listOf(70.0, 78.5), BackupCodec.applyImport(preview, existing).bodyWeights.map { it.weight })
+        assertEquals(
+            listOf(70.0, 78.5),
+            BackupCodec.applyImport(preview, existing).bodyWeights.map { it.weight },
+        )
     }
 
     @Test
     fun convertsBodyWeightsOfABackupInPounds() {
         val id = UUID.fromString("66666666-6666-6666-6666-666666666666")
-        val decoded = BackupCodec.decode(
-            """{"formatVersion":1,"exportedAt":"2026-12-24T08:00:00Z","weightUnit":"lb",
-            "bodyWeights":[{"id":"$id","measuredAt":"2026-12-24T07:00:00Z","weight":100}]}""",
-        )
+        val decoded =
+            BackupCodec.decode(
+                """{"formatVersion":1,"exportedAt":"2026-12-24T08:00:00Z","weightUnit":"lb",
+            "bodyWeights":[{"id":"$id","measuredAt":"2026-12-24T07:00:00Z","weight":100}]}"""
+            )
         assertEquals(45.359237, decoded.bodyWeights.single().weight, 1e-9)
     }
 }

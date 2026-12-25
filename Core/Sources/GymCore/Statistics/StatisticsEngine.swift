@@ -165,7 +165,8 @@ public enum StatisticsEngine {
         now: Date,
         calendar: Calendar
     ) -> [MuscleVolume] {
-        guard let windowStart = calendar.date(byAdding: .day, value: -period.dayCount, to: now) else {
+        guard let windowStart = calendar.date(byAdding: .day, value: -period.dayCount, to: now)
+        else {
             return []
         }
         // Stored data can repeat an id after an import by an earlier version. The first entry
@@ -203,7 +204,8 @@ public enum StatisticsEngine {
                     let current = totalsByMuscle[muscle] ?? (0, 0)
                     totalsByMuscle[muscle] = (current.sets + setCount, current.tonnage + setTonnage)
                 }
-                for muscle in exercise.secondaryMuscles where !exercise.primaryMuscles.contains(muscle) {
+                for muscle in exercise.secondaryMuscles
+                where !exercise.primaryMuscles.contains(muscle) {
                     let current = totalsByMuscle[muscle] ?? (0, 0)
                     totalsByMuscle[muscle] = (
                         current.sets + setCount * 0.5,
@@ -214,7 +216,8 @@ public enum StatisticsEngine {
         }
 
         let weeks = period.weekCount
-        return totalsByMuscle
+        return
+            totalsByMuscle
             .map { muscle, totals in
                 MuscleVolume(
                     muscle: muscle,
@@ -321,7 +324,8 @@ public enum StatisticsEngine {
 
         let todayStart = calendar.startOfDay(for: now)
         let recencies: [DayRecency] = (activePlanVersion?.days ?? []).map { day in
-            let lastSession = sessions
+            let lastSession =
+                sessions
                 .filter { $0.trainingDayId == day.id && $0.startedAt <= now }
                 .max { $0.startedAt < $1.startedAt }
             let daysSince: Int? = lastSession.flatMap { session in
@@ -378,7 +382,8 @@ public enum StatisticsEngine {
         return result
     }
 
-    private static func bestSetByEstimated1RM(in sets: [WorkoutSet]) -> (weight: Double, reps: Int)? {
+    private static func bestSetByEstimated1RM(in sets: [WorkoutSet]) -> (weight: Double, reps: Int)?
+    {
         var best: (weight: Double, reps: Int, e1rm: Double)?
         for set in sets {
             guard let reps = set.reps, reps > 0 else { continue }
@@ -386,7 +391,8 @@ public enum StatisticsEngine {
             let score = estimated1RM(weight: weight, reps: reps)
             if let current = best {
                 if score > current.e1rm + WeightMath.epsilon
-                    || (WeightMath.areEqual(score, current.e1rm) && weight > current.weight + WeightMath.epsilon)
+                    || (WeightMath.areEqual(score, current.e1rm)
+                        && weight > current.weight + WeightMath.epsilon)
                 {
                     best = (weight, reps, score)
                 }

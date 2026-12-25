@@ -56,7 +56,8 @@ struct SessionEditing: Equatable {
         if changed {
             for index in draft.exercises.indices {
                 draft.exercises[index].sets.removeAll {
-                    $0.weight == nil && $0.reps == nil && $0.distanceMeters == nil && $0.durationSeconds == nil
+                    $0.weight == nil && $0.reps == nil && $0.distanceMeters == nil
+                        && $0.durationSeconds == nil
                 }
             }
             draft.exercises.removeAll { $0.sets.isEmpty && ($0.note ?? "").isEmpty }

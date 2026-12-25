@@ -68,9 +68,11 @@ struct BodyWeightHistoryView: View {
                 Text(AppFormatting.formatWeight(latest.weight, unit: store.weightUnit))
                     .font(.title.bold())
                 if let change = BodyWeightLog.change(in: entries, period: period, now: now) {
-                    Text(AppFormatting.formatWeightChange(change, in: period, unit: store.weightUnit))
-                        .font(.caption)
-                        .foregroundStyle(.secondaryText)
+                    Text(
+                        AppFormatting.formatWeightChange(change, in: period, unit: store.weightUnit)
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondaryText)
                 }
             }
             Picker(String(appLocalized: "Period"), selection: $period) {
@@ -99,7 +101,13 @@ struct BodyWeightHistoryView: View {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(AppFormatting.formatDate(entry.measuredAt, date: .abbreviated, time: .omitted))
+                    Text(
+                        AppFormatting.formatDate(
+                            entry.measuredAt,
+                            date: .abbreviated,
+                            time: .omitted
+                        )
+                    )
                     Text(caption(entry))
                         .font(.caption)
                         .foregroundStyle(.secondaryText)
@@ -121,13 +129,17 @@ struct BodyWeightHistoryView: View {
 
     private func caption(_ entry: BodyWeightEntry) -> String {
         let time = AppFormatting.formatDate(entry.measuredAt, date: .omitted, time: .shortened)
-        return entry.source == .health ? "\(time) · \(String(appLocalized: "from Apple Health"))" : time
+        return entry.source == .health
+            ? "\(time) · \(String(appLocalized: "from Apple Health"))" : time
     }
 
     private func chartDescription(_ shown: [BodyWeightEntry]) -> String {
         let weights = shown.map(\.weight)
         let lowest = AppFormatting.formatWeight(weights.min(), unit: store.weightUnit)
         let highest = AppFormatting.formatWeight(weights.max(), unit: store.weightUnit)
-        return String(appLocalized: "Body weight chart with \(shown.count) entries, from \(lowest) to \(highest)")
+        return String(
+            appLocalized:
+                "Body weight chart with \(shown.count) entries, from \(lowest) to \(highest)"
+        )
     }
 }

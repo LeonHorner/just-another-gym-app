@@ -35,7 +35,8 @@ public struct Gym: Codable, Sendable, Equatable, Identifiable, Hashable {
         plateSets = try container.decodeIfPresent([PlateSet].self, forKey: .plateSets) ?? []
         defaultPlateSetId = try container.decodeIfPresent(UUID.self, forKey: .defaultPlateSetId)
         plateSetAssignments =
-            try container.decodeIfPresent([PlateSetAssignment].self, forKey: .plateSetAssignments) ?? []
+            try container.decodeIfPresent([PlateSetAssignment].self, forKey: .plateSetAssignments)
+            ?? []
     }
 }
 
@@ -67,7 +68,8 @@ public struct Exercise: Codable, Sendable, Equatable, Identifiable, Hashable {
         id = try container.decode(UUID.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
         primaryMuscles = try container.decodeIfPresent([String].self, forKey: .primaryMuscles) ?? []
-        secondaryMuscles = try container.decodeIfPresent([String].self, forKey: .secondaryMuscles) ?? []
+        secondaryMuscles =
+            try container.decodeIfPresent([String].self, forKey: .secondaryMuscles) ?? []
         description = try container.decodeIfPresent(String.self, forKey: .description) ?? ""
     }
 }
@@ -195,7 +197,8 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
     }
 
     /// Computes the derived machine/plate setting from a logged net weight when `baseWeight` is configured.
-    public func machineLoadBreakdown(forLoggedWeight loggedWeight: Double?) -> MachineLoadBreakdown? {
+    public func machineLoadBreakdown(forLoggedWeight loggedWeight: Double?) -> MachineLoadBreakdown?
+    {
         guard
             weightKind != .bodyweight,
             let base = Self.normalizeBaseWeight(baseWeight),
@@ -268,13 +271,16 @@ public enum VariantResolver {
         let uses = sessions.compactMap { session in
             session.exercises
                 .last { matchingIds.contains($0.variantId) && !$0.sets.isEmpty }
-                .map { (variantId: $0.variantId, dayId: session.trainingDayId, date: session.startedAt) }
+                .map {
+                    (variantId: $0.variantId, dayId: session.trainingDayId, date: session.startedAt)
+                }
         }
         let sameDayUses = uses.filter { $0.dayId != nil && $0.dayId == trainingDayId }
         if let lastUse = (sameDayUses.isEmpty ? uses : sameDayUses).max(by: { $0.date < $1.date }) {
             return matching.first { $0.id == lastUse.variantId }
         }
-        return matching.first { gymId != nil && $0.gymAvailability == .selectedGyms } ?? matching.first
+        return matching.first { gymId != nil && $0.gymAvailability == .selectedGyms }
+            ?? matching.first
     }
 
     /// Returns variants of `exerciseId` that are *not* yet available in `gymId`, so the UI can offer adoption.

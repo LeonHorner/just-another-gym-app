@@ -16,7 +16,12 @@ struct PlateSetEditorView: View {
     private let isNew: Bool
 
     /// - Parameter gym: The gym the plate set belongs to.
-    init(gym: Gym, plateSet: PlateSet?, unit: WeightUnit, onSaved: @escaping (PlateSet) -> Void = { _ in }) {
+    init(
+        gym: Gym,
+        plateSet: PlateSet?,
+        unit: WeightUnit,
+        onSaved: @escaping (PlateSet) -> Void = { _ in }
+    ) {
         gymId = gym.id
         self.unit = unit
         self.onSaved = onSaved
@@ -56,13 +61,16 @@ struct PlateSetEditorView: View {
             } footer: {
                 Text(
                     String(
-                        appLocalized: "Remove what this area does not have. The count means single plates; leave it empty if there are always enough."
+                        appLocalized:
+                            "Remove what this area does not have. The count means single plates; leave it empty if there are always enough."
                     )
                 )
             }
         }
         .dismissibleKeyboard()
-        .navigationTitle(isNew ? String(appLocalized: "New plate set") : String(appLocalized: "Edit plate set"))
+        .navigationTitle(
+            isNew ? String(appLocalized: "New plate set") : String(appLocalized: "Edit plate set")
+        )
         .navigationBarTitleDisplayMode(.inline)
         .confirmsDiscardingChanges(form != originalForm, showsBackButton: true) {
             dismiss()
@@ -99,7 +107,9 @@ struct PlateSetEditorView: View {
                     .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel(String(appLocalized: "Remove weight \(entry.wrappedValue.weightText)"))
+            .accessibilityLabel(
+                String(appLocalized: "Remove weight \(entry.wrappedValue.weightText)")
+            )
         }
     }
 

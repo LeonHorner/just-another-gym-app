@@ -5,11 +5,17 @@ import Testing
 
 @Suite("Set input")
 struct SetInputRulesTests {
-    private func type(_ keys: String, into text: String, replaces: Bool, maxDigits: Int = 4) -> String {
+    private func type(_ keys: String, into text: String, replaces: Bool, maxDigits: Int = 4)
+        -> String
+    {
         var text = text
         for (index, key) in keys.enumerated() {
             text = SetInputRules.text(
-                after: String(key), in: text, replaces: replaces && index == 0, maxDigits: maxDigits, decimalSeparator: ","
+                after: String(key),
+                in: text,
+                replaces: replaces && index == 0,
+                maxDigits: maxDigits,
+                decimalSeparator: ","
             )
         }
         return text

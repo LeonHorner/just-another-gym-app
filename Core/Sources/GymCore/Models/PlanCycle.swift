@@ -94,16 +94,27 @@ public enum PlanCycle {
         return PlanCycleStatus(
             number: progress.number,
             trainedDayIds: progress.trained.intersection(latestIds),
-            skippedDayIds: Set(progress.skips.map(\.trainingDayId)).subtracting(progress.trained).intersection(latestIds),
+            skippedDayIds: Set(progress.skips.map(\.trainingDayId)).subtracting(progress.trained)
+                .intersection(latestIds),
             totalDayCount: latest.days.count,
-            nextDay: nextOpenDay(in: latest.days, after: progress.lastDayId, finished: progress.finished) ?? firstDay,
-            undoableSkip: progress.undoableSkip.flatMap { latestIds.contains($0.trainingDayId) ? $0 : nil },
+            nextDay: nextOpenDay(
+                in: latest.days,
+                after: progress.lastDayId,
+                finished: progress.finished
+            ) ?? firstDay,
+            undoableSkip: progress.undoableSkip.flatMap {
+                latestIds.contains($0.trainingDayId) ? $0 : nil
+            },
             durationCycles: plan.durationCycles.flatMap { $0 >= 1 ? $0 : nil }
         )
     }
 
     /// First open day after the last finished one in the fixed order, starting over at the end.
-    private static func nextOpenDay(in days: [TrainingDay], after lastDayId: UUID?, finished: Set<UUID>) -> TrainingDay? {
+    private static func nextOpenDay(
+        in days: [TrainingDay],
+        after lastDayId: UUID?,
+        finished: Set<UUID>
+    ) -> TrainingDay? {
         let start = days.firstIndex { $0.id == lastDayId }.map { $0 + 1 } ?? 0
         return (days[start...] + days[..<start]).first { !finished.contains($0.id) }
     }
@@ -130,13 +141,28 @@ public enum PlanCycle {
         var events: [Event] = sessions.compactMap { session in
             guard
                 let dayId = session.trainingDayId,
-                let version = planVersion(containing: dayId, id: session.planVersionId, at: session.startedAt)
+                let version = planVersion(
+                    containing: dayId,
+                    id: session.planVersionId,
+                    at: session.startedAt
+                )
             else { return nil }
             return Event(date: session.startedAt, dayId: dayId, skip: nil, version: version)
         }
         events += plan.skippedDays.compactMap { skip in
-            guard let version = planVersion(containing: skip.trainingDayId, id: nil, at: skip.skippedAt) else { return nil }
-            return Event(date: skip.skippedAt, dayId: skip.trainingDayId, skip: skip, version: version)
+            guard
+                let version = planVersion(
+                    containing: skip.trainingDayId,
+                    id: nil,
+                    at: skip.skippedAt
+                )
+            else { return nil }
+            return Event(
+                date: skip.skippedAt,
+                dayId: skip.trainingDayId,
+                skip: skip,
+                version: version
+            )
         }
         return events.sorted { $0.date < $1.date }
     }
@@ -175,7 +201,9 @@ public enum PlanCycle {
 
         mutating func completeCycleIfNeeded(days: [TrainingDay]) {
             guard !finished.isEmpty, days.allSatisfy({ finished.contains($0.id) }) else { return }
-            completingSkip = skips.last { $0.trainingDayId == lastDayId && !trained.contains($0.trainingDayId) }
+            completingSkip = skips.last {
+                $0.trainingDayId == lastDayId && !trained.contains($0.trainingDayId)
+            }
             number += 1
             trained = []
             skips = []
