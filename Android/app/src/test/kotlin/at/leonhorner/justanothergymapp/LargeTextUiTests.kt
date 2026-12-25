@@ -178,7 +178,7 @@ class LargeTextUiTests {
     @Test
     fun theSettingsAreNotCutOff() {
         openTab("Mehr")
-        compose.onNodeWithText("Backup erstellen").assertExists()
+        compose.onNodeWithText("Backup importieren").assertExists()
         assertTextsAreWhole()
     }
 
