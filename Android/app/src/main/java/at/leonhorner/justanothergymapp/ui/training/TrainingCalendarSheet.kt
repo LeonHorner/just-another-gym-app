@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -171,6 +172,7 @@ fun TrainingCalendarSheet(
         ) {
             val maxDetailHeight = maxHeight / 2
             Column(modifier = Modifier.fillMaxSize()) {
+                if (tracksBodyWeight) Legend()
                 WeekdayRow(weekdayLabels)
                 HorizontalDivider()
                 LazyColumn(
@@ -237,6 +239,7 @@ fun TrainingCalendarSheet(
 
 const val CALENDAR_LIST_TAG = "calendar-list"
 const val CALENDAR_DAY_TAG = "calendar-day"
+const val CALENDAR_LEGEND_TAG = "calendar-legend"
 
 private const val MAX_VISIBLE_SESSIONS = 2
 
@@ -437,6 +440,37 @@ private fun SessionRows(
     }
 }
 
+/** Explains the dots. A screen reader names the meaning with each day instead. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Legend() {
+    FlowRow(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+                .clearAndSetSemantics { testTag = CALENDAR_LEGEND_TAG },
+        horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+    ) {
+        LegendEntry(stringResource(R.string.session_generic_title)) { TrainingDot(visible = true) }
+        LegendEntry(stringResource(R.string.body_weight_title)) { BodyWeightDot() }
+    }
+}
+
+@Composable
+private fun LegendEntry(text: String, dot: @Composable () -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        dot()
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 private fun WeekdayRow(labels: List<String>) {
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -563,13 +597,7 @@ private fun CalendarDay(
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             // An invisible dot keeps the height of days without anything logged.
             if (cell.hasSession || !cell.hasBodyWeight) TrainingDot(visible = cell.hasSession)
-            if (cell.hasBodyWeight) {
-                Box(
-                    Modifier.size(5.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary)
-                )
-            }
+            if (cell.hasBodyWeight) BodyWeightDot()
         }
     }
 }
@@ -585,4 +613,9 @@ private fun TrainingDot(visible: Boolean) {
                 .clip(CircleShape)
                 .background(if (visible) color else Color.Transparent)
     )
+}
+
+@Composable
+private fun BodyWeightDot() {
+    Box(Modifier.size(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
 }
