@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -94,8 +95,13 @@ class OtherGymVariantsUiTests {
             weightKind = WeightKind.bodyweight,
         )
 
+    /** The strip of exercises names the equipment too, but is selectable. */
+    private fun openVariantMenu() {
+        compose.onNode(hasText("Cable") and !isSelectable()).performClick()
+    }
+
     private fun chooseMachineOfSouth() {
-        compose.onNodeWithText("Cable").performClick()
+        openVariantMenu()
         compose.onNodeWithText("From other gyms").performClick()
         compose.onNode(hasText("South") and hasAnyAncestor(isDialog())).performClick()
         compose.waitForIdle()
@@ -108,7 +114,7 @@ class OtherGymVariantsUiTests {
     fun variantsOfOtherGymsAreOnlyBehindTheirOwnEntry() {
         startWorkout { _, south -> south }
 
-        compose.onNodeWithText("Cable").performClick()
+        openVariantMenu()
 
         compose
             .onNode(hasText("Machine", substring = true) and hasAnyAncestor(isPopup()))
@@ -120,7 +126,7 @@ class OtherGymVariantsUiTests {
     fun theEntryIsMissingWhenTheGymHasAllVariants() {
         startWorkout { north, _ -> north }
 
-        compose.onNodeWithText("Cable").performClick()
+        openVariantMenu()
 
         compose.onNode(hasText("Machine") and hasAnyAncestor(isPopup())).assertExists()
         compose.onNodeWithText("From other gyms").assertDoesNotExist()
