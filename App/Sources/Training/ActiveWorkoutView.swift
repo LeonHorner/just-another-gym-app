@@ -1069,7 +1069,9 @@ struct ActiveWorkoutView: View {
                 Spacer(minLength: 8)
                 removeSetButton(item: item, exerciseIndex: exerciseIndex)
             }
+            // The same as in a set row, so that the frame lines up with the set numbers.
             .padding(.horizontal, 6)
+            .padding(.vertical, 4)
         }
         .solidCardStyle()
     }
@@ -1150,7 +1152,7 @@ struct ActiveWorkoutView: View {
         Button {
             viewModel.addWorkingSet(exerciseIndex: exerciseIndex)
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Image(systemName: "plus")
                     .frame(minWidth: 34, minHeight: 34)
                     .overlay(
@@ -1160,6 +1162,7 @@ struct ActiveWorkoutView: View {
                                 style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])
                             )
                     )
+                    .frame(minWidth: 36)
                 Text(String(appLocalized: "Set"))
             }
             .font(.subheadline.weight(.semibold))
