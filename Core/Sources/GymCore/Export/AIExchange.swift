@@ -656,9 +656,10 @@ public enum AIPlanProposalValidator {
 
         let days: [TrainingDay] = proposal.days.enumerated().map { dayIndex, day in
             // Days with the same name are matched in their order, as in the diff.
-            let sameName = (current?.days ?? []).filter { normalize($0.name) == normalize(day.name) }
+            let dayName = normalize(day.name)
+            let sameName = (current?.days ?? []).filter { normalize($0.name) == dayName }
             let dayOccurrence = proposal.days.prefix(dayIndex)
-                .filter { normalize($0.name) == normalize(day.name) }.count
+                .filter { normalize($0.name) == dayName }.count
             let currentDay =
                 sameName.indices.contains(dayOccurrence) ? sameName[dayOccurrence] : nil
             var planExercises: [PlanExercise] = []
