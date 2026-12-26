@@ -216,7 +216,7 @@ class SuggestionSettingTests {
         controller.toggleCheckOff(0, 0, store)
         controller.enter(1, 80.0, 12, log = true)
 
-        controller.applyManualStagnationReset(0)
+        controller.applyManualStagnationReset(0, store)
 
         assertEquals(listOf(warmUp, 80.0 to 12, 80.0 to 9, 80.0 to 9), controller.values)
         assertFalse(controller.item.isStagnating)
@@ -228,7 +228,7 @@ class SuggestionSettingTests {
         val nearMax = listOf(12, 11, 11).map { WorkoutSet(SetType.working, 80.0, it) }
         val controller = startWorkout(nearMax, sessions = 3)
         controller.enter(0, 80.0, 5, log = true)
-        controller.applyManualStagnationReset(0)
+        controller.applyManualStagnationReset(0, store)
         assertEquals(listOf(80.0 to 5, 77.5 to 9, 77.5 to 9), controller.values)
 
         controller.enter(0, 80.0, 10, log = true)

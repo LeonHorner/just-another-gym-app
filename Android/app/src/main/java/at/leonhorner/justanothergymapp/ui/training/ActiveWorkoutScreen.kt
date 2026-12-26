@@ -653,7 +653,10 @@ fun ActiveWorkoutScreen(
                                                     ),
                                                 color = warningFg,
                                                 onApply = {
-                                                    controller.applyManualStagnationReset(pageIdx)
+                                                    controller.applyManualStagnationReset(
+                                                        pageIdx,
+                                                        store,
+                                                    )
                                                 },
                                                 onKeep = { controller.dismissStagnation(pageIdx) },
                                             )
@@ -957,7 +960,7 @@ fun ActiveWorkoutScreen(
     }
 
     if (workout.showsBreakNotice) {
-        BreakNoticeSheet(controller = controller, snapshot = storeState.snapshot)
+        BreakNoticeSheet(controller = controller, store = store, snapshot = storeState.snapshot)
     }
 
     if (showFinishSheet) {

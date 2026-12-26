@@ -233,6 +233,48 @@ class PlannedWarmUpTests {
         assertEquals(listOf(warmUp, working, working), controller.types(1))
     }
 
+    /** An exercise that was last done four weeks ago, so that a lighter start is suggested. */
+    private fun saveExerciseAfterBreak(): UUID {
+        val squat = saveVariant(store.saveExercise(Exercise(name = "Squat")).id, "Barbell")
+        store.saveSession(
+            WorkoutSession(
+                startedAt = fixedNow.minusSeconds(28 * 86_400),
+                exercises =
+                    listOf(
+                        SessionExercise(
+                            variantId = squat.id,
+                            sets = listOf(WorkoutSet(working, 100.0, 10)),
+                        )
+                    ),
+            )
+        )
+        return squat.exerciseId
+    }
+
+    @Test
+    fun openWarmUpSetsFollowALighterStart() {
+        val squatId = saveExerciseAfterBreak()
+        val byHand = start(squatId, warmUpSets = 0)
+        byHand.applyManualStagnationReset(0, store)
+        byHand.addWarmUpSet(0, store)
+        val controller = start(squatId, warmUpSets = 1)
+
+        controller.applyManualStagnationReset(0, store)
+
+        assertEquals(90.0, controller.item().sets.last().weight)
+        assertEquals(byHand.values(), controller.values())
+    }
+
+    @Test
+    fun anEditedWarmUpSetKeepsItsWeightAtALighterStart() {
+        val controller = start(saveExerciseAfterBreak(), warmUpSets = 1)
+        controller.updateSet(0, 0, 20.0, 10, null, confirmCheckOff = false, store = store)
+
+        controller.applyManualStagnationReset(0, store)
+
+        assertEquals(20.0, controller.item().sets[0].weight)
+    }
+
     @Test
     fun changingOnlyTheNumberMakesANewPlanVersionWhichKeepsIt() {
         val day =
