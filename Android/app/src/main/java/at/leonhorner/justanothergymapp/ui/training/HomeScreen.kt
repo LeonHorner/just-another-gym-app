@@ -49,7 +49,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -63,7 +62,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
-import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanDayRestart
@@ -188,7 +186,6 @@ fun HomeScreen(
                 WeekCard(
                     store.now(),
                     state.snapshot.sessions,
-                    if (tracksBodyWeight) state.snapshot.bodyWeights else emptyList(),
                     onClick = { showCalendarSheet = true },
                 ) {
                     if (tracksBodyWeight) {
@@ -440,22 +437,15 @@ fun HomeScreen(
 
 private const val RECENT_SESSION_COUNT = 5
 
-/**
- * Days of the current week, filled when trained and with a dot when a body weight was logged. Opens
- * the calendar. [footer] follows the days.
- */
+/** Days of the current week, filled when trained. Opens the calendar. [footer] follows the days. */
 @Composable
 private fun WeekCard(
     now: Instant,
     sessions: List<WorkoutSession>,
-    bodyWeights: List<BodyWeightEntry>,
     onClick: () -> Unit,
     footer: @Composable () -> Unit,
 ) {
-    val weekDays =
-        remember(sessions, bodyWeights, now) {
-            TrainingCalendarModel.currentWeekDays(now, sessions, bodyWeights = bodyWeights)
-        }
+    val weekDays = remember(sessions, now) { TrainingCalendarModel.currentWeekDays(now, sessions) }
     val labels = remember { TrainingCalendarModel.weekdayLabels() }
     val count = weekDays.sumOf { it.sessionCount }
     GymSectionCard(onClick = onClick) {
@@ -526,10 +516,6 @@ private fun WeekCard(
                                 )
                             }
                         }
-                    }
-                    if (weekDays.any { it.hasBodyWeight }) {
-                        Spacer(Modifier.height(6.dp))
-                        BodyWeightDot(Modifier.alpha(if (cell.hasBodyWeight) 1f else 0f))
                     }
                 }
             }
