@@ -226,6 +226,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   deletes the last open working set, never a logged one. Any set (warm-up or
   working) can be deleted in its input. Both show an undo banner. A deleted set
   does not come back when the variant or the exercise is changed afterwards.
+- The card of the current exercise has one icon, level with the name, for its
+  actions: details, superset, skip, swap and remove. A tap anywhere else on the
+  card opens the details, except on its other buttons. A small arrow shows that
+  the card can be tapped.
 - Day overview (`List`) with all exercises in the session; reorder by drag and
   drop, choose "next" when a machine is taken, add an extra exercise, or
   substitute, skip or remove one. Exercises can also be reordered in the strip

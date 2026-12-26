@@ -6,7 +6,7 @@
 | Spec | `Core/Tests/GymCoreTests` reading `spec/` | Progression cases and export schema version | every push |
 | App integration | `App/Tests` (added with the first app feature) | SwiftData mapping with an in-memory `ModelContainer`, view models | CI on macOS |
 | Android UI | `Android/app/src/test` (`*UiTests`, Robolectric) | A few critical journeys of the running workout through the real screens | CI on Linux |
-| UI | `App/UITests` (added with the first screen) | A few critical journeys in the simulator, screenshots as artifacts | CI on macOS |
+| UI | `App/UITests` (XCTest) | A few critical journeys in the simulator, only for what needs real touches | CI on macOS |
 
 Most tests are Core unit tests; they run without a Mac. Use [Swift Testing](https://developer.apple.com/documentation/testing) (`@Test`, `#expect`, `#require`) for new tests.
 

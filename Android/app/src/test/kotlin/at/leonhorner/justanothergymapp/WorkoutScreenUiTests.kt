@@ -2,12 +2,15 @@ package at.leonhorner.justanothergymapp
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.PlanExercise
@@ -38,6 +42,7 @@ import at.leonhorner.justanothergymapp.ui.theme.JustAnotherGymAppTheme
 import java.io.File
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -203,6 +208,47 @@ class WorkoutScreenUiTests {
 
         useEquipment("Dumbbell", settings = "Bench 26°")
         compose.onNodeWithText("Bench 26°").assertExists()
+    }
+
+    private fun chooseAction(name: String) {
+        compose.onNodeWithContentDescription("Exercise actions").performClick()
+        compose.onNodeWithText(name).performClick()
+        compose.waitForIdle()
+    }
+
+    private fun closeDetails() {
+        compose.onNodeWithText("Edit variant").assertExists()
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Edit variant").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTapOnTheExerciseCardOpensTheDetails() {
+        val card = compose.onNode(hasText("Bench") and hasClickAction() and isSelectable().not())
+
+        card.performTouchInput { click(centerLeft + Offset(4f, 0f)) }
+        compose.waitForIdle()
+        closeDetails()
+
+        card.performTouchInput { click(bottomCenter - Offset(0f, 4f)) }
+        compose.waitForIdle()
+        closeDetails()
+    }
+
+    @Test
+    fun theActionsOfTheExerciseIncludeDetailsAndSuperset() {
+        chooseAction("Details")
+        closeDetails()
+
+        chooseAction("Superset")
+        compose.onNode(hasText("2A. Row") and hasAnyAncestor(isDialog())).performClick()
+        compose.waitForIdle()
+
+        val groups = workout.exercises.associate { names[it.exerciseId] to it.supersetGroup }
+        assertNotNull(groups["Bench"])
+        assertEquals(groups["Bench"], groups["Row"])
+        compose.onNodeWithText("Edit variant").assertDoesNotExist()
     }
 
     @Test

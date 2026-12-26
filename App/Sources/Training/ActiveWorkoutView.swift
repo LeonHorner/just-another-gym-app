@@ -626,24 +626,14 @@ struct ActiveWorkoutView: View {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 8) {
                     exerciseTitleButton(exercise: exercise, variant: variant, item: item)
-                    HStack(spacing: 8) {
-                        supersetButton(item: item, index: index)
-                        exerciseActionsMenu(item: item, index: index)
-                    }
+                    exerciseActionsMenu(item: item, index: index)
                 }
             } else {
-                // The name gets the full width; the actions share the line below with the variant.
-                exerciseTitleButton(
-                    exercise: exercise,
-                    variant: variant,
-                    item: item,
-                    actionsWidth: canLinkSuperset(item) ? 88 : 44
-                )
-                .overlay(alignment: .bottomTrailing) {
-                    HStack(spacing: 0) {
-                        supersetButton(item: item, index: index)
-                        exerciseActionsMenu(item: item, index: index)
-                    }
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    exerciseTitleButton(exercise: exercise, variant: variant, item: item)
+                    // Level with the first line of the name, without making that line as high as the touch target.
+                    exerciseActionsMenu(item: item, index: index)
+                        .padding(.vertical, -10)
                 }
             }
 
@@ -820,22 +810,9 @@ struct ActiveWorkoutView: View {
             }
         }
         .solidCardStyle()
-    }
-
-    @ViewBuilder
-    private func supersetButton(item: ActiveExerciseItem, index: Int) -> some View {
-        if canLinkSuperset(item) {
-            Button {
-                showLinkSuperset = true
-            } label: {
-                Image(systemName: "link")
-                    .font(.body.weight(.semibold))
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(String(appLocalized: "Superset"))
-        }
+        // Buttons in the card keep their own action. VoiceOver opens the details with the name.
+        .contentShape(Rectangle())
+        .onTapGesture { showExerciseDetails = true }
     }
 
     private func canLinkSuperset(_ item: ActiveExerciseItem) -> Bool {
@@ -844,6 +821,19 @@ struct ActiveWorkoutView: View {
 
     private func exerciseActionsMenu(item: ActiveExerciseItem, index: Int) -> some View {
         Menu {
+            Button {
+                showExerciseDetails = true
+            } label: {
+                Label(String(appLocalized: "Details"), systemImage: "info.circle")
+            }
+            if canLinkSuperset(item) {
+                Button {
+                    showLinkSuperset = true
+                } label: {
+                    Label(String(appLocalized: "Superset"), systemImage: "link")
+                }
+            }
+            Divider()
             Button {
                 viewModel.toggleSkip(exerciseIndex: index)
             } label: {
@@ -870,40 +860,41 @@ struct ActiveWorkoutView: View {
         .accessibilityLabel(String(appLocalized: "Exercise actions"))
     }
 
-    /// Name on its own line, variant and target below. `actionsWidth` keeps the end of the lower line free.
+    /// Name with variant and target below.
     private func exerciseTitleButton(
         exercise: Exercise?,
         variant: Variant?,
-        item: ActiveExerciseItem,
-        actionsWidth: CGFloat = 0
+        item: ActiveExerciseItem
     ) -> some View {
         Button {
             showExerciseDetails = true
         } label: {
             VStack(alignment: .leading, spacing: 0) {
-                Text(exercise?.name ?? String(appLocalized: "Exercise"))
-                    .font(.title3.bold())
-                    .foregroundStyle(.primary)
                 HStack(spacing: 6) {
-                    Group {
-                        if let variant {
-                            Text(
-                                String(
-                                    appLocalized:
-                                        "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.formatRepRange(item.repRange)) reps"
-                                )
-                            )
-                        } else {
-                            Text(String(appLocalized: "No equipment chosen"))
-                        }
-                    }
-                    .foregroundStyle(.secondaryText)
-                    Image(systemName: "info.circle")
-                        .foregroundStyle(.tint)
+                    Text(exercise?.name ?? String(appLocalized: "Exercise"))
+                        .font(.title3.bold())
+                        .foregroundStyle(.primary)
+                    // Shows that a tap opens something, like the rows of a list.
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondaryText)
+                        .accessibilityHidden(true)
                 }
+                Group {
+                    if let variant {
+                        Text(
+                            String(
+                                appLocalized:
+                                    "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.formatRepRange(item.repRange)) reps"
+                            )
+                        )
+                    } else {
+                        Text(String(appLocalized: "No equipment chosen"))
+                    }
+                }
+                .foregroundStyle(.secondaryText)
                 .font(.subheadline)
-                .padding(.trailing, actionsWidth)
-                .frame(minHeight: 44)
+                .frame(minHeight: 30)
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
