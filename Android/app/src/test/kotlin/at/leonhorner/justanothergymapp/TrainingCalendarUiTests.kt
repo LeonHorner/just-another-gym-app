@@ -100,11 +100,18 @@ class TrainingCalendarUiTests {
     }
 
     @Test
-    fun todayIsNearTheMiddleOfACalendarThatFillsTheScreen() {
+    fun todayIsSelectedWhenTheCalendarOpens() {
+        day("December 22, 2026").assertIsSelected()
+        compose
+            .onNode(hasAnyAncestor(hasTestTag(CALENDAR_DAY_TAG)) and hasText("Dec 22, 2026"))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun todayIsNearTheMiddleOfTheCalendarWhenItOpens() {
         val list = compose.onNodeWithTag(CALENDAR_LIST_TAG).getUnclippedBoundsInRoot()
         val today = day("December 22, 2026").getUnclippedBoundsInRoot()
 
-        assertEquals(852f, list.bottom.value, 1f)
         val distance = (today.top + today.bottom) / 2 - (list.top + list.bottom) / 2
         assertTrue("$distance", distance > (-60).dp && distance < 60.dp)
     }
@@ -159,11 +166,13 @@ class TrainingCalendarUiTests {
     }
 
     @Test
-    fun tappingTheSelectedDayAgainHidesItsWorkouts() {
+    fun tappingTheSelectedDayAgainHidesItsWorkoutsAndTheCalendarFillsTheScreen() {
         selectDay("December 7, 2026")
         day("December 7, 2026").performClick()
 
         compose.onNodeWithTag(CALENDAR_DAY_TAG).assertDoesNotExist()
+        val list = compose.onNodeWithTag(CALENDAR_LIST_TAG).getUnclippedBoundsInRoot()
+        assertEquals(852f, list.bottom.value, 1f)
     }
 
     @Test
