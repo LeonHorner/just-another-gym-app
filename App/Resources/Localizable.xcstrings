@@ -3938,6 +3938,36 @@
         }
       }
     },
+    "Add machine setting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geräteeinstellung hinzufügen"
+          }
+        }
+      }
+    },
+    "Edit machine settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geräteeinstellungen bearbeiten"
+          }
+        }
+      }
+    },
+    "Saved for this and your next workouts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt für dieses und deine nächsten Trainings."
+          }
+        }
+      }
+    },
     "Machine settings": {
       "localizations": {
         "de": {

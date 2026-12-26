@@ -411,4 +411,24 @@ class GymStoreTests {
         reloaded.setPlanDuration(null, plan.id)
         assertNull(makeStore(tempDir).state.value.snapshot.plans.single().durationCycles)
     }
+
+    @Test
+    fun changingTheMachineSettingsKeepsTheRestOfTheVariant(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val exercise = store.saveExercise(Exercise(name = "Leg Extension"))
+        val variant =
+            store.saveVariant(
+                Variant(exerciseId = exercise.id, equipment = "Machine", setup = "Sit upright"),
+                listOf("seat.jpg"),
+            )
+
+        store.saveSettings(variant.id, " Seat 7 ")
+
+        val state = store.state.value
+        assertEquals(
+            variant.copy(settings = "Seat 7"),
+            state.snapshot.variants.first { it.id == variant.id },
+        )
+        assertEquals(listOf("seat.jpg"), state.localMediaByVariant[variant.id])
+    }
 }

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -172,6 +173,36 @@ class WorkoutScreenUiTests {
 
         assertEquals(listOf(second), workout.exercises[0].sets.map { it.id })
         compose.onNodeWithText("Set deleted").assertExists()
+    }
+
+    private fun useEquipment(equipment: String, settings: String = "") {
+        val variant =
+            store.state.value.snapshot.variants.first {
+                it.exerciseId == workout.exercises[0].exerciseId
+            }
+        store.saveVariant(variant.copy(equipment = equipment, settings = settings))
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun machinesOfferToAddSettingsAndShowTheSavedOnes() {
+        useEquipment("Machine")
+        compose.onNodeWithText("Add machine setting").assertHasClickAction()
+
+        store.saveSettings(workout.exercises[0].variantId!!, " Seat 7 ")
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Seat 7").assertHasClickAction()
+        compose.onNodeWithText("Add machine setting").assertDoesNotExist()
+    }
+
+    @Test
+    fun freeWeightsShowMachineSettingsOnlyWhenThereAreSome() {
+        useEquipment("Dumbbell")
+        compose.onNodeWithText("Add machine setting").assertDoesNotExist()
+
+        useEquipment("Dumbbell", settings = "Bench 26°")
+        compose.onNodeWithText("Bench 26°").assertExists()
     }
 
     @Test

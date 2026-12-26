@@ -10,6 +10,17 @@ enum EquipmentCatalog {
         "Pull-Up Bar", "Dip Station", "Dip Belt", "Resistance Band", bodyweight,
     ]
 
+    /// Equipment without anything to adjust, such as a seat, a pad or a pulley.
+    private static let withoutSettings: Set = [
+        "Barbell", "Dumbbell", "Kettlebell", "Pull-Up Bar", "Dip Station", "Dip Belt",
+        "Resistance Band", bodyweight,
+    ]
+
+    /// Whether to offer machine settings while there are none yet. Custom types count as machines.
+    static func offersSettings(_ raw: String) -> Bool {
+        !withoutSettings.contains(baseType(raw))
+    }
+
     /// Custom types from `used` that no preset covers, without duplicates, sorted by name.
     static func customTypes(used: [String]) -> [String] {
         var result: [String] = []

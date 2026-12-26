@@ -191,6 +191,18 @@ struct PersistenceTests {
         #expect(new.snapshot.variants.first { $0.id == changed.id }?.settings == "Sitz 4")
     }
 
+    @Test("changing the machine settings keeps the rest of the variant")
+    func savesOnlyMachineSettings() throws {
+        let store = try makeStoreWithOwnDefaults().store
+        store.addStandardExercises(useGerman: true)
+        var expected = try #require(store.snapshot.variants.first)
+
+        store.saveSettings(" Sitz 7 ", ofVariant: expected.id)
+
+        expected.settings = "Sitz 7"
+        #expect(store.snapshot.variants.first { $0.id == expected.id } == expected)
+    }
+
     @Test("standard exercises follow the app language unless they were changed")
     func standardExercisesFollowLanguage() throws {
         let store = try makeStoreWithOwnDefaults().store

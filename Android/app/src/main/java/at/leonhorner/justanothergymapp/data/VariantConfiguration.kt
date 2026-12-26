@@ -28,6 +28,24 @@ object EquipmentCatalog {
             BODYWEIGHT,
         )
 
+    /** Equipment without anything to adjust, such as a seat, a pad or a pulley. */
+    private val withoutSettings =
+        setOf(
+            "Barbell",
+            "Dumbbell",
+            "Kettlebell",
+            "Pull-Up Bar",
+            "Dip Station",
+            "Dip Belt",
+            "Resistance Band",
+            BODYWEIGHT,
+        )
+
+    /**
+     * Whether to offer machine settings while there are none yet. Custom types count as machines.
+     */
+    fun offersSettings(raw: String): Boolean = baseType(raw) !in withoutSettings
+
     /** Custom types from [used] that no preset covers, without duplicates, sorted by name. */
     fun customTypes(used: List<String>): List<String> =
         used
