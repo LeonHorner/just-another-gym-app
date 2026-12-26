@@ -8202,6 +8202,42 @@
         }
       }
     },
+    "From other gyms": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus anderen Gyms"
+          }
+        }
+      }
+    },
+    "Once you finish a workout with it, the variant is also assigned to “%@”. All its gyms share one history.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobald du ein Training damit abschließt, wird die Variante auch „%@“ zugewiesen. Alle ihre Gyms teilen sich einen Verlauf."
+          }
+        }
+      }
+    },
+    "Warm-up sets: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufwärmsätze: %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm-up sets: %lld"
+          }
+        }
+      }
+    },
     "In the next workout you can apply the suggested reset with one tap.": {
       "localizations": {
         "de": {

@@ -258,6 +258,7 @@ struct PlanEditorView: View {
             ?? String(appLocalized: "Exercise")
         let name =
             "\(draft.days[dayIndex].exercises.supersetLabels[exerciseIndex]). \(exerciseName)"
+        let warmUpCount = draft.days[dayIndex].exercises[exerciseIndex].warmUpSets
         let setCount = draft.days[dayIndex].exercises[exerciseIndex].sets
         let range = draft.days[dayIndex].exercises[exerciseIndex].repRange
         let rest = draft.days[dayIndex].exercises[exerciseIndex].restSeconds ?? 90
@@ -270,6 +271,13 @@ struct PlanEditorView: View {
                 Spacer()
                 exerciseActionsMenu(dayIndex: dayIndex, exerciseIndex: exerciseIndex)
             }
+
+            Stepper(
+                String(appLocalized: "Warm-up sets: \(warmUpCount)"),
+                value: $draft.days[dayIndex].exercises[exerciseIndex].warmUpSets,
+                in: 0...5
+            )
+            .editorStepperRow()
 
             Stepper(
                 String(appLocalized: "Sets: \(setCount)"),

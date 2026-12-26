@@ -28,6 +28,8 @@ public struct PlanExercise: Codable, Sendable, Equatable, Hashable {
     public var restSeconds: Int?
     public var supersetGroup: Int?
     public var note: String?
+    /// Warm-up sets a workout starts with, in addition to the working `sets`.
+    public var warmUpSets: Int
 
     public init(
         exerciseId: UUID,
@@ -35,7 +37,8 @@ public struct PlanExercise: Codable, Sendable, Equatable, Hashable {
         repRange: RepRange,
         restSeconds: Int? = nil,
         supersetGroup: Int? = nil,
-        note: String? = nil
+        note: String? = nil,
+        warmUpSets: Int = 0
     ) {
         self.exerciseId = exerciseId
         self.sets = sets
@@ -43,6 +46,29 @@ public struct PlanExercise: Codable, Sendable, Equatable, Hashable {
         self.restSeconds = restSeconds
         self.supersetGroup = supersetGroup
         self.note = note
+        self.warmUpSets = warmUpSets
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case exerciseId
+        case sets
+        case repRange
+        case restSeconds
+        case supersetGroup
+        case note
+        case warmUpSets
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        exerciseId = try container.decode(UUID.self, forKey: .exerciseId)
+        sets = try container.decode(Int.self, forKey: .sets)
+        repRange = try container.decode(RepRange.self, forKey: .repRange)
+        restSeconds = try container.decodeIfPresent(Int.self, forKey: .restSeconds)
+        supersetGroup = try container.decodeIfPresent(Int.self, forKey: .supersetGroup)
+        note = try container.decodeIfPresent(String.self, forKey: .note)
+        // Optional so that backups written before planned warm-up sets stay importable.
+        warmUpSets = try container.decodeIfPresent(Int.self, forKey: .warmUpSets) ?? 0
     }
 }
 

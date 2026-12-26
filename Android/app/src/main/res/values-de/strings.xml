@@ -96,6 +96,12 @@
     <string name="plans_more_sets">Mehr Sätze</string>
     <string name="plans_switch_active">Aktiven Plan wechseln</string>
     <string name="plans_use_as_active">Als aktiven Plan verwenden</string>
+    <string name="plans_fewer_warmup_sets">Weniger Aufwärmsätze</string>
+    <string name="plans_more_warmup_sets">Mehr Aufwärmsätze</string>
+    <plurals name="plans_warmup_sets_count">
+        <item quantity="one">%1$d Aufwärmsatz</item>
+        <item quantity="other">%1$d Aufwärmsätze</item>
+    </plurals>
     <plurals name="plans_sets_count">
         <item quantity="one">%1$d Satz</item>
         <item quantity="other">%1$d Sätze</item>
@@ -367,6 +373,8 @@
     <string name="workout_move_earlier">Nach vorne</string>
     <string name="workout_move_later">Nach hinten</string>
     <string name="workout_note_button">Notiz</string>
+    <string name="workout_other_gyms">Aus anderen Gyms</string>
+    <string name="workout_other_gyms_message">Sobald du ein Training damit abschließt, wird die Variante auch „%1$s“ zugewiesen. Alle ihre Gyms teilen sich einen Verlauf.</string>
     <string name="workout_overview_title">Übungsübersicht</string>
     <string name="workout_prev">Vorher</string>
     <string name="workout_previous_set_first">Vorherigen Satz zuerst abhaken</string>

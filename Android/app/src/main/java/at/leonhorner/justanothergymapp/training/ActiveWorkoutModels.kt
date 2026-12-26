@@ -41,6 +41,8 @@ data class ActiveSetRow(
      */
     val beforeReduction: WeightBeforeReduction? = null,
     val isCompleted: Boolean = false,
+    /** True for a warm-up set of the plan, which follows a changed exercise. */
+    val isPlannedWarmUp: Boolean = false,
 )
 
 @Serializable
@@ -75,6 +77,10 @@ data class ActiveExerciseItem(
 
     val hasLoggedSets: Boolean
         get() = sets.any { it.isCompleted }
+
+    /** Planned warm-up sets that were neither logged nor deleted. */
+    val openPlannedWarmUpCount: Int
+        get() = sets.count { it.isPlannedWarmUp && !it.isCompleted }
 
     val nextUnloggedSetIndex: Int?
         get() = sets.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }

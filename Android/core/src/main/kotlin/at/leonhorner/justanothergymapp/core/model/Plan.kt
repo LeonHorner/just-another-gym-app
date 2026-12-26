@@ -37,6 +37,8 @@ data class PlanExercise(
     val restSeconds: Int? = null,
     override val supersetGroup: Int? = null,
     val note: String? = null,
+    /** Warm-up sets a workout starts with, in addition to the working [sets]. */
+    val warmUpSets: Int = 0,
 ) : SupersetMember<PlanExercise> {
     override fun withSupersetGroup(group: Int?) = copy(supersetGroup = group)
 }

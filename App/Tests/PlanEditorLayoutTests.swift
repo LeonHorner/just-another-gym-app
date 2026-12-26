@@ -41,13 +41,14 @@ struct PlanEditorLayoutTests {
 
         // The list creates its rows shortly after the window appears.
         var frames: [CGRect] = []
-        for _ in 0..<50 where frames.count < 4 {
+        for _ in 0..<50 where frames.count < 5 {
             try await Task.sleep(for: .milliseconds(100))
             window.layoutIfNeeded()
             frames = stepperFrames(in: window).sorted { $0.minY < $1.minY }
         }
 
-        #expect(frames.count == 4)
+        // Warm-up sets, sets, both ends of the repetition range and rest.
+        #expect(frames.count == 5)
         for (upper, lower) in zip(frames, frames.dropFirst()) {
             #expect(upper.maxY <= lower.minY)
         }

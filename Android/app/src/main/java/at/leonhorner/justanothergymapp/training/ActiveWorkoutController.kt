@@ -327,49 +327,10 @@ class ActiveWorkoutController(
         handleSetLogged(exerciseIndex, row.type, store)
     }
 
-    fun addWarmUpSet(exerciseIndex: Int, store: GymStore) {
-        val item = _state.value.exercises.getOrNull(exerciseIndex) ?: return
-        val variant =
-            item.variantId?.let { vid ->
-                store.state.value.snapshot.variants.firstOrNull { it.id == vid }
-            }
-        val existingWarmUps = item.sets.count { it.type == SetType.warmUp }
-        val workingWeight =
-            item.sets
-                .firstOrNull { it.type == SetType.working }
-                ?.let { it.weight ?: it.suggestedWeight }
-
-        val suggested =
-            if (
-                variant != null &&
-                    variant.weightKind != WeightKind.bodyweight &&
-                    workingWeight != null &&
-                    workingWeight > 0.0
-            ) {
-                ProgressionEngine.suggestWarmUpSet(
-                    workingWeight,
-                    variant,
-                    existingWarmUps,
-                    weightUnit(store),
-                )
-            } else {
-                null
-            }
-        val suggestsWeights = store.state.value.suggestsWeights
-        val warmUpRow =
-            ActiveSetRow(
-                type = SetType.warmUp,
-                weight = suggested?.weight,
-                reps = suggested?.reps ?: 8,
-                suggestedWeight = suggested?.weight.takeIf { suggestsWeights },
-                suggestedReps = (suggested?.reps ?: 8).takeIf { suggestsWeights },
-            )
-        val insertIndex =
-            item.sets.indexOfFirst { it.type == SetType.working }.takeIf { it >= 0 }
-                ?: item.sets.size
-        val updatedSets = item.sets.toMutableList().apply { add(insertIndex, warmUpRow) }
-        mutateExercise(exerciseIndex) { item.copy(sets = updatedSets) }
-    }
+    fun addWarmUpSet(exerciseIndex: Int, store: GymStore) =
+        mutateExercise(exerciseIndex) {
+            it.addingWarmUpSets(1, isPlanned = false, gymId = _state.value.gymId, store = store)
+        }
 
     fun addWorkingSet(exerciseIndex: Int) {
         val item = _state.value.exercises.getOrNull(exerciseIndex) ?: return
@@ -596,26 +557,19 @@ class ActiveWorkoutController(
             }
         mutateExercise(exerciseIndex) {
             it.copy(
-                variantId = variant.id,
-                rationale = fresh.rationale,
-                rationaleBeforeReduction = null,
-                isStagnating = fresh.isStagnating,
-                resetWeight = fresh.resetWeight,
-                resetReps = fresh.resetReps,
-                previousSets = fresh.previousSets,
-                sets = updatedSets,
-            )
+                    variantId = variant.id,
+                    rationale = fresh.rationale,
+                    rationaleBeforeReduction = null,
+                    isStagnating = fresh.isStagnating,
+                    resetWeight = fresh.resetWeight,
+                    resetReps = fresh.resetReps,
+                    previousSets = fresh.previousSets,
+                    sets = updatedSets,
+                )
+                .refreshingPlannedWarmUps(current.gymId, store)
         }
         recomputeRule4Reduction(exerciseIndex, store)
         carryLoggedWeightForward(exerciseIndex)
-    }
-
-    fun adoptVariantForSessionGym(exerciseIndex: Int, variantId: UUID, store: GymStore) {
-        val gymId = _state.value.gymId
-        if (gymId != null) {
-            store.adoptVariant(variantId, gymId)
-        }
-        selectVariant(exerciseIndex, variantId, store)
     }
 
     fun updateNote(exerciseIndex: Int, note: String) {
@@ -675,6 +629,12 @@ class ActiveWorkoutController(
                     store = store,
                 )
                 .copy(planIndex = item.planIndex)
+                .addingWarmUpSets(
+                    item.openPlannedWarmUpCount,
+                    isPlanned = true,
+                    gymId = current.gymId,
+                    store = store,
+                )
         val list = current.exercises.toMutableList()
         var selected = current.selectedExerciseIndex
         if (logged.isEmpty()) {
@@ -932,9 +892,16 @@ class ActiveWorkoutController(
         }
     }
 
+    /**
+     * Stores the workout. Only now the variants it was done with become available in its gym, so
+     * that one that was only tried out or chosen by mistake leaves no trace.
+     */
     fun saveSession(store: GymStore): WorkoutSession =
-        buildSession().also {
-            store.saveSession(it, workoutLayout())
+        buildSession().also { session ->
+            store.saveSession(session, workoutLayout())
+            session.gymId?.let { gymId ->
+                session.exercises.forEach { store.adoptVariant(it.variantId, gymId) }
+            }
         }
 
     fun makeDraft(restTimerState: RestTimerState): ActiveWorkoutDraft {
@@ -1176,6 +1143,12 @@ class ActiveWorkoutController(
                             store = store,
                         )
                         .copy(planIndex = index)
+                        .addingWarmUpSets(
+                            ex.warmUpSets,
+                            isPlanned = true,
+                            gymId = gymId,
+                            store = store,
+                        )
                 }
             return ActiveWorkoutController(
                 initialState =
@@ -1244,6 +1217,79 @@ class ActiveWorkoutController(
                 trainingDayId,
                 snapshot.variants,
                 snapshot.sessions,
+            )
+        }
+
+        /** Warm-ups stay grouped at the top, before the working sets. */
+        private fun ActiveExerciseItem.addingWarmUpSets(
+            count: Int,
+            isPlanned: Boolean,
+            gymId: UUID?,
+            store: GymStore,
+        ): ActiveExerciseItem {
+            val existing = sets.count { it.type == SetType.warmUp }
+            val added =
+                (0 until count).map {
+                    warmUpRow(existing + it, gymId, store).copy(isPlannedWarmUp = isPlanned)
+                }
+            val insertIndex =
+                sets.indexOfFirst { it.type == SetType.working }.takeIf { it >= 0 } ?: sets.size
+            return copy(sets = sets.take(insertIndex) + added + sets.drop(insertIndex))
+        }
+
+        /** Derives the open warm-up sets of the plan again after the variant changed. */
+        private fun ActiveExerciseItem.refreshingPlannedWarmUps(
+            gymId: UUID?,
+            store: GymStore,
+        ): ActiveExerciseItem {
+            var position = -1
+            return copy(
+                sets =
+                    sets.map { row ->
+                        if (row.type == SetType.warmUp) position += 1
+                        if (!row.isPlannedWarmUp || row.isCompleted) return@map row
+                        warmUpRow(position, gymId, store).copy(id = row.id, isPlannedWarmUp = true)
+                    }
+            )
+        }
+
+        /**
+         * A warm-up set derived from the first working set, following [existingWarmUps] other ones.
+         */
+        private fun ActiveExerciseItem.warmUpRow(
+            existingWarmUps: Int,
+            gymId: UUID?,
+            store: GymStore,
+        ): ActiveSetRow {
+            val state = store.state.value
+            val variant = state.snapshot.variants.firstOrNull { it.id == variantId }
+            val workingWeight =
+                sets
+                    .firstOrNull { it.type == SetType.working }
+                    ?.let { it.weight ?: it.suggestedWeight }
+            val suggested =
+                if (
+                    variant != null &&
+                        variant.weightKind != WeightKind.bodyweight &&
+                        workingWeight != null &&
+                        workingWeight > 0.0
+                ) {
+                    ProgressionEngine.suggestWarmUpSet(
+                        workingWeight,
+                        variant,
+                        existingWarmUps,
+                        state.snapshot.weightUnitForGym(gymId),
+                    )
+                } else {
+                    null
+                }
+            val reps = suggested?.reps ?: 8
+            return ActiveSetRow(
+                type = SetType.warmUp,
+                weight = suggested?.weight,
+                reps = reps,
+                suggestedWeight = suggested?.weight.takeIf { state.suggestsWeights },
+                suggestedReps = reps.takeIf { state.suggestsWeights },
             )
         }
 

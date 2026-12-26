@@ -990,7 +990,12 @@ struct ActiveWorkoutView: View {
 
             ForEach(adoptable) { variant in
                 Button {
-                    viewModel.adoptVariant(variant, forExerciseAt: index, store: store)
+                    viewModel.useVariant(
+                        variant,
+                        forExerciseAt: index,
+                        includesLoggedSets: true,
+                        store: store
+                    )
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {

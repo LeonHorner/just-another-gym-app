@@ -1,6 +1,7 @@
 package at.leonhorner.justanothergymapp
 
 import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
@@ -359,7 +360,7 @@ class ActiveWorkoutControllerTests {
     }
 
     @Test
-    fun freeWorkoutAdoptVariantAndNotificationCheckOff(@TempDir tempDir: File) {
+    fun freeWorkoutNeedsAVariantForTheNotificationCheckOff(@TempDir tempDir: File) {
         val store = makeStore(tempDir)
         val gymA = store.addGym("Gym A")!!
         val gymB = store.addGym("Gym B")!!
@@ -381,15 +382,64 @@ class ActiveWorkoutControllerTests {
         assertFalse(controller.currentNotificationSnapshot(store).canCheckOff)
         assertFalse(controller.checkOffCurrentSetFromNotification(store))
 
-        // Adopt variant from gymA into gymB
-        controller.adoptVariantForSessionGym(0, vGymA.id, store)
-        assertTrue(store.state.value.snapshot.variants.single().gymIds.contains(gymB.id))
+        controller.selectVariant(0, vGymA.id, store)
 
         val snap = controller.currentNotificationSnapshot(store)
         assertTrue(snap.canCheckOff)
         assertTrue(controller.checkOffCurrentSetFromNotification(store))
         assertEquals(1, controller.state.value.completedWorkingSetCount)
         assertEquals(1, controller.buildSession().exercises.single().sets.size)
+    }
+
+    /**
+     * Saves a workout at a second gym in which the variant of the first gym was chosen, and returns
+     * whether that variant is available in the second gym afterwards.
+     */
+    private fun isAssignedAfterWorkout(
+        store: GymStore,
+        afterChoosing: (ActiveWorkoutController, own: Variant) -> Unit,
+    ): Boolean {
+        val home = store.addGym("Home")!!
+        val travel = store.addGym("Travel")!!
+        val press = store.saveExercise(Exercise(name = "Press"))
+        fun variantAt(gym: Gym, equipment: String) =
+            store.saveVariant(
+                Variant(
+                    exerciseId = press.id,
+                    gymAvailability = GymAvailability.selectedGyms,
+                    gymIds = listOf(gym.id),
+                    equipment = equipment,
+                    weightKind = WeightKind.bodyweight,
+                )
+            )
+        val other = variantAt(home, "Machine")
+        val own = variantAt(travel, "Cable")
+        val controller = ActiveWorkoutController.startFreeWorkout("Free", travel.id, store)
+        controller.addExerciseToSession(press.id, store)
+        controller.selectVariant(0, other.id, store)
+        afterChoosing(controller, own)
+        controller.toggleCheckOff(0, 0, store)
+
+        controller.saveSession(store)
+
+        return travel.id in store.state.value.snapshot.variants.first { it.id == other.id }.gymIds
+    }
+
+    @Test
+    fun savingAWorkoutAssignsTheVariantItWasDoneWithToItsGym(@TempDir tempDir: File) {
+        assertTrue(isAssignedAfterWorkout(makeStore(tempDir)) { _, _ -> })
+    }
+
+    @Test
+    fun savingAWorkoutDoesNotAssignAVariantThatWasOnlyTriedOut(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+
+        val isAssigned =
+            isAssignedAfterWorkout(store) { controller, own ->
+                controller.selectVariant(0, own.id, store)
+            }
+
+        assertFalse(isAssigned)
     }
 
     // MARK: - Rest timer events and set labels

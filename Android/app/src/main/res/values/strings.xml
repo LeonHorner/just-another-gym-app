@@ -96,6 +96,12 @@
     <string name="plans_more_sets">More sets</string>
     <string name="plans_switch_active">Switch active plan</string>
     <string name="plans_use_as_active">Use as active plan</string>
+    <string name="plans_fewer_warmup_sets">Fewer warm-up sets</string>
+    <string name="plans_more_warmup_sets">More warm-up sets</string>
+    <plurals name="plans_warmup_sets_count">
+        <item quantity="one">%1$d warm-up set</item>
+        <item quantity="other">%1$d warm-up sets</item>
+    </plurals>
     <plurals name="plans_sets_count">
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>
@@ -367,6 +373,8 @@
     <string name="workout_move_earlier">Move earlier</string>
     <string name="workout_move_later">Move later</string>
     <string name="workout_note_button">Note</string>
+    <string name="workout_other_gyms">From other gyms</string>
+    <string name="workout_other_gyms_message">Once you finish a workout with it, the variant is also assigned to “%1$s”. All its gyms share one history.</string>
     <string name="workout_overview_title">Exercise overview</string>
     <string name="workout_prev">Previous</string>
     <string name="workout_previous_set_first">Complete previous set first</string>
