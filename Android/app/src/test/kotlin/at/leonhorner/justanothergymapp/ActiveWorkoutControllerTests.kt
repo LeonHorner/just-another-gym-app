@@ -18,6 +18,7 @@ import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.CompletedSetRestEvent
+import at.leonhorner.justanothergymapp.training.RestTimerState
 import java.io.File
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -182,6 +183,44 @@ class ActiveWorkoutControllerTests {
         assertEquals(3, controller.state.value.exercises[0].sets.size)
         assertEquals(SetType.warmUp, controller.state.value.exercises[0].sets[0].type)
         assertNull(controller.state.value.undoDeletedSet)
+    }
+
+    @Test
+    fun notificationShowsTheNextExerciseOfTheWorkoutAndNotTheOneOpenInTheApp(
+        @TempDir tempDir: File
+    ) {
+        val store = makeStore(tempDir)
+        val controller = ActiveWorkoutController.startFreeWorkout("Free", null, store)
+        for (name in listOf("Press", "Row", "Curl")) {
+            val exercise = store.saveExercise(Exercise(name = name))
+            store.saveVariant(
+                Variant(
+                    exerciseId = exercise.id,
+                    gymAvailability = GymAvailability.allGyms,
+                    equipment = "Cable",
+                )
+            )
+            controller.addExerciseToSession(exercise.id, store)
+        }
+        fun shown(from: ActiveWorkoutController = controller) =
+            from.currentNotificationSnapshot(store).exerciseName.substringBefore(" ·")
+
+        controller.selectExercise(2)
+        assertEquals("Press", shown())
+
+        // Another exercise is done first, for example because a machine is taken.
+        controller.toggleCheckOff(1, 0, store)
+        controller.selectExercise(0)
+        assertEquals("Row", shown())
+
+        val draft = controller.makeDraft(RestTimerState.Idle)
+        assertEquals("Row", shown(ActiveWorkoutController.restore(draft) { fixedNow }))
+
+        controller.toggleCheckOff(1, 1, store)
+        controller.toggleCheckOff(1, 2, store)
+        assertEquals("Curl", shown())
+        controller.toggleSkipExercise(2)
+        assertEquals("Press", shown())
     }
 
     @Test

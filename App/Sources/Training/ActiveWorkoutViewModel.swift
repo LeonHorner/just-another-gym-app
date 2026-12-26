@@ -164,6 +164,8 @@ struct ActiveWorkoutDraft: Codable, Equatable, Sendable {
     var selectedExerciseIndex: Int
     var exercises: [ActiveExerciseItem]
     var restTimerState: RestTimerState
+    /// Missing in drafts of older app versions.
+    var continuedExerciseId: UUID?
 
     init(
         version: Int = Self.currentVersion,
@@ -175,7 +177,8 @@ struct ActiveWorkoutDraft: Codable, Equatable, Sendable {
         startedAt: Date,
         selectedExerciseIndex: Int,
         exercises: [ActiveExerciseItem],
-        restTimerState: RestTimerState
+        restTimerState: RestTimerState,
+        continuedExerciseId: UUID? = nil
     ) {
         self.version = version
         self.sessionId = sessionId
@@ -187,6 +190,7 @@ struct ActiveWorkoutDraft: Codable, Equatable, Sendable {
         self.selectedExerciseIndex = selectedExerciseIndex
         self.exercises = exercises
         self.restTimerState = restTimerState
+        self.continuedExerciseId = continuedExerciseId
     }
 }
 
@@ -224,6 +228,9 @@ final class ActiveWorkoutViewModel {
         didSet { stateRevision += 1 }
     }
     private(set) var stateRevision: Int = 0
+    /// Exercise of the last logged set, or its superset partner whose turn it is. The Live Activity goes on from here,
+    /// no matter which exercise is open in the app.
+    private var continuedExerciseId: UUID?
     var undoDeletedSet: DeletedSetUndo?
     private(set) var undoRemovedExercise: RemovedExerciseUndo?
     var lastAnnouncement: String = ""
@@ -530,6 +537,7 @@ final class ActiveWorkoutViewModel {
 
         guard canCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex) else { return }
         exercises[exerciseIndex].sets[setIndex].isCompleted = true
+        continuedExerciseId = exercises[exerciseIndex].id
         dismissUndo()
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
         carryLoggedWeightForward(exerciseIndex: exerciseIndex)
@@ -849,6 +857,7 @@ final class ActiveWorkoutViewModel {
                 )?.name ?? ""
             if nextUnloggedSetIndex(for: nextPartner) != nil {
                 selectedExerciseIndex = nextPartner
+                continuedExerciseId = exercises[nextPartner].id
             }
             let event = CompletedSetRestEvent(
                 exerciseName: nextPartnerName,
@@ -1188,6 +1197,7 @@ final class ActiveWorkoutViewModel {
     private func replaceOpenSets(ofExerciseAt index: Int, with newItem: ActiveExerciseItem) {
         var newItem = newItem
         newItem.planIndex = exercises[index].planIndex
+        if continuedExerciseId == exercises[index].id { continuedExerciseId = newItem.id }
         let logged = exercises[index].sets.filter(\.isCompleted)
         guard !logged.isEmpty else {
             exercises[index] = newItem
@@ -1234,24 +1244,18 @@ final class ActiveWorkoutViewModel {
 
     // MARK: - Live Activity snapshot & direct check-off
 
+    /// The next open set in the order of the workout, starting with the exercise that is being continued.
     private func activeLiveActivityTarget() -> (exerciseIndex: Int, setIndex: Int)? {
-        if exercises.indices.contains(selectedExerciseIndex),
-            !exercises[selectedExerciseIndex].isSkipped,
-            let nextSet = nextUnloggedSetIndex(for: selectedExerciseIndex)
-        {
-            return (selectedExerciseIndex, nextSet)
-        }
-        if let nextEx = nextOpenExerciseIndex(after: selectedExerciseIndex),
-            let nextSet = nextUnloggedSetIndex(for: nextEx)
-        {
-            return (nextEx, nextSet)
-        }
-        for candidate in exercises.indices where !exercises[candidate].isSkipped {
-            if let nextSet = nextUnloggedSetIndex(for: candidate) {
-                return (candidate, nextSet)
-            }
-        }
-        return nil
+        let start = exercises.firstIndex { $0.id == continuedExerciseId } ?? 0
+        let order = (exercises.indices.suffix(from: start) + exercises.indices.prefix(upTo: start))
+            .filter { !exercises[$0].isSkipped && exercises[$0].nextUnloggedSetIndex != nil }
+        // Warm-ups that were left open come last.
+        let target =
+            order.first { index in
+                index == start || exercises[index].lastOpenWorkingSetIndex != nil
+            } ?? order.first
+        guard let target, let setIndex = exercises[target].nextUnloggedSetIndex else { return nil }
+        return (target, setIndex)
     }
 
     func currentLiveActivitySnapshot(store: GymStore) -> LiveActivityWorkoutSnapshot {
@@ -1447,7 +1451,8 @@ final class ActiveWorkoutViewModel {
             startedAt: startedAt,
             selectedExerciseIndex: selectedExerciseIndex,
             exercises: exercises,
-            restTimerState: restTimerState
+            restTimerState: restTimerState,
+            continuedExerciseId: continuedExerciseId
         )
     }
 
@@ -1470,6 +1475,7 @@ final class ActiveWorkoutViewModel {
         } else {
             vm.selectedExerciseIndex = 0
         }
+        vm.continuedExerciseId = draft.continuedExerciseId
         return vm
     }
 }

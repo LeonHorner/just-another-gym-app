@@ -759,6 +759,40 @@ struct ActiveWorkoutViewModelTests {
         #expect(events.map(\.suppressRest) == [false, false])
     }
 
+    @Test("Live Activity shows the next exercise of the workout, not the one open in the app")
+    func liveActivityFollowsWorkoutOrder() throws {
+        let (store, vm) = try startPress()
+        for name in ["Row", "Curl"] {
+            let exercise = store.saveExercise(Exercise(name: name))
+            store.saveVariant(
+                Variant(exerciseId: exercise.id, gymAvailability: .allGyms, equipment: "Cable")
+            )
+            vm.addExercise(exerciseId: exercise.id, store: store)
+        }
+        func shown() -> String { vm.currentLiveActivitySnapshot(store: store).exerciseName }
+        let names = vm.exercises.map { item in
+            store.snapshot.exercises.first { $0.id == item.exerciseId }?.name
+        }
+
+        vm.selectedExerciseIndex = 2
+        #expect(shown() == names[0])
+
+        // Another exercise is done first, for example because a machine is taken.
+        vm.toggleCheckOff(exerciseIndex: 1, setIndex: 0, store: store)
+        vm.selectedExerciseIndex = 0
+        #expect(shown() == names[1])
+
+        let draft = vm.makeDraft(restTimerState: .idle)
+        let restored = ActiveWorkoutViewModel.restore(from: draft, now: store.now)
+        #expect(restored.currentLiveActivitySnapshot(store: store).exerciseName == names[1])
+
+        vm.toggleCheckOff(exerciseIndex: 1, setIndex: 1, store: store)
+        vm.toggleCheckOff(exerciseIndex: 1, setIndex: 2, store: store)
+        #expect(shown() == names[2])
+        vm.toggleSkip(exerciseIndex: 2)
+        #expect(shown() == names[0])
+    }
+
     @Test("A warm-up set in a superset stays on its exercise and starts a short rest")
     func warmUpInSupersetStaysOnExercise() throws {
         let (store, vm) = try startPress()

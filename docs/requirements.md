@@ -233,7 +233,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   every tab with a haptic pattern and a highlighted timer or mini-bar. Without
   a running timer, a rest with the duration of the current exercise can be
   started manually.
-- The Live Activity logs the next set with the entered values. When they differ
+- The Live Activity shows the next set in the order of the workout, not the
+  exercise that is open in the app: it stays on the exercise of the last logged
+  set (in a superset on the partner whose turn it is) while that has open sets,
+  then moves on to the next open exercise. It logs the set with the entered values. When they differ
   from the suggested weight and reps, a second button logs the suggestion
   instead, and both buttons show their values. Without a suggestion, for
   bodyweight exercises and for unchanged values there is only one button, because

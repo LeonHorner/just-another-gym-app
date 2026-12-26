@@ -39,6 +39,11 @@ data class ActiveWorkoutState(
     val startedAt: Instant,
     val exercises: List<ActiveExerciseItem> = emptyList(),
     val selectedExerciseIndex: Int = 0,
+    /**
+     * Exercise of the last logged set, or its superset partner whose turn it is. The notification
+     * goes on from here, no matter which exercise is open in the app.
+     */
+    val continuedExerciseId: UUID? = null,
     val undoDeletedSet: DeletedSetUndo? = null,
     val undoRemovedExercise: RemovedExerciseUndo? = null,
     val stateRevision: Int = 0,
@@ -666,6 +671,9 @@ class ActiveWorkoutController(
             current.copy(
                 exercises = list,
                 selectedExerciseIndex = selected,
+                continuedExerciseId =
+                    if (current.continuedExerciseId == item.id) replacement.id
+                    else current.continuedExerciseId,
                 stateRevision = current.stateRevision + 1,
             )
     }
@@ -922,6 +930,7 @@ class ActiveWorkoutController(
             selectedExerciseIndex = current.selectedExerciseIndex,
             exercises = current.exercises,
             restTimerState = restTimerState,
+            continuedExerciseId = current.continuedExerciseId,
         )
     }
 
@@ -1028,6 +1037,7 @@ class ActiveWorkoutController(
 
     private fun handleSetLogged(exerciseIndex: Int, type: SetType, store: GymStore) {
         val item = _state.value.exercises[exerciseIndex]
+        _state.value = _state.value.copy(continuedExerciseId = item.id)
         val exerciseName =
             store.state.value.snapshot.exercises.firstOrNull { it.id == item.exerciseId }?.name
                 ?: ""
@@ -1072,6 +1082,7 @@ class ActiveWorkoutController(
                     ?.name ?: ""
             if (nextUnloggedSetIndex(nextPartner) != null) {
                 selectExercise(nextPartner)
+                _state.value = _state.value.copy(continuedExerciseId = nextItem.id)
             }
             onSetRestEvent?.invoke(
                 CompletedSetRestEvent(
@@ -1137,27 +1148,24 @@ class ActiveWorkoutController(
         return if (r != null) "$wText × $r" else wText
     }
 
+    /**
+     * The next open set in the order of the workout, starting with the exercise that is being
+     * continued.
+     */
     private fun nextNotificationTarget(): Pair<Int, Int>? {
-        val current = _state.value
-        val curIdx = current.selectedExerciseIndex
-        current.exercises
-            .getOrNull(curIdx)
-            ?.takeIf { !it.isSkipped }
-            ?.let {
-                nextUnloggedSetIndex(curIdx)?.let { setIdx ->
-                    return curIdx to setIdx
-                }
+        val exercises = _state.value.exercises
+        val start =
+            exercises.indexOfFirst { it.id == _state.value.continuedExerciseId }.coerceAtLeast(0)
+        val order =
+            (exercises.indices.drop(start) + exercises.indices.take(start)).filter {
+                !exercises[it].isSkipped && exercises[it].nextUnloggedSetIndex != null
             }
-        val count = current.exercises.size
-        for (offset in 1 until count) {
-            val candidate = (curIdx + offset) % count
-            val item = current.exercises[candidate]
-            if (item.isSkipped) continue
-            nextUnloggedSetIndex(candidate)?.let { setIdx ->
-                return candidate to setIdx
-            }
-        }
-        return null
+        // Warm-ups that were left open come last.
+        val target =
+            order.firstOrNull { it == start || exercises[it].lastOpenWorkingSetIndex != null }
+                ?: order.firstOrNull()
+                ?: return null
+        return exercises[target].nextUnloggedSetIndex?.let { target to it }
     }
 
     private fun mutateExercise(index: Int, transform: (ActiveExerciseItem) -> ActiveExerciseItem) {
@@ -1239,6 +1247,7 @@ class ActiveWorkoutController(
                         startedAt = draft.startedAt,
                         exercises = draft.exercises,
                         selectedExerciseIndex = clampedIndex,
+                        continuedExerciseId = draft.continuedExerciseId,
                     ),
                 now = now,
             )
