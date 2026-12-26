@@ -74,6 +74,22 @@ data class ActiveExerciseItem(
     val nextUnloggedSetIndex: Int?
         get() = sets.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }
 
+    /** Without the working set at [index] fewer sets are planned, also after a variant change. */
+    fun removingSet(index: Int): ActiveExerciseItem =
+        copy(
+            sets = sets.filterIndexed { i, _ -> i != index },
+            plannedSets = plannedSets - plannedCount(sets[index]),
+        )
+
+    /** Reverses [removingSet]. */
+    fun insertingSet(row: ActiveSetRow, index: Int): ActiveExerciseItem =
+        copy(
+            sets = sets.toMutableList().apply { add(index, row) },
+            plannedSets = plannedSets + plannedCount(row),
+        )
+
+    private fun plannedCount(row: ActiveSetRow) = if (row.type == SetType.working) 1 else 0
+
     val lastOpenWorkingSetIndex: Int?
         get() =
             sets.indexOfLast { it.type == SetType.working && !it.isCompleted }.takeIf { it >= 0 }

@@ -232,6 +232,41 @@ class LoggedSetSafetyTests {
     }
 
     @Test
+    fun aDeletedSetStaysDeletedWithAnotherVariantOrExercise() {
+        val other = saveVariant(press)
+        for (change in
+            listOf<(ActiveWorkoutController) -> Unit>(
+                { it.continueWithVariant(0, other.id, store) },
+                { it.substituteExercise(0, row.id, store) },
+            )) {
+            val untouched = startDay(press)
+            untouched.deleteLastOpenWorkingSet(0, store)
+            change(untouched)
+            assertEquals(listOf(2), untouched.state.value.exercises.map { it.sets.size })
+
+            val started = startDay(press)
+            started.log(0, 0)
+            started.deleteLastOpenWorkingSet(0, store)
+            change(started)
+            assertEquals(listOf(1, 1), started.state.value.exercises.map { it.sets.size })
+        }
+    }
+
+    @Test
+    fun onlyDeletedWorkingSetsThatWereNotRestoredAreMissingWithAnotherVariant() {
+        val other = saveVariant(press)
+        val controller = startDay(press)
+        controller.deleteLastOpenWorkingSet(0, store)
+        controller.restoreDeletedSet(store)
+        controller.addWarmUpSet(0, store)
+        controller.deleteSet(0, 0, store)
+
+        controller.continueWithVariant(0, other.id, store)
+
+        assertEquals(3, controller.state.value.exercises.single().sets.size)
+    }
+
+    @Test
     fun selectingAnotherVariantTakesTheLoggedSetsAlong() {
         val other = saveVariant(press)
         val controller = startDay(press)

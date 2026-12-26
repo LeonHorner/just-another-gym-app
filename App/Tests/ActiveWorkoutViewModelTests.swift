@@ -1164,6 +1164,51 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.exercises[0].sets.map(\.id) == before)
     }
 
+    @Test("a deleted set stays deleted when the variant or the exercise changes", arguments: [0, 1, 2])
+    func deletedSetStaysDeleted(change: Int) throws {
+        func apply(_ vm: ActiveWorkoutViewModel, _ store: GymStore) {
+            let item = vm.exercises[0]
+            let other = store.saveVariant(
+                Variant(
+                    exerciseId: item.exerciseId,
+                    gymAvailability: .allGyms,
+                    equipment: "Cable",
+                    weightStep: 2.5
+                )
+            )
+            switch change {
+            case 0: vm.refreshVariant(other, forExerciseAt: 0, store: store)
+            case 1: vm.continueWithVariant(other, forExerciseAt: 0, store: store)
+            default: vm.substituteExercise(at: 0, with: vm.exercises[1].exerciseId, store: store)
+            }
+        }
+
+        let (store, vm) = try startPressAndRow()
+        vm.deleteLastOpenWorkingSet(exerciseIndex: 0, store: store)
+        apply(vm, store)
+        #expect(vm.exercises.map(\.sets.count) == [2, 3])
+
+        let (startedStore, started) = try startPressAndRow()
+        log(started, exercise: 0, set: 0, store: startedStore)
+        started.deleteLastOpenWorkingSet(exerciseIndex: 0, store: startedStore)
+        apply(started, startedStore)
+        // Switching the variant of all sets keeps one entry, the other changes split it.
+        #expect(started.exercises.map(\.sets.count) == (change == 0 ? [2, 3] : [1, 1, 3]))
+    }
+
+    @Test("a restored set and a deleted warm-up do not change the number of sets of another variant")
+    func restoredSetIsKept() throws {
+        let (store, vm) = try startPressAndRow()
+        vm.deleteLastOpenWorkingSet(exerciseIndex: 0, store: store)
+        vm.restoreDeletedSet(store: store)
+        vm.addWarmUpSet(exerciseIndex: 0, store: store)
+        vm.deleteSet(exerciseIndex: 0, setIndex: 0, store: store)
+
+        vm.substituteExercise(at: 0, with: vm.exercises[1].exerciseId, store: store)
+
+        #expect(vm.exercises[0].sets.count == 3)
+    }
+
     @Test("without an open working set nothing is removed, not even an open warm-up")
     func keepsLoggedSetsAndWarmUps() throws {
         let (store, vm) = try startPressAndRow(sets: 1)

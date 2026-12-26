@@ -122,6 +122,14 @@ class ActiveWorkoutController(
             current.copy(selectedExerciseIndex = index, stateRevision = current.stateRevision + 1)
     }
 
+    /**
+     * The title of a free workout is stored when it starts, so it has to follow the app language.
+     */
+    fun applyLanguageChange(freeWorkoutTitle: String) {
+        val current = _state.value
+        if (current.isFreeWorkout) _state.value = current.copy(title = freeWorkoutTitle)
+    }
+
     fun nextUnloggedSetIndex(exerciseIndex: Int): Int? =
         _state.value.exercises.getOrNull(exerciseIndex)?.nextUnloggedSetIndex
 
@@ -391,10 +399,9 @@ class ActiveWorkoutController(
         val current = _state.value
         val item = current.exercises.getOrNull(exerciseIndex) ?: return
         val removed = item.sets.getOrNull(setIndex) ?: return
-        val updatedSets = item.sets.toMutableList().apply { removeAt(setIndex) }
         val updatedExercises =
             current.exercises.toMutableList().apply {
-                this[exerciseIndex] = item.copy(sets = updatedSets)
+                this[exerciseIndex] = item.removingSet(setIndex)
             }
         _state.value =
             current.copy(
@@ -418,10 +425,9 @@ class ActiveWorkoutController(
         val exerciseIndex = current.exercises.indexOfFirst { it.id == undo.exerciseItemId }
         val item = current.exercises.getOrNull(exerciseIndex) ?: return
         val targetIndex = undo.setIndex.coerceIn(0, item.sets.size)
-        val updatedSets = item.sets.toMutableList().apply { add(targetIndex, undo.row) }
         val updatedExercises =
             current.exercises.toMutableList().apply {
-                this[exerciseIndex] = item.copy(sets = updatedSets)
+                this[exerciseIndex] = item.insertingSet(undo.row, targetIndex)
             }
         _state.value =
             current.copy(
