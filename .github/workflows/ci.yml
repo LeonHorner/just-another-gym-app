@@ -149,10 +149,6 @@ jobs:
             build-for-testing
       - name: Run App unit tests on the iOS Simulator
         run: |
-          (for i in 0 1 2; do
-            while [ ! -e /tmp/shot$i.req ]; do sleep 0.3; done
-            xcrun simctl io "$SIM_UDID" screenshot --type=png /tmp/shot$i.png; touch /tmp/shot$i.done
-          done) &
           xcodebuild \
             -project App/JustAnotherGymApp.xcodeproj \
             -scheme JustAnotherGymApp \
@@ -161,9 +157,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
             test-without-building
-      - name: TMP print images
-        if: always()
-        run: for i in 0 1 2; do sips -Z 1600 -s format jpeg -s formatOptions 80 /tmp/shot$i.png --out /tmp/s$i.jpg >/dev/null; echo "IMG$i-START"; base64 -b 200 -i /tmp/s$i.jpg; echo "IMG$i-END"; done
 
   android:
     # Checks the Kotlin format, builds the pure Kotlin core module, runs spec/core/app
