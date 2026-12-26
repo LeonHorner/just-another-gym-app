@@ -557,14 +557,6 @@ class ActiveWorkoutController(
         carryLoggedWeightForward(exerciseIndex)
     }
 
-    fun adoptVariantForSessionGym(exerciseIndex: Int, variantId: UUID, store: GymStore) {
-        val gymId = _state.value.gymId
-        if (gymId != null) {
-            store.adoptVariant(variantId, gymId)
-        }
-        selectVariant(exerciseIndex, variantId, store)
-    }
-
     fun updateNote(exerciseIndex: Int, note: String) {
         mutateExercise(exerciseIndex) { it.copy(note = note) }
     }
@@ -885,9 +877,16 @@ class ActiveWorkoutController(
         }
     }
 
+    /**
+     * Stores the workout. Only now the variants it was done with become available in its gym, so
+     * that one that was only tried out or chosen by mistake leaves no trace.
+     */
     fun saveSession(store: GymStore): WorkoutSession =
-        buildSession().also {
-            store.saveSession(it, workoutLayout())
+        buildSession().also { session ->
+            store.saveSession(session, workoutLayout())
+            session.gymId?.let { gymId ->
+                session.exercises.forEach { store.adoptVariant(it.variantId, gymId) }
+            }
         }
 
     fun makeDraft(restTimerState: RestTimerState): ActiveWorkoutDraft {

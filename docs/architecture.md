@@ -354,6 +354,11 @@ Dated entries; newest last. Each states the decision and its rationale.
   keep their id across plan versions; a day without history falls back to all
   sessions. The statistics judge the days of the active plan, or the day of the last
   session if the variant is on none of them, so old plans raise no warnings.
+- **2026-12-26 — A variant of another gym is assigned when the workout is saved.**
+  Assigning it as soon as it is chosen left a wrong assignment behind after a
+  mistake, even if the user switched back or discarded the workout. The saved
+  workout decides instead: only variants with logged sets become available in its
+  gym. Nothing has to be undone, and the draft of the workout needs no new field.
 - **2026-12-26 — Planned warm-up sets are only a number.** Weight and repetitions
   are derived when the workout starts, by the same function as for `+ Warm-up`, so
   they always fit the working weight. The export gets the optional field
