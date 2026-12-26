@@ -276,7 +276,7 @@ object AIExporter {
         lines.add("- Otherwise hold weight and add +1 rep per set (capped at repMax).")
         lines.add("- If the first working set falls below repMin: decrease one step next session.")
         lines.add(
-            "- Three flat sessions at the same load flag stagnation (manual reset decision only)."
+            "- Three flat sessions at the same load flag stagnation (manual reset decision only): fewer reps at the same load if all sets are close to repMax, otherwise about 90 % of the load."
         )
         lines.add("")
         lines.add("## Weight Unit")

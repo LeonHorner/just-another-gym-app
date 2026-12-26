@@ -354,3 +354,12 @@ Dated entries; newest last. Each states the decision and its rationale.
   keep their id across plan versions; a day without history falls back to all
   sessions. The statistics judge the days of the active plan, or the day of the last
   session if the variant is on none of them, so old plans raise no warnings.
+- **2026-12-26 — Stagnation close to the upper end lowers the repetitions first.**
+  Someone who repeats 15, 15, 13 in the range 10–15 is nearly ready for more weight,
+  so a lighter weight would throw them back too far. The reset takes two repetitions
+  off every set, and only one in narrow ranges, where two would leave the range.
+  It is offered once per weight, so an exercise cannot stay at one weight forever. A
+  repetition reset is recognized from the logged sets instead of being stored, which
+  needs no new database schema and also works for sessions logged before. The
+  statistics take the range from the active plan; without one they show the weight
+  reset.

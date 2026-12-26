@@ -645,7 +645,7 @@ fun ActiveWorkoutScreen(
                                 if (storeState.suggestsWeights) {
                                     Spacer(Modifier.height(8.dp))
                                     // The reset suggestion names the reason itself.
-                                    if (!item.isStagnating || item.resetWeight == null) {
+                                    if (!item.isStagnating || !item.suggestsReset) {
                                         Text(
                                             text =
                                                 AppFormatting.rationaleText(
@@ -663,14 +663,10 @@ fun ActiveWorkoutScreen(
                                         ) {
                                             StagnationHint(
                                                 text =
-                                                    stringResource(
-                                                        R.string.workout_stagnation_reset,
-                                                        AppFormatting.formatWeight(
-                                                            item.resetWeight,
-                                                            variant?.weightKind
-                                                                ?: WeightKind.absolute,
-                                                            weightUnit,
-                                                        ),
+                                                    resetText(
+                                                        item,
+                                                        variant?.weightKind ?: WeightKind.absolute,
+                                                        weightUnit,
                                                     ),
                                                 color = warningFg,
                                                 onApply = {
@@ -1006,6 +1002,20 @@ private fun PrimaryWorkoutButton(icon: ImageVector, label: String, onClick: () -
         Icon(icon, contentDescription = null)
         Spacer(Modifier.width(8.dp))
         Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    }
+}
+
+/** Names the repetitions of a reset at the same weight, otherwise the lower weight. */
+@Composable
+private fun resetText(item: ActiveExerciseItem, kind: WeightKind, unit: WeightUnit): String {
+    val reps = item.resetReps
+    return if (reps != null) {
+        stringResource(R.string.workout_repetition_reset, reps.joinToString(", "))
+    } else {
+        stringResource(
+            R.string.workout_stagnation_reset,
+            AppFormatting.formatWeight(item.resetWeight, kind, unit),
+        )
     }
 }
 

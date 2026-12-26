@@ -313,10 +313,21 @@ history.
 5. Already the first working set below the lower end → the next session starts
    one step lower.
 6. Stagnation: three sessions of this history without progress (neither
-   more repetitions nor more weight) → the variant is flagged and a reset to
-   about 90 % of the working weight, rounded to the nearest step or available
-   weight, but at least one step lower, is suggested. It applies only after
-   confirmation. Without a lower weight only the stagnation is shown.
+   more repetitions nor more weight) → the variant is flagged and a reset is
+   suggested. It applies only after confirmation.
+   - Repetition reset, if all sets were close to the upper end of the range: same
+     weight, two repetitions less per set than last time, or one less if the range
+     is less than four wide (3–5). Close means that no set misses more repetitions
+     to the upper end than the reset takes off, and that together they miss at most
+     one per set. 15, 15, 13 in the range 10–15 becomes 13, 13, 11.
+   - Weight reset otherwise, for a fixed number of repetitions, and if the variant
+     stagnates again at the same weight after a repetition reset: about 90 % of the
+     working weight, rounded to the nearest step or available weight, but at least
+     one step lower. Without a lower weight only the stagnation is shown.
+
+   A repetition reset starts the count of three sessions again. The next session
+   counts as one if no set has more repetitions than before and the total is lower
+   by at least one per set.
 7. No history → no suggestion; the user enters the starting weight. Each
    logged working set then pre-fills its weight in the remaining open sets.
 
@@ -329,7 +340,7 @@ them:
   with different values. Rule 7 still applies without history.
 - The workout shows no reason, no reduction and no reset, and neither the Live
   Activity nor the Android notification offers a suggestion. The statistics still
-  show stagnation, but no suggested weight.
+  show stagnation, but no suggested reset.
 - Added warm-up sets are still derived from the working weight.
 - A change during a running workout applies at once to open sets the user has not
   edited.

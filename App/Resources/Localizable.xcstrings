@@ -7642,22 +7642,6 @@
         }
       }
     },
-    "In the next workout you can apply the suggested weight with one tap.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Im nächsten Training kannst du das empfohlene Gewicht mit einem Tipp übernehmen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In the next workout you can apply the suggested weight with one tap."
-          }
-        }
-      }
-    },
     "Suggested weight: %@": {
       "localizations": {
         "de": {
@@ -8214,6 +8198,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vor %lld Tagen"
+          }
+        }
+      }
+    },
+    "In the next workout you can apply the suggested reset with one tap.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im nächsten Training kannst du den empfohlenen Reset mit einem Tipp übernehmen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the next workout you can apply the suggested reset with one tap."
+          }
+        }
+      }
+    },
+    "%@ reps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Wdh."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ reps"
+          }
+        }
+      }
+    },
+    "Suggested repetitions: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfohlene Wiederholungen: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested repetitions: %@"
+          }
+        }
+      }
+    },
+    "Reset to %@ at the same weight is optional and applies only after you confirm.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Reset auf %@ bei gleichem Gewicht ist optional und gilt erst nach deiner Bestätigung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset to %@ at the same weight is optional and applies only after you confirm."
           }
         }
       }

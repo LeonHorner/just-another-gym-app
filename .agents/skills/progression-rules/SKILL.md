@@ -25,6 +25,7 @@ normative. If the description and the cases disagree, stop and ask.
 | Weight kind | `absolute`, `added` (body weight plus load), `assisted` (body weight minus assistance), `bodyweight`. For `assisted`, more assistance means less load: "increase" moves to less assistance. |
 | Stagnation | The last three sessions of the history have the same working weight and no working set in the second or third session has more repetitions than the same set in the first of the three. |
 | Reset weight | 90 % of the working weight, rounded to the nearest step or available weight; exact ties round down. At least one step lighter than the working weight; none if there is no lighter load. |
+| Repetition reset | Same weight with two repetitions less per set (one if `max` − `min` < 4), instead of the reset weight. Only if all sets are at the working weight, none misses more repetitions to `max` than the reset takes off and together they miss at most one per set. Not for ranges less than two wide, and once per working weight. The three sessions of a stagnation count again from the reset. |
 
 ## Rules (summary)
 
@@ -36,9 +37,9 @@ normative. If the description and the cases disagree, stop and ask.
 4. In a session, a set below `min` → suggest the previous weight for the
    remaining sets; the next session starts at the old working weight.
 5. First working set below `min` → next session starts at the previous weight.
-6. Stagnation → flag and suggest a reset to about 90 %, rounded to the nearest
-   step or available weight, at least one step lighter; applied only after
-   confirmation.
+6. Stagnation → flag and suggest a repetition reset if the sets are close to `max`,
+   otherwise a reset to about 90 %, rounded to the nearest step or available
+   weight, at least one step lighter; applied only after confirmation.
 7. No history → no suggestion.
 
 ## Working on the rules

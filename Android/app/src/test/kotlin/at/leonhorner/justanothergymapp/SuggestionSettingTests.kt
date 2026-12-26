@@ -202,6 +202,38 @@ class SuggestionSettingTests {
 
         assertFalse(controller.item.isStagnating)
         assertNull(controller.item.resetWeight)
+        assertNull(controller.item.resetReps)
+    }
+
+    @Test
+    fun aRepetitionResetChangesOnlyTheRepetitionsOfOpenWorkingSets() {
+        val nearMax = listOf(12, 11, 11).map { WorkoutSet(SetType.working, 80.0, it) }
+        val controller = startWorkout(nearMax, sessions = 3)
+        assertEquals(listOf(10, 9, 9), controller.item.resetReps)
+        assertNull(controller.item.resetWeight)
+        controller.addWarmUpSet(0, store)
+        val warmUp = controller.values[0]
+        controller.toggleCheckOff(0, 0, store)
+        controller.enter(1, 80.0, 12, log = true)
+
+        controller.applyManualStagnationReset(0)
+
+        assertEquals(listOf(warmUp, 80.0 to 12, 80.0 to 9, 80.0 to 9), controller.values)
+        assertFalse(controller.item.isStagnating)
+        assertNull(controller.item.resetReps)
+    }
+
+    @Test
+    fun aReducedWeightComesBackAfterARepetitionReset() {
+        val nearMax = listOf(12, 11, 11).map { WorkoutSet(SetType.working, 80.0, it) }
+        val controller = startWorkout(nearMax, sessions = 3)
+        controller.enter(0, 80.0, 5, log = true)
+        controller.applyManualStagnationReset(0)
+        assertEquals(listOf(80.0 to 5, 77.5 to 9, 77.5 to 9), controller.values)
+
+        controller.enter(0, 80.0, 10, log = true)
+
+        assertEquals(listOf(80.0 to 10, 80.0 to 9, 80.0 to 9), controller.values)
     }
 
     @Test

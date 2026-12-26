@@ -383,6 +383,7 @@
     <string name="workout_sets_title">Sätze</string>
     <string name="workout_skip">Überspringen</string>
     <string name="workout_skipped">Übersprungen</string>
+    <string name="workout_repetition_reset">Zuletzt kein Fortschritt. Empfohlener Reset: gleiches Gewicht mit %1$s Wdh.</string>
     <string name="workout_stagnation_reset">Zuletzt kein Fortschritt. Empfohlener Reset: %1$s</string>
     <string name="workout_start_rest">Pause starten · %1$s</string>
     <string name="workout_substitute">Tauschen</string>
@@ -454,8 +455,9 @@
     <string name="stats_sessions_per_week">Trainings / Woche</string>
     <string name="stats_one_set">1 Satz</string>
     <string name="stats_sets_format">%1$s Sätze</string>
-    <string name="stats_stagnation_hint">Im nächsten Training kannst du das empfohlene Gewicht mit einem Tipp übernehmen.</string>
+    <string name="stats_stagnation_hint">Im nächsten Training kannst du den empfohlenen Reset mit einem Tipp übernehmen.</string>
     <string name="stats_stagnation_title">Stagnation erkannt</string>
+    <string name="stats_suggested_reps">Empfohlene Wiederholungen: %1$s</string>
     <string name="stats_suggested_weight">Empfohlenes Gewicht: %1$s</string>
     <string name="stats_table_toggle">Tabelle</string>
     <string name="stats_total_sessions">Trainings gesamt</string>

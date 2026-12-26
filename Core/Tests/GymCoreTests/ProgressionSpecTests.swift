@@ -32,6 +32,7 @@ private struct ProgressionCasesDocument: Decodable {
         let nextSetWeight: Double?
         let stagnation: Bool?
         let resetWeight: Double?
+        let resetReps: [Int]?
     }
 
     struct CaseSpec: Decodable {
@@ -126,6 +127,10 @@ struct ProgressionSpecTests {
                 #expect(
                     suggestion.resetWeight == testCase.expected.resetWeight,
                     "Case '\(testCase.id)' failed: expected resetWeight \(String(describing: testCase.expected.resetWeight)), got \(String(describing: suggestion.resetWeight))"
+                )
+                #expect(
+                    suggestion.resetReps == testCase.expected.resetReps,
+                    "Case '\(testCase.id)' failed: expected resetReps \(String(describing: testCase.expected.resetReps)), got \(String(describing: suggestion.resetReps))"
                 )
             }
         }

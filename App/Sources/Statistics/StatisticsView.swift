@@ -51,7 +51,7 @@ struct StatisticsView: View {
         StatisticsEngine.stagnatingVariants(
             variants: store.snapshot.variants,
             sessions: store.snapshot.sessions,
-            currentTrainingDayIds: store.activePlan?.latestVersion?.days.map(\.id) ?? []
+            currentTrainingDays: store.activePlan?.latestVersion?.days ?? []
         )
     }
 
@@ -434,11 +434,13 @@ struct StatisticsView: View {
             .font(.headline)
             .foregroundStyle(AppTheme.warningText(for: colorScheme))
 
-            if store.suggestsWeights, stagnating.contains(where: { $0.resetWeight != nil }) {
+            if store.suggestsWeights,
+                stagnating.contains(where: { $0.resetWeight != nil || $0.resetReps != nil })
+            {
                 Text(
                     String(
                         appLocalized:
-                            "In the next workout you can apply the suggested weight with one tap."
+                            "In the next workout you can apply the suggested reset with one tap."
                     )
                 )
                 .font(.subheadline)
@@ -468,6 +470,11 @@ struct StatisticsView: View {
                     )
                     .font(.caption)
                     .foregroundStyle(.secondaryText)
+                    if store.suggestsWeights, let resetReps = item.resetReps {
+                        let reps = resetReps.map(String.init).joined(separator: ", ")
+                        Text(String(appLocalized: "Suggested repetitions: \(reps)"))
+                            .font(.caption)
+                    }
                     if store.suggestsWeights, let resetWeight = item.resetWeight {
                         let suggested = AppFormatting.formatWeight(
                             resetWeight,
