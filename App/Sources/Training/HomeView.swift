@@ -250,16 +250,10 @@ struct HomeView: View {
         let sessionDays = Set(
             store.snapshot.sessions.map { calendar.startOfDay(for: $0.startedAt) }
         )
-        let weighedDays = Set(
-            (tracksBodyWeight ? store.snapshot.bodyWeights : []).map {
-                calendar.startOfDay(for: $0.measuredAt)
-            }
-        )
         let days: [Date] = (0..<7).compactMap { offset in
             calendar.date(byAdding: .day, value: offset - 6, to: today)
         }
         let windowStart = days.first ?? today
-        let showsWeightDots = days.contains { weighedDays.contains($0) }
         let recentCount = store.snapshot.sessions.filter {
             calendar.startOfDay(for: $0.startedAt) >= windowStart
         }.count
@@ -288,7 +282,6 @@ struct HomeView: View {
                 HStack(spacing: 6) {
                     ForEach(days, id: \.self) { date in
                         let trained = sessionDays.contains(date)
-                        let hasBodyWeight = weighedDays.contains(date)
                         let isToday = date == today
                         VStack(spacing: 6) {
                             Text(
@@ -312,21 +305,19 @@ struct HomeView: View {
                                             .frame(width: 22, height: 22)
                                     }
                                 }
-                            if showsWeightDots {
-                                Circle()
-                                    .fill(hasBodyWeight ? Color.accentColor : Color.clear)
-                                    .frame(width: 7, height: 7)
-                                    .padding(.top, 2)
-                            }
                         }
                         .frame(maxWidth: .infinity)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(
-                            rhythmDayLabel(
-                                date: date,
-                                trained: trained,
-                                hasBodyWeight: hasBodyWeight
-                            )
+                            trained
+                                ? String(
+                                    appLocalized:
+                                        "\(AppFormatting.formatDate(date, date: .abbreviated, time: .omitted)), trained"
+                                )
+                                : String(
+                                    appLocalized:
+                                        "\(AppFormatting.formatDate(date, date: .abbreviated, time: .omitted)), rest day"
+                                )
                         )
                     }
                 }
@@ -335,15 +326,6 @@ struct HomeView: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint(String(appLocalized: "Opens the training calendar"))
-    }
-
-    private func rhythmDayLabel(date: Date, trained: Bool, hasBodyWeight: Bool) -> String {
-        let day = AppFormatting.formatDate(date, date: .abbreviated, time: .omitted)
-        let label =
-            trained
-            ? String(appLocalized: "\(day), trained")
-            : String(appLocalized: "\(day), rest day")
-        return hasBodyWeight ? "\(label), \(String(appLocalized: "Body weight"))" : label
     }
 
     private func weeklyRhythmTrailing(recentCount: Int) -> some View {

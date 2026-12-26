@@ -139,8 +139,7 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   ("With body weight: 98.2 kg"). Logged sets, suggestions and records never use
   the body weight, and nothing requires one.
   - The week on the start screen has a row with the latest weight and its age.
-    One tap logs a new weight. Days with a weight have the same dot as in the
-    calendar.
+    One tap logs a new weight.
   - After a workout, the summary shows an estimate of the active calories. The
     real duration counts, but at most four minutes per logged set over the whole
     workout, warm-up sets included, so that waiting for a machine adds nothing.
