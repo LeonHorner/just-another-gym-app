@@ -1042,65 +1042,52 @@ class ActiveWorkoutController(
     private fun handleSetLogged(exerciseIndex: Int, type: SetType, store: GymStore) {
         val item = _state.value.exercises[exerciseIndex]
         _state.value = _state.value.copy(continuedExerciseId = item.id)
-        val exerciseName =
-            store.state.value.snapshot.exercises.firstOrNull { it.id == item.exerciseId }?.name
-                ?: ""
         if (type == SetType.working) {
-            handleSupersetAlternationAndRest(exerciseIndex, exerciseName, store)
+            handleSupersetAlternationAndRest(exerciseIndex, store)
         } else {
             val restSeconds = ProgressionEngine.restSecondsAfterWarmUp(item.restSeconds)
-            onSetRestEvent?.invoke(restEvent(exerciseIndex, exerciseName, restSeconds, store))
+            val suppressRest = restSeconds <= 0 || !_state.value.hasOpenWorkingSet
+            onSetRestEvent?.invoke(restEvent(restSeconds, suppressRest, store))
         }
     }
 
-    /** Rest before the next set of the same exercise. */
+    /** Rest before the next set of the workout, which can belong to another exercise. */
     private fun restEvent(
-        exerciseIndex: Int,
-        exerciseName: String,
         restSeconds: Int,
+        suppressRest: Boolean,
         store: GymStore,
-    ): CompletedSetRestEvent =
-        CompletedSetRestEvent(
-            exerciseName = exerciseName,
-            nextSetLabel = setProgressLabel(exerciseIndex),
-            targetSummary = nextTargetSummary(exerciseIndex, store),
+    ): CompletedSetRestEvent {
+        val next = currentNotificationSnapshot(store)
+        val current =
+            store.state.value.snapshot.exercises.firstOrNull {
+                it.id == _state.value.currentExercise?.exerciseId
+            }
+        return CompletedSetRestEvent(
+            exerciseName =
+                if (nextNotificationTarget() != null) next.exerciseName else current?.name ?: "",
+            nextSetLabel = next.setLabel,
+            targetSummary = next.targetSummary,
             restSeconds = restSeconds,
-            suppressRest = restSeconds <= 0 || !_state.value.hasOpenWorkingSet,
+            suppressRest = suppressRest,
         )
+    }
 
-    private fun handleSupersetAlternationAndRest(
-        exerciseIndex: Int,
-        exerciseName: String,
-        store: GymStore,
-    ) {
-        val item = _state.value.exercises[exerciseIndex]
+    private fun handleSupersetAlternationAndRest(exerciseIndex: Int, store: GymStore) {
+        val restSeconds = _state.value.exercises[exerciseIndex].restSeconds
         val partners = supersetPartnerIndices(exerciseIndex)
+        var isLastInRound = true
         if (partners.size >= 2) {
             val pos = partners.indexOf(exerciseIndex)
-            val isLastInRound = pos == partners.lastIndex
+            isLastInRound = pos == partners.lastIndex
             val nextPartner = partners[(pos + 1) % partners.size]
-            val nextItem = _state.value.exercises[nextPartner]
-            val nextName =
-                store.state.value.snapshot.exercises
-                    .firstOrNull { it.id == nextItem.exerciseId }
-                    ?.name ?: ""
             if (nextUnloggedSetIndex(nextPartner) != null) {
                 selectExercise(nextPartner)
-                _state.value = _state.value.copy(continuedExerciseId = nextItem.id)
+                val partnerId = _state.value.exercises[nextPartner].id
+                _state.value = _state.value.copy(continuedExerciseId = partnerId)
             }
-            onSetRestEvent?.invoke(
-                CompletedSetRestEvent(
-                    exerciseName = nextName,
-                    nextSetLabel = setProgressLabel(nextPartner),
-                    targetSummary = nextTargetSummary(nextPartner, store),
-                    restSeconds = item.restSeconds,
-                    suppressRest =
-                        item.restSeconds <= 0 || !isLastInRound || !_state.value.hasOpenWorkingSet,
-                )
-            )
-        } else {
-            onSetRestEvent?.invoke(restEvent(exerciseIndex, exerciseName, item.restSeconds, store))
         }
+        val suppressRest = restSeconds <= 0 || !isLastInRound || !_state.value.hasOpenWorkingSet
+        onSetRestEvent?.invoke(restEvent(restSeconds, suppressRest, store))
     }
 
     /**
@@ -1108,23 +1095,8 @@ class ActiveWorkoutController(
      * skipping a rest.
      */
     fun manualRestEvent(store: GymStore): CompletedSetRestEvent? {
-        val current = _state.value
-        val item = current.currentExercise ?: return null
-        return CompletedSetRestEvent(
-            exerciseName =
-                store.state.value.snapshot.exercises.firstOrNull { it.id == item.exerciseId }?.name
-                    ?: "",
-            nextSetLabel = setProgressLabel(current.selectedExerciseIndex),
-            targetSummary = nextTargetSummary(current.selectedExerciseIndex, store),
-            restSeconds = item.restSeconds,
-            suppressRest = false,
-        )
-    }
-
-    private fun setProgressLabel(index: Int): String {
-        val sets = _state.value.exercises.getOrNull(index)?.sets.orEmpty()
-        if (sets.isEmpty()) return ""
-        return setLabel(sets, nextUnloggedSetIndex(index) ?: sets.lastIndex)
+        val item = _state.value.currentExercise ?: return null
+        return restEvent(item.restSeconds, suppressRest = false, store)
     }
 
     /** "Warm-up" or the position among the planned working sets, for example "Set 3/4". */
@@ -1136,20 +1108,6 @@ class ActiveWorkoutController(
             total = sets.count { it.type == SetType.working },
             isGerman = isGerman,
         )
-    }
-
-    private fun nextTargetSummary(index: Int, store: GymStore): String {
-        val item = _state.value.exercises.getOrNull(index) ?: return ""
-        val row = nextUnloggedSetIndex(index)?.let { item.sets[it] } ?: return ""
-        val variant =
-            item.variantId?.let { vid ->
-                store.state.value.snapshot.variants.firstOrNull { it.id == vid }
-            }
-        val kind = variant?.weightKind ?: WeightKind.absolute
-        val w = row.weight ?: row.suggestedWeight
-        val r = row.reps ?: row.suggestedReps
-        val wText = AppFormatting.formatWeight(w, kind, weightUnit(store))
-        return if (r != null) "$wText × $r" else wText
     }
 
     /**

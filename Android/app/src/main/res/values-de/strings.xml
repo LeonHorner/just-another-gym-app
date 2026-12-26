@@ -415,7 +415,7 @@
     <string name="notif_perm_title">Benachrichtigungen</string>
     <string name="notif_ready_body">Bereit · %1$s</string>
     <string name="notif_ready_fallback">Bereit für den nächsten Satz</string>
-    <string name="notif_rest_finished_body">Nächster: %1$s</string>
+    <string name="notif_rest_finished_body">Als Nächstes: %1$s</string>
     <string name="notif_rest_finished_status">Pause vorbei · Nächster: %1$s</string>
     <string name="notif_resting_body">Pause · Nächster: %1$s</string>
     <string name="notif_resting_short">Pause</string>

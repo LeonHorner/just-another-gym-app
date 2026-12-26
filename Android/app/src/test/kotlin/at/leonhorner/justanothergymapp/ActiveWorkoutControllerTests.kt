@@ -216,9 +216,12 @@ class ActiveWorkoutControllerTests {
         val draft = controller.makeDraft(RestTimerState.Idle)
         assertEquals("Row", shown(ActiveWorkoutController.restore(draft) { fixedNow }))
 
+        val announced = mutableListOf<String>()
+        controller.onSetRestEvent = { announced += it.exerciseName.substringBefore(" ·") }
         controller.toggleCheckOff(1, 1, store)
         controller.toggleCheckOff(1, 2, store)
         assertEquals("Curl", shown())
+        assertEquals(listOf("Row", "Curl"), announced)
         controller.toggleSkipExercise(2)
         assertEquals("Press", shown())
     }

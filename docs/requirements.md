@@ -194,7 +194,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   logged" popup is shown because the completed row provides direct visual
   feedback.
 - Tapping any weight, repetition or RIR cell opens a slide-up input overlay
-  with a numeric keypad, steppers and quick-pick pills. "Confirm & check off"
+  with a numeric keypad, steppers and quick-pick pills. The repetition pills of
+  a working set cover its target range. "Confirm & check off"
   appears in the overlay only for the next unlogged set; editing later or
   already logged sets shows only "Done". Typing replaces the shown value. A set
   is only logged with a weight (0 is allowed) and at least one repetition, and a
@@ -228,7 +229,7 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   superset, and not after the last open working set of the workout). After a
   warm-up set it runs for at most 60 seconds, or for the rest of the exercise if
   that is shorter, and a superset stays on the exercise. The timer notifies
-  when it ends and shows an interactive Live Activity on the Lock Screen. There
+  when it ends, naming the exercise that is next, and shows an interactive Live Activity on the Lock Screen. There
   is never more than one Live Activity. When the timer reaches `0:00`, it stays
   visible as "Rest finished" with quick extend buttons (`+15 s`, `+30 s`) and a
   dismiss control. While the app is open, the end of a rest is signaled on

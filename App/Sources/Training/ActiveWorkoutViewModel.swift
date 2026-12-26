@@ -550,19 +550,15 @@ final class ActiveWorkoutViewModel {
         lastAnnouncement = String(appLocalized: "Set logged for \(exName)")
 
         if row.type == .working {
-            handleSupersetAlternationAndRest(
-                exerciseIndex: exerciseIndex,
-                exerciseName: exName,
-                store: store
-            )
+            handleSupersetAlternationAndRest(exerciseIndex: exerciseIndex, store: store)
         } else {
+            let restSeconds = ProgressionEngine.restSecondsAfterWarmUp(
+                exerciseRestSeconds: exercises[exerciseIndex].restSeconds
+            )
             onSetRestEvent?(
                 restEvent(
-                    exerciseIndex: exerciseIndex,
-                    exerciseName: exName,
-                    restSeconds: ProgressionEngine.restSecondsAfterWarmUp(
-                        exerciseRestSeconds: exercises[exerciseIndex].restSeconds
-                    ),
+                    restSeconds: restSeconds,
+                    suppressRest: restSeconds <= 0 || !hasOpenWorkingSet,
                     store: store
                 )
             )
@@ -844,56 +840,39 @@ final class ActiveWorkoutViewModel {
         keepingSelection { $0.linkSuperset(indexA, with: indexB) }
     }
 
-    private func handleSupersetAlternationAndRest(
-        exerciseIndex: Int,
-        exerciseName: String,
-        store: GymStore
-    ) {
+    private func handleSupersetAlternationAndRest(exerciseIndex: Int, store: GymStore) {
         let partners = supersetPartnerIndices(for: exerciseIndex)
+        var isLastInRound = true
         if partners.count >= 2, let position = partners.firstIndex(of: exerciseIndex) {
-            let isLastInRound = position == partners.count - 1
+            isLastInRound = position == partners.count - 1
             let nextPartner = partners[(position + 1) % partners.count]
-            let nextPartnerName =
-                store.snapshot.exercises.first(where: { $0.id == exercises[nextPartner].exerciseId }
-                )?.name ?? ""
             if nextUnloggedSetIndex(for: nextPartner) != nil {
                 selectedExerciseIndex = nextPartner
                 continuedExerciseId = exercises[nextPartner].id
             }
-            let event = CompletedSetRestEvent(
-                exerciseName: nextPartnerName,
-                nextSetLabel: setProgressLabel(for: nextPartner),
-                targetSummary: nextTargetSummary(for: nextPartner, store: store),
-                restSeconds: exercises[exerciseIndex].restSeconds,
-                suppressRest: exercises[exerciseIndex].restSeconds <= 0 || !isLastInRound
-                    || !hasOpenWorkingSet
-            )
-            onSetRestEvent?(event)
-        } else {
-            onSetRestEvent?(
-                restEvent(
-                    exerciseIndex: exerciseIndex,
-                    exerciseName: exerciseName,
-                    restSeconds: exercises[exerciseIndex].restSeconds,
-                    store: store
-                )
-            )
         }
+        let restSeconds = exercises[exerciseIndex].restSeconds
+        onSetRestEvent?(
+            restEvent(
+                restSeconds: restSeconds,
+                suppressRest: restSeconds <= 0 || !isLastInRound || !hasOpenWorkingSet,
+                store: store
+            )
+        )
     }
 
-    /// Rest before the next set of the same exercise.
-    private func restEvent(
-        exerciseIndex: Int,
-        exerciseName: String,
-        restSeconds: Int,
-        store: GymStore
-    ) -> CompletedSetRestEvent {
-        CompletedSetRestEvent(
-            exerciseName: exerciseName,
-            nextSetLabel: setProgressLabel(for: exerciseIndex),
-            targetSummary: nextTargetSummary(for: exerciseIndex, store: store),
+    /// Rest before the next set of the workout, which can belong to another exercise.
+    private func restEvent(restSeconds: Int, suppressRest: Bool, store: GymStore)
+        -> CompletedSetRestEvent
+    {
+        let next = currentLiveActivitySnapshot(store: store)
+        let current = store.snapshot.exercises.first { $0.id == currentExercise?.exerciseId }
+        return CompletedSetRestEvent(
+            exerciseName: next.isWorkoutComplete ? current?.name ?? "" : next.exerciseName,
+            nextSetLabel: next.setLabel,
+            targetSummary: next.targetSummary,
             restSeconds: restSeconds,
-            suppressRest: restSeconds <= 0 || !hasOpenWorkingSet
+            suppressRest: suppressRest
         )
     }
 
@@ -907,20 +886,7 @@ final class ActiveWorkoutViewModel {
     /// Rest to start on request with the current exercise's rest duration, for example after skipping a rest.
     func manualRestEvent(store: GymStore) -> CompletedSetRestEvent? {
         guard let item = currentExercise else { return nil }
-        return CompletedSetRestEvent(
-            exerciseName: store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name
-                ?? "",
-            nextSetLabel: setProgressLabel(for: selectedExerciseIndex),
-            targetSummary: nextTargetSummary(for: selectedExerciseIndex, store: store),
-            restSeconds: item.restSeconds,
-            suppressRest: false
-        )
-    }
-
-    private func setProgressLabel(for index: Int) -> String {
-        guard exercises.indices.contains(index), !exercises[index].sets.isEmpty else { return "" }
-        let sets = exercises[index].sets
-        return setLabel(in: sets, at: nextUnloggedSetIndex(for: index) ?? sets.count - 1)
+        return restEvent(restSeconds: item.restSeconds, suppressRest: false, store: store)
     }
 
     /// "Warm-up" or the position among the planned working sets, for example "Set 3/4".
@@ -948,26 +914,6 @@ final class ActiveWorkoutViewModel {
             }
         }
         return nil
-    }
-
-    private func nextTargetSummary(for index: Int, store: GymStore) -> String {
-        guard exercises.indices.contains(index),
-            let nextIdx = nextUnloggedSetIndex(for: index)
-        else { return "" }
-        let row = exercises[index].sets[nextIdx]
-        let variant = exercises[index].variantId.flatMap { id in
-            store.snapshot.variants.first(where: { $0.id == id })
-        }
-        let compact = AppFormatting.formatSetCompact(
-            WorkoutSet(type: row.type, weight: row.weight, reps: row.reps),
-            unit: store.weightUnit(forGym: gymId),
-            kind: variant?.weightKind ?? .absolute
-        )
-        if let breakdown = variant?.machineLoadBreakdown(forLoggedWeight: row.weight) {
-            return
-                "\(compact) (\(AppFormatting.formatMachineLoadCue(breakdown, unit: store.weightUnit(forGym: gymId))))"
-        }
-        return compact
     }
 
     // MARK: - On-the-fly gym variant assignment, add, reorder, skip

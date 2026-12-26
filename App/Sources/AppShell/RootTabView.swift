@@ -250,6 +250,7 @@ struct RootTabView: View {
         .onChange(of: activeWorkout?.stateRevision) { _, _ in
             if let vm = activeWorkout {
                 syncLiveActivity(for: vm)
+                restTimer.updateNextExercise(vm.currentLiveActivitySnapshot(store: store))
                 persistActiveDraft()
             }
         }
