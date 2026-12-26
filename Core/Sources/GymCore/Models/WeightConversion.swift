@@ -217,6 +217,30 @@ extension ProgressionEngine {
         return suggestion
     }
 
+    /// Working sets of the last session as the start values for training without suggestions. Weights are in
+    /// kilograms and can be loaded in `unit`. Sets the last session did not have repeat its last one.
+    /// Empty without history.
+    public static func repeatLastSession(
+        variant: Variant,
+        plannedSets: Int,
+        history: [[WorkoutSet]],
+        unit: WeightUnit
+    ) -> [WorkoutSet] {
+        let last = history.last { session in session.contains { $0.type == .working } }
+        let working = last?.filter { $0.type == .working } ?? []
+        guard !working.isEmpty else { return [] }
+        return (0..<max(0, plannedSets)).map { index in
+            let set = working[min(index, working.count - 1)]
+            let weight = set.weight.map {
+                variant.kilograms(
+                    fromValue: variant.loadableValue(ofKilograms: $0, in: unit),
+                    in: unit
+                )
+            }
+            return WorkoutSet(type: .working, weight: weight, reps: set.reps)
+        }
+    }
+
     /// Rule 4 for training in `unit`, see `suggestNextSession(variant:repRange:plannedSets:history:unit:)`.
     public static func suggestNextSetWeight(
         variant: Variant,

@@ -138,11 +138,14 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   set input names the total load for added, assisted and body weight exercises
   ("With body weight: 98.2 kg"). Logged sets, suggestions and records never use
   the body weight, and nothing requires one.
+  - The week on the start screen has a row with the latest weight and its age.
+    One tap logs a new weight.
   - After a workout, the summary shows an estimate of the active calories. Without
     a logged weight a small line offers to log one instead, and if the weight is
     more than 30 days away from the workout, a small line names it.
   - The training calendar marks days with a weight and lists them below the
     workouts of the selected day, where weights are added, changed and deleted.
+    The calendar opens with today selected.
     A legend above the calendar explains the dots for workouts and weights.
   - A switch in the settings, on by default, hides all of this and turns off the
     parts of the health store that need the body weight. If weights exist, the
@@ -197,7 +200,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   supported. The RIR column is off by default and toggled in Settings.
 - Set types: warm-up and working. Tapping `+ Warm-up` adds one warm-up set
   derived from the working weight (for example 60 % × 8, further sets
-  75 % × 5). Any set (warm-up or working) can be deleted with an undo banner.
+  75 % × 5). The trash icon below the sets
+  deletes the last open working set, never a logged one. Any set (warm-up or
+  working) can be deleted in its input. Both show an undo banner. A deleted set
+  does not come back when the variant or the exercise is changed afterwards.
 - Day overview (`List`) with all exercises in the session; reorder by drag and
   drop, choose "next" when a machine is taken, add an extra exercise, or
   substitute, skip or remove one. Exercises can also be reordered in the strip
@@ -288,6 +294,20 @@ logs it. The normative examples are in
    confirmation. Without a lower weight only the stagnation is shown.
 7. No history → no suggestion; the user enters the starting weight. Each
    logged working set then pre-fills its weight in the remaining open sets.
+
+Suggestions can be turned off in the settings; they are on by default. Without
+them:
+
+- Each working set starts with the weight and repetitions of the same set in the
+  last session of the variant. Sets the last session did not have repeat its last
+  one. The values stay until the user changes them, also when another set is logged
+  with different values. Rule 7 still applies without history.
+- The workout shows no reason, no reduction and no reset, and neither the Live
+  Activity nor the Android notification offers a suggestion. The statistics still
+  show stagnation, but no suggested weight.
+- Added warm-up sets are still derived from the working weight.
+- A change during a running workout applies at once to open sets the user has not
+  edited.
 
 ## Statistics
 

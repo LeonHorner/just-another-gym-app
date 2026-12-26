@@ -1,6 +1,5 @@
 package at.leonhorner.justanothergymapp.ui.training
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -162,7 +161,6 @@ fun ActiveWorkoutScreen(
     var createVariantForExercise by remember { mutableStateOf<Pair<Int, UUID>?>(null) }
     /** Exercise index and variant id waiting for the decision about the sets already logged. */
     var pendingVariantSwitch by remember { mutableStateOf<Pair<Int, UUID>?>(null) }
-    var editingSetsItemId by remember { mutableStateOf<UUID?>(null) }
     val exerciseNames =
         remember(storeState.snapshot.exercises) {
             storeState.snapshot.exercises.associate { it.id to it.name }
@@ -240,7 +238,6 @@ fun ActiveWorkoutScreen(
         if (isSameList && !reduceMotion) pagerState.animateScrollToPage(target)
         else pagerState.scrollToPage(target)
     }
-    LaunchedEffect(workout.selectedExerciseIndex) { editingSetsItemId = null }
     // The target page, because the current page also changes for every exercise passed on the way
     // to a distant one.
     LaunchedEffect(pagerState.targetPage) {
@@ -651,37 +648,43 @@ fun ActiveWorkoutScreen(
                                     }
                                 }
 
-                                Spacer(Modifier.height(8.dp))
-                                // The reset suggestion names the reason itself.
-                                if (!item.isStagnating || item.resetWeight == null) {
-                                    Text(
-                                        text =
-                                            AppFormatting.rationaleText(item.rationale, isGerman),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                } else {
-                                    Surface(
-                                        color = warningBg,
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        StagnationHint(
+                                if (storeState.suggestsWeights) {
+                                    Spacer(Modifier.height(8.dp))
+                                    // The reset suggestion names the reason itself.
+                                    if (!item.isStagnating || item.resetWeight == null) {
+                                        Text(
                                             text =
-                                                stringResource(
-                                                    R.string.workout_stagnation_reset,
-                                                    AppFormatting.formatWeight(
-                                                        item.resetWeight,
-                                                        variant?.weightKind ?: WeightKind.absolute,
-                                                        weightUnit,
-                                                    ),
+                                                AppFormatting.rationaleText(
+                                                    item.rationale,
+                                                    isGerman,
                                                 ),
-                                            color = warningFg,
-                                            onApply = {
-                                                controller.applyManualStagnationReset(pageIdx)
-                                            },
-                                            onKeep = { controller.dismissStagnation(pageIdx) },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
+                                    } else {
+                                        Surface(
+                                            color = warningBg,
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            StagnationHint(
+                                                text =
+                                                    stringResource(
+                                                        R.string.workout_stagnation_reset,
+                                                        AppFormatting.formatWeight(
+                                                            item.resetWeight,
+                                                            variant?.weightKind
+                                                                ?: WeightKind.absolute,
+                                                            weightUnit,
+                                                        ),
+                                                    ),
+                                                color = warningFg,
+                                                onApply = {
+                                                    controller.applyManualStagnationReset(pageIdx)
+                                                },
+                                                onKeep = { controller.dismissStagnation(pageIdx) },
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -711,32 +714,18 @@ fun ActiveWorkoutScreen(
                                         weightKind = variant?.weightKind ?: WeightKind.absolute,
                                         weightUnit = weightUnit,
                                         showRir = storeState.showRIRColumn,
-                                        isEditing = editingSetsItemId == item.id,
-                                        completedBackground = completedBg,
                                         completedForeground = completedFg,
-                                        onEditingChange = {
-                                            editingSetsItemId = if (it) item.id else null
-                                        },
                                         canCheckOff = {
                                             controller.isSetCheckOffEnabled(pageIdx, it)
                                         },
                                         onCheckOff = { checkOff(pageIdx, it) },
-                                        onDelete = { controller.deleteSet(pageIdx, it, store) },
                                         onEditValues = { editingSetTarget = pageIdx to it },
+                                        onAddWarmUp = { controller.addWarmUpSet(pageIdx, store) },
+                                        onAddSet = { controller.addWorkingSet(pageIdx) },
+                                        onRemoveSet = {
+                                            controller.deleteLastOpenWorkingSet(pageIdx, store)
+                                        },
                                     )
-
-                                    Spacer(Modifier.height(12.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        AddSetButton(R.string.workout_warmup, Modifier.weight(1f)) {
-                                            controller.addWarmUpSet(pageIdx, store)
-                                        }
-                                        AddSetButton(
-                                            R.string.workout_add_set,
-                                            Modifier.weight(1f),
-                                        ) {
-                                            controller.addWorkingSet(pageIdx)
-                                        }
-                                    }
                                 }
                             }
 
@@ -809,6 +798,7 @@ fun ActiveWorkoutScreen(
                         store = store,
                     )
                 },
+                onDelete = { controller.deleteSet(exIdx, setIdx, store) },
                 onDismiss = { editingSetTarget = null },
             )
         }
@@ -1005,19 +995,6 @@ private fun PrimaryWorkoutButton(icon: ImageVector, label: String, onClick: () -
         Icon(icon, contentDescription = null)
         Spacer(Modifier.width(8.dp))
         Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-private fun AddSetButton(@StringRes label: Int, modifier: Modifier, onClick: () -> Unit) {
-    FilledTonalButton(
-        onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        modifier = modifier.heightIn(min = 48.dp),
-    ) {
-        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

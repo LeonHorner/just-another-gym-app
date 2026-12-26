@@ -391,4 +391,58 @@ struct WeightConversionTests {
         #expect(variant.expressed(in: .lb).availableWeights == pounds)
         #expect(abs((variant.baseWeight ?? 0) - stored[88]) < 1e-9)
     }
+
+    // MARK: - Training without suggestions
+
+    @Test("the last session is repeated set by set, and further sets repeat its last one")
+    func repeatsLastSession() {
+        let history = [
+            sets(70, reps: [12]),
+            [
+                WorkoutSet(type: .warmUp, weight: 40, reps: 8),
+                WorkoutSet(type: .working, weight: 80, reps: 8, rir: 1),
+                WorkoutSet(type: .working, weight: 75, reps: 10),
+            ],
+            [WorkoutSet(type: .warmUp, weight: 45, reps: 8)],
+        ]
+        let expected = [
+            WorkoutSet(type: .working, weight: 80, reps: 8),
+            WorkoutSet(type: .working, weight: 75, reps: 10),
+            WorkoutSet(type: .working, weight: 75, reps: 10),
+        ]
+        for plannedSets in 0...3 {
+            let repeated = ProgressionEngine.repeatLastSession(
+                variant: variant(),
+                plannedSets: plannedSets,
+                history: history,
+                unit: .kg
+            )
+            #expect(repeated == Array(expected.prefix(plannedSets)))
+        }
+    }
+
+    @Test("without history there is nothing to repeat")
+    func repeatsNothingWithoutHistory() {
+        let repeated = ProgressionEngine.repeatLastSession(
+            variant: variant(),
+            plannedSets: 3,
+            history: [],
+            unit: .kg
+        )
+        #expect(repeated.isEmpty)
+    }
+
+    @Test("a repeated weight can be loaded in the unit of the gym")
+    func repeatedWeightCanBeLoaded() throws {
+        for (logged, expected) in [(80.0, pounds(175)), (pounds(177.5), pounds(177.5))] {
+            let repeated = ProgressionEngine.repeatLastSession(
+                variant: variant(),
+                plannedSets: 1,
+                history: [sets(logged, reps: [8])],
+                unit: .lb
+            )
+            let weight = try #require(repeated.first?.weight)
+            #expect(abs(weight - expected) < 1e-9)
+        }
+    }
 }

@@ -65,7 +65,12 @@ class ActiveWorkoutSessionManager(
         restoreIfPresent()
         scope.launch {
             var lastReset = store.state.value.dataResetCount
+            var lastSuggestsWeights = store.state.value.suggestsWeights
             store.state.collect { storeState ->
+                if (storeState.suggestsWeights != lastSuggestsWeights) {
+                    lastSuggestsWeights = storeState.suggestsWeights
+                    _activeController.value?.applySuggestionSetting(store)
+                }
                 if (storeState.dataResetCount != lastReset) {
                     lastReset = storeState.dataResetCount
                     clearActiveSession()
@@ -144,6 +149,14 @@ class ActiveWorkoutSessionManager(
     fun onAppBackgrounded() {
         isAppInForeground = false
         persistDraft()
+    }
+
+    /** Updates the texts of the running workout that were written in the previous app language. */
+    fun applyLanguageChange(freeWorkoutTitle: String) {
+        val controller = _activeController.value ?: return
+        controller.applyLanguageChange(freeWorkoutTitle)
+        persistDraft()
+        syncNotificationNow()
     }
 
     fun syncNotificationNow() {

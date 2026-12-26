@@ -6,6 +6,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.tracksBodyWeight) private var tracksBodyWeight
     /// Title of the workout in progress. While set, the primary button resumes it.
     var activeWorkoutTitle: String?
     var onResumeWorkout: () -> Void = {}
@@ -19,6 +20,7 @@ struct HomeView: View {
     @State private var newGymName = ""
     @State private var pendingLaunchNotice: String?
     @State private var showCalendarSheet = false
+    @State private var isLoggingWeight = false
     @State private var sessionToDelete: WorkoutSession?
 
     private var selectedGym: Gym? {
@@ -48,6 +50,9 @@ struct HomeView: View {
             .navigationTitle(String(appLocalized: "Training"))
             .sheet(isPresented: $showCalendarSheet) {
                 TrainingCalendarSheet()
+            }
+            .sheet(isPresented: $isLoggingWeight) {
+                BodyWeightEditorSheet(entry: nil, store: store)
             }
             .alert(String(appLocalized: "New gym"), isPresented: $showNewGymAlert) {
                 TextField(String(appLocalized: "Gym name"), text: $newGymName)
@@ -204,7 +209,7 @@ struct HomeView: View {
     private var activeHomeScroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                weeklyRhythmCard
+                weekCard
 
                 if let context = nextPlanContext {
                     nextDayHeroCard(
@@ -227,8 +232,19 @@ struct HomeView: View {
         }
     }
 
+    private var weekCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            weeklyRhythm
+            if tracksBodyWeight {
+                Divider()
+                BodyWeightRow { isLoggingWeight = true }
+            }
+        }
+        .solidCardStyle()
+    }
+
     /// Neutral 7-day rhythm strip without streaks or guilt copy. Opens the monthly calendar on tap.
-    private var weeklyRhythmCard: some View {
+    private var weeklyRhythm: some View {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: store.now())
         let sessionDays = Set(
@@ -306,7 +322,6 @@ struct HomeView: View {
                     }
                 }
             }
-            .solidCardStyle()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

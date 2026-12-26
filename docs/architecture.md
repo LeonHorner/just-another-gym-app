@@ -334,3 +334,10 @@ Dated entries; newest last. Each states the decision and its rationale.
   for the last 20 workouts next to its settings. It is only needed for a short
   time and can be lost without harm, so it is part of neither the database schema
   nor the backup. An edited workout loses it, because it would no longer match.
+- **2026-12-26 — Weight suggestions can be turned off.** Some users plan their
+  weights themselves. Sets then start with the values of the last session, taken by
+  `ProgressionEngine.repeatLastSession` in both cores. The progression rules and
+  their cases are unchanged, because the setting only decides whether they are
+  asked. It is stored on the device next to the other settings of the app, on iOS in
+  `UserDefaults`, so it needs no new database schema, and it is not part of the
+  backup.

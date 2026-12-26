@@ -92,7 +92,27 @@ kotlin {
     }
 }
 
+// Android Lint resolves its own libraries. Raises those with known vulnerabilities,
+// like the constraints in the root build file.
+configurations
+    .named { it == "androidLintTool" }
+    .configureEach {
+        listOf(
+                "com.google.guava:guava:33.7.2-jre",
+                "org.apache.commons:commons-lang3:3.18.0",
+                "org.apache.httpcomponents:httpclient:4.5.14",
+                "org.bouncycastle:bcpkix-jdk18on:1.86",
+                "org.bouncycastle:bcprov-jdk18on:1.86",
+            )
+            .forEach { dependencyConstraints.add(project.dependencies.constraints.create(it)) }
+    }
+
 dependencies {
+    constraints {
+        // Health Connect and Media3 still ask for a version with CVE-2026-102554.
+        implementation("com.google.guava:guava:33.7.2-android")
+    }
+
     implementation(project(":core"))
 
     implementation(platform("androidx.compose:compose-bom:2025.08.00"))

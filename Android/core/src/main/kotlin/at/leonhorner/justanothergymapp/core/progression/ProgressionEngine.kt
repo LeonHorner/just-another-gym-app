@@ -320,6 +320,34 @@ object ProgressionEngine {
         )
     }
 
+    /**
+     * Working sets of the last session as the start values for training without suggestions.
+     * Weights are in kilograms and can be loaded in [unit]. Sets the last session did not have
+     * repeat its last one. Empty without history.
+     */
+    fun repeatLastSession(
+        variant: Variant,
+        plannedSets: Int,
+        history: List<List<WorkoutSet>>,
+        unit: WeightUnit,
+    ): List<WorkoutSet> {
+        val working =
+            history
+                .map { session -> session.filter { it.type == SetType.working } }
+                .lastOrNull { it.isNotEmpty() } ?: return emptyList()
+        return List(maxOf(0, plannedSets)) { index ->
+            val set = working[minOf(index, working.lastIndex)]
+            WorkoutSet(
+                type = SetType.working,
+                weight =
+                    set.weight?.let {
+                        variant.toKilograms(variant.loadableValue(it, unit), unit)
+                    },
+                reps = set.reps,
+            )
+        }
+    }
+
     /** Rule 4 for training in [unit], with all weights in kilograms. */
     fun suggestNextSetWeight(
         variant: Variant,

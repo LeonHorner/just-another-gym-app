@@ -139,9 +139,9 @@ Download and unzip the artifact to install `JustAnotherGymApp.apk` on Android 10
 
 ## Repository settings
 
-The rulesets in `.github/rulesets/` are the reference for the GitHub settings.
-They are applied manually under Settings → Rules → Rulesets (import the JSON
-files); changes to the files do not apply themselves.
+The settings follow the standard of
+[Gantryline](https://github.com/LeonHorner/gantryline#repository-settings). Its
+script shows and corrects differences; change the standard there.
 
 ## Test data
 

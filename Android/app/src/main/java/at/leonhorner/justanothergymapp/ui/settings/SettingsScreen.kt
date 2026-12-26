@@ -18,12 +18,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -65,7 +67,6 @@ import at.leonhorner.justanothergymapp.data.MediaBackupArchive
 import at.leonhorner.justanothergymapp.data.UnpackedMediaBackup
 import at.leonhorner.justanothergymapp.health.HealthFeature
 import at.leonhorner.justanothergymapp.health.HealthSync
-import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightSwitchRow
 import at.leonhorner.justanothergymapp.ui.bodyweight.TurnOffBodyWeightDialog
 import at.leonhorner.justanothergymapp.ui.bodyweight.turnOffBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.GymChevron
@@ -191,6 +192,14 @@ fun SettingsScreen(
                         )
                     }
                     SettingsDivider()
+                    SettingsSwitchRow(
+                        icon = Icons.AutoMirrored.Filled.TrendingUp,
+                        label = stringResource(R.string.settings_suggest_weights),
+                        hint = stringResource(R.string.settings_suggest_weights_hint),
+                        isOn = state.suggestsWeights,
+                        onToggle = store::setSuggestsWeights,
+                    )
+                    SettingsDivider()
                     Row(
                         modifier =
                             Modifier.fillMaxWidth()
@@ -213,7 +222,10 @@ fun SettingsScreen(
                         Switch(checked = state.showRIRColumn, onCheckedChange = null)
                     }
                     SettingsDivider()
-                    BodyWeightSwitchRow(
+                    SettingsSwitchRow(
+                        icon = Icons.Filled.MonitorWeight,
+                        label = stringResource(R.string.body_weight_setting),
+                        hint = stringResource(R.string.body_weight_setting_hint),
                         isOn = prefState.tracksBodyWeight,
                         onToggle = { isOn ->
                             when {
@@ -577,6 +589,36 @@ private suspend fun readBackup(context: Context, store: GymStore, uri: Uri): Pen
     val media = MediaBackupArchive.unpack(archive, store.storedMediaIds, File(directory, "files"))
     archive.delete()
     return PendingBackupImport(store.previewBackup(media.document), media)
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    icon: ImageVector,
+    label: String,
+    hint: String,
+    isOn: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .toggleable(value = isOn, role = Role.Switch, onValueChange = onToggle)
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        GymIconBadge(icon)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = isOn, onCheckedChange = null)
+    }
 }
 
 @Composable

@@ -122,6 +122,14 @@ class ActiveWorkoutController(
             current.copy(selectedExerciseIndex = index, stateRevision = current.stateRevision + 1)
     }
 
+    /**
+     * The title of a free workout is stored when it starts, so it has to follow the app language.
+     */
+    fun applyLanguageChange(freeWorkoutTitle: String) {
+        val current = _state.value
+        if (current.isFreeWorkout) _state.value = current.copy(title = freeWorkoutTitle)
+    }
+
     fun nextUnloggedSetIndex(exerciseIndex: Int): Int? =
         _state.value.exercises.getOrNull(exerciseIndex)?.nextUnloggedSetIndex
 
@@ -192,47 +200,91 @@ class ActiveWorkoutController(
             mutateExercise(exerciseIndex) { it.copy(restSeconds = restSeconds) }
             return
         }
+        refillOpenSets(exerciseIndex, repRange, store)
+        mutateExercise(exerciseIndex) { it.copy(restSeconds = restSeconds) }
+    }
+
+    /**
+     * Applies the setting for suggestions to the running workout. Open sets that were not edited
+     * switch between the suggestion and the values of the last session.
+     */
+    fun applySuggestionSetting(store: GymStore) {
+        _state.value.exercises.forEachIndexed { index, item ->
+            refillOpenSets(index, item.repRange, store)
+        }
+    }
+
+    private fun refillOpenSets(exerciseIndex: Int, repRange: RepRange, store: GymStore) {
+        val item = _state.value.exercises.getOrNull(exerciseIndex) ?: return
         val snapshot = store.state.value.snapshot
-        val suggestion =
-            snapshot.variants
-                .firstOrNull { it.id == item.variantId }
-                ?.let { variant ->
-                    ProgressionEngine.suggestNextSession(
-                        variant,
-                        repRange,
-                        item.plannedSets,
-                        variantHistory(variant.id, snapshot.sessions),
+        val variant = snapshot.variants.firstOrNull { it.id == item.variantId }
+        val fresh = freshItem(item, variant, repRange, store)
+        val lastSession =
+            variant
+                ?.let {
+                    ProgressionEngine.repeatLastSession(
+                        it,
+                        item.sets.count { row -> row.type == SetType.working },
+                        variantHistory(it.id, snapshot.sessions),
                         weightUnit(store),
                     )
                 }
+                .orEmpty()
         var workingIndex = -1
         val updatedSets =
             item.sets.map { row ->
-                if (row.type == SetType.working) workingIndex += 1
-                if (row.type != SetType.working || row.isCompleted) return@map row
-                val targetReps = suggestion?.targetReps?.getOrNull(workingIndex) ?: repRange.min
-                val suggestedWeight = suggestion?.workingWeight
+                if (row.type != SetType.working) {
+                    return@map if (store.state.value.suggestsWeights) row
+                    else row.copy(suggestedWeight = null, suggestedReps = null)
+                }
+                workingIndex += 1
+                if (row.isCompleted) return@map row
+                val target = fresh.sets.getOrElse(workingIndex) { fresh.sets.last() }
+                // Sets without suggested repetitions were filled without a suggestion.
+                val last = lastSession.getOrNull(workingIndex)
+                val filledWeight =
+                    if (row.suggestedReps == null) last?.weight else row.suggestedWeight
+                val filledReps = row.suggestedReps ?: last?.reps ?: item.repRange.min
                 row.copy(
-                    weight = if (row.weight == row.suggestedWeight) suggestedWeight else row.weight,
-                    reps = if (row.reps == row.suggestedReps) targetReps else row.reps,
-                    suggestedWeight = suggestedWeight,
-                    suggestedReps = targetReps,
+                    weight = if (row.weight == filledWeight) target.weight else row.weight,
+                    reps = if (row.reps == filledReps) target.reps else row.reps,
+                    suggestedWeight = target.suggestedWeight,
+                    suggestedReps = target.suggestedReps,
                     beforeReduction = null,
                 )
             }
         mutateExercise(exerciseIndex) {
             it.copy(
                 repRange = repRange,
-                restSeconds = restSeconds,
                 sets = updatedSets,
-                rationale = suggestion?.rationale ?: ProgressionRationale.NoHistory,
+                rationale = fresh.rationale,
                 rationaleBeforeReduction = null,
-                isStagnating = suggestion?.isStagnating ?: false,
-                resetWeight = suggestion?.resetWeight,
+                isStagnating = fresh.isStagnating,
+                resetWeight = fresh.resetWeight,
             )
         }
         recomputeRule4Reduction(exerciseIndex, store)
     }
+
+    /** The exercise as it would start now, with [variant] and [repRange]. */
+    private fun freshItem(
+        item: ActiveExerciseItem,
+        variant: Variant?,
+        repRange: RepRange,
+        store: GymStore,
+    ): ActiveExerciseItem =
+        buildExerciseItem(
+            exerciseId = item.exerciseId,
+            variant = variant,
+            setsCount = item.plannedSets,
+            repRange = repRange,
+            restSeconds = item.restSeconds,
+            supersetGroup = item.supersetGroup,
+            note = item.note,
+            isPlanned = item.isPlanned,
+            gymId = _state.value.gymId,
+            store = store,
+        )
 
     fun toggleCheckOff(exerciseIndex: Int, setIndex: Int, store: GymStore) {
         val current = _state.value
@@ -303,13 +355,14 @@ class ActiveWorkoutController(
             } else {
                 null
             }
+        val suggestsWeights = store.state.value.suggestsWeights
         val warmUpRow =
             ActiveSetRow(
                 type = SetType.warmUp,
                 weight = suggested?.weight,
                 reps = suggested?.reps ?: 8,
-                suggestedWeight = suggested?.weight,
-                suggestedReps = suggested?.reps ?: 8,
+                suggestedWeight = suggested?.weight.takeIf { suggestsWeights },
+                suggestedReps = (suggested?.reps ?: 8).takeIf { suggestsWeights },
             )
         val insertIndex =
             item.sets.indexOfFirst { it.type == SetType.working }.takeIf { it >= 0 }
@@ -321,15 +374,20 @@ class ActiveWorkoutController(
     fun addWorkingSet(exerciseIndex: Int) {
         val item = _state.value.exercises.getOrNull(exerciseIndex) ?: return
         val lastWorking = item.sets.lastOrNull { it.type == SetType.working }
+        // A weight taken over from the last session stays when an earlier set is logged with
+        // another
+        // one.
+        val followsLoggedWeight =
+            lastWorking?.suggestedWeight == null &&
+                (item.previousSets.isEmpty() || lastWorking?.prefilledWeight != null)
         val newRow =
             ActiveSetRow(
                 type = SetType.working,
                 weight = lastWorking?.weight ?: lastWorking?.suggestedWeight,
                 reps = lastWorking?.reps ?: lastWorking?.suggestedReps ?: item.repRange.min,
                 suggestedWeight = lastWorking?.suggestedWeight,
-                suggestedReps = lastWorking?.suggestedReps ?: item.repRange.min,
-                prefilledWeight =
-                    lastWorking?.weight?.takeIf { lastWorking.suggestedWeight == null },
+                suggestedReps = lastWorking?.suggestedReps,
+                prefilledWeight = lastWorking?.weight?.takeIf { followsLoggedWeight },
                 beforeReduction = lastWorking?.beforeReduction,
             )
         mutateExercise(exerciseIndex) {
@@ -341,10 +399,9 @@ class ActiveWorkoutController(
         val current = _state.value
         val item = current.exercises.getOrNull(exerciseIndex) ?: return
         val removed = item.sets.getOrNull(setIndex) ?: return
-        val updatedSets = item.sets.toMutableList().apply { removeAt(setIndex) }
         val updatedExercises =
             current.exercises.toMutableList().apply {
-                this[exerciseIndex] = item.copy(sets = updatedSets)
+                this[exerciseIndex] = item.removingSet(setIndex)
             }
         _state.value =
             current.copy(
@@ -356,16 +413,21 @@ class ActiveWorkoutController(
         recomputeRule4Reduction(exerciseIndex, store)
     }
 
+    /** Takes the last open working set away. Logged sets and warm-ups stay. */
+    fun deleteLastOpenWorkingSet(exerciseIndex: Int, store: GymStore) {
+        val item = _state.value.exercises.getOrNull(exerciseIndex) ?: return
+        item.lastOpenWorkingSetIndex?.let { deleteSet(exerciseIndex, it, store) }
+    }
+
     fun restoreDeletedSet(store: GymStore) {
         val current = _state.value
         val undo = current.undoDeletedSet ?: return
         val exerciseIndex = current.exercises.indexOfFirst { it.id == undo.exerciseItemId }
         val item = current.exercises.getOrNull(exerciseIndex) ?: return
         val targetIndex = undo.setIndex.coerceIn(0, item.sets.size)
-        val updatedSets = item.sets.toMutableList().apply { add(targetIndex, undo.row) }
         val updatedExercises =
             current.exercises.toMutableList().apply {
-                this[exerciseIndex] = item.copy(sets = updatedSets)
+                this[exerciseIndex] = item.insertingSet(undo.row, targetIndex)
             }
         _state.value =
             current.copy(
@@ -500,28 +562,18 @@ class ActiveWorkoutController(
         val item = current.exercises.getOrNull(exerciseIndex) ?: return
         val variant =
             store.state.value.snapshot.variants.firstOrNull { it.id == variantId } ?: return
-        val history = variantHistory(variant.id, store.state.value.snapshot.sessions)
-        val suggestion =
-            ProgressionEngine.suggestNextSession(
-                variant,
-                item.repRange,
-                item.plannedSets,
-                history,
-                weightUnit(store),
-            )
-        val previousSets = history.lastOrNull().orEmpty()
-        var workingIdx = 0
+        val fresh = freshItem(item, variant, item.repRange, store)
+        var workingIndex = -1
         val updatedSets =
             item.sets.map { row ->
+                if (row.type == SetType.working) workingIndex += 1
                 if (row.type == SetType.working && !row.isCompleted) {
-                    val targetRep =
-                        suggestion.targetReps?.getOrNull(workingIdx) ?: item.repRange.min
-                    workingIdx += 1
+                    val target = fresh.sets.getOrElse(workingIndex) { fresh.sets.last() }
                     row.copy(
-                        weight = suggestion.workingWeight,
-                        reps = targetRep,
-                        suggestedWeight = suggestion.workingWeight,
-                        suggestedReps = targetRep,
+                        weight = target.weight,
+                        reps = target.reps,
+                        suggestedWeight = target.suggestedWeight,
+                        suggestedReps = target.suggestedReps,
                         prefilledWeight = null,
                         beforeReduction = null,
                     )
@@ -532,11 +584,11 @@ class ActiveWorkoutController(
         mutateExercise(exerciseIndex) {
             it.copy(
                 variantId = variant.id,
-                rationale = suggestion.rationale,
+                rationale = fresh.rationale,
                 rationaleBeforeReduction = null,
-                isStagnating = suggestion.isStagnating,
-                resetWeight = suggestion.resetWeight,
-                previousSets = previousSets,
+                isStagnating = fresh.isStagnating,
+                resetWeight = fresh.resetWeight,
+                previousSets = fresh.previousSets,
                 sets = updatedSets,
             )
         }
@@ -928,12 +980,16 @@ class ActiveWorkoutController(
                     )
                 }
         val reducedWeight =
-            ProgressionEngine.suggestNextSetWeight(
-                variant,
-                item.repRange,
-                completedWorking,
-                weightUnit(store),
-            )
+            if (store.state.value.suggestsWeights) {
+                ProgressionEngine.suggestNextSetWeight(
+                    variant,
+                    item.repRange,
+                    completedWorking,
+                    weightUnit(store),
+                )
+            } else {
+                null
+            }
         if (reducedWeight == null && item.rationaleBeforeReduction == null) return
 
         val updatedSets =
@@ -1207,28 +1263,38 @@ class ActiveWorkoutController(
             val snapshot = store.state.value.snapshot
             val unit = snapshot.weightUnitForGym(gymId)
             val history = variant?.let { variantHistory(it.id, snapshot.sessions) }.orEmpty()
+            val suggestsWeights = store.state.value.suggestsWeights
+            val count = max(1, setsCount)
             val suggestion =
-                if (variant != null) {
-                    ProgressionEngine.suggestNextSession(
-                        variant,
-                        repRange,
-                        setsCount,
-                        history,
-                        unit,
-                    )
-                } else {
-                    null
-                }
+                variant
+                    ?.takeIf { suggestsWeights }
+                    ?.let {
+                        ProgressionEngine.suggestNextSession(it, repRange, setsCount, history, unit)
+                    }
+            val lastSession =
+                variant
+                    ?.takeIf { !suggestsWeights }
+                    ?.let { ProgressionEngine.repeatLastSession(it, count, history, unit) }
+                    .orEmpty()
             val rows =
-                (0 until max(1, setsCount)).map { idx ->
+                (0 until count).map { idx ->
                     val targetRep = suggestion?.targetReps?.getOrNull(idx) ?: repRange.min
-                    ActiveSetRow(
-                        type = SetType.working,
-                        weight = suggestion?.workingWeight,
-                        reps = targetRep,
-                        suggestedWeight = suggestion?.workingWeight,
-                        suggestedReps = targetRep,
-                    )
+                    if (suggestsWeights) {
+                        ActiveSetRow(
+                            type = SetType.working,
+                            weight = suggestion?.workingWeight,
+                            reps = targetRep,
+                            suggestedWeight = suggestion?.workingWeight,
+                            suggestedReps = targetRep,
+                        )
+                    } else {
+                        val last = lastSession.getOrNull(idx)
+                        ActiveSetRow(
+                            type = SetType.working,
+                            weight = last?.weight,
+                            reps = last?.reps ?: repRange.min,
+                        )
+                    }
                 }
             return ActiveExerciseItem(
                 exerciseId = exerciseId,

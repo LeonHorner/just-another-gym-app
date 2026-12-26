@@ -1,11 +1,15 @@
 package at.leonhorner.justanothergymapp.ui.training
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,11 +20,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,10 +34,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -73,14 +86,13 @@ fun SetTable(
     weightKind: WeightKind,
     weightUnit: WeightUnit,
     showRir: Boolean,
-    isEditing: Boolean,
-    completedBackground: Color,
     completedForeground: Color,
-    onEditingChange: (Boolean) -> Unit,
     canCheckOff: (Int) -> Boolean,
     onCheckOff: (Int) -> Unit,
-    onDelete: (Int) -> Unit,
     onEditValues: (Int) -> Unit,
+    onAddWarmUp: () -> Unit,
+    onAddSet: () -> Unit,
+    onRemoveSet: () -> Unit,
 ) {
     val rows = setRowTexts(item, weightKind, weightUnit)
     val headerStyle = MaterialTheme.typography.labelMedium
@@ -127,17 +139,24 @@ fun SetTable(
             ROW_PADDING * 2 +
             if (showRir) widths.rir + CELL_GAP else 0.dp
 
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // With large text the button moves below the title.
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = stringResource(R.string.workout_sets_title),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.padding(start = ROW_PADDING),
         )
-        if (item.sets.isNotEmpty()) {
-            TextButton(onClick = { onEditingChange(!isEditing) }) {
-                Text(stringResource(if (isEditing) R.string.common_done else R.string.common_edit))
-            }
-        }
+        // Stands above the sets, because a warm-up is added before them.
+        AddSetButton(
+            label = R.string.workout_warmup,
+            description = R.string.workout_add_warmup,
+            color = MaterialTheme.colorScheme.primary,
+            onClick = onAddWarmUp,
+        )
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -192,12 +211,33 @@ fun SetTable(
 
             item.sets.forEachIndexed { index, row ->
                 val texts = rows[index]
+                // The next set stands out, an open one can be filled in and a logged one steps
+                // back.
+                val isNext = item.nextUnloggedSetIndex == index
                 val foreground =
-                    if (row.isCompleted) completedForeground
+                    if (row.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant
                     else MaterialTheme.colorScheme.onSurface
-                val secondary =
-                    if (row.isCompleted) completedForeground
-                    else MaterialTheme.colorScheme.onSurfaceVariant
+                val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+                val primary = MaterialTheme.colorScheme.primary
+                val cell =
+                    when {
+                        isNext ->
+                            Modifier.background(
+                                    MaterialTheme.colorScheme.surface,
+                                    MaterialTheme.shapes.small,
+                                )
+                                .border(
+                                    1.dp,
+                                    primary.copy(alpha = 0.3f),
+                                    MaterialTheme.shapes.small,
+                                )
+                        row.isCompleted -> Modifier
+                        else ->
+                            Modifier.background(
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
+                                MaterialTheme.shapes.small,
+                            )
+                    }
                 val openInput = { onEditValues(index) }
                 val hasWeight = weightKind != WeightKind.bodyweight
 
@@ -205,7 +245,7 @@ fun SetTable(
                     modifier =
                         Modifier.fillMaxWidth()
                             .background(
-                                if (row.isCompleted) completedBackground else Color.Transparent,
+                                if (isNext) primary.copy(alpha = 0.10f) else Color.Transparent,
                                 MaterialTheme.shapes.medium,
                             )
                             .padding(ROW_PADDING)
@@ -224,10 +264,8 @@ fun SetTable(
                         @Composable {
                             SetActionButton(
                                 row = row,
-                                isEditing = isEditing,
                                 canCheckOff = canCheckOff(index),
                                 onCheckOff = { onCheckOff(index) },
-                                onDelete = { onDelete(index) },
                             )
                         }
 
@@ -249,10 +287,27 @@ fun SetTable(
                             foreground,
                             hasWeight,
                             openInput,
+                            cell,
                         )
-                        StackedValue(repsLabel, texts.reps, valueStyle, foreground, true, openInput)
+                        StackedValue(
+                            repsLabel,
+                            texts.reps,
+                            valueStyle,
+                            foreground,
+                            true,
+                            openInput,
+                            cell,
+                        )
                         if (showRir)
-                            StackedValue("RIR", texts.rir, valueStyle, foreground, true, openInput)
+                            StackedValue(
+                                "RIR",
+                                texts.rir,
+                                valueStyle,
+                                foreground,
+                                true,
+                                openInput,
+                                cell,
+                            )
                     } else {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(CELL_GAP),
@@ -275,7 +330,7 @@ fun SetTable(
                                 foreground,
                                 hasWeight,
                                 openInput,
-                                Modifier.width(widths.weight),
+                                Modifier.width(widths.weight).then(cell),
                             )
                             ValueCell(
                                 repsLabel,
@@ -284,7 +339,7 @@ fun SetTable(
                                 foreground,
                                 true,
                                 openInput,
-                                Modifier.width(widths.reps),
+                                Modifier.width(widths.reps).then(cell),
                             )
                             if (showRir) {
                                 ValueCell(
@@ -294,7 +349,7 @@ fun SetTable(
                                     foreground,
                                     true,
                                     openInput,
-                                    Modifier.width(widths.rir),
+                                    Modifier.width(widths.rir).then(cell),
                                 )
                             }
                             action()
@@ -315,6 +370,77 @@ fun SetTable(
                 }
             }
         }
+    }
+
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(top = CELL_GAP),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        // Looks like the next row of the table, where the new set appears.
+        AddSetButton(
+            label = R.string.workout_add_set,
+            description = R.string.workout_add_working_set,
+            color = MaterialTheme.colorScheme.primary,
+            onClick = onAddSet,
+            iconFrame = Modifier.size(34.dp).dashedFrame(),
+        )
+        // Logged sets are only deleted one by one, in their input.
+        IconButton(
+            onClick = onRemoveSet,
+            enabled = item.lastOpenWorkingSetIndex != null,
+            colors =
+                IconButtonDefaults.iconButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+        ) {
+            Icon(
+                Icons.Outlined.Delete,
+                contentDescription = stringResource(R.string.workout_delete_last_open_set),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AddSetButton(
+    @StringRes label: Int,
+    @StringRes description: Int,
+    color: Color,
+    onClick: () -> Unit,
+    iconFrame: Modifier = Modifier,
+) {
+    val text = stringResource(description)
+    TextButton(
+        onClick = onClick,
+        colors = ButtonDefaults.textButtonColors(contentColor = color),
+        contentPadding = PaddingValues(horizontal = ROW_PADDING),
+        modifier = Modifier.heightIn(min = MIN_TARGET).semantics { contentDescription = text },
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = iconFrame) {
+            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(label), modifier = Modifier.clearAndSetSemantics {})
+    }
+}
+
+/** Dashed frame of a set that does not exist yet. */
+@Composable
+private fun Modifier.dashedFrame(): Modifier {
+    val color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+    return drawBehind {
+        val stroke = 1.5.dp.toPx()
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(stroke / 2, stroke / 2),
+            size = Size(size.width - stroke, size.height - stroke),
+            cornerRadius = CornerRadius(10.dp.toPx()),
+            style =
+                Stroke(
+                    width = stroke,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
+                ),
+        )
     }
 }
 
@@ -364,9 +490,6 @@ private fun ValueCell(
             modifier
                 .heightIn(min = MIN_TARGET)
                 .clip(MaterialTheme.shapes.small)
-                .background(
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.07f else 0f)
-                )
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .semantics(mergeDescendants = true) { contentDescription = "$label: $value" },
     ) {
@@ -382,6 +505,7 @@ private fun StackedValue(
     color: Color,
     enabled: Boolean,
     onClick: () -> Unit,
+    cell: Modifier,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -389,10 +513,8 @@ private fun StackedValue(
             Modifier.fillMaxWidth()
                 .padding(top = CELL_GAP)
                 .heightIn(min = MIN_TARGET)
+                .then(cell)
                 .clip(MaterialTheme.shapes.small)
-                .background(
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.07f else 0f)
-                )
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
@@ -409,55 +531,41 @@ private fun StackedValue(
 @Composable
 private fun SetActionButton(
     row: ActiveSetRow,
-    isEditing: Boolean,
     canCheckOff: Boolean,
     onCheckOff: () -> Unit,
-    onDelete: () -> Unit,
 ) {
-    if (isEditing) {
-        IconButton(onClick = onDelete) {
-            Icon(
-                Icons.Filled.Delete,
-                contentDescription = stringResource(R.string.workout_delete_set),
-                tint = MaterialTheme.colorScheme.error,
-            )
-        }
-    } else {
-        val description =
-            stringResource(
-                when {
-                    row.isCompleted -> R.string.workout_uncheck_set
-                    canCheckOff -> R.string.workout_log_set
-                    else -> R.string.workout_previous_set_first
-                }
-            )
-        val container =
+    val description =
+        stringResource(
             when {
-                row.isCompleted -> GymThemeTokens.SolidGreen
-                canCheckOff -> MaterialTheme.colorScheme.primary
-                else -> MaterialTheme.colorScheme.surfaceVariant
+                row.isCompleted -> R.string.workout_uncheck_set
+                canCheckOff -> R.string.workout_log_set
+                else -> R.string.workout_previous_set_first
             }
-        val content =
-            when {
-                row.isCompleted -> Color.White
-                canCheckOff -> MaterialTheme.colorScheme.onPrimary
-                else -> MaterialTheme.colorScheme.outline
-            }
-        // The visible square is smaller than the touch target.
+        )
+    val container =
+        if (row.isCompleted) GymThemeTokens.SolidGreen else MaterialTheme.colorScheme.primary
+    val content = if (row.isCompleted) Color.White else MaterialTheme.colorScheme.onPrimary
+    val shape = MaterialTheme.shapes.small
+    // The visible square is smaller than the touch target.
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier.size(MIN_TARGET)
+                .clip(MaterialTheme.shapes.small)
+                .clickable(enabled = canCheckOff, role = Role.Button, onClick = onCheckOff)
+                .semantics { contentDescription = description },
+    ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier =
-                Modifier.size(MIN_TARGET)
-                    .clip(MaterialTheme.shapes.small)
-                    .clickable(enabled = canCheckOff, role = Role.Button, onClick = onCheckOff)
-                    .semantics { contentDescription = description },
+                Modifier.size(40.dp)
+                    .then(
+                        if (canCheckOff) Modifier.background(container, shape)
+                        else
+                            Modifier.border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                    ),
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(40.dp).background(container, MaterialTheme.shapes.small),
-            ) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = content)
-            }
+            if (canCheckOff) Icon(Icons.Filled.Check, contentDescription = null, tint = content)
         }
     }
 }

@@ -146,6 +146,20 @@ enum AppFormatting {
         value.formatted(Date.FormatStyle(date: date, time: time, locale: dateLocale))
     }
 
+    /// "Today", "Yesterday" or the number of calendar days since `value`.
+    static func formatAge(of value: Date, now: Date, calendar: Calendar = .current) -> String {
+        let days =
+            calendar.dateComponents(
+                [.day],
+                from: calendar.startOfDay(for: value),
+                to: calendar.startOfDay(for: now)
+            ).day ?? 0
+        if days <= 0 { return String(appLocalized: "Today") }
+        return days == 1
+            ? String(appLocalized: "Yesterday")
+            : String(appLocalized: "\(days) days ago")
+    }
+
     static func formatNumber(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal

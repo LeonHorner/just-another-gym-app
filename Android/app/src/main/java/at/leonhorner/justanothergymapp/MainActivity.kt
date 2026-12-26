@@ -24,6 +24,9 @@ class MainActivity : AppCompatActivity() {
         app.store.localizeStandardExercises(
             useGerman = AppFormatting.isGermanLocale(resources.configuration.locales[0])
         )
+        app.sessionManager.applyLanguageChange(
+            freeWorkoutTitle = getString(R.string.home_free_short)
+        )
         setContent {
             val prefState by app.preferences.state.collectAsState()
             val darkTheme =
