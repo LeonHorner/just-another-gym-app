@@ -91,6 +91,22 @@ struct VariantConfigurationTests {
         #expect(EquipmentCatalog.baseType("(Hall 2)") == "(Hall 2)")
     }
 
+    @Test("Machine settings are offered only for equipment with something to adjust")
+    func equipmentThatOffersSettings() {
+        for equipment in [
+            "Machine", "Plate Machine", "Smith Machine", "Cable", "Machine (Hall 2)", "Kabelzug",
+            "Leg Press",
+        ] {
+            #expect(EquipmentCatalog.offersSettings(equipment), "\(equipment)")
+        }
+        for equipment in [
+            "Barbell", "Dumbbell", "Kettlebell", "Pull-Up Bar", "Dip Station", "Dip Belt",
+            "Resistance Band", "Bodyweight", "Kurzhantel (weit)",
+        ] {
+            #expect(!EquipmentCatalog.offersSettings(equipment), "\(equipment)")
+        }
+    }
+
     // MARK: - Active variant
 
     @Test("The Live Activity names the variant of the current exercise")
