@@ -238,6 +238,8 @@
     <string name="settings_section_delete">Delete data</string>
     <string name="settings_section_privacy">Privacy</string>
     <string name="settings_section_training">Training</string>
+    <string name="settings_suggest_weights">Suggest weight and reps</string>
+    <string name="settings_suggest_weights_hint">When off, sets start with the values from your last workout</string>
     <string name="settings_show_rir">Show RIR column in workout</string>
     <string name="settings_system">System</string>
     <string name="settings_weight_unit">Weight unit</string>

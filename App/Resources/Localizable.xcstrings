@@ -5928,6 +5928,26 @@
         }
       }
     },
+    "Suggest weight and reps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht und Wdh. vorschlagen"
+          }
+        }
+      }
+    },
+    "When off, sets start with the values from your last workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeschaltet beginnen die Sätze mit den Werten vom letzten Training"
+          }
+        }
+      }
+    },
     "Show RIR column in workout": {
       "localizations": {
         "de": {

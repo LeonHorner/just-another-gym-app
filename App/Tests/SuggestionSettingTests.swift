@@ -1,0 +1,207 @@
+import Foundation
+import GymCore
+import Testing
+
+@testable import JustAnotherGymApp
+
+/// Workouts with the suggestions turned off in the settings.
+@MainActor
+@Suite("Suggestion setting")
+struct SuggestionSettingTests {
+    private let fixedNow = Date(timeIntervalSince1970: 1_800_000_000)
+    private let defaults: UserDefaults
+    private let store: GymStore
+
+    init() throws {
+        defaults = try #require(UserDefaults(suiteName: "suggestions-\(UUID().uuidString)"))
+        let now = fixedNow
+        store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { now },
+            userDefaults: defaults
+        )
+    }
+
+    private static let lastSession = [
+        WorkoutSet(type: .working, weight: 80, reps: 8),
+        WorkoutSet(type: .working, weight: 75, reps: 10),
+    ]
+
+    /// Three sets of 8 to 12 repetitions. The last session was 80 kg × 8 and 75 kg × 10, so the suggestion is
+    /// 80 kg for 9, 11 and 8 repetitions.
+    private func startWorkout(
+        last: [WorkoutSet] = lastSession,
+        sessions: Int = 1
+    ) -> ActiveWorkoutViewModel {
+        let exercise = store.saveExercise(Exercise(name: "Bench Press"))
+        let variant = store.saveVariant(
+            Variant(
+                exerciseId: exercise.id,
+                gymAvailability: .allGyms,
+                equipment: "Barbell",
+                weightStep: 2.5
+            )
+        )
+        if !last.isEmpty {
+            for daysAgo in 1...sessions {
+                store.saveSession(
+                    WorkoutSession(
+                        startedAt: fixedNow.addingTimeInterval(-Double(daysAgo) * 86_400),
+                        exercises: [SessionExercise(variantId: variant.id, sets: last)]
+                    )
+                )
+            }
+        }
+        let range = RepRange(min: 8, max: 12)
+        return ActiveWorkoutViewModel.startPlanDay(
+            day: TrainingDay(
+                name: "Push",
+                exercises: [PlanExercise(exerciseId: exercise.id, sets: 3, repRange: range)]
+            ),
+            planVersionId: UUID(),
+            gymId: nil,
+            store: store
+        )
+    }
+
+    private func values(_ vm: ActiveWorkoutViewModel) -> [String] {
+        vm.exercises[0].sets.map { row in
+            "\(row.weight.map { "\($0)" } ?? "-") × \(row.reps.map { "\($0)" } ?? "-")"
+        }
+    }
+
+    private func enter(
+        _ vm: ActiveWorkoutViewModel,
+        set: Int,
+        weight: Double,
+        reps: Int,
+        log: Bool
+    ) {
+        vm.updateSet(
+            exerciseIndex: 0,
+            setIndex: set,
+            weight: weight,
+            reps: reps,
+            rir: nil,
+            confirmCheckOff: log,
+            store: store
+        )
+    }
+
+    @Test("is on until it is turned off, and is kept")
+    func isStored() throws {
+        #expect(store.suggestsWeights)
+        store.setSuggestsWeights(false)
+
+        let reopened = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            userDefaults: defaults
+        )
+        #expect(!reopened.suggestsWeights)
+    }
+
+    @Test("sets start with the values of the last session")
+    func startsWithLastSession() {
+        store.setSuggestsWeights(false)
+        let vm = startWorkout()
+
+        #expect(values(vm) == ["80.0 × 8", "75.0 × 10", "75.0 × 10"])
+        #expect(
+            vm.exercises[0].sets.allSatisfy { $0.suggestedWeight == nil && $0.suggestedReps == nil }
+        )
+    }
+
+    @Test("without history a logged weight is carried forward")
+    func carriesForwardWithoutHistory() {
+        store.setSuggestsWeights(false)
+        let vm = startWorkout(last: [])
+        #expect(values(vm) == ["- × 8", "- × 8", "- × 8"])
+
+        enter(vm, set: 0, weight: 60, reps: 10, log: true)
+
+        #expect(values(vm) == ["60.0 × 10", "60.0 × 8", "60.0 × 8"])
+    }
+
+    @Test("logging other values leaves the open sets alone")
+    func openSetsStay() {
+        store.setSuggestsWeights(false)
+        let vm = startWorkout()
+        vm.addWorkingSet(exerciseIndex: 0)
+
+        // Fewer repetitions than the target would lower the open sets with suggestions.
+        enter(vm, set: 0, weight: 82.5, reps: 5, log: true)
+
+        #expect(values(vm) == ["82.5 × 5", "75.0 × 10", "75.0 × 10", "75.0 × 10"])
+        #expect(vm.exercises[0].reductionWeight == nil)
+    }
+
+    @Test("the Live Activity offers no suggestion")
+    func noSuggestionInLiveActivity() {
+        store.setSuggestsWeights(false)
+        let vm = startWorkout()
+        vm.addWarmUpSet(exerciseIndex: 0, store: store)
+
+        enter(vm, set: 0, weight: 30, reps: 5, log: false)
+        #expect(vm.currentLiveActivitySnapshot(store: store).suggestionSummary == nil)
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+        enter(vm, set: 1, weight: 82.5, reps: 9, log: false)
+
+        #expect(vm.currentLiveActivitySnapshot(store: store).suggestionSummary == nil)
+        #expect(!vm.useSuggestionFromLiveActivity(store: store))
+    }
+
+    @Test("no reset is suggested after stagnation")
+    func noStagnationReset() {
+        let flat = [WorkoutSet(type: .working, weight: 80, reps: 8)]
+        #expect(startWorkout(last: flat, sessions: 3).exercises[0].stagnationResetWeight == 72.5)
+
+        store.setSuggestsWeights(false)
+
+        #expect(startWorkout(last: flat, sessions: 3).exercises[0].stagnationResetWeight == nil)
+    }
+
+    @Test("turning suggestions off and on changes only open sets that were not edited")
+    func switchesDuringWorkout() {
+        let vm = startWorkout()
+        #expect(values(vm) == ["80.0 × 9", "80.0 × 11", "80.0 × 8"])
+        enter(vm, set: 0, weight: 80, reps: 9, log: true)
+        enter(vm, set: 2, weight: 70, reps: 8, log: false)
+
+        store.setSuggestsWeights(false)
+        vm.applySuggestionSetting(store: store)
+        #expect(values(vm) == ["80.0 × 9", "75.0 × 10", "70.0 × 10"])
+
+        store.setSuggestsWeights(true)
+        vm.applySuggestionSetting(store: store)
+        #expect(values(vm) == ["80.0 × 9", "80.0 × 11", "70.0 × 8"])
+    }
+
+    @Test("turning suggestions off takes back a lowered weight")
+    func takesBackReduction() {
+        let vm = startWorkout()
+        enter(vm, set: 0, weight: 80, reps: 5, log: true)
+        #expect(vm.exercises[0].sets[1].weight == 77.5)
+
+        store.setSuggestsWeights(false)
+        vm.applySuggestionSetting(store: store)
+
+        #expect(values(vm) == ["80.0 × 5", "75.0 × 10", "75.0 × 10"])
+        #expect(vm.exercises[0].reductionWeight == nil)
+    }
+
+    @Test("another target keeps the values of the last session")
+    func targetKeepsValues() {
+        store.setSuggestsWeights(false)
+        let vm = startWorkout()
+
+        vm.updateTarget(
+            exerciseIndex: 0,
+            repRange: RepRange(min: 10, max: 15),
+            restSeconds: 60,
+            store: store
+        )
+
+        #expect(values(vm) == ["80.0 × 8", "75.0 × 10", "75.0 × 10"])
+        #expect(vm.exercises[0].restSeconds == 60)
+    }
+}

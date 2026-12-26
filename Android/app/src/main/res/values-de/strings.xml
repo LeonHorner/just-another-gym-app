@@ -238,6 +238,8 @@
     <string name="settings_section_delete">Daten löschen</string>
     <string name="settings_section_privacy">Datenschutz</string>
     <string name="settings_section_training">Training</string>
+    <string name="settings_suggest_weights">Gewicht und Wdh. vorschlagen</string>
+    <string name="settings_suggest_weights_hint">Ausgeschaltet beginnen die Sätze mit den Werten vom letzten Training</string>
     <string name="settings_show_rir">RIR-Spalte im Training anzeigen</string>
     <string name="settings_system">System</string>
     <string name="settings_weight_unit">Gewichtseinheit</string>

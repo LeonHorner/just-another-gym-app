@@ -26,6 +26,7 @@ data class RecentWorkoutLayout(
 data class GymLocalMeta(
     val version: Int = CURRENT_VERSION,
     val showRIRColumn: Boolean = false,
+    val suggestsWeights: Boolean = true,
     val lastSelectedGymId: String? = null,
     val activePlanId: String? = null,
     val hasRequestedNotificationPermission: Boolean = false,

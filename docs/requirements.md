@@ -292,6 +292,20 @@ logs it. The normative examples are in
 7. No history → no suggestion; the user enters the starting weight. Each
    logged working set then pre-fills its weight in the remaining open sets.
 
+Suggestions can be turned off in the settings; they are on by default. Without
+them:
+
+- Each working set starts with the weight and repetitions of the same set in the
+  last session of the variant. Sets the last session did not have repeat its last
+  one. The values stay until the user changes them, also when another set is logged
+  with different values. Rule 7 still applies without history.
+- The workout shows no reason, no reduction and no reset, and neither the Live
+  Activity nor the Android notification offers a suggestion. The statistics still
+  show stagnation, but no suggested weight.
+- Added warm-up sets are still derived from the working weight.
+- A change during a running workout applies at once to open sets the user has not
+  edited.
+
 ## Statistics
 
 | Statistic | Content | Period |

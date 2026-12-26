@@ -47,6 +47,25 @@ struct SettingsView: View {
 
                 Section(String(appLocalized: "Training")) {
                     Toggle(
+                        isOn: Binding(
+                            get: { store.suggestsWeights },
+                            set: { store.setSuggestsWeights($0) }
+                        )
+                    ) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(String(appLocalized: "Suggest weight and reps"))
+                            Text(
+                                String(
+                                    appLocalized:
+                                        "When off, sets start with the values from your last workout"
+                                )
+                            )
+                            .font(.caption)
+                            .foregroundStyle(.secondaryText)
+                        }
+                    }
+
+                    Toggle(
                         String(appLocalized: "Show RIR column in workout"),
                         isOn: Binding(
                             get: { store.showRIRColumn },
