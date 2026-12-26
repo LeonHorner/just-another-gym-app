@@ -5,17 +5,12 @@ import SwiftUI
 struct WorkoutEnergyLine: View {
     @Environment(GymStore.self) private var store
 
-    let startedAt: Date
-    let durationSeconds: Int?
+    let session: WorkoutSession
     let onLogWeight: () -> Void
 
     var body: some View {
         let bodyWeights = store.snapshot.bodyWeights
-        let estimate = WorkoutEnergyEstimator.estimate(
-            startedAt: startedAt,
-            durationSeconds: durationSeconds,
-            bodyWeights: bodyWeights
-        )
+        let estimate = WorkoutEnergyEstimator.estimate(for: session, bodyWeights: bodyWeights)
         if estimate != nil || bodyWeights.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 if let estimate {

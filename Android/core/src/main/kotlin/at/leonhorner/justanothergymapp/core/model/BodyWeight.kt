@@ -104,25 +104,39 @@ object WorkoutEnergyEstimator {
     private const val RESTING_MET = 1.0
 
     /**
-     * Active kilocalories as a whole number, or `null` without a usable duration or body weight.
+     * Most time that counts per logged set, averaged over the whole workout, so that waiting does
+     * not add energy.
      */
-    fun activeKilocalories(durationSeconds: Int?, bodyWeight: Double?): Int? {
+    private const val MAXIMUM_SECONDS_PER_SET = 240
+
+    /**
+     * Active kilocalories as a whole number, or `null` without a usable duration, set or body
+     * weight. [setCount] contains all logged sets, warm-up sets included, because they take time as
+     * well.
+     */
+    internal fun activeKilocalories(
+        durationSeconds: Int?,
+        setCount: Int,
+        bodyWeight: Double,
+    ): Int? {
         if (durationSeconds == null || durationSeconds <= 0) return null
-        if (bodyWeight == null || !BodyWeightEntry.isValid(bodyWeight)) return null
+        if (!BodyWeightEntry.isValid(bodyWeight)) return null
+        val countedSeconds = minOf(durationSeconds, setCount * MAXIMUM_SECONDS_PER_SET)
         val kilocalories =
-            (STRENGTH_TRAINING_MET - RESTING_MET) * bodyWeight * durationSeconds / 3600.0
+            (STRENGTH_TRAINING_MET - RESTING_MET) * bodyWeight * countedSeconds / 3600.0
         return floor(kilocalories + 0.5).toInt().takeIf { it > 0 }
     }
 
-    /** The estimate for a workout, or `null` without a usable duration or body weight. */
+    /** The estimate for a workout, or `null` without a usable duration, set or body weight. */
     fun estimate(
-        startedAt: Instant,
-        durationSeconds: Int?,
+        session: WorkoutSession,
         bodyWeights: List<BodyWeightEntry>,
     ): WorkoutEnergyEstimate? {
-        val end = startedAt.plusSeconds((durationSeconds ?: 0).toLong())
+        val end = session.startedAt.plusSeconds((session.durationSeconds ?: 0).toLong())
         val entry = BodyWeightLog.entryForWorkout(end, bodyWeights) ?: return null
-        val kilocalories = activeKilocalories(durationSeconds, entry.weight) ?: return null
+        val setCount = session.exercises.sumOf { it.sets.size }
+        val kilocalories =
+            activeKilocalories(session.durationSeconds, setCount, entry.weight) ?: return null
         return WorkoutEnergyEstimate(
             kilocalories = kilocalories,
             bodyWeight = entry,

@@ -117,26 +117,31 @@ public enum WorkoutEnergyEstimator {
     /// subtracted, because active energy does not contain it.
     static let restingMET = 1.0
 
-    /// Active kilocalories as a whole number, or nil without a usable duration or body weight.
-    public static func activeKilocalories(durationSeconds: Int?, bodyWeight: Double?) -> Int? {
-        guard let durationSeconds, durationSeconds > 0,
-            let bodyWeight, BodyWeightEntry.isValid(weight: bodyWeight)
+    /// Most time that counts per logged set, averaged over the whole workout, so that waiting does not add energy.
+    static let maximumSecondsPerSet = 240
+
+    /// Active kilocalories as a whole number, or nil without a usable duration, set or body weight.
+    /// - Parameter setCount: All logged sets, warm-up sets included, because they take time as well.
+    static func activeKilocalories(durationSeconds: Int?, setCount: Int, bodyWeight: Double) -> Int?
+    {
+        guard let durationSeconds, durationSeconds > 0, BodyWeightEntry.isValid(weight: bodyWeight)
         else { return nil }
-        let hours = Double(durationSeconds) / 3600
+        let countedSeconds = min(durationSeconds, setCount * maximumSecondsPerSet)
+        let hours = Double(countedSeconds) / 3600
         let kilocalories = Int(((strengthTrainingMET - restingMET) * bodyWeight * hours).rounded())
         return kilocalories > 0 ? kilocalories : nil
     }
 
-    /// The estimate for a workout, or nil without a usable duration or body weight.
+    /// The estimate for a workout, or nil without a usable duration, set or body weight.
     public static func estimate(
-        startedAt: Date,
-        durationSeconds: Int?,
+        for session: WorkoutSession,
         bodyWeights: [BodyWeightEntry]
     ) -> WorkoutEnergyEstimate? {
-        let end = startedAt.addingTimeInterval(Double(durationSeconds ?? 0))
+        let end = session.startedAt.addingTimeInterval(Double(session.durationSeconds ?? 0))
         guard let entry = BodyWeightLog.entry(forWorkoutEndingAt: end, in: bodyWeights),
             let kilocalories = activeKilocalories(
-                durationSeconds: durationSeconds,
+                durationSeconds: session.durationSeconds,
+                setCount: session.exercises.reduce(0) { $0 + $1.sets.count },
                 bodyWeight: entry.weight
             )
         else { return nil }

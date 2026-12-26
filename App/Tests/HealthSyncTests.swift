@@ -76,7 +76,16 @@ struct HealthSyncTests {
     }
 
     private func makeSession() -> WorkoutSession {
-        WorkoutSession(startedAt: now.addingTimeInterval(-7200), durationSeconds: 3600)
+        WorkoutSession(
+            startedAt: now.addingTimeInterval(-7200),
+            durationSeconds: 3600,
+            exercises: [
+                SessionExercise(
+                    variantId: UUID(),
+                    sets: Array(repeating: WorkoutSet(type: .working), count: 15)
+                )
+            ]
+        )
     }
 
     @Test("Nothing is written before the user turns it on")

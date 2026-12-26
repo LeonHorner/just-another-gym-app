@@ -37,7 +37,7 @@ struct HealthSettingsView: View {
                             )
                             : String(
                                 appLocalized:
-                                    "Estimated from duration and body weight, not measured"
+                                    "Estimated from duration, sets and body weight, not measured"
                             )
                     )
                 }

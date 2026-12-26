@@ -18,17 +18,13 @@ public struct HealthWorkout: Sendable, Equatable {
         bodyWeights: [BodyWeightEntry]
     ) {
         guard let duration = session.durationSeconds, duration > 0 else { return nil }
-        let end = session.startedAt.addingTimeInterval(Double(duration))
         recordId = HealthRecordId.workout(session.id)
         self.title = title
         start = session.startedAt
-        self.end = end
+        end = session.startedAt.addingTimeInterval(Double(duration))
         activeKilocalories =
             estimatesCalories
-            ? WorkoutEnergyEstimator.activeKilocalories(
-                durationSeconds: duration,
-                bodyWeight: BodyWeightLog.entry(forWorkoutEndingAt: end, in: bodyWeights)?.weight
-            )
+            ? WorkoutEnergyEstimator.estimate(for: session, bodyWeights: bodyWeights)?.kilocalories
             : nil
     }
 }

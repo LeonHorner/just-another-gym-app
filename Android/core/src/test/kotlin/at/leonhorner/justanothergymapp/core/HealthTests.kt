@@ -7,7 +7,10 @@ import at.leonhorner.justanothergymapp.core.health.HealthRecordId
 import at.leonhorner.justanothergymapp.core.health.HealthWorkout
 import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.BodyWeightSource
+import at.leonhorner.justanothergymapp.core.model.SessionExercise
+import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.json.Json
@@ -19,7 +22,17 @@ class HealthTests {
     private val start = Instant.ofEpochSecond(1_800_000_000)
 
     private fun session(duration: Int?) =
-        WorkoutSession(startedAt = start, durationSeconds = duration)
+        WorkoutSession(
+            startedAt = start,
+            durationSeconds = duration,
+            exercises =
+                listOf(
+                    SessionExercise(
+                        UUID.randomUUID(),
+                        sets = List(15) { WorkoutSet(SetType.working) },
+                    )
+                ),
+        )
 
     @Test
     fun aWorkoutKeepsItsRecordIdStartEndAndTitle() {
@@ -46,6 +59,7 @@ class HealthTests {
     fun caloriesAreOnlyEstimatedWhenTurnedOnAndABodyWeightExists() {
         val weights = listOf(BodyWeightEntry(measuredAt = start, weight = 80.0))
         assertEquals(200, HealthWorkout.from(session(3600), "", true, weights)?.activeKilocalories)
+        assertEquals(200, HealthWorkout.from(session(7200), "", true, weights)?.activeKilocalories)
         assertNull(HealthWorkout.from(session(3600), "", true, emptyList())?.activeKilocalories)
         assertNull(HealthWorkout.from(session(3600), "", false, weights)?.activeKilocalories)
     }

@@ -18,8 +18,8 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutEnergyEstimator
+import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.data.AppFormatting
-import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -27,13 +27,12 @@ import java.time.format.FormatStyle
 /** Estimated calories of a workout, with a quiet hint while the body weight is missing or old. */
 @Composable
 internal fun WorkoutEnergyLine(
-    startedAt: Instant,
-    durationSeconds: Int?,
+    session: WorkoutSession,
     bodyWeights: List<BodyWeightEntry>,
     unit: WeightUnit,
     onLogWeight: () -> Unit,
 ) {
-    val estimate = WorkoutEnergyEstimator.estimate(startedAt, durationSeconds, bodyWeights)
+    val estimate = WorkoutEnergyEstimator.estimate(session, bodyWeights)
     Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
         if (estimate != null) {
             Text(

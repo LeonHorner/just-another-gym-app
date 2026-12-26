@@ -245,12 +245,12 @@ class WorkoutScreenUiTests {
             BodyWeightEntry(measuredAt = clock.minusSeconds(40L * 86_400), weight = 80.0)
         )
         compose.waitForIdle()
-        compose.onNodeWithText("About 200 kcal, estimated").assertExists()
+        compose.onNodeWithText("About 13 kcal, estimated").assertExists()
 
         compose.onNodeWithText("Estimated with 80 kg from", substring = true).performClick()
         compose.onNodeWithText("Save").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        compose.onNodeWithText("About 200 kcal, estimated").assertExists()
+        compose.onNodeWithText("About 13 kcal, estimated").assertExists()
         compose.onNodeWithText("Estimated with", substring = true).assertDoesNotExist()
     }
 }
