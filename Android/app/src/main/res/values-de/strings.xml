@@ -326,6 +326,8 @@
     <string name="input_unusual_title">%1$s eintragen?</string>
 
     <string name="workout_add_set">Satz</string>
+    <string name="workout_add_warmup">Aufwärmsatz hinzufügen</string>
+    <string name="workout_add_working_set">Satz hinzufügen</string>
     <string name="workout_adopt_variant">Hier nutzen: %1$s</string>
     <string name="workout_apply_reset">Übernehmen</string>
     <string name="workout_choose_variant">Variante wählen</string>
@@ -342,6 +344,7 @@
     <string name="workout_check_off_warmup">Aufwärmsatz abhaken (%1$s)</string>
     <string name="workout_continue_button">Training fortsetzen</string>
     <string name="workout_create_variant_gym">Variante für %1$s anlegen</string>
+    <string name="workout_delete_last_open_set">Letzten offenen Satz löschen</string>
     <string name="workout_delete_set">Satz löschen</string>
     <string name="workout_discard_button">Training verwerfen</string>
     <string name="workout_dismiss">Ausblenden</string>

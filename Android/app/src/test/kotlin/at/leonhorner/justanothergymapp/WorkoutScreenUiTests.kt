@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -142,6 +143,35 @@ class WorkoutScreenUiTests {
         compose.waitForIdle()
 
         compose.onNode(hasText("Check off set 3", substring = true)).assertExists()
+    }
+
+    @Test
+    fun setsAreAddedAndRemovedBelowTheList() {
+        compose.onNodeWithContentDescription("Add set").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(3, workout.exercises[0].sets.size)
+
+        repeat(3) {
+            compose
+                .onNodeWithContentDescription("Delete last open set")
+                .performScrollTo()
+                .performClick()
+            compose.waitForIdle()
+        }
+
+        assertEquals(0, workout.exercises[0].sets.size)
+        compose.onNodeWithContentDescription("Delete last open set").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aSingleSetIsDeletedInItsInput() {
+        val second = workout.exercises[0].sets[1].id
+        compose.onAllNodesWithContentDescription("Reps: 8")[0].performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Delete set").performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf(second), workout.exercises[0].sets.map { it.id })
+        compose.onNodeWithText("Set deleted").assertExists()
     }
 
     @Test

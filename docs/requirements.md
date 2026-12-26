@@ -197,7 +197,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   supported. The RIR column is off by default and toggled in Settings.
 - Set types: warm-up and working. Tapping `+ Warm-up` adds one warm-up set
   derived from the working weight (for example 60 % × 8, further sets
-  75 % × 5). Any set (warm-up or working) can be deleted with an undo banner.
+  75 % × 5). The trash icon below the sets
+  deletes the last open working set, never a logged one. Any set (warm-up or
+  working) can be deleted in its input. Both show an undo banner.
 - Day overview (`List`) with all exercises in the session; reorder by drag and
   drop, choose "next" when a machine is taken, add an extra exercise, or
   substitute, skip or remove one. Exercises can also be reordered in the strip
