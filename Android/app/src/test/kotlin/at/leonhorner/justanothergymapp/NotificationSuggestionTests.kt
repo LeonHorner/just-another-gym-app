@@ -138,7 +138,7 @@ class NotificationSuggestionTests {
     fun usingTheSuggestionLogsItAndStartsTheRest(@TempDir dir: File) {
         val (store, controller) = startWorkout(dir)
         val rests = mutableListOf<CompletedSetRestEvent>()
-        controller.onWorkingSetRestEvent = rests::add
+        controller.onSetRestEvent = rests::add
         controller.enter(0, weight = 82.5, reps = 6, store = store)
 
         assertTrue(controller.useSuggestionFromNotification(store))
@@ -155,7 +155,7 @@ class NotificationSuggestionTests {
         val (store, controller) = startWorkout(dir)
         val rests = mutableListOf<CompletedSetRestEvent>()
         controller.toggleCheckOff(0, 0, store)
-        controller.onWorkingSetRestEvent = rests::add
+        controller.onSetRestEvent = rests::add
         controller.enter(1, weight = 70.0, reps = 9, store = store)
 
         assertTrue(controller.useSuggestionFromNotification(store))

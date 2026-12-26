@@ -279,4 +279,9 @@ public enum ProgressionEngine {
             ) ?? WeightMath.normalized(workingWeight * ratio)
         return WarmUpSuggestion(weight: rounded, reps: reps)
     }
+
+    /// Rest after a warm-up set: at most one minute, and never longer than the rest of the exercise.
+    public static func restSecondsAfterWarmUp(exerciseRestSeconds: Int) -> Int {
+        min(60, exerciseRestSeconds)
+    }
 }

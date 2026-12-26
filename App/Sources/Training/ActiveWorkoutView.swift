@@ -1657,7 +1657,7 @@ struct ActiveWorkoutView: View {
                 event.restSeconds > 0
             {
                 Button {
-                    restTimer.handleWorkingSetEvent(
+                    restTimer.handleSetRestEvent(
                         sessionId: viewModel.sessionId,
                         event: event,
                         hasRequestedPermission: store.hasRequestedNotificationPermission,
