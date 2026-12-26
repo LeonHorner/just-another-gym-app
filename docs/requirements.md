@@ -226,7 +226,7 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   superset, and not after the last open working set of the workout). After a
   warm-up set it runs for at most 60 seconds, or for the rest of the exercise if
   that is shorter, and a superset stays on the exercise. The timer notifies
-  when it ends and shows an interactive Live Activity on the Lock Screen. There
+  when it ends, naming the exercise that is next, and shows an interactive Live Activity on the Lock Screen. There
   is never more than one Live Activity. When the timer reaches `0:00`, it stays
   visible as "Rest finished" with quick extend buttons (`+15 s`, `+30 s`) and a
   dismiss control. While the app is open, the end of a rest is signaled on

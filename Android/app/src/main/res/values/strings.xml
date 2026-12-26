@@ -415,7 +415,7 @@
     <string name="notif_perm_title">Workout notifications</string>
     <string name="notif_ready_body">Ready · %1$s</string>
     <string name="notif_ready_fallback">Ready for next set</string>
-    <string name="notif_rest_finished_body">Next: %1$s</string>
+    <string name="notif_rest_finished_body">Up next: %1$s</string>
     <string name="notif_rest_finished_status">Rest finished · Next: %1$s</string>
     <string name="notif_resting_body">Resting · Next: %1$s</string>
     <string name="notif_resting_short">Resting</string>
