@@ -22,13 +22,20 @@ struct RestTimerLiveActivity: Widget {
                 .activitySystemActionForegroundColor(bannerAccent(for: context.state.phase))
         } dynamicIsland: { context in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
+                // The numbers come first, a long name of an exercise wraps or is shortened. The padding keeps
+                // the content clear of the round corners.
+                DynamicIslandExpandedRegion(.leading, priority: 1) {
                     Image(systemName: compactIcon(for: context.state.phase))
                         .foregroundStyle(islandAccent(for: context.state.phase))
+                        .fixedSize()
+                        .padding(.leading, 6)
+                        .padding(.top, 4)
                         .accessibilityHidden(true)
                 }
-                DynamicIslandExpandedRegion(.trailing) {
-                    statusValue(state: context.state)
+                DynamicIslandExpandedRegion(.trailing, priority: 1) {
+                    islandValue(state: context.state)
+                        .padding(.trailing, 6)
+                        .padding(.top, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -40,6 +47,7 @@ struct RestTimerLiveActivity: Widget {
                         Text(context.state.exerciseTitle)
                             .font(.subheadline.weight(.bold))
                             .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(nextSetDetailLine(state: context.state))
                             .font(.caption.weight(.medium))
                             .monospacedDigit()
@@ -187,6 +195,31 @@ struct RestTimerLiveActivity: Widget {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+        }
+    }
+
+    /// The number of `statusValue` in one line and as narrow as possible.
+    @ViewBuilder
+    private func islandValue(state: RestTimerAttributes.ContentState) -> some View {
+        if state.phase == .resting {
+            // A countdown takes all the width it gets, so a hidden text reserves the space.
+            Text(verbatim: "10:00")
+                .hidden()
+                .overlay(alignment: .trailing) {
+                    Text(timerInterval: Date()...max(Date(), state.endDate), countsDown: true)
+                        .multilineTextAlignment(.trailing)
+                }
+                .font(.title3.bold())
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+        } else {
+            Text(verbatim: "\(state.completedSets)/\(state.totalSets)")
+                .font(.subheadline.weight(.bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityLabel(text("\(state.completedSets)/\(state.totalSets) sets", state))
         }
     }
 
