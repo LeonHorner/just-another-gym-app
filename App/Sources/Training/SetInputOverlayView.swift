@@ -37,6 +37,14 @@ struct SetInputOverlayView: View {
         return viewModel.exercises[exerciseIndex].sets[setIndex]
     }
 
+    private var quickReps: [Int] {
+        guard let row else { return [] }
+        return SetInputRules.quickReps(
+            for: row.type,
+            in: viewModel.exercises[exerciseIndex].repRange
+        )
+    }
+
     private var variant: Variant? {
         guard viewModel.exercises.indices.contains(exerciseIndex),
             let vid = viewModel.exercises[exerciseIndex].variantId
@@ -271,7 +279,7 @@ struct SetInputOverlayView: View {
                         }
 
                         if activeField == .reps {
-                            ForEach([6, 8, 10, 12, 15], id: \.self) { preset in
+                            ForEach(quickReps, id: \.self) { preset in
                                 quickPick("\(preset)", value: "\(preset)")
                             }
                         } else if activeField == .weight {

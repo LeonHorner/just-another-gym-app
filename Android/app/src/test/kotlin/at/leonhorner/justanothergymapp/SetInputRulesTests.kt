@@ -1,5 +1,7 @@
 package at.leonhorner.justanothergymapp
 
+import at.leonhorner.justanothergymapp.core.model.RepRange
+import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.training.SetInputProblem
 import at.leonhorner.justanothergymapp.training.SetInputRules
@@ -62,5 +64,42 @@ class SetInputRulesTests {
         )
         assertEquals(listOf(0.0, 2.5, 5.0, 7.5), SetInputRules.quickWeights(2.5, 2.5, null))
         assertEquals(emptyList<Double>(), SetInputRules.quickWeights(null, 2.5, null))
+    }
+
+    @Test
+    fun quickRepetitionsOfAWorkingSetAreItsTargetRange() {
+        assertEquals(
+            listOf(10, 11, 12, 13, 14, 15),
+            SetInputRules.quickReps(SetType.working, RepRange(10, 15)),
+        )
+        assertEquals(listOf(5), SetInputRules.quickReps(SetType.working, RepRange(5, 5)))
+    }
+
+    @Test
+    fun aWideRangeIsOfferedInEvenStepsUpToItsMaximum() {
+        assertEquals(
+            listOf(8, 9, 10, 11, 12, 13, 14, 15),
+            SetInputRules.quickReps(SetType.working, RepRange(8, 15)),
+        )
+        assertEquals(
+            listOf(8, 10, 12, 14, 16),
+            SetInputRules.quickReps(SetType.working, RepRange(8, 16)),
+        )
+        assertEquals(
+            listOf(1, 8, 15, 22, 29, 36, 43, 50),
+            SetInputRules.quickReps(SetType.working, RepRange(1, 50)),
+        )
+        assertEquals(
+            listOf(10, 12, 14, 16, 18, 19),
+            SetInputRules.quickReps(SetType.working, RepRange(10, 19)),
+        )
+    }
+
+    @Test
+    fun theTargetRangeDoesNotApplyToWarmUpSets() {
+        assertEquals(
+            listOf(6, 8, 10, 12, 15),
+            SetInputRules.quickReps(SetType.warmUp, RepRange(10, 15)),
+        )
     }
 }

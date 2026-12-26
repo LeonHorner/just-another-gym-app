@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.BodyWeightLog
 import at.leonhorner.justanothergymapp.core.model.PlateSet
+import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightMath
@@ -67,6 +68,7 @@ import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 @Composable
 fun SetInputBottomSheet(
     row: ActiveSetRow,
+    repRange: RepRange,
     variant: Variant?,
     /** Plates for the variant in the gym of the workout. */
     plateSet: PlateSet?,
@@ -321,6 +323,22 @@ fun SetInputBottomSheet(
                     modifier = Modifier.height(52.dp),
                 ) {
                     Text("+", style = MaterialTheme.typography.titleLarge)
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                SetInputRules.quickReps(row.type, repRange).forEach { reps ->
+                    FilterChip(
+                        selected = repsText.toIntOrNull() == reps,
+                        onClick = {
+                            repsText = reps.toString()
+                            problem = null
+                        },
+                        label = { Text(reps.toString()) },
+                    )
                 }
             }
 

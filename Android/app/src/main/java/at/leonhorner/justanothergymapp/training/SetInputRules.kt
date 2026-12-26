@@ -1,5 +1,7 @@
 package at.leonhorner.justanothergymapp.training
 
+import at.leonhorner.justanothergymapp.core.model.RepRange
+import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightMath
 
@@ -37,5 +39,17 @@ object SetInputRules {
             .distinct()
     }
 
+    /**
+     * Repetitions offered as quick picks, in ascending order. Working sets get their target range,
+     * a wide one in even steps that end with its maximum. The range does not apply to warm-up sets.
+     */
+    fun quickReps(type: SetType, range: RepRange): List<Int> {
+        if (type != SetType.working) return listOf(6, 8, 10, 12, 15)
+        val span = range.max - range.min
+        val step = maxOf(1, (span + MAX_QUICK_REPS - 2) / (MAX_QUICK_REPS - 1))
+        return (range.min until range.max step step) + range.max
+    }
+
     private const val QUICK_WEIGHT_COUNT = 5
+    private const val MAX_QUICK_REPS = 8
 }

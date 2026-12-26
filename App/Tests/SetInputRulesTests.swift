@@ -21,6 +21,43 @@ struct SetInputRulesTests {
         return text
     }
 
+    @Test("quick picks of a working set are the repetitions of its target range")
+    func quickRepsFollowTheRange() {
+        #expect(
+            SetInputRules.quickReps(for: .working, in: RepRange(min: 10, max: 15))
+                == [10, 11, 12, 13, 14, 15]
+        )
+        #expect(SetInputRules.quickReps(for: .working, in: RepRange(min: 5, max: 5)) == [5])
+    }
+
+    @Test("a wide range is offered in even steps up to its maximum")
+    func quickRepsOfAWideRange() {
+        #expect(
+            SetInputRules.quickReps(for: .working, in: RepRange(min: 8, max: 15))
+                == [8, 9, 10, 11, 12, 13, 14, 15]
+        )
+        #expect(
+            SetInputRules.quickReps(for: .working, in: RepRange(min: 8, max: 16))
+                == [8, 10, 12, 14, 16]
+        )
+        #expect(
+            SetInputRules.quickReps(for: .working, in: RepRange(min: 1, max: 50))
+                == [1, 8, 15, 22, 29, 36, 43, 50]
+        )
+        #expect(
+            SetInputRules.quickReps(for: .working, in: RepRange(min: 10, max: 19))
+                == [10, 12, 14, 16, 18, 19]
+        )
+    }
+
+    @Test("the target range does not apply to warm-up sets")
+    func quickRepsOfAWarmUp() {
+        #expect(
+            SetInputRules.quickReps(for: .warmUp, in: RepRange(min: 10, max: 15))
+                == [6, 8, 10, 12, 15]
+        )
+    }
+
     @Test("typing replaces the prefilled value")
     func typingReplaces() {
         #expect(type("82,5", into: "80", replaces: true) == "82,5")

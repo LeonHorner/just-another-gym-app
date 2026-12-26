@@ -17,6 +17,17 @@ enum SetInputRules {
         return nil
     }
 
+    /// Repetitions offered as quick picks, in ascending order. Working sets get their target range,
+    /// a wide one in even steps that end with its maximum. The range does not apply to warm-up sets.
+    static func quickReps(for type: SetType, in range: RepRange) -> [Int] {
+        guard type == .working else { return [6, 8, 10, 12, 15] }
+        let span = range.max - range.min
+        let step = max(1, (span + maxQuickReps - 2) / (maxQuickReps - 1))
+        return Array(stride(from: range.min, to: range.max, by: step)) + [range.max]
+    }
+
+    private static let maxQuickReps = 8
+
     /// Text after a tap on a keypad key. `replaces` starts a new number instead of extending the shown one.
     static func text(
         after key: String,

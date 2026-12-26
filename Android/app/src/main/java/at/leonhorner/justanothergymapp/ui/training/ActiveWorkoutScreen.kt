@@ -776,6 +776,7 @@ fun ActiveWorkoutScreen(
                 !row.isCompleted && controller.nextUnloggedSetIndex(exIdx) == setIdx
             SetInputBottomSheet(
                 row = row,
+                repRange = item.repRange,
                 variant = variant,
                 plateSet = variant?.let { gym?.plateSetFor(it.id) },
                 darkTheme = darkTheme,
