@@ -26,8 +26,8 @@ enum ExerciseSearch {
     static func contains(_ text: String, _ term: String) -> Bool {
         [" ", ""].contains { replacement in
             let plainTerm = replacingHyphens(in: term, with: replacement)
-            return plainTerm.isEmpty
-                || replacingHyphens(in: text, with: replacement).localizedStandardContains(plainTerm)
+            let plainText = replacingHyphens(in: text, with: replacement)
+            return plainTerm.isEmpty || plainText.localizedStandardContains(plainTerm)
         }
     }
 
