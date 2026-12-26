@@ -47,7 +47,7 @@ jobs:
             -scheme JustAnotherGymApp \
             -destination "id=$SIM_UDID" \
             -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES \
             COMPILER_INDEX_STORE_ENABLE=NO \
             build-for-testing
       - name: Run App unit tests on the iOS Simulator
@@ -57,10 +57,10 @@ jobs:
             -scheme JustAnotherGymApp \
             -destination "id=$SIM_UDID" \
             -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES \
             COMPILER_INDEX_STORE_ENABLE=NO \
             -only-testing:TmpUITests \
             test-without-building
       - name: Print images
         if: always()
-        run: for i in 0 1 2 3; do echo "IMG$i-START"; base64 -b 200 -i /tmp/la$i.jpg; echo "IMG$i-END"; done
+        run: cat /tmp/note-*.txt; for i in 0 1 2 3; do echo "IMG$i-START"; base64 -b 200 -i /tmp/la$i.jpg; echo "IMG$i-END"; done

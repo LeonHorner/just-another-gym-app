@@ -10,12 +10,12 @@ final class LockTests: XCTestCase {
                 let app = XCUIApplication()
                 app.launchEnvironment["TMP_LA"] = kind
                 app.launch()
-                sleep(4)
+                sleep(6)
                 let lock = NSSelectorFromString("pressLockButton")
                 XCUIDevice.shared.perform(lock)
                 sleep(2)
                 XCUIDevice.shared.perform(lock)
-                sleep(2)
+                sleep(5)
                 let image = XCUIScreen.main.screenshot().image
                 let f = UIGraphicsImageRendererFormat()
                 f.scale = 1.5
