@@ -13,14 +13,29 @@ enum ExerciseSearch {
             $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
         }
         guard !term.isEmpty else { return sorted }
-        // Ignores case and accents, so that "rucken" finds "Rücken".
         return sorted.filter { exercise in
-            exercise.name.localizedStandardContains(term)
+            contains(exercise.name, term)
                 || (exercise.primaryMuscles + exercise.secondaryMuscles).contains { muscle in
-                    muscle.localizedStandardContains(term)
-                        || localizedMuscle(muscle).localizedStandardContains(term)
+                    contains(muscle, term) || contains(localizedMuscle(muscle), term)
                 }
         }
+    }
+
+    /// Ignores case, accents and hyphens, so that "rucken" finds "Rücken" and both "sit ups" and
+    /// "situps" find "Sit-ups".
+    static func contains(_ text: String, _ term: String) -> Bool {
+        [" ", ""].contains { replacement in
+            let plainTerm = replacingHyphens(in: term, with: replacement)
+            return plainTerm.isEmpty
+                || replacingHyphens(in: text, with: replacement).localizedStandardContains(plainTerm)
+        }
+    }
+
+    private static func replacingHyphens(in text: String, with replacement: String) -> String {
+        text
+            .replacingOccurrences(of: "\\p{Pd}", with: replacement, options: .regularExpression)
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
     }
 
     /// The name to offer for a new exercise, or nil when the search is empty or names an existing exercise.

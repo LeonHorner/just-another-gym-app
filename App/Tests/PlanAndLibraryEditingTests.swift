@@ -124,6 +124,30 @@ struct PlanAndLibraryEditingTests {
         #expect(find("waden").isEmpty)
     }
 
+    @Test("Hyphens do not matter in the search")
+    func searchIgnoresHyphens() {
+        func finds(_ query: String, _ name: String) -> Bool {
+            !ExerciseSearch.filter([Exercise(name: name)], query: query) { $0 }.isEmpty
+        }
+
+        for query in ["sit ups", "sit-ups", "situps", "Sit–Ups", "sit-", "sit  up"] {
+            #expect(finds(query, "Sit-ups"), "\(query)")
+        }
+        #expect(finds("pull-up", "Pull Up"))
+        #expect(finds("pull-up", "Pullup"))
+        #expect(!finds("sit downs", "Sit-ups"))
+        #expect(!finds("prow", "Hip Row"))
+    }
+
+    @Test("Variants are found without hyphens")
+    func variantSearchIgnoresHyphens() {
+        let option = VariantOption(id: UUID(), exerciseName: "Sit-ups", equipment: "Dumbbell")
+
+        for query in ["sit ups", "situps dumb", "sit-ups"] {
+            #expect(VariantOption.search([option], query: query) == [option], "\(query)")
+        }
+    }
+
     @Test("A new exercise is only offered for an unknown name")
     func newExerciseName() {
         let exercises = [Exercise(name: "Rudern")]

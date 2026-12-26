@@ -10,6 +10,8 @@ import at.leonhorner.justanothergymapp.data.AttachmentDraft
 import at.leonhorner.justanothergymapp.data.ExerciseSearch
 import at.leonhorner.justanothergymapp.data.MuscleCatalog
 import at.leonhorner.justanothergymapp.data.PlanDraft
+import at.leonhorner.justanothergymapp.data.VariantOption
+import at.leonhorner.justanothergymapp.data.search
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -168,6 +170,30 @@ class PlanAndLibraryEditingTests {
         assertEquals(listOf(thrust), find("gesäss"))
         assertEquals(listOf(thrust), find("glutes"))
         assertEquals(emptyList<Exercise>(), find("waden"))
+    }
+
+    @Test
+    fun hyphensDoNotMatterInTheSearch() {
+        fun finds(query: String, name: String) =
+            ExerciseSearch.filter(listOf(Exercise(name = name)), query, isGerman = true)
+                .isNotEmpty()
+
+        for (query in listOf("sit ups", "sit-ups", "situps", "Sit–Ups", "sit-", "sit  up")) {
+            assertTrue(finds(query, "Sit-ups"), query)
+        }
+        assertTrue(finds("pull-up", "Pull Up"))
+        assertTrue(finds("pull-up", "Pullup"))
+        assertFalse(finds("sit downs", "Sit-ups"))
+        assertFalse(finds("prow", "Hip Row"))
+    }
+
+    @Test
+    fun variantsAreFoundWithoutHyphens() {
+        val option = VariantOption(UUID.randomUUID(), "Sit-ups", "Kurzhantel")
+
+        for (query in listOf("sit ups", "situps kurz", "sit-ups")) {
+            assertEquals(listOf(option), listOf(option).search(query), query)
+        }
     }
 
     @Test

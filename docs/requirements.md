@@ -84,8 +84,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   Android) with unsaved changes asks whether to discard them. Attachments are only deleted once the
   edit is saved or discarded.
 - Muscle groups are selected from a fixed list. Imported groups stay selectable.
-- The exercise search also finds muscle groups in the app language. When adding
-  an exercise to a plan or workout, an unknown name can be created directly.
+- The exercise search also finds muscle groups in the app language. Exercise and
+  variant searches ignore case, accents and hyphens: "sit ups" and "situps" both
+  find "Sit-ups". When adding an exercise to a plan or workout, an unknown name
+  can be created directly.
 - Adding a new gym requires only its name; no upfront exercise assignment is
   needed. Variants marked `allGyms` (for example free weights or body weight)
   are available automatically in every gym. Variants marked `selectedGyms` can

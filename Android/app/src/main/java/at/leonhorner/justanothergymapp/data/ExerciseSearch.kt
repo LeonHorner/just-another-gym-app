@@ -20,8 +20,21 @@ object ExerciseSearch {
             .sortedBy { it.name.lowercase() }
     }
 
-    /** Ignores case and accents, so that "rucken" finds "Rücken". */
-    fun contains(text: String, term: String): Boolean = fold(text).contains(fold(term))
+    /**
+     * Ignores case, accents and hyphens, so that "rucken" finds "Rücken" and both "sit ups" and
+     * "situps" find "Sit-ups".
+     */
+    fun contains(text: String, term: String): Boolean {
+        val foldedText = fold(text)
+        val foldedTerm = fold(term)
+        return listOf(" ", "").any { replacement ->
+            replaceHyphens(foldedText, replacement)
+                .contains(replaceHyphens(foldedTerm, replacement))
+        }
+    }
+
+    private fun replaceHyphens(text: String, replacement: String): String =
+        text.replace(Regex("\\p{Pd}"), replacement).replace(Regex("\\s+"), " ").trim()
 
     private fun fold(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFD)
