@@ -7,6 +7,7 @@ import UIKit
 @testable import JustAnotherGymApp
 
 private struct Host: View {
+    let size: DynamicTypeSize
     @State private var shows = false
     var body: some View {
         Color.gray
@@ -14,7 +15,7 @@ private struct Host: View {
                 try? await Task.sleep(for: .seconds(1))
                 shows = true
             }
-            .sheet(isPresented: $shows) { TrainingCalendarSheet() }
+            .sheet(isPresented: $shows) { TrainingCalendarSheet().dynamicTypeSize(size) }
     }
 }
 
@@ -33,8 +34,7 @@ struct TmpRenderTests {
         for (n, size) in [DynamicTypeSize.large, .accessibility3].enumerated() {
             let store = GymStore.makePreviewStore()
             let host = UIHostingController(
-                rootView: Host().environment(store).environment(\.tracksBodyWeight, true)
-                    .dynamicTypeSize(size))
+                rootView: Host(size: size).environment(store).environment(\.tracksBodyWeight, true))
             let window = UIWindow(windowScene: scene)
             window.rootViewController = host
             window.makeKeyAndVisible()
