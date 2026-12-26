@@ -321,4 +321,50 @@ class WeightConversionTests {
         assertEquals(pounds, variant.expressedIn(WeightUnit.lb).availableWeights)
         assertEquals(stored[88], variant.baseWeight!!, 1e-9)
     }
+
+    @Test
+    fun theLastSessionIsRepeatedSetBySet() {
+        val history =
+            listOf(
+                sets(70.0, 12),
+                listOf(
+                    WorkoutSet(SetType.warmUp, 40.0, 8),
+                    WorkoutSet(SetType.working, 80.0, 8, rir = 1),
+                    WorkoutSet(SetType.working, 75.0, 10),
+                ),
+                listOf(WorkoutSet(SetType.warmUp, 45.0, 8)),
+            )
+        fun repeated(plannedSets: Int) =
+            ProgressionEngine.repeatLastSession(bench, plannedSets, history, WeightUnit.kg).map {
+                it.weight to it.reps
+            }
+
+        assertEquals(emptyList<Pair<Double?, Int?>>(), repeated(0))
+        assertEquals(listOf(80.0 to 8), repeated(1))
+        assertEquals(listOf(80.0 to 8, 75.0 to 10), repeated(2))
+        assertEquals(listOf(80.0 to 8, 75.0 to 10, 75.0 to 10), repeated(3))
+    }
+
+    @Test
+    fun withoutHistoryThereIsNothingToRepeat() {
+        assertTrue(
+            ProgressionEngine.repeatLastSession(bench, 3, emptyList(), WeightUnit.kg).isEmpty()
+        )
+    }
+
+    @Test
+    fun aRepeatedWeightCanBeLoadedInTheUnitOfTheGym() {
+        fun repeated(kilograms: Double) =
+            ProgressionEngine.repeatLastSession(
+                    bench,
+                    1,
+                    listOf(sets(kilograms, 8)),
+                    WeightUnit.lb,
+                )
+                .single()
+                .weight!!
+
+        assertEquals(pounds(175.0), repeated(80.0), 1e-9)
+        assertEquals(pounds(177.5), repeated(pounds(177.5)), 1e-9)
+    }
 }

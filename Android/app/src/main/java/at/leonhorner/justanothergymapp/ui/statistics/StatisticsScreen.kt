@@ -537,7 +537,7 @@ fun StatisticsScreen(
                         )
                     }
                     Spacer(Modifier.height(6.dp))
-                    if (stagnating.any { it.resetWeight != null }) {
+                    if (state.suggestsWeights && stagnating.any { it.resetWeight != null }) {
                         Text(
                             text = stringResource(R.string.stats_stagnation_hint),
                             style = MaterialTheme.typography.bodyMedium,
@@ -587,24 +587,27 @@ fun StatisticsScreen(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = warningFg,
                                         )
-                                        item.resetWeight?.let { resetWeight ->
-                                            val suggestedLoad =
-                                                AppFormatting.formatWeight(
-                                                    value = resetWeight,
-                                                    kind =
-                                                        variant?.weightKind ?: WeightKind.absolute,
-                                                    unit = item.weightUnit,
+                                        item.resetWeight
+                                            ?.takeIf { state.suggestsWeights }
+                                            ?.let { resetWeight ->
+                                                val suggestedLoad =
+                                                    AppFormatting.formatWeight(
+                                                        value = resetWeight,
+                                                        kind =
+                                                            variant?.weightKind
+                                                                ?: WeightKind.absolute,
+                                                        unit = item.weightUnit,
+                                                    )
+                                                Text(
+                                                    text =
+                                                        stringResource(
+                                                            R.string.stats_suggested_weight,
+                                                            suggestedLoad,
+                                                        ),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = warningFg,
                                                 )
-                                            Text(
-                                                text =
-                                                    stringResource(
-                                                        R.string.stats_suggested_weight,
-                                                        suggestedLoad,
-                                                    ),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = warningFg,
-                                            )
-                                        }
+                                            }
                                     }
                                 }
                             }

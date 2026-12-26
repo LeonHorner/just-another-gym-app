@@ -31,6 +31,8 @@ data class GymStoreState(
     val snapshot: GymDataSnapshot = GymDataSnapshot(),
     val localMediaByVariant: Map<UUID, List<String>> = emptyMap(),
     val showRIRColumn: Boolean = false,
+    /** Without suggestions, sets start with the values of the last session. */
+    val suggestsWeights: Boolean = true,
     val lastSelectedGymId: UUID? = null,
     val activePlanId: UUID? = null,
     val hasRequestedNotificationPermission: Boolean = false,
@@ -123,6 +125,7 @@ class GymStore(
                     snapshot = snapshot,
                     localMediaByVariant = mediaMap,
                     showRIRColumn = meta.showRIRColumn,
+                    suggestsWeights = meta.suggestsWeights,
                     lastSelectedGymId = meta.lastSelectedGymId?.let(::parseUuidOrNull),
                     activePlanId = meta.activePlanId?.let(::parseUuidOrNull),
                     hasRequestedNotificationPermission = meta.hasRequestedNotificationPermission,
@@ -171,6 +174,10 @@ class GymStore(
         updateState { current ->
             current.copy(snapshot = current.snapshot.copy(weightUnit = unit))
         }
+    }
+
+    fun setSuggestsWeights(suggests: Boolean) {
+        updateState { current -> current.copy(suggestsWeights = suggests) }
     }
 
     fun setShowRIRColumn(show: Boolean) {
@@ -763,6 +770,7 @@ class GymStore(
             storage.saveMeta(
                 GymLocalMeta(
                     showRIRColumn = next.showRIRColumn,
+                    suggestsWeights = next.suggestsWeights,
                     lastSelectedGymId = next.lastSelectedGymId?.toString(),
                     activePlanId = next.activePlanId?.toString(),
                     hasRequestedNotificationPermission = next.hasRequestedNotificationPermission,

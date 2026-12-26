@@ -433,7 +433,7 @@ struct StatisticsView: View {
             .font(.headline)
             .foregroundStyle(AppTheme.warningText(for: colorScheme))
 
-            if stagnating.contains(where: { $0.resetWeight != nil }) {
+            if store.suggestsWeights, stagnating.contains(where: { $0.resetWeight != nil }) {
                 Text(
                     String(
                         appLocalized:
@@ -462,7 +462,7 @@ struct StatisticsView: View {
                     )
                     .font(.caption)
                     .foregroundStyle(.secondaryText)
-                    if let resetWeight = item.resetWeight {
+                    if store.suggestsWeights, let resetWeight = item.resetWeight {
                         let suggested = AppFormatting.formatWeight(
                             resetWeight,
                             kind: kind,

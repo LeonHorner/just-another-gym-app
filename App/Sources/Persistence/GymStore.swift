@@ -17,16 +17,21 @@ enum GymStoreChange {
 @MainActor
 @Observable
 final class GymStore {
+    static let suggestsWeightsKey = "training.suggestsWeights"
+
     let modelContainer: ModelContainer
     let now: @Sendable () -> Date
     private let offeredStandardExercises: OfferedStandardExercises
     private let recentWorkoutLayouts: RecentWorkoutLayouts
+    private let userDefaults: UserDefaults
     /// Called on every change by the user, after it was saved.
     @ObservationIgnored var onChange: ((GymStoreChange) -> Void)?
 
     private(set) var snapshot = GymDataSnapshot()
     private(set) var localMediaByVariant: [UUID: VariantLocalMedia] = [:]
     private(set) var showRIRColumn: Bool = false
+    /// Without suggestions, sets start with the values of the last session.
+    private(set) var suggestsWeights: Bool
     private(set) var lastSelectedGymId: UUID?
     private(set) var activePlanId: UUID?
     private(set) var hasRequestedNotificationPermission: Bool = false
@@ -40,6 +45,8 @@ final class GymStore {
     ) {
         self.modelContainer = modelContainer
         self.now = now
+        self.userDefaults = userDefaults
+        suggestsWeights = userDefaults.object(forKey: Self.suggestsWeightsKey) as? Bool ?? true
         offeredStandardExercises = OfferedStandardExercises(userDefaults: userDefaults)
         recentWorkoutLayouts = RecentWorkoutLayouts(userDefaults: userDefaults)
         reload()
@@ -105,6 +112,11 @@ final class GymStore {
             settings.showRIRColumn = show
             try context.save()
         }
+    }
+
+    func setSuggestsWeights(_ suggests: Bool) {
+        userDefaults.set(suggests, forKey: Self.suggestsWeightsKey)
+        suggestsWeights = suggests
     }
 
     func setLastSelectedGym(_ gymId: UUID?) {

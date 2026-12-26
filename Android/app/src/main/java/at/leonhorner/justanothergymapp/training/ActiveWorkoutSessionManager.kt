@@ -65,7 +65,12 @@ class ActiveWorkoutSessionManager(
         restoreIfPresent()
         scope.launch {
             var lastReset = store.state.value.dataResetCount
+            var lastSuggestsWeights = store.state.value.suggestsWeights
             store.state.collect { storeState ->
+                if (storeState.suggestsWeights != lastSuggestsWeights) {
+                    lastSuggestsWeights = storeState.suggestsWeights
+                    _activeController.value?.applySuggestionSetting(store)
+                }
                 if (storeState.dataResetCount != lastReset) {
                     lastReset = storeState.dataResetCount
                     clearActiveSession()

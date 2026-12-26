@@ -414,30 +414,52 @@ final class ActiveWorkoutViewModel {
 
         let history = store.history(forVariant: variant.id)
         let previousWorking = history.last?.filter { $0.type == .working } ?? []
-        let suggestion = ProgressionEngine.suggestNextSession(
-            variant: variant,
-            repRange: repRange,
-            plannedSets: plannedSets,
-            history: history,
-            unit: store.weightUnit(forGym: gymId)
-        )
+        let unit = store.weightUnit(forGym: gymId)
+        let setCount = max(1, plannedSets)
+        let suggestion =
+            store.suggestsWeights
+            ? ProgressionEngine.suggestNextSession(
+                variant: variant,
+                repRange: repRange,
+                plannedSets: plannedSets,
+                history: history,
+                unit: unit
+            ) : nil
 
-        let rows: [ActiveSetRow] = (0..<max(1, plannedSets)).map { index in
-            let suggestedW = suggestion.workingWeight
-            let suggestedR: Int = {
-                if let list = suggestion.targetReps, index < list.count {
-                    return list[index]
-                }
-                return repRange.min
-            }()
-            return ActiveSetRow(
-                type: .working,
-                weight: suggestedW,
-                reps: suggestedR,
-                suggestedWeight: suggestedW,
-                suggestedReps: suggestedR,
-                isCompleted: false
+        let rows: [ActiveSetRow]
+        if let suggestion {
+            rows = (0..<setCount).map { index in
+                let suggestedW = suggestion.workingWeight
+                let suggestedR: Int = {
+                    if let list = suggestion.targetReps, index < list.count {
+                        return list[index]
+                    }
+                    return repRange.min
+                }()
+                return ActiveSetRow(
+                    type: .working,
+                    weight: suggestedW,
+                    reps: suggestedR,
+                    suggestedWeight: suggestedW,
+                    suggestedReps: suggestedR,
+                    isCompleted: false
+                )
+            }
+        } else {
+            let last = ProgressionEngine.repeatLastSession(
+                variant: variant,
+                plannedSets: setCount,
+                history: history,
+                unit: unit
             )
+            rows = (0..<setCount).map { index in
+                let set = last.indices.contains(index) ? last[index] : nil
+                return ActiveSetRow(
+                    type: .working,
+                    weight: set?.weight,
+                    reps: set?.reps ?? repRange.min
+                )
+            }
         }
 
         return ActiveExerciseItem(
@@ -450,8 +472,8 @@ final class ActiveWorkoutViewModel {
             note: note,
             isSkipped: false,
             isPlanned: isPlanned,
-            rationale: suggestion.rationale,
-            stagnationResetWeight: suggestion.isStagnating ? suggestion.resetWeight : nil,
+            rationale: suggestion?.rationale ?? .noHistory,
+            stagnationResetWeight: suggestion?.isStagnating == true ? suggestion?.resetWeight : nil,
             stagnationHandled: false,
             sets: rows,
             previousSets: previousWorking
@@ -577,12 +599,14 @@ final class ActiveWorkoutViewModel {
             .filter { $0.isCompleted }
             .map { WorkoutSet(type: $0.type, weight: $0.weight, reps: $0.reps, rir: $0.rir) }
 
-        let reduced = ProgressionEngine.suggestNextSetWeight(
-            variant: variant,
-            repRange: exercises[exerciseIndex].repRange,
-            currentSessionSets: completedSets,
-            unit: store.weightUnit(forGym: gymId)
-        )
+        let reduced =
+            store.suggestsWeights
+            ? ProgressionEngine.suggestNextSetWeight(
+                variant: variant,
+                repRange: exercises[exerciseIndex].repRange,
+                currentSessionSets: completedSets,
+                unit: store.weightUnit(forGym: gymId)
+            ) : nil
         exercises[exerciseIndex].reductionWeight = reduced
         for index in exercises[exerciseIndex].sets.indices {
             var row = exercises[exerciseIndex].sets[index]
@@ -630,11 +654,16 @@ final class ActiveWorkoutViewModel {
                 type: .warmUp,
                 weight: suggestion.weight,
                 reps: suggestion.reps,
-                suggestedWeight: suggestion.weight,
-                suggestedReps: suggestion.reps
+                suggestedWeight: store.suggestsWeights ? suggestion.weight : nil,
+                suggestedReps: store.suggestsWeights ? suggestion.reps : nil
             )
         } else {
-            newRow = ActiveSetRow(type: .warmUp, weight: nil, reps: 8, suggestedReps: 8)
+            newRow = ActiveSetRow(
+                type: .warmUp,
+                weight: nil,
+                reps: 8,
+                suggestedReps: store.suggestsWeights ? 8 : nil
+            )
         }
 
         // Insert after existing warm-up sets so warm-ups stay grouped at the top.
@@ -645,13 +674,18 @@ final class ActiveWorkoutViewModel {
     func addWorkingSet(exerciseIndex: Int) {
         guard exercises.indices.contains(exerciseIndex) else { return }
         let lastWorking = exercises[exerciseIndex].sets.last(where: { $0.type == .working })
+        // A weight taken over from the last session stays when an earlier set is logged with another one.
+        let followsLoggedWeight =
+            lastWorking?.suggestedWeight == nil
+            && (exercises[exerciseIndex].previousSets.isEmpty
+                || lastWorking?.prefilledWeight != nil)
         let row = ActiveSetRow(
             type: .working,
             weight: lastWorking?.weight ?? lastWorking?.suggestedWeight,
             reps: lastWorking?.reps ?? exercises[exerciseIndex].repRange.min,
             suggestedWeight: lastWorking?.suggestedWeight,
             suggestedReps: lastWorking?.suggestedReps,
-            prefilledWeight: lastWorking?.suggestedWeight == nil ? lastWorking?.weight : nil,
+            prefilledWeight: followsLoggedWeight ? lastWorking?.weight : nil,
             beforeReduction: lastWorking?.beforeReduction
         )
         exercises[exerciseIndex].sets.append(row)
@@ -965,15 +999,27 @@ final class ActiveWorkoutViewModel {
     func updateTarget(exerciseIndex: Int, repRange: RepRange, restSeconds: Int, store: GymStore) {
         guard exercises.indices.contains(exerciseIndex) else { return }
         exercises[exerciseIndex].restSeconds = restSeconds
-        let old = exercises[exerciseIndex]
-        guard repRange != old.repRange else { return }
+        guard repRange != exercises[exerciseIndex].repRange else { return }
+        refillOpenSets(exerciseIndex: exerciseIndex, repRange: repRange, store: store)
+    }
 
+    /// Applies the setting for suggestions to the running workout. Open sets that were not edited switch between
+    /// the suggestion and the values of the last session.
+    func applySuggestionSetting(store: GymStore) {
+        for index in exercises.indices {
+            refillOpenSets(exerciseIndex: index, repRange: exercises[index].repRange, store: store)
+        }
+    }
+
+    private func refillOpenSets(exerciseIndex: Int, repRange: RepRange, store: GymStore) {
+        let old = exercises[exerciseIndex]
+        let variant = store.snapshot.variants.first { $0.id == old.variantId }
         let fresh = Self.populateItem(
             exerciseId: old.exerciseId,
-            variant: store.snapshot.variants.first { $0.id == old.variantId },
+            variant: variant,
             repRange: repRange,
             plannedSets: old.plannedSets,
-            restSeconds: restSeconds,
+            restSeconds: old.restSeconds,
             supersetGroup: old.supersetGroup,
             note: old.note,
             isPlanned: old.isPlanned,
@@ -985,18 +1031,36 @@ final class ActiveWorkoutViewModel {
         updated.rationale = fresh.rationale
         updated.stagnationResetWeight = fresh.stagnationResetWeight
         let workingIndices = old.sets.indices.filter { old.sets[$0].type == .working }
+        let lastSession =
+            variant.map {
+                ProgressionEngine.repeatLastSession(
+                    variant: $0,
+                    plannedSets: workingIndices.count,
+                    history: store.history(forVariant: $0.id),
+                    unit: store.weightUnit(forGym: gymId)
+                )
+            } ?? []
         for (ordinal, index) in workingIndices.enumerated() where !old.sets[index].isCompleted {
             let row = old.sets[index]
             let suggestion = fresh.sets[min(ordinal, fresh.sets.count - 1)]
-            if row.weight == row.suggestedWeight {
+            // Sets without suggested repetitions were filled without a suggestion.
+            let last = lastSession.indices.contains(ordinal) ? lastSession[ordinal] : nil
+            let filledWeight = row.suggestedReps == nil ? last?.weight : row.suggestedWeight
+            if row.weight == filledWeight {
                 updated.sets[index].weight = suggestion.weight
             }
-            if row.reps == row.suggestedReps ?? old.repRange.min {
+            if row.reps == row.suggestedReps ?? last?.reps ?? old.repRange.min {
                 updated.sets[index].reps = suggestion.reps
             }
             updated.sets[index].suggestedWeight = suggestion.suggestedWeight
             updated.sets[index].suggestedReps = suggestion.suggestedReps
             updated.sets[index].beforeReduction = nil
+        }
+        if !store.suggestsWeights {
+            for index in updated.sets.indices where updated.sets[index].type == .warmUp {
+                updated.sets[index].suggestedWeight = nil
+                updated.sets[index].suggestedReps = nil
+            }
         }
         exercises[exerciseIndex] = updated
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)

@@ -651,37 +651,43 @@ fun ActiveWorkoutScreen(
                                     }
                                 }
 
-                                Spacer(Modifier.height(8.dp))
-                                // The reset suggestion names the reason itself.
-                                if (!item.isStagnating || item.resetWeight == null) {
-                                    Text(
-                                        text =
-                                            AppFormatting.rationaleText(item.rationale, isGerman),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                } else {
-                                    Surface(
-                                        color = warningBg,
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        StagnationHint(
+                                if (storeState.suggestsWeights) {
+                                    Spacer(Modifier.height(8.dp))
+                                    // The reset suggestion names the reason itself.
+                                    if (!item.isStagnating || item.resetWeight == null) {
+                                        Text(
                                             text =
-                                                stringResource(
-                                                    R.string.workout_stagnation_reset,
-                                                    AppFormatting.formatWeight(
-                                                        item.resetWeight,
-                                                        variant?.weightKind ?: WeightKind.absolute,
-                                                        weightUnit,
-                                                    ),
+                                                AppFormatting.rationaleText(
+                                                    item.rationale,
+                                                    isGerman,
                                                 ),
-                                            color = warningFg,
-                                            onApply = {
-                                                controller.applyManualStagnationReset(pageIdx)
-                                            },
-                                            onKeep = { controller.dismissStagnation(pageIdx) },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
+                                    } else {
+                                        Surface(
+                                            color = warningBg,
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            StagnationHint(
+                                                text =
+                                                    stringResource(
+                                                        R.string.workout_stagnation_reset,
+                                                        AppFormatting.formatWeight(
+                                                            item.resetWeight,
+                                                            variant?.weightKind
+                                                                ?: WeightKind.absolute,
+                                                            weightUnit,
+                                                        ),
+                                                    ),
+                                                color = warningFg,
+                                                onApply = {
+                                                    controller.applyManualStagnationReset(pageIdx)
+                                                },
+                                                onKeep = { controller.dismissStagnation(pageIdx) },
+                                            )
+                                        }
                                     }
                                 }
                             }

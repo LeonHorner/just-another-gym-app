@@ -244,6 +244,9 @@ struct RootTabView: View {
         .onChange(of: preferences.language) { _, _ in
             applyLanguageChange()
         }
+        .onChange(of: store.suggestsWeights) { _, _ in
+            activeWorkout?.applySuggestionSetting(store: store)
+        }
         .onChange(of: activeWorkout?.stateRevision) { _, _ in
             if let vm = activeWorkout {
                 syncLiveActivity(for: vm)

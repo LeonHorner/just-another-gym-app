@@ -767,9 +767,11 @@ struct ActiveWorkoutView: View {
                 )
             }
 
-            Text(AppFormatting.rationaleText(item.rationale))
-                .font(.footnote)
-                .foregroundStyle(.secondaryText)
+            if store.suggestsWeights {
+                Text(AppFormatting.rationaleText(item.rationale))
+                    .font(.footnote)
+                    .foregroundStyle(.secondaryText)
+            }
 
             if let resetWeight = item.stagnationResetWeight, !item.stagnationHandled {
                 let formattedReset = AppFormatting.formatWeight(
