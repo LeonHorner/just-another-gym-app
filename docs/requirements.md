@@ -355,8 +355,9 @@ history.
 
 A workout of the plan that starts with such a lighter weight asks once: apply it to
 all exercises, decide for each exercise, or keep all weights. The question lists all
-exercises after a break. Deciding later, or closing the question, leaves the
-suggestion at each exercise, like a reset. Exercises added during a workout show it
+exercises after a break with the former and the lighter weight. Deciding later, or closing the question, leaves the
+suggestion at each exercise. It names the length of the break and offers to use the
+lighter weight or to keep the current one. Exercises added during a workout show it
 there as well.
 
 Suggestions can be turned off in the settings; they are on by default. Without

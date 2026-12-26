@@ -5436,18 +5436,18 @@
         }
       }
     },
-    "Reset to %@ is optional and applies only after you confirm.": {
+    "Reset to %@ is optional.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Reset auf %@ ist optional und gilt erst nach deiner Bestätigung."
+            "value": "Der Reset auf %@ ist optional."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reset to %@ is optional and applies only after you confirm."
+            "value": "Reset to %@ is optional."
           }
         }
       }
@@ -8286,18 +8286,18 @@
         }
       }
     },
-    "Reset to %@ at the same weight is optional and applies only after you confirm.": {
+    "Reset to %@ at the same weight is optional.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Reset auf %@ bei gleichem Gewicht ist optional und gilt erst nach deiner Bestätigung."
+            "value": "Der Reset auf %@ bei gleichem Gewicht ist optional."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reset to %@ at the same weight is optional and applies only after you confirm."
+            "value": "Reset to %@ at the same weight is optional."
           }
         }
       }
@@ -8430,34 +8430,66 @@
         }
       }
     },
-    "After this break, %@ with the same reps is an easier start. It applies only after you confirm.": {
+    "%lld weeks off.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nach dieser Pause sind %@ mit gleichen Wiederholungen ein leichterer Einstieg. Das gilt erst nach deiner Bestätigung."
+            "value": "%lld Wochen Pause."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After this break, %@ with the same reps is an easier start. It applies only after you confirm."
+            "value": "%lld weeks off."
           }
         }
       }
     },
-    "Start with %@": {
+    "Start lighter today?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit %@ einsteigen"
+            "value": "Heute leichter einsteigen?"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start with %@"
+            "value": "Start lighter today?"
+          }
+        }
+      }
+    },
+    "Apply %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use %@"
+          }
+        }
+      }
+    },
+    "Keep %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ behalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep %@"
           }
         }
       }

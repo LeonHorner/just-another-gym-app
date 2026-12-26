@@ -20,12 +20,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
-import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -78,8 +83,9 @@ fun BreakNoticeSheet(
                         BreakRow(
                             name = names[item.exerciseId].orEmpty(),
                             weeks = weeks,
-                            change = weightChange(item, snapshot, workout.gymId),
-                        )
+                        ) {
+                            WeightChange(item, snapshot, workout.gymId)
+                        }
                     }
                 }
             }
@@ -106,7 +112,7 @@ fun BreakNoticeSheet(
 }
 
 @Composable
-private fun BreakRow(name: String, weeks: Int, change: String) {
+private fun BreakRow(name: String, weeks: Int, change: @Composable () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
         Text(
             name,
@@ -118,26 +124,36 @@ private fun BreakRow(name: String, weeks: Int, change: String) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(change, style = MaterialTheme.typography.bodyMedium)
+        change()
     }
 }
 
 @Composable
-private fun weightChange(
-    item: ActiveExerciseItem,
-    snapshot: GymDataSnapshot,
-    gymId: UUID?,
-): String {
-    val current = item.sets.firstOrNull { it.type == SetType.working }?.weight
+private fun WeightChange(item: ActiveExerciseItem, snapshot: GymDataSnapshot, gymId: UUID?) {
+    val style = MaterialTheme.typography.bodyMedium
+    val current = item.workingWeight
     if (!item.hasOpenBreakWeight || current == null) {
-        return stringResource(R.string.workout_break_unchanged)
+        Text(stringResource(R.string.workout_break_unchanged), style = style)
+        return
     }
     val kind =
         snapshot.variants.firstOrNull { it.id == item.variantId }?.weightKind ?: WeightKind.absolute
     val unit = snapshot.weightUnitForGym(gymId)
-    return stringResource(
-        R.string.workout_break_change,
-        AppFormatting.formatWeight(item.resetWeight, kind, unit),
-        AppFormatting.formatWeight(current, kind, unit),
+    val new = AppFormatting.formatWeight(item.resetWeight, kind, unit)
+    val spoken =
+        stringResource(
+            R.string.workout_break_change,
+            new,
+            AppFormatting.formatWeight(current, kind, unit),
+        )
+    Text(
+        buildAnnotatedString {
+            withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) {
+                append(AppFormatting.formatSignedWeightCell(current, kind, unit))
+            }
+            append(" → $new")
+        },
+        style = style,
+        modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
     )
 }

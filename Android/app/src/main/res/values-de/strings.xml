@@ -370,7 +370,10 @@
     <string name="workout_break_keep_all">Alle Gewichte gleich lassen</string>
     <string name="workout_break_last_done">Zuletzt vor %1$d Wochen</string>
     <string name="workout_break_message">Leichter einsteigen? Die Wiederholungen bleiben wie beim letzten Mal.</string>
-    <string name="workout_break_reset">Zuletzt vor %1$d Wochen gemacht. Leichter einsteigen mit %2$s?</string>
+    <string name="workout_break_weeks_off">%1$d Wochen Pause.</string>
+    <string name="workout_break_question">Heute leichter einsteigen?</string>
+    <string name="workout_break_use">%1$s übernehmen</string>
+    <string name="workout_break_keep">%1$s behalten</string>
     <string name="workout_break_title">Lange nicht trainiert</string>
     <string name="workout_break_unchanged">Gewicht bleibt gleich</string>
     <string name="workout_keep_weight">Bisherige Werte beibehalten</string>
@@ -426,6 +429,8 @@
     <string name="workout_target_title">Ziel für dieses Training</string>
     <string name="workout_uncheck_set">Satz zurücksetzen</string>
     <string name="workout_undo">Rückgängig</string>
+    <string name="workout_set_number">Satz %1$d</string>
+    <string name="workout_warmup_number">Aufwärmsatz %1$d</string>
     <string name="workout_warmup">Aufwärmsatz</string>
     <string name="workout_weight">Gewicht</string>
 

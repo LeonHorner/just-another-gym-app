@@ -1,6 +1,8 @@
 import Foundation
 import GymCore
+import SwiftUI
 import Testing
+import UIKit
 
 @testable import JustAnotherGymApp
 
@@ -86,6 +88,16 @@ struct BreakNoticeTests {
         #expect(viewModel.exercises.map(\.openBreakWeight) == [nil, 90])
     }
 
+    @Test("the current weight can be kept for one exercise")
+    func keepsOne() throws {
+        let (viewModel, _) = try startWorkout(daysAgo: [30, 30])
+
+        viewModel.dismissStagnation(exerciseIndex: 0)
+
+        #expect(viewModel.exercises.map(\.workingWeight) == [100, 100])
+        #expect(viewModel.exercises.map(\.openBreakWeight) == [nil, 90])
+    }
+
     @Test("keeping all weights answers every suggestion")
     func keepsAll() throws {
         let (viewModel, _) = try startWorkout(daysAgo: [30, 30])
@@ -111,5 +123,34 @@ struct BreakNoticeTests {
 
         #expect(!viewModel.showsBreakNotice)
         #expect(weights(viewModel) == [[100, 100], [100, 100]])
+    }
+
+    @Test("With the largest text the answers leave the list room to show the weights")
+    func answersScrollWithLargeText() async throws {
+        let (viewModel, store) = try startWorkout(daysAgo: [30, 30, 30, 30])
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        let sheet = BreakNoticeSheet(viewModel: viewModel)
+            .environment(store)
+            .dynamicTypeSize(.accessibility5)
+        window.rootViewController = UIHostingController(rootView: sheet)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        // The list appears shortly after the window.
+        var list: UIScrollView?
+        for _ in 0..<50 where list == nil {
+            try await Task.sleep(for: .milliseconds(100))
+            window.layoutIfNeeded()
+            list = scrollView(in: window)
+        }
+
+        let insets = try #require(list).adjustedContentInset
+        #expect(insets.bottom < window.bounds.height / 4)
+    }
+
+    private func scrollView(in view: UIView) -> UIScrollView? {
+        if let list = view as? UIScrollView, list.bounds.height > 0 { return list }
+        return view.subviews.lazy.compactMap { self.scrollView(in: $0) }.first
     }
 }

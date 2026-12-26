@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 private const val MAX_BAR_FONT_SCALE = 1.3f
@@ -27,15 +28,21 @@ fun BarFontScale(content: @Composable () -> Unit) {
     )
 }
 
-/** Title of a top bar in one line. It shrinks before it is cut off. */
+/** Title of a top bar, usually in one line. It shrinks before it is cut off. */
 @Composable
-fun BarTitle(title: String) {
+fun BarTitle(title: String, maxLines: Int = 1) {
     BarFontScale {
         val style = LocalTextStyle.current
         BasicText(
             text = title,
-            style = style.copy(color = LocalContentColor.current),
-            maxLines = 1,
+            style =
+                style.copy(
+                    color = LocalContentColor.current,
+                    // The line height follows a font that shrinks, so that two lines fit in the
+                    // bar.
+                    lineHeight = if (maxLines > 1) 1.2.em else style.lineHeight,
+                ),
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = style.fontSize),
         )

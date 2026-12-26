@@ -184,6 +184,7 @@ struct ActiveExerciseDetailSheet: View {
             Text(String(appLocalized: "Target for this workout"))
         } footer: {
             Text(String(appLocalized: "Your plan stays as it is."))
+                .foregroundStyle(.secondaryText)
         }
     }
 
@@ -532,6 +533,7 @@ private struct OtherGymVariantsList: View {
                             "Once you finish a workout with it, the variant is also assigned to “\(gymName)”. All its gyms share one history."
                     )
                 )
+                .foregroundStyle(.secondaryText)
             }
         }
         .navigationTitle(String(appLocalized: "From other gyms"))

@@ -75,6 +75,10 @@ data class ActiveExerciseItem(
     val suggestsReset: Boolean
         get() = resetWeight != null || resetReps != null
 
+    /** The weight of the first working set. */
+    val workingWeight: Double?
+        get() = sets.firstOrNull { it.type == SetType.working }?.weight
+
     /** Weeks since the exercise was last done, if long enough to pause the progression. */
     val breakWeeks: Int?
         get() = ((rationaleBeforeReduction ?: rationale) as? ProgressionRationale.AfterBreak)?.weeks

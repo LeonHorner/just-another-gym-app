@@ -56,10 +56,10 @@ class OtherGymVariantsUiTests {
     private val item
         get() = manager.activeController.value!!.state.value.exercises.last()
 
-    private fun startWorkout(machineGym: (north: Gym, south: Gym) -> Gym) {
+    private fun startWorkout(atGym: Boolean = true, machineGym: (north: Gym, south: Gym) -> Gym) {
         val now = Instant.ofEpochSecond(1_800_000_000)
         store = GymStore(GymLocalStorage(folder.root), LocalMediaStorage(folder.root), { now })
-        val north = store.addGym("North")!!
+        val north = store.addGym("North", selectAsCurrent = atGym)!!
         south = store.addGym("South", selectAsCurrent = false)!!
         val bench = store.saveExercise(Exercise(name = "Bench"))
         cable = store.saveVariant(variant(bench.id, "Cable", north))
@@ -129,6 +129,19 @@ class OtherGymVariantsUiTests {
 
         compose.onNode(hasText("Machine") and hasAnyAncestor(isPopup())).assertExists()
         compose.onNodeWithText("From other gyms").assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutAGymTheMenuNamesTheGymsOfTheMachines() {
+        startWorkout(atGym = false) { _, south -> south }
+
+        openVariantMenu()
+
+        listOf("Cable" to "North", "Machine" to "South").forEach { (equipment, gym) ->
+            compose
+                .onNode(hasText(equipment) and hasText(gym) and hasAnyAncestor(isPopup()))
+                .assertExists()
+        }
     }
 
     @Test

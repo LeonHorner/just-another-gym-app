@@ -267,8 +267,8 @@ struct PlanEditorView: View {
             HStack(alignment: .center, spacing: 8) {
                 Text(name)
                     .font(.headline)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                Spacer()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 exerciseActionsMenu(dayIndex: dayIndex, exerciseIndex: exerciseIndex)
             }
 
