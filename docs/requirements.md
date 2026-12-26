@@ -224,7 +224,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   directly during the session without changing the plan. Linking moves the
   partner next to the exercise. The numbering is the same as in the plan.
 - Rest timer starts after each logged set (after the final exercise in a
-  superset, and not after the last open working set of the workout), notifies
+  superset, and not after the last open working set of the workout). After a
+  warm-up set it runs for at most 60 seconds, or for the rest of the exercise if
+  that is shorter, and a superset stays on the exercise. The timer notifies
   when it ends and shows an interactive Live Activity on the Lock Screen. There
   is never more than one Live Activity. When the timer reaches `0:00`, it stays
   visible as "Rest finished" with quick extend buttons (`+15 s`, `+30 s`) and a
@@ -232,13 +234,17 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   every tab with a haptic pattern and a highlighted timer or mini-bar. Without
   a running timer, a rest with the duration of the current exercise can be
   started manually.
-- The Live Activity logs the next set with the entered values. When they differ
+- The Live Activity shows the next set in the order of the workout, not the
+  exercise that is open in the app: it stays on the exercise of the last logged
+  set (in a superset on the partner whose turn it is) while that has open sets,
+  then moves on to the next open exercise. It logs the set with the entered values. When they differ
   from the suggested weight and reps, a second button logs the suggestion
   instead, and both buttons show their values. Without a suggestion, for
   bodyweight exercises and for unchanged values there is only one button, because
   it already logs the suggestion. Resting, rest finished and ready each have
   their own icon, label and badge, never only a different color. Only a running
-  rest and a finished workout have a green background. The rest timer in the app
+  rest and a finished workout have a green background. The background is always
+  opaque, so that the text stays readable on every wallpaper. The rest timer in the app
   is green while it runs, too. Android offers the same in the workout
   notification.
 - On Android the workout notification takes the place of the Live Activity. From

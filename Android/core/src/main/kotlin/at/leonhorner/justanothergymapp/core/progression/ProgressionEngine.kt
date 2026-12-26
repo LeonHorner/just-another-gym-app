@@ -297,6 +297,11 @@ object ProgressionEngine {
     }
 
     /**
+     * Rest after a warm-up set: at most one minute, and never longer than the rest of the exercise.
+     */
+    fun restSecondsAfterWarmUp(exerciseRestSeconds: Int): Int = minOf(60, exerciseRestSeconds)
+
+    /**
      * Suggestion for training in [unit]. History, result and variant are in kilograms; the rules
      * run on the numbers of [unit], so that the suggested weights can be loaded there.
      */

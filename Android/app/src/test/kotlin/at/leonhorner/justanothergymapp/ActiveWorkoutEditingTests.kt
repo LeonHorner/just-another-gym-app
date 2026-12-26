@@ -214,7 +214,7 @@ class ActiveWorkoutEditingTests {
         val controller = startWorkout(exerciseCount = 1)
         controller.updateTarget(0, RepRange(8, 12), restSeconds, store)
         val suppressed = mutableListOf<Boolean>()
-        controller.onWorkingSetRestEvent = { suppressed += it.suppressRest }
+        controller.onSetRestEvent = { suppressed += it.suppressRest }
 
         controller.enter(set = 0, weight = 40.0, log = true)
 

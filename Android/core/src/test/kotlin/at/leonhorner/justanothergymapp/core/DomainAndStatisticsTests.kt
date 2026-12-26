@@ -215,6 +215,12 @@ class DomainAndStatisticsTests {
     }
 
     @Test
+    fun restAfterWarmUpIsAtMostOneMinuteAndNeverLongerThanTheRestOfTheExercise() {
+        val rests = listOf(180, 60, 45, 0).map(ProgressionEngine::restSecondsAfterWarmUp)
+        assertEquals(listOf(60, 60, 45, 0), rests)
+    }
+
+    @Test
     fun planCycleIgnoresFreeWorkouts() {
         val now = Instant.parse("2026-12-20T12:00:00Z")
         val d1 =

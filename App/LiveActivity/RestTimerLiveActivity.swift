@@ -143,6 +143,7 @@ struct RestTimerLiveActivity: Widget {
         }
         .padding(14)
         .foregroundStyle(solidBackground(for: state.phase) == nil ? Color.primary : Color.white)
+        .background { OpaqueBannerBackground(color: solidBackground(for: state.phase)) }
     }
 
     /// Icon and name of the state: inverted on the green of a running rest, filled when the rest is over, and outlined
@@ -404,4 +405,19 @@ struct RestTimerLiveActivity: Widget {
     private func backgroundTint(for phase: LiveActivityPhase) -> Color {
         solidBackground(for: phase) ?? Color(.secondarySystemBackground)
     }
+}
+
+/// Covers the whole banner, because the system can let the wallpaper show through the tint of a Live Activity.
+private struct OpaqueBannerBackground: View {
+    /// `nil` uses the normal background of the current appearance.
+    let color: Color?
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        color ?? (colorScheme == .dark ? Self.dark : Self.light)
+    }
+
+    /// Fixed values of `secondarySystemBackground`.
+    private static let dark = Color(red: 0.11, green: 0.11, blue: 0.118)
+    private static let light = Color(red: 0.949, green: 0.949, blue: 0.969)
 }
