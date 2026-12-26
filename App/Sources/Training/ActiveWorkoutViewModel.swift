@@ -141,7 +141,7 @@ struct RemovedExerciseUndo: Equatable {
     let unlinkedPartnerId: UUID?
 }
 
-/// Describes what the rest timer should start after a working set is checked off.
+/// Describes what the rest timer should start after a set is checked off.
 struct CompletedSetRestEvent: Equatable {
     let exerciseName: String
     let nextSetLabel: String
@@ -228,8 +228,8 @@ final class ActiveWorkoutViewModel {
     private(set) var undoRemovedExercise: RemovedExerciseUndo?
     var lastAnnouncement: String = ""
 
-    /// Callback fired when a working set is checked off (used by Issue #11 rest timer).
-    var onWorkingSetRestEvent: ((CompletedSetRestEvent) -> Void)?
+    /// Callback fired when a set is checked off (used by Issue #11 rest timer).
+    var onSetRestEvent: ((CompletedSetRestEvent) -> Void)?
 
     var isFreeWorkout: Bool {
         planVersionId == nil && trainingDayId == nil
@@ -546,6 +546,17 @@ final class ActiveWorkoutViewModel {
                 exerciseName: exName,
                 store: store
             )
+        } else {
+            onSetRestEvent?(
+                restEvent(
+                    exerciseIndex: exerciseIndex,
+                    exerciseName: exName,
+                    restSeconds: ProgressionEngine.restSecondsAfterWarmUp(
+                        exerciseRestSeconds: exercises[exerciseIndex].restSeconds
+                    ),
+                    store: store
+                )
+            )
         }
     }
 
@@ -847,17 +858,33 @@ final class ActiveWorkoutViewModel {
                 suppressRest: exercises[exerciseIndex].restSeconds <= 0 || !isLastInRound
                     || !hasOpenWorkingSet
             )
-            onWorkingSetRestEvent?(event)
+            onSetRestEvent?(event)
         } else {
-            let event = CompletedSetRestEvent(
-                exerciseName: exerciseName,
-                nextSetLabel: setProgressLabel(for: exerciseIndex),
-                targetSummary: nextTargetSummary(for: exerciseIndex, store: store),
-                restSeconds: exercises[exerciseIndex].restSeconds,
-                suppressRest: exercises[exerciseIndex].restSeconds <= 0 || !hasOpenWorkingSet
+            onSetRestEvent?(
+                restEvent(
+                    exerciseIndex: exerciseIndex,
+                    exerciseName: exerciseName,
+                    restSeconds: exercises[exerciseIndex].restSeconds,
+                    store: store
+                )
             )
-            onWorkingSetRestEvent?(event)
         }
+    }
+
+    /// Rest before the next set of the same exercise.
+    private func restEvent(
+        exerciseIndex: Int,
+        exerciseName: String,
+        restSeconds: Int,
+        store: GymStore
+    ) -> CompletedSetRestEvent {
+        CompletedSetRestEvent(
+            exerciseName: exerciseName,
+            nextSetLabel: setProgressLabel(for: exerciseIndex),
+            targetSummary: nextTargetSummary(for: exerciseIndex, store: store),
+            restSeconds: restSeconds,
+            suppressRest: restSeconds <= 0 || !hasOpenWorkingSet
+        )
     }
 
     /// Whether any non-skipped exercise still has a working set to log. After the last one no rest is needed.

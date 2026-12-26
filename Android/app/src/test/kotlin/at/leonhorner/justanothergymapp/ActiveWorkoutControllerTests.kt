@@ -108,7 +108,7 @@ class ActiveWorkoutControllerTests {
 
         // Completing set 1 below repRange.min triggers Rule 4 reduction on remaining working sets
         val restEvents = mutableListOf<CompletedSetRestEvent>()
-        controller.onWorkingSetRestEvent = { restEvents.add(it) }
+        controller.onSetRestEvent = { restEvents.add(it) }
         controller.updateSet(
             0,
             0,
@@ -185,6 +185,56 @@ class ActiveWorkoutControllerTests {
     }
 
     @Test
+    fun loggedWarmUpStartsShortRestAndStaysOnItsSupersetExercise(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val exercises =
+            listOf("Leg Press", "Leg Curl").map { name ->
+                store.saveExercise(Exercise(name = name)).also {
+                    store.saveVariant(
+                        Variant(
+                            exerciseId = it.id,
+                            gymAvailability = GymAvailability.allGyms,
+                            equipment = "Machine",
+                        )
+                    )
+                }
+            }
+        val day =
+            TrainingDay(
+                name = "Legs",
+                exercises =
+                    exercises.map {
+                        PlanExercise(
+                            exerciseId = it.id,
+                            sets = 2,
+                            repRange = RepRange(8, 12),
+                            restSeconds = 180,
+                        )
+                    },
+            )
+        val controller =
+            ActiveWorkoutController.startPlanDay(
+                day,
+                PlanVersion(createdAt = fixedNow).id,
+                null,
+                store,
+            )
+        controller.linkSuperset(0, 1)
+        val events = mutableListOf<CompletedSetRestEvent>()
+        controller.onSetRestEvent = { events.add(it) }
+        repeat(2) { controller.addWarmUpSet(0, store) }
+
+        controller.toggleCheckOff(0, 0, store)
+        controller.updateSet(0, 1, 50.0, 8, null, confirmCheckOff = true, store = store)
+
+        assertEquals(
+            listOf(60 to false, 60 to false),
+            events.map { it.restSeconds to it.suppressRest },
+        )
+        assertEquals(0, controller.state.value.selectedExerciseIndex)
+    }
+
+    @Test
     fun sessionSupersetLinkAlternationSplitAndReorderDoNotMutatePlan(@TempDir tempDir: File) {
         val store = makeStore(tempDir)
         val exA = store.saveExercise(Exercise(name = "Row"))
@@ -236,7 +286,7 @@ class ActiveWorkoutControllerTests {
         assertEquals("1B", controller.pillLabel(1))
 
         val events = mutableListOf<CompletedSetRestEvent>()
-        controller.onWorkingSetRestEvent = { events.add(it) }
+        controller.onSetRestEvent = { events.add(it) }
 
         // Completing A suppresses rest and advances to B
         controller.toggleCheckOff(0, 0, store)
@@ -352,7 +402,7 @@ class ActiveWorkoutControllerTests {
         val store = makeStore(tempDir)
         val controller = startTwoExerciseDay(store)
         val suppressed = mutableListOf<Boolean>()
-        controller.onWorkingSetRestEvent = { suppressed.add(it.suppressRest) }
+        controller.onSetRestEvent = { suppressed.add(it.suppressRest) }
 
         controller.toggleCheckOff(1, 0, store)
         controller.toggleCheckOff(0, 0, store)
@@ -366,7 +416,7 @@ class ActiveWorkoutControllerTests {
         val store = makeStore(tempDir)
         val controller = startTwoExerciseDay(store)
         val suppressed = mutableListOf<Boolean>()
-        controller.onWorkingSetRestEvent = { suppressed.add(it.suppressRest) }
+        controller.onSetRestEvent = { suppressed.add(it.suppressRest) }
         controller.toggleSkipExercise(1)
 
         controller.toggleCheckOff(0, 0, store)

@@ -178,9 +178,9 @@ final class RestTimerController {
         syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot)
     }
 
-    /// Starts (or replaces) the rest timer for a completed working set.
+    /// Starts (or replaces) the rest timer for a completed set.
     /// When `suppressRest` is true (e.g., superset exercise A), any prior rest is cancelled without starting a new one.
-    func handleWorkingSetEvent(
+    func handleSetRestEvent(
         sessionId: UUID,
         event: CompletedSetRestEvent,
         hasRequestedPermission: Bool,

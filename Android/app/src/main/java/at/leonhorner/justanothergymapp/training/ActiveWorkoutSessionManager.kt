@@ -238,7 +238,7 @@ class ActiveWorkoutSessionManager(
             syncNotificationNow()
         }
 
-        controller.onWorkingSetRestEvent = { event ->
+        controller.onSetRestEvent = { event ->
             syncNotificationNow()
             if (event.suppressRest) {
                 restTimer.cancelAndDismiss()

@@ -343,7 +343,7 @@ struct ActiveWorkoutViewModelTests {
             store: store
         )
         var events: [CompletedSetRestEvent] = []
-        vm.onWorkingSetRestEvent = { events.append($0) }
+        vm.onSetRestEvent = { events.append($0) }
 
         #expect(vm.pillLabel(for: 0) == "1A")
         #expect(vm.pillLabel(for: 1) == "1B")
@@ -723,7 +723,7 @@ struct ActiveWorkoutViewModelTests {
     func useSuggestionLogsSetAndControlsRest() throws {
         let (store, vm) = try startPress()
         var suppressed: [Bool] = []
-        vm.onWorkingSetRestEvent = { suppressed.append($0.suppressRest) }
+        vm.onSetRestEvent = { suppressed.append($0.suppressRest) }
         let suggested = vm.exercises[0].sets
 
         for index in 0..<2 {
@@ -737,6 +737,45 @@ struct ActiveWorkoutViewModelTests {
         #expect(suppressed == [false, true])
         #expect(vm.currentLiveActivitySnapshot(store: store).isWorkoutComplete)
         #expect(vm.useSuggestionFromLiveActivity(store: store) == false)
+    }
+
+    @Test("A logged warm-up set starts a short rest before the first working set")
+    func warmUpStartsShortRest() throws {
+        let (store, vm) = try startPress()
+        var events: [CompletedSetRestEvent] = []
+        vm.onSetRestEvent = { events.append($0) }
+        vm.updateTarget(
+            exerciseIndex: 0,
+            repRange: vm.exercises[0].repRange,
+            restSeconds: 180,
+            store: store
+        )
+        vm.addWarmUpSet(exerciseIndex: 0, store: store)
+
+        #expect(vm.checkOffCurrentSetFromLiveActivity(store: store))
+        #expect(vm.checkOffCurrentSetFromLiveActivity(store: store))
+
+        #expect(events.map(\.restSeconds) == [60, 180])
+        #expect(events.map(\.suppressRest) == [false, false])
+    }
+
+    @Test("A warm-up set in a superset stays on its exercise and starts a short rest")
+    func warmUpInSupersetStaysOnExercise() throws {
+        let (store, vm) = try startPress()
+        let row = try #require(
+            store.snapshot.exercises.first { $0.id != vm.exercises[0].exerciseId }
+        )
+        vm.addExercise(exerciseId: row.id, store: store)
+        vm.linkSuperset(indexA: 0, indexB: 1)
+        vm.selectedExerciseIndex = 0
+        var events: [CompletedSetRestEvent] = []
+        vm.onSetRestEvent = { events.append($0) }
+        vm.addWarmUpSet(exerciseIndex: 0, store: store)
+
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+
+        #expect(vm.selectedExerciseIndex == 0)
+        #expect(events.map(\.suppressRest) == [false])
     }
 
     @Test("Live Activity offers the reduced weight when an own weight was entered for the next set")
@@ -834,7 +873,7 @@ struct ActiveWorkoutViewModelTests {
             store: store
         )
         var suppressed: [Bool] = []
-        vm.onWorkingSetRestEvent = { suppressed.append($0.suppressRest) }
+        vm.onSetRestEvent = { suppressed.append($0.suppressRest) }
 
         vm.toggleCheckOff(exerciseIndex: 1, setIndex: 0, store: store)
         vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
@@ -860,7 +899,7 @@ struct ActiveWorkoutViewModelTests {
             store: store
         )
         var suppressed: [Bool] = []
-        vm.onWorkingSetRestEvent = { suppressed.append($0.suppressRest) }
+        vm.onSetRestEvent = { suppressed.append($0.suppressRest) }
         vm.toggleSkip(exerciseIndex: 1)
 
         vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
@@ -1131,7 +1170,7 @@ struct ActiveWorkoutViewModelTests {
             store: store
         )
         var suppressed: [Bool] = []
-        vm.onWorkingSetRestEvent = { suppressed.append($0.suppressRest) }
+        vm.onSetRestEvent = { suppressed.append($0.suppressRest) }
 
         log(vm, exercise: 0, set: 0, store: store)
 

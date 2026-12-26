@@ -364,10 +364,10 @@ struct RootTabView: View {
             persistActiveDraft()
         }
 
-        vm.onWorkingSetRestEvent = { event in
+        vm.onSetRestEvent = { event in
             // Refresh snapshot before starting/cancelling rest so the Live Activity reflects the next set immediately.
             syncLiveActivity(for: vm)
-            restTimer.handleWorkingSetEvent(
+            restTimer.handleSetRestEvent(
                 sessionId: vm.sessionId,
                 event: event,
                 hasRequestedPermission: store.hasRequestedNotificationPermission,

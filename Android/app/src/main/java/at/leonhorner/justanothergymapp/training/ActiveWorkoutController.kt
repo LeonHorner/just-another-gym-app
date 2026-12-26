@@ -109,7 +109,7 @@ class ActiveWorkoutController(
     private val _state = MutableStateFlow(initialState)
     val state: StateFlow<ActiveWorkoutState> = _state.asStateFlow()
 
-    var onWorkingSetRestEvent: ((CompletedSetRestEvent) -> Unit)? = null
+    var onSetRestEvent: ((CompletedSetRestEvent) -> Unit)? = null
 
     /** Unit of the gym of this workout. */
     private fun weightUnit(store: GymStore): WeightUnit =
@@ -170,16 +170,11 @@ class ActiveWorkoutController(
         val updatedSets = item.sets.toMutableList().apply { this[setIndex] = updatedRow }
         val updatedItem = item.copy(sets = updatedSets)
         mutateExercise(exerciseIndex) { updatedItem }
-        if (updatedRow.type != SetType.working) return
-
-        recomputeRule4Reduction(exerciseIndex, store)
-        carryLoggedWeightForward(exerciseIndex)
-        if (canCheckOff) {
-            val exName =
-                store.state.value.snapshot.exercises.firstOrNull { it.id == item.exerciseId }?.name
-                    ?: ""
-            handleSupersetAlternationAndRest(exerciseIndex, exName, store)
+        if (updatedRow.type == SetType.working) {
+            recomputeRule4Reduction(exerciseIndex, store)
+            carryLoggedWeightForward(exerciseIndex)
         }
+        if (canCheckOff) handleSetLogged(exerciseIndex, updatedRow.type, store)
     }
 
     /** Weight a new entry is compared with to notice typing mistakes. */
@@ -320,11 +315,8 @@ class ActiveWorkoutController(
         if (row.type == SetType.working) {
             recomputeRule4Reduction(exerciseIndex, store)
             carryLoggedWeightForward(exerciseIndex)
-            val exName =
-                store.state.value.snapshot.exercises.firstOrNull { it.id == item.exerciseId }?.name
-                    ?: ""
-            handleSupersetAlternationAndRest(exerciseIndex, exName, store)
         }
+        handleSetLogged(exerciseIndex, row.type, store)
     }
 
     fun addWarmUpSet(exerciseIndex: Int, store: GymStore) {
@@ -1034,6 +1026,34 @@ class ActiveWorkoutController(
         }
     }
 
+    private fun handleSetLogged(exerciseIndex: Int, type: SetType, store: GymStore) {
+        val item = _state.value.exercises[exerciseIndex]
+        val exerciseName =
+            store.state.value.snapshot.exercises.firstOrNull { it.id == item.exerciseId }?.name
+                ?: ""
+        if (type == SetType.working) {
+            handleSupersetAlternationAndRest(exerciseIndex, exerciseName, store)
+        } else {
+            val restSeconds = ProgressionEngine.restSecondsAfterWarmUp(item.restSeconds)
+            onSetRestEvent?.invoke(restEvent(exerciseIndex, exerciseName, restSeconds, store))
+        }
+    }
+
+    /** Rest before the next set of the same exercise. */
+    private fun restEvent(
+        exerciseIndex: Int,
+        exerciseName: String,
+        restSeconds: Int,
+        store: GymStore,
+    ): CompletedSetRestEvent =
+        CompletedSetRestEvent(
+            exerciseName = exerciseName,
+            nextSetLabel = setProgressLabel(exerciseIndex),
+            targetSummary = nextTargetSummary(exerciseIndex, store),
+            restSeconds = restSeconds,
+            suppressRest = restSeconds <= 0 || !_state.value.hasOpenWorkingSet,
+        )
+
     private fun handleSupersetAlternationAndRest(
         exerciseIndex: Int,
         exerciseName: String,
@@ -1053,7 +1073,7 @@ class ActiveWorkoutController(
             if (nextUnloggedSetIndex(nextPartner) != null) {
                 selectExercise(nextPartner)
             }
-            onWorkingSetRestEvent?.invoke(
+            onSetRestEvent?.invoke(
                 CompletedSetRestEvent(
                     exerciseName = nextName,
                     nextSetLabel = setProgressLabel(nextPartner),
@@ -1064,15 +1084,7 @@ class ActiveWorkoutController(
                 )
             )
         } else {
-            onWorkingSetRestEvent?.invoke(
-                CompletedSetRestEvent(
-                    exerciseName = exerciseName,
-                    nextSetLabel = setProgressLabel(exerciseIndex),
-                    targetSummary = nextTargetSummary(exerciseIndex, store),
-                    restSeconds = item.restSeconds,
-                    suppressRest = item.restSeconds <= 0 || !_state.value.hasOpenWorkingSet,
-                )
-            )
+            onSetRestEvent?.invoke(restEvent(exerciseIndex, exerciseName, item.restSeconds, store))
         }
     }
 

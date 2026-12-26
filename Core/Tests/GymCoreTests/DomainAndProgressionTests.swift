@@ -76,6 +76,16 @@ struct DomainAndProgressionTests {
         #expect(second == WarmUpSuggestion(weight: 45, reps: 5))
     }
 
+    @Test(
+        "Rest after a warm-up is at most one minute and never longer than the exercise's rest",
+        arguments: [(180, 60), (60, 60), (45, 45), (0, 0)]
+    )
+    func restAfterWarmUp(exerciseRest: Int, expected: Int) {
+        #expect(
+            ProgressionEngine.restSecondsAfterWarmUp(exerciseRestSeconds: exerciseRest) == expected
+        )
+    }
+
     @Test("VariantResolver handles allGyms, selectedGyms, empty unassigned, and nil gym")
     func variantResolverAvailability() {
         let exerciseID = UUID()
