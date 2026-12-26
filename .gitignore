@@ -25,6 +25,10 @@ DerivedData/
 *.mobileprovision
 *.p8
 
+# Build output; signed builds contain the team ID
+/build/
+/App/ad-hoc.yml
+
 # Tooling
 node_modules/
 

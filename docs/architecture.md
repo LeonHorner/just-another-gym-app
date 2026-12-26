@@ -341,3 +341,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   asked. It is stored on the device next to the other settings of the app, on iOS in
   `UserDefaults`, so it needs no new database schema, and it is not part of the
   backup.
+- **2026-12-26 — Signed builds for registered iPhones are made on a Mac, not in
+  CI.** An ad hoc build installs from a link, lasts up to a year and keeps the
+  HealthKit permission, which depends on the tool when sideloading. A script signs
+  it with values from an ignored file, so the repository and GitHub hold neither
+  a team ID nor a certificate. TestFlight would need an upload to Apple and
+  expires after 90 days. Releases keep the unsigned IPA.
