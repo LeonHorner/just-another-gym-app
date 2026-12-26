@@ -1164,7 +1164,7 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.exercises[0].sets.map(\.id) == before)
     }
 
-    @Test("a deleted set stays deleted when the variant or the exercise changes", arguments: [0, 1, 2])
+    @Test("a deleted set stays deleted with another variant or exercise", arguments: [0, 1, 2])
     func deletedSetStaysDeleted(change: Int) throws {
         func apply(_ vm: ActiveWorkoutViewModel, _ store: GymStore) {
             let item = vm.exercises[0]
@@ -1196,7 +1196,7 @@ struct ActiveWorkoutViewModelTests {
         #expect(started.exercises.map(\.sets.count) == (change == 0 ? [2, 3] : [1, 1, 3]))
     }
 
-    @Test("a restored set and a deleted warm-up do not change the number of sets of another variant")
+    @Test("a restored set and a deleted warm-up do not change the number of sets")
     func restoredSetIsKept() throws {
         let (store, vm) = try startPressAndRow()
         vm.deleteLastOpenWorkingSet(exerciseIndex: 0, store: store)
