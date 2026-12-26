@@ -24,7 +24,10 @@ DerivedData/
 *.p12
 *.mobileprovision
 *.p8
-App/Config/Local.xcconfig
+
+# Build output; signed builds contain the team ID
+/build/
+/App/ad-hoc.yml
 
 # Tooling
 node_modules/

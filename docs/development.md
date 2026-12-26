@@ -72,30 +72,6 @@ on the runners that slows the build down by more than the boot takes.
 
 `pr-title` checks the Conventional Commit title of pull requests.
 
-## Signing for a device
-
-Without further settings, choose a team in Xcode after every generation of the
-project. To keep the choice, create `App/Config/Local.xcconfig`, which Git ignores:
-
-```
-DEVELOPMENT_TEAM = YOUR_TEAM_ID
-```
-
-Then generate the project again.
-
-SideStore appends the team ID to the bundle identifier, so iOS treats its
-installation and one from Xcode as two apps with separate data. To let Xcode
-update the installation of SideStore, use the team that SideStore signs with and
-add this line:
-
-```
-APP_BUNDLE_IDENTIFIER = at.leonhorner.justanothergymapp.$(DEVELOPMENT_TEAM)
-```
-
-The Apple account of that team must be signed in to Xcode. Create a backup in the
-app first, and compare the identifier with the one that Xcode's device window
-shows for the installed app.
-
 ## Building an unsigned IPA for sideloading
 
 Released builds are attached to the
@@ -120,6 +96,47 @@ To sideload from Windows, Linux or macOS, download and unzip the artifact to get
 `JustAnotherGymApp.ipa`, then sign and install it locally with a sideloading tool
 such as Sideloadly or SideStore (keep app extensions so the Rest Timer Live
 Activity is included). The device must run iOS 26 or later.
+
+## Building for registered iPhones (ad hoc)
+
+`tools/release/build-ad-hoc.sh` builds a release on a Mac and signs it for the
+iPhones registered in an Apple Developer Program membership. It installs from a
+link, without a cable, SideStore or an upload to Apple. The build stops working
+when its provisioning profile expires, after at most one year.
+
+Prepare once in the developer account:
+
+1. Register the iPhones under **Devices**.
+2. Create the App ID of the app with HealthKit and a second one with the suffix
+   `.RestTimerLiveActivity`. An identifier belongs to one team only, so a team
+   other than the maintainer's needs its own.
+3. Create an Apple Distribution certificate and an ad hoc profile for each App ID.
+   Install them on the Mac.
+
+Git ignores the file `.env.ad-hoc` with the values. Never commit it:
+
+```sh
+AD_HOC_TEAM_ID=YOURTEAMID
+AD_HOC_BUNDLE_ID=com.example.gym
+AD_HOC_APP_PROFILE="Gym ad hoc"
+AD_HOC_LIVE_ACTIVITY_PROFILE="Gym Live Activity ad hoc"
+AD_HOC_URL=https://apps.example.com/gym
+```
+
+For each release, in a checkout of its own because the generated project keeps
+these signing settings:
+
+```sh
+git fetch --tags && git checkout v1.2.3
+tools/release/build-ad-hoc.sh
+```
+
+Upload the `.ipa` and `manifest.plist` from `build/ad-hoc` to `AD_HOC_URL` and open
+the printed `itms-services` link in Safari on the iPhone. The address needs a
+trusted certificate, and iOS downloads both files without the login of a web page.
+
+A build with another team or bundle identifier is another app for iOS. Move the
+data once with a backup; later builds with the same values keep it.
 
 ## Building an APK for Android sideloading
 

@@ -73,6 +73,9 @@ the latest **stable** version (GitHub skips pre-releases for `latest`):
 
 The IPA is unsigned; users sign it themselves when sideloading (see
 [development](development.md#building-an-unsigned-ipa-for-sideloading)).
+A signed build for registered iPhones is made
+[on a Mac](development.md#building-for-registered-iphones-ad-hoc) and is not a
+release asset.
 
 ## Android release key
 

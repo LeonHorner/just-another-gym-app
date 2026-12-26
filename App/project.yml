@@ -10,11 +10,6 @@ options:
     iOS: "26.0"
   createIntermediateGroups: true
 
-# Sets APP_BUNDLE_IDENTIFIER and reads the optional Config/Local.xcconfig.
-configFiles:
-  Debug: Config/Shared.xcconfig
-  Release: Config/Shared.xcconfig
-
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -45,7 +40,7 @@ targets:
         embed: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER)
+        PRODUCT_BUNDLE_IDENTIFIER: at.leonhorner.justanothergymapp
         PRODUCT_NAME: JustAnotherGymApp
         GENERATE_INFOPLIST_FILE: YES
         # Only holds keys that Xcode cannot generate; both are merged.
@@ -84,7 +79,7 @@ targets:
       - path: Resources/Localizable.xcstrings
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER).RestTimerLiveActivity
+        PRODUCT_BUNDLE_IDENTIFIER: at.leonhorner.justanothergymapp.RestTimerLiveActivity
         PRODUCT_NAME: RestTimerLiveActivityExtension
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: LiveActivity/Info.plist
@@ -105,7 +100,7 @@ targets:
       - package: GymCore
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER).tests
+        PRODUCT_BUNDLE_IDENTIFIER: at.leonhorner.justanothergymapp.tests
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/JustAnotherGymApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/JustAnotherGymApp"
         BUNDLE_LOADER: "$(TEST_HOST)"
