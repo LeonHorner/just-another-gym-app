@@ -133,7 +133,7 @@ struct TrainingCalendarModel: Sendable {
 }
 
 /// Vertically scrolling calendar highlighting training days with green dots and days with a body weight
-/// with blue ones. Tapping a day lists its workouts and weights below, tapping it again hides them. Workouts open inside the same sheet.
+/// with blue ones. Opens with today selected. Tapping a day lists its workouts and weights below, tapping it again hides them. Workouts open inside the same sheet.
 struct TrainingCalendarSheet: View {
     /// Workouts of a day that are visible at once; more scroll.
     private static let maxVisibleSessions = 2
@@ -194,6 +194,7 @@ struct TrainingCalendarSheet: View {
                         .onAppear {
                             guard !didShowToday else { return }
                             didShowToday = true
+                            selectedDate = today
                             show(today, in: rows, anchor: .center, proxy: proxy)
                         }
                         .onGeometryChange(for: CGFloat.self) {
