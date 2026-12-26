@@ -39,7 +39,6 @@ struct ActiveWorkoutView: View {
     @State private var showCreateVariant = false
     @State private var showExerciseDetails = false
     @State private var showPlateSets = false
-    @State private var isEditingSets = false
     @State private var hapticSuccessCount = 0
     @State private var reorderHapticCount = 0
     @State private var reorderDrag: ExerciseReorderDrag?
@@ -88,9 +87,6 @@ struct ActiveWorkoutView: View {
                         }
                     }
                     .tabViewStyle(.page(indexDisplayMode: .never))
-                    .onChange(of: viewModel.selectedExerciseIndex) { _, _ in
-                        isEditingSets = false
-                    }
                 }
 
                 if viewModel.undoDeletedSet != nil {
@@ -499,12 +495,10 @@ struct ActiveWorkoutView: View {
     }
 
     private func selectExercise(at index: Int) {
-        isEditingSets = false
         viewModel.selectedExerciseIndex = index
     }
 
     private func removeExercise(at index: Int) {
-        isEditingSets = false
         inputContext = nil
         viewModel.removeExercise(at: index)
         announce(String(appLocalized: "Exercise removed"))
@@ -1023,26 +1017,21 @@ struct ActiveWorkoutView: View {
         let nextIndex = item.nextUnloggedSetIndex
 
         return VStack(spacing: 8) {
-            HStack {
-                Text(String(appLocalized: "Sets"))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondaryText)
-                Spacer()
-                if !item.sets.isEmpty {
-                    Button {
-                        isEditingSets.toggle()
-                    } label: {
-                        Text(
-                            isEditingSets
-                                ? String(appLocalized: "Done") : String(appLocalized: "Edit")
-                        )
-                        .font(.caption.weight(.semibold))
-                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                        .contentShape(Rectangle())
-                    }
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    setTableTitle
+                    addWarmUpButton(exerciseIndex: exerciseIndex)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 6)
+            } else {
+                HStack {
+                    setTableTitle
+                    Spacer()
+                    addWarmUpButton(exerciseIndex: exerciseIndex)
+                }
+                .padding(.horizontal, 6)
             }
-            .padding(.horizontal, 6)
 
             if dynamicTypeSize.isAccessibilitySize {
                 setRows(
@@ -1073,18 +1062,12 @@ struct ActiveWorkoutView: View {
                 }
             }
 
-            Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(spacing: 8) {
-                        addSetButtons(exerciseIndex: exerciseIndex)
-                    }
-                } else {
-                    HStack(spacing: 10) {
-                        addSetButtons(exerciseIndex: exerciseIndex)
-                    }
-                }
+            HStack(spacing: 8) {
+                addSetButton(exerciseIndex: exerciseIndex)
+                Spacer(minLength: 8)
+                removeSetButton(item: item, exerciseIndex: exerciseIndex)
             }
-            .padding(.top, 6)
+            .padding(.horizontal, 6)
         }
         .solidCardStyle()
     }
@@ -1109,8 +1092,8 @@ struct ActiveWorkoutView: View {
                 Text(String(appLocalized: "RIR"))
                     .frame(width: rirColumnWidth, alignment: .center)
             }
-            Image(systemName: isEditingSets ? "trash" : "checkmark")
-                .frame(width: 44, alignment: .center)
+            Color.clear
+                .frame(width: 44, height: 0)
         }
         .font(.caption2.weight(.semibold))
         .foregroundStyle(.secondaryText)
@@ -1138,25 +1121,78 @@ struct ActiveWorkoutView: View {
         }
     }
 
-    @ViewBuilder
-    private func addSetButtons(exerciseIndex: Int) -> some View {
+    private var setTableTitle: some View {
+        Text(String(appLocalized: "Sets"))
+            .font(.subheadline.weight(.semibold))
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// Stands above the sets, because a warm-up is added before them.
+    private func addWarmUpButton(exerciseIndex: Int) -> some View {
         Button {
             viewModel.addWarmUpSet(exerciseIndex: exerciseIndex, store: store)
         } label: {
-            Label(String(appLocalized: "Warm-up"), systemImage: "plus")
-                .font(.subheadline.weight(.medium))
-                .frame(maxWidth: .infinity, minHeight: 44)
+            HStack(spacing: 5) {
+                Image(systemName: "plus")
+                Text(String(appLocalized: "Warm-up"))
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
+        .accessibilityLabel(String(appLocalized: "Add warm-up set"))
+    }
 
+    /// Looks like the next row of the table, where the new set appears.
+    private func addSetButton(exerciseIndex: Int) -> some View {
         Button {
             viewModel.addWorkingSet(exerciseIndex: exerciseIndex)
         } label: {
-            Label(String(appLocalized: "Set"), systemImage: "plus")
-                .font(.subheadline.weight(.medium))
-                .frame(maxWidth: .infinity, minHeight: 44)
+            HStack(spacing: 8) {
+                Image(systemName: "plus")
+                    .frame(minWidth: 34, minHeight: 34)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(
+                                Color.accentColor.opacity(0.5),
+                                style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])
+                            )
+                    )
+                Text(String(appLocalized: "Set"))
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
+        .accessibilityLabel(String(appLocalized: "Add set"))
+    }
+
+    /// Takes away the last open working set. Logged sets are only deleted one by one.
+    private func removeSetButton(item: ActiveExerciseItem, exerciseIndex: Int) -> some View {
+        let isEnabled = item.lastOpenWorkingSetIndex != nil
+        return Button {
+            viewModel.deleteLastOpenWorkingSet(exerciseIndex: exerciseIndex, store: store)
+        } label: {
+            Image(systemName: "trash")
+                .font(.body)
+                .foregroundStyle(isEnabled ? Color.secondaryText : Color(.quaternaryLabel))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .disabled(!isEnabled)
+        .accessibilityLabel(String(appLocalized: "Delete last open set"))
+    }
+
+    /// The next set stands out, an open one can be filled in and a logged one steps back.
+    @ViewBuilder
+    private func valueBackground(isCompleted: Bool, isNext: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        if isNext {
+            shape.fill(Color(.secondarySystemGroupedBackground))
+                .overlay(shape.strokeBorder(Color.accentColor.opacity(0.3), lineWidth: 1))
+        } else if !isCompleted {
+            shape.fill(Color(.tertiarySystemFill))
+        }
     }
 
     private func setRowView(
@@ -1215,8 +1251,7 @@ struct ActiveWorkoutView: View {
                 ? String(appLocalized: "Log set")
                 : String(appLocalized: "Complete previous set first"))
         let checkAccessibility = "\(setName), \(checkAction)"
-        let rowBg: Color =
-            row.isCompleted ? AppTheme.completedRowBackground(for: colorScheme) : .clear
+        let rowBg: Color = isNext ? Color.accentColor.opacity(0.10) : .clear
 
         return Group {
             if layout == .stacked {
@@ -1369,7 +1404,8 @@ struct ActiveWorkoutView: View {
                     .fixedSize()
                     .padding(.horizontal, 2)
                     .frame(minWidth: weightColumnWidth, minHeight: 44)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
+                    .foregroundStyle(row.isCompleted ? Color.secondaryText : Color.primary)
+                    .background(valueBackground(isCompleted: row.isCompleted, isNext: isNext))
             }
             .buttonStyle(.plain)
             .disabled(kind == .bodyweight)
@@ -1389,7 +1425,8 @@ struct ActiveWorkoutView: View {
                     .fixedSize()
                     .padding(.horizontal, 2)
                     .frame(minWidth: repsColumnWidth, minHeight: 44)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
+                    .foregroundStyle(row.isCompleted ? Color.secondaryText : Color.primary)
+                    .background(valueBackground(isCompleted: row.isCompleted, isNext: isNext))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(setName), \(String(appLocalized: "Reps"))")
@@ -1408,9 +1445,8 @@ struct ActiveWorkoutView: View {
                         .monospacedDigit()
                         .fixedSize()
                         .frame(minWidth: rirColumnWidth, minHeight: 44)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill))
-                        )
+                        .foregroundStyle(row.isCompleted ? Color.secondaryText : Color.primary)
+                        .background(valueBackground(isCompleted: row.isCompleted, isNext: isNext))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(setName), \(String(appLocalized: "RIR"))")
@@ -1481,7 +1517,9 @@ struct ActiveWorkoutView: View {
                     caption: weightUnit.rawValue.uppercased(),
                     value: weightText,
                     accessibilityLabel: "\(setName), \(String(appLocalized: "Weight"))",
-                    disabled: kind == .bodyweight
+                    disabled: kind == .bodyweight,
+                    isCompleted: row.isCompleted,
+                    isNext: isNext
                 ) {
                     inputContext = SetInputContext(
                         exerciseIndex: exerciseIndex,
@@ -1494,7 +1532,9 @@ struct ActiveWorkoutView: View {
                     caption: String(appLocalized: "REPS"),
                     value: repsText,
                     accessibilityLabel: "\(setName), \(String(appLocalized: "Reps"))",
-                    disabled: false
+                    disabled: false,
+                    isCompleted: row.isCompleted,
+                    isNext: isNext
                 ) {
                     inputContext = SetInputContext(
                         exerciseIndex: exerciseIndex,
@@ -1508,7 +1548,9 @@ struct ActiveWorkoutView: View {
                         caption: String(appLocalized: "RIR"),
                         value: rirText,
                         accessibilityLabel: "\(setName), \(String(appLocalized: "RIR"))",
-                        disabled: false
+                        disabled: false,
+                        isCompleted: row.isCompleted,
+                        isNext: isNext
                     ) {
                         inputContext = SetInputContext(
                             exerciseIndex: exerciseIndex,
@@ -1526,6 +1568,8 @@ struct ActiveWorkoutView: View {
         value: String,
         accessibilityLabel: String,
         disabled: Bool,
+        isCompleted: Bool,
+        isNext: Bool,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -1541,7 +1585,8 @@ struct ActiveWorkoutView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
+            .foregroundStyle(isCompleted ? Color.secondaryText : Color.primary)
+            .background(valueBackground(isCompleted: isCompleted, isNext: isNext))
         }
         .buttonStyle(.plain)
         .disabled(disabled)
@@ -1553,7 +1598,6 @@ struct ActiveWorkoutView: View {
         text == "—" ? String(appLocalized: "Empty") : text
     }
 
-    @ViewBuilder
     private func setActionButton(
         exerciseIndex: Int,
         setIndex: Int,
@@ -1563,33 +1607,20 @@ struct ActiveWorkoutView: View {
         canCheck: Bool,
         checkAccessibility: String
     ) -> some View {
-        if isEditingSets {
-            Button(role: .destructive) {
-                viewModel.deleteSet(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
-            } label: {
-                Image(systemName: "minus.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(.red)
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(appLocalized: "Delete set"))
-        } else {
-            Button {
-                handleCheckOffTap(
-                    exerciseIndex: exerciseIndex,
-                    setIndex: setIndex,
-                    kind: kind,
-                    row: row
-                )
-            } label: {
-                checkOffBadge(isCompleted: row.isCompleted, isNext: isNext)
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .disabled(!canCheck)
-            .accessibilityLabel(checkAccessibility)
+        Button {
+            handleCheckOffTap(
+                exerciseIndex: exerciseIndex,
+                setIndex: setIndex,
+                kind: kind,
+                row: row
+            )
+        } label: {
+            checkOffBadge(isCompleted: row.isCompleted, isNext: isNext)
+                .frame(width: 44, height: 44)
         }
+        .buttonStyle(.plain)
+        .disabled(!canCheck)
+        .accessibilityLabel(checkAccessibility)
     }
 
     private var emptyWorkoutPrompt: some View {
@@ -1798,13 +1829,8 @@ struct ActiveWorkoutView: View {
                     .frame(width: 34, height: 34)
                     .background(shape.fill(Color.accentColor))
             } else {
-                Image(systemName: "checkmark")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.secondary.opacity(0.45))
+                shape.strokeBorder(Color(.tertiaryLabel), lineWidth: 1.5)
                     .frame(width: 34, height: 34)
-                    .background(shape.fill(Color(.tertiarySystemFill)))
-                    .overlay(shape.strokeBorder(Color(.separator).opacity(0.6), lineWidth: 1))
-                    .opacity(0.55)
             }
         }
     }
@@ -1845,7 +1871,6 @@ struct ActiveWorkoutView: View {
                     .first(where: { $0.id == viewModel.exercises[nextExIdx].exerciseId })?.name
                     ?? String(appLocalized: "Exercise")
                 Button {
-                    isEditingSets = false
                     viewModel.selectedExerciseIndex = nextExIdx
                 } label: {
                     Label(

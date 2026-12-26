@@ -356,6 +356,12 @@ class ActiveWorkoutController(
         recomputeRule4Reduction(exerciseIndex, store)
     }
 
+    /** Takes the last open working set away. Logged sets and warm-ups stay. */
+    fun deleteLastOpenWorkingSet(exerciseIndex: Int, store: GymStore) {
+        val item = _state.value.exercises.getOrNull(exerciseIndex) ?: return
+        item.lastOpenWorkingSetIndex?.let { deleteSet(exerciseIndex, it, store) }
+    }
+
     fun restoreDeletedSet(store: GymStore) {
         val current = _state.value
         val undo = current.undoDeletedSet ?: return

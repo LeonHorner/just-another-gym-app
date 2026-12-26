@@ -74,6 +74,10 @@ data class ActiveExerciseItem(
     val nextUnloggedSetIndex: Int?
         get() = sets.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }
 
+    val lastOpenWorkingSetIndex: Int?
+        get() =
+            sets.indexOfLast { it.type == SetType.working && !it.isCompleted }.takeIf { it >= 0 }
+
     override fun withSupersetGroup(group: Int?) = copy(supersetGroup = group)
 }
 

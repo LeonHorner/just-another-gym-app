@@ -1148,6 +1148,34 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.undoDeletedSet == nil)
     }
 
+    @Test("removing a set takes the last open working set and undo brings it back")
+    func deletesLastOpenWorkingSet() throws {
+        let (store, vm) = try startPressAndRow()
+        vm.addWarmUpSet(exerciseIndex: 0, store: store)
+        for set in [0, 1, 2, 3, 2] {
+            vm.toggleCheckOff(exerciseIndex: 0, setIndex: set, store: store)
+        }
+        let before = vm.exercises[0].sets.map(\.id)
+
+        vm.deleteLastOpenWorkingSet(exerciseIndex: 0, store: store)
+        #expect(vm.exercises[0].sets.map(\.id) == [before[0], before[1], before[3]])
+
+        vm.restoreDeletedSet(store: store)
+        #expect(vm.exercises[0].sets.map(\.id) == before)
+    }
+
+    @Test("without an open working set nothing is removed, not even an open warm-up")
+    func keepsLoggedSetsAndWarmUps() throws {
+        let (store, vm) = try startPressAndRow(sets: 1)
+        log(vm, exercise: 0, set: 0, store: store)
+        vm.addWarmUpSet(exerciseIndex: 0, store: store)
+
+        vm.deleteLastOpenWorkingSet(exerciseIndex: 0, store: store)
+
+        #expect(vm.exercises[0].sets.map(\.type) == [.warmUp, .working])
+        #expect(vm.undoDeletedSet == nil)
+    }
+
     @Test("the reference weight is the suggestion, otherwise the last logged weight")
     func referenceWeight() throws {
         let (store, vm) = try startPressAndRow()
