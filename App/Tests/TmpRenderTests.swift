@@ -46,11 +46,11 @@ struct TmpRenderTests {
         window.makeKeyAndVisible()
         try await Task.sleep(for: .seconds(2))
         try await shoot(0)
-        window.overrideUserInterfaceStyle = .dark
+        vm.deleteSet(exerciseIndex: 0, setIndex: 0, store: store)
+        vm.dismissUndo()
         try await Task.sleep(for: .seconds(1))
         try await shoot(1)
-        window.overrideUserInterfaceStyle = .light
-        window.traitOverrides.preferredContentSizeCategory = .accessibilityLarge
+        window.overrideUserInterfaceStyle = .dark
         try await Task.sleep(for: .seconds(1))
         try await shoot(2)
         window.isHidden = true
