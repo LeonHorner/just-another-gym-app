@@ -537,6 +537,11 @@
     <string name="body_weight_edit">Gewicht ändern</string>
     <string name="body_weight_hint">Optional. Hilft bei Klimmzügen, Dips und anderen Übungen, die deinen Körper bewegen.</string>
     <string name="body_weight_today">Heute</string>
+    <string name="body_weight_yesterday">Gestern</string>
+    <plurals name="body_weight_days_ago">
+        <item quantity="one">Vor %1$d Tag</item>
+        <item quantity="other">Vor %1$d Tagen</item>
+    </plurals>
     <string name="body_weight_entries">Einträge</string>
     <string name="body_weight_empty_title">Noch kein Körpergewicht</string>
     <string name="body_weight_empty_subtitle">Trage dein Gewicht ein, um den Verlauf zu sehen.</string>
@@ -555,7 +560,7 @@
     <string name="body_weight_period_empty">Keine Einträge in diesem Zeitraum.</string>
     <string name="body_weight_weight">Gewicht</string>
     <string name="body_weight_setting">Körpergewicht erfassen</string>
-    <string name="body_weight_setting_hint">Erscheint in der Statistik, im Kalender und beim Eintragen von Sätzen</string>
+    <string name="body_weight_setting_hint">Erscheint im Tab „Training“, in der Statistik, im Kalender und beim Eintragen von Sätzen</string>
     <string name="body_weight_off_title">Körpergewicht ausschalten?</string>
     <string name="body_weight_off_message">Was soll mit deinen eingetragenen Gewichten passieren? Behältst du sie, sind sie wieder da, sobald du es einschaltest.</string>
     <string name="body_weight_off_health">In Health Connect werden nur Einträge gelöscht, die diese App geschrieben hat.</string>

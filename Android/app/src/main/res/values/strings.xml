@@ -537,6 +537,11 @@
     <string name="body_weight_edit">Edit weight</string>
     <string name="body_weight_hint">Optional. Helps with pull-ups, dips and other exercises that move your own body.</string>
     <string name="body_weight_today">Today</string>
+    <string name="body_weight_yesterday">Yesterday</string>
+    <plurals name="body_weight_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
     <string name="body_weight_entries">Entries</string>
     <string name="body_weight_empty_title">No body weight yet</string>
     <string name="body_weight_empty_subtitle">Log your weight to see how it develops.</string>
@@ -555,7 +560,7 @@
     <string name="body_weight_period_empty">No entries in this period.</string>
     <string name="body_weight_weight">Weight</string>
     <string name="body_weight_setting">Track body weight</string>
-    <string name="body_weight_setting_hint">Shown in the statistics, the calendar and while logging sets</string>
+    <string name="body_weight_setting_hint">Shown in the Training tab, the statistics, the calendar and while logging sets</string>
     <string name="body_weight_off_title">Turn off body weight?</string>
     <string name="body_weight_off_message">What should happen to your logged weights? If you keep them, they are back as soon as you turn it on again.</string>
     <string name="body_weight_off_health">In Health Connect only entries written by this app are deleted.</string>

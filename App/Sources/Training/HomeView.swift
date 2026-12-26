@@ -6,6 +6,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.tracksBodyWeight) private var tracksBodyWeight
     /// Title of the workout in progress. While set, the primary button resumes it.
     var activeWorkoutTitle: String?
     var onResumeWorkout: () -> Void = {}
@@ -19,6 +20,7 @@ struct HomeView: View {
     @State private var newGymName = ""
     @State private var pendingLaunchNotice: String?
     @State private var showCalendarSheet = false
+    @State private var isLoggingWeight = false
     @State private var sessionToDelete: WorkoutSession?
 
     private var selectedGym: Gym? {
@@ -48,6 +50,9 @@ struct HomeView: View {
             .navigationTitle(String(appLocalized: "Training"))
             .sheet(isPresented: $showCalendarSheet) {
                 TrainingCalendarSheet()
+            }
+            .sheet(isPresented: $isLoggingWeight) {
+                BodyWeightEditorSheet(entry: nil, store: store)
             }
             .alert(String(appLocalized: "New gym"), isPresented: $showNewGymAlert) {
                 TextField(String(appLocalized: "Gym name"), text: $newGymName)
@@ -204,7 +209,7 @@ struct HomeView: View {
     private var activeHomeScroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                weeklyRhythmCard
+                weekCard
 
                 if let context = nextPlanContext {
                     nextDayHeroCard(
@@ -227,17 +232,34 @@ struct HomeView: View {
         }
     }
 
+    private var weekCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            weeklyRhythm
+            if tracksBodyWeight {
+                Divider()
+                BodyWeightRow { isLoggingWeight = true }
+            }
+        }
+        .solidCardStyle()
+    }
+
     /// Neutral 7-day rhythm strip without streaks or guilt copy. Opens the monthly calendar on tap.
-    private var weeklyRhythmCard: some View {
+    private var weeklyRhythm: some View {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: store.now())
         let sessionDays = Set(
             store.snapshot.sessions.map { calendar.startOfDay(for: $0.startedAt) }
         )
+        let weighedDays = Set(
+            (tracksBodyWeight ? store.snapshot.bodyWeights : []).map {
+                calendar.startOfDay(for: $0.measuredAt)
+            }
+        )
         let days: [Date] = (0..<7).compactMap { offset in
             calendar.date(byAdding: .day, value: offset - 6, to: today)
         }
         let windowStart = days.first ?? today
+        let showsWeightDots = days.contains { weighedDays.contains($0) }
         let recentCount = store.snapshot.sessions.filter {
             calendar.startOfDay(for: $0.startedAt) >= windowStart
         }.count
@@ -266,6 +288,7 @@ struct HomeView: View {
                 HStack(spacing: 6) {
                     ForEach(days, id: \.self) { date in
                         let trained = sessionDays.contains(date)
+                        let hasBodyWeight = weighedDays.contains(date)
                         let isToday = date == today
                         VStack(spacing: 6) {
                             Text(
@@ -289,28 +312,38 @@ struct HomeView: View {
                                             .frame(width: 22, height: 22)
                                     }
                                 }
+                            if showsWeightDots {
+                                Circle()
+                                    .fill(hasBodyWeight ? Color.accentColor : Color.clear)
+                                    .frame(width: 7, height: 7)
+                                    .padding(.top, 2)
+                            }
                         }
                         .frame(maxWidth: .infinity)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(
-                            trained
-                                ? String(
-                                    appLocalized:
-                                        "\(AppFormatting.formatDate(date, date: .abbreviated, time: .omitted)), trained"
-                                )
-                                : String(
-                                    appLocalized:
-                                        "\(AppFormatting.formatDate(date, date: .abbreviated, time: .omitted)), rest day"
-                                )
+                            rhythmDayLabel(
+                                date: date,
+                                trained: trained,
+                                hasBodyWeight: hasBodyWeight
+                            )
                         )
                     }
                 }
             }
-            .solidCardStyle()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityHint(String(appLocalized: "Opens the training calendar"))
+    }
+
+    private func rhythmDayLabel(date: Date, trained: Bool, hasBodyWeight: Bool) -> String {
+        let day = AppFormatting.formatDate(date, date: .abbreviated, time: .omitted)
+        let label =
+            trained
+            ? String(appLocalized: "\(day), trained")
+            : String(appLocalized: "\(day), rest day")
+        return hasBodyWeight ? "\(label), \(String(appLocalized: "Body weight"))" : label
     }
 
     private func weeklyRhythmTrailing(recentCount: Int) -> some View {

@@ -386,7 +386,8 @@ struct SettingsView: View {
                 Text(String(appLocalized: "Track body weight"))
                 Text(
                     String(
-                        appLocalized: "Shown in the statistics, the calendar and while logging sets"
+                        appLocalized:
+                            "Shown in the Training tab, the statistics, the calendar and while logging sets"
                     )
                 )
                 .font(.caption)

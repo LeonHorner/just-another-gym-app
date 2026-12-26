@@ -80,9 +80,11 @@ object TrainingCalendarModel {
         sessions: List<WorkoutSession>,
         zoneId: ZoneId = ZoneId.systemDefault(),
         firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
+        bodyWeights: List<BodyWeightEntry> = emptyList(),
     ): List<CalendarDayCell> {
         val today = now.atZone(zoneId).toLocalDate()
         val counts = sessionCounts(sessions, zoneId)
+        val weighedDays = weighedDays(bodyWeights, zoneId)
         val delta = (today.dayOfWeek.value - firstDayOfWeek.value + 7) % 7
         val weekStart = today.minusDays(delta.toLong())
         return (0 until 7).map { offset ->
@@ -91,9 +93,13 @@ object TrainingCalendarModel {
                 date = date,
                 isToday = date == today,
                 sessionCount = counts[date] ?: 0,
+                hasBodyWeight = date in weighedDays,
             )
         }
     }
+
+    private fun weighedDays(entries: List<BodyWeightEntry>, zoneId: ZoneId): Set<LocalDate> =
+        entries.map { it.measuredAt.atZone(zoneId).toLocalDate() }.toSet()
 
     /**
      * Consecutive months the calendar scrolls through, oldest first. Covers every workout and body
@@ -125,7 +131,7 @@ object TrainingCalendarModel {
         bodyWeights: List<BodyWeightEntry> = emptyList(),
     ): List<CalendarRow> {
         val currentMonth = YearMonth.from(now.atZone(zoneId))
-        val weighedDays = bodyWeights.map { it.measuredAt.atZone(zoneId).toLocalDate() }.toSet()
+        val weighedDays = weighedDays(bodyWeights, zoneId)
         val sessionsByMonth = sessions.groupBy { YearMonth.from(it.startedAt.atZone(zoneId)) }
         return months.flatMap { month ->
             val monthSessions = sessionsByMonth[month].orEmpty()
