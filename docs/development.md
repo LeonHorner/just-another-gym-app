@@ -45,7 +45,7 @@ below:
 |---|---|---|---|
 | Core tests | `ubuntu-24.04`, Swift container | `swift build` and `swift test` in `Core/`, including the progression cases | `Core/`, `spec/` |
 | Swift format | `ubuntu-24.04`, Swift container | `swift format lint --strict` with `.swift-format` | `Core/`, `App/`, `spec/` |
-| App build | `macos-26` | generates the project with XcodeGen, builds the app and runs `JustAnotherGymAppTests` | `App/`, `Core/` |
+| App build | `macos-26` | generates the project with XcodeGen, builds the app and runs `JustAnotherGymAppTests` and `JustAnotherGymAppUITests` | `App/`, `Core/` |
 | Android build & tests | `ubuntu-24.04` | runs `spotlessCheck` (format; `./gradlew spotlessApply` fixes it), `:core:test`, `:app:testDebugUnitTest` (with the Robolectric UI tests), `:app:lintDebug` and `:app:assembleDebug` in `Android/` | `Android/`, `spec/`, `Core/Tests/` |
 | Spec files | `ubuntu-24.04` | every JSON file in `spec/` parses | all |
 | Agent skill pointers | `ubuntu-24.04` | `.claude/skills` is in sync | all |

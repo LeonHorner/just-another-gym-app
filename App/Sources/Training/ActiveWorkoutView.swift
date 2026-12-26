@@ -878,17 +878,23 @@ struct ActiveWorkoutView: View {
                 Text(exercise?.name ?? String(appLocalized: "Exercise"))
                     .font(.title3.bold())
                     .foregroundStyle(.primary)
-                Group {
-                    if let variant {
-                        Text(
-                            String(
-                                appLocalized:
-                                    "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.formatRepRange(item.repRange)) reps"
+                HStack(spacing: 6) {
+                    Group {
+                        if let variant {
+                            Text(
+                                String(
+                                    appLocalized:
+                                        "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.formatRepRange(item.repRange)) reps"
+                                )
                             )
-                        )
-                    } else {
-                        Text(String(appLocalized: "No equipment chosen"))
+                        } else {
+                            Text(String(appLocalized: "No equipment chosen"))
+                        }
                     }
+                    // Shows that a tap opens something, like the rows of a list.
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .accessibilityHidden(true)
                 }
                 .foregroundStyle(.secondaryText)
                 .font(.subheadline)

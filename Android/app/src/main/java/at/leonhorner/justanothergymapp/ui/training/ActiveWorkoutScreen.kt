@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -441,12 +442,24 @@ fun ActiveWorkoutScreen(
                         item {
                             GymSectionCard(onClick = { detailExerciseIndex = pageIdx }) {
                                 Row(verticalAlignment = Alignment.Top) {
-                                    Text(
-                                        text = exercise?.name ?: "—",
-                                        style = MaterialTheme.typography.titleLarge,
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
                                         // The first line is level with the button.
                                         modifier = Modifier.weight(1f).padding(vertical = 10.dp),
-                                    )
+                                    ) {
+                                        Text(
+                                            text = exercise?.name ?: "—",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            modifier = Modifier.weight(1f, fill = false),
+                                        )
+                                        // Shows that a tap opens something, like the rows of a
+                                        // list.
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                     ExerciseActionsMenu(
                                         isSkipped = item.isSkipped,
                                         onOpenDetails = { detailExerciseIndex = pageIdx },
