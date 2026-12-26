@@ -310,7 +310,9 @@ public enum AIExporter {
         )
         lines.append("")
         lines.append("## Progression Rules")
-        lines.append("- Double progression per variant and training day (working sets only; warm-ups excluded).")
+        lines.append(
+            "- Double progression per variant and training day (working sets only; warm-ups excluded)."
+        )
         lines.append(
             "- If all working sets reach repMax at the working weight: increase load by one step next session and reset target to repMin."
         )

@@ -13,8 +13,8 @@ import at.leonhorner.justanothergymapp.core.model.expressedIn
 import at.leonhorner.justanothergymapp.core.model.fromKilograms
 import at.leonhorner.justanothergymapp.core.model.loadableSets
 import at.leonhorner.justanothergymapp.core.model.toKilograms
-import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import at.leonhorner.justanothergymapp.core.model.workingSetHistory
+import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -300,8 +300,7 @@ object StatisticsEngine {
     ): List<StagnatingVariant> = variants.flatMap { variant ->
         val uses = sessions.filter { session ->
             session.exercises.any { exercise ->
-                exercise.variantId == variant.id &&
-                    exercise.sets.any { it.type == SetType.working }
+                exercise.variantId == variant.id && exercise.sets.any { it.type == SetType.working }
             }
         }
         val lastUse = uses.maxByOrNull { it.startedAt } ?: return@flatMap emptyList()

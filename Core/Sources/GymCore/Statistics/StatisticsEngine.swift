@@ -358,18 +358,19 @@ public enum StatisticsEngine {
         sessions: [WorkoutSession],
         currentTrainingDayIds: [UUID] = []
     ) -> [StagnatingVariant] {
-        variants.flatMap { variant in
+        variants.flatMap { variant -> [StagnatingVariant] in
             let uses = sessions.filter { session in
                 session.exercises.contains {
                     $0.variantId == variant.id && $0.sets.contains { $0.type == .working }
                 }
             }
             guard let lastUse = uses.max(by: { $0.startedAt < $1.startedAt }) else {
-                return [StagnatingVariant]()
+                return []
             }
             let trainedDayIds = Set(uses.compactMap(\.trainingDayId))
             let currentDayIds = currentTrainingDayIds.filter(trainedDayIds.contains)
-            return (currentDayIds.isEmpty ? [lastUse.trainingDayId] : currentDayIds).compactMap {
+            let dayIds: [UUID?] = currentDayIds.isEmpty ? [lastUse.trainingDayId] : currentDayIds
+            return dayIds.compactMap {
                 stagnation(of: variant, onTrainingDay: $0, sessions: uses)
             }
         }

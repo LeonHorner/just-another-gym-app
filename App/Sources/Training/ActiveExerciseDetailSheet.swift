@@ -421,8 +421,8 @@ struct ActiveExerciseDetailSheet: View {
                 ForEach(Array(recentSessions.enumerated()), id: \.offset) { _, entry in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(recentSessionTitle(entry.session))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondaryText)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondaryText)
                         Text(
                             entry.sets
                                 .map {

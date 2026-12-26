@@ -136,8 +136,7 @@ class SuggestionSettingTests {
             )
         }
 
-        val controller =
-            ActiveWorkoutController.startPlanDay(day, UUID.randomUUID(), null, store)
+        val controller = ActiveWorkoutController.startPlanDay(day, UUID.randomUUID(), null, store)
         assertEquals(listOf(onDay), controller.item.previousSets)
         assertEquals(listOf(70.0 to 9, 70.0 to 9), controller.values)
 

@@ -188,7 +188,8 @@ class DomainAndStatisticsTests {
         assertEquals(emptyList<Any>(), flagged(mixed))
         assertEquals(listOf(push to 80.0), flagged(mixed.dropLast(1), UUID.randomUUID()))
         // Three flat sessions spread over two days are no stagnation on either.
-        val spread = listOf(session(push, 1, 80.0, 8), session(legs, 2, 80.0, 8), session(push, 3, 80.0, 8))
+        val spread =
+            listOf(session(push, 1, 80.0, 8), session(legs, 2, 80.0, 8), session(push, 3, 80.0, 8))
         assertEquals(emptyList<Any>(), flagged(spread, push, legs))
         val free = (1L..3L).map { session(null, it, 50.0, 8) }
         assertEquals(listOf(null to 50.0), flagged(free, push))
@@ -200,7 +201,10 @@ class DomainAndStatisticsTests {
         val push = UUID.randomUUID()
         val legs = UUID.randomUUID()
         fun exercise(vararg sets: Pair<SetType, Int>, id: UUID = variant) =
-            SessionExercise(variantId = id, sets = sets.map { WorkoutSet(it.first, 50.0, it.second) })
+            SessionExercise(
+                variantId = id,
+                sets = sets.map { WorkoutSet(it.first, 50.0, it.second) },
+            )
         fun session(day: UUID?, at: Long, vararg exercises: SessionExercise) =
             WorkoutSession(
                 trainingDayId = day,
@@ -220,7 +224,10 @@ class DomainAndStatisticsTests {
 
         assertEquals(listOf(listOf(1), listOf(2)), reps(push, history))
         assertEquals(listOf(listOf(3)), reps(legs, history))
-        assertEquals(listOf(listOf(1), listOf(2), listOf(3), listOf(4)), reps(UUID.randomUUID(), history))
+        assertEquals(
+            listOf(listOf(1), listOf(2), listOf(3), listOf(4)),
+            reps(UUID.randomUUID(), history),
+        )
         assertEquals(listOf(listOf(1), listOf(2), listOf(3), listOf(4)), reps(null, history))
         assertEquals(emptyList<List<Int>>(), reps(push, emptyList()))
 

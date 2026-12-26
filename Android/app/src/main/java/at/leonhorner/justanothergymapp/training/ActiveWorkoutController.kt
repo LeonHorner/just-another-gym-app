@@ -17,12 +17,12 @@ import at.leonhorner.justanothergymapp.core.model.movingExercise
 import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import at.leonhorner.justanothergymapp.core.model.unlinkingSeparatedExercises
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
+import at.leonhorner.justanothergymapp.core.model.workingSetHistory
 import at.leonhorner.justanothergymapp.core.model.workoutExercises
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
-import at.leonhorner.justanothergymapp.core.model.workingSetHistory
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -1289,9 +1289,8 @@ class ActiveWorkoutController(
         ): ActiveExerciseItem {
             val snapshot = store.state.value.snapshot
             val unit = snapshot.weightUnitForGym(gymId)
-            val history = variant
-                    ?.let { snapshot.sessions.workingSetHistory(it.id, trainingDayId) }
-                    .orEmpty()
+            val history =
+                variant?.let { snapshot.sessions.workingSetHistory(it.id, trainingDayId) }.orEmpty()
             val suggestsWeights = store.state.value.suggestsWeights
             val count = max(1, setsCount)
             val suggestion =
