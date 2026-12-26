@@ -69,6 +69,7 @@ struct PlansAndStatisticsTests {
         let proposal = try AIPlanProposalValidator.parseAndValidate(json)
         let applied = AIPlanProposalValidator.apply(
             proposal: proposal,
+            to: v1,
             existingExercises: store.snapshot.exercises,
             createdAt: fixedNow
         )

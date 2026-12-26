@@ -32,7 +32,8 @@ struct PlanUpdateTests {
                     repRange: planRange,
                     restSeconds: 120,
                     supersetGroup: group(part),
-                    note: "note \(characters[0])"
+                    note: "note \(characters[0])",
+                    warmUpSets: 2
                 )
             }
         )
@@ -153,7 +154,9 @@ struct PlanUpdateTests {
         #expect(text(update.updatedDay) == updated)
     }
 
-    @Test("a substitute keeps the targets of the plan, an added exercise those of the workout")
+    @Test(
+        "a substitute keeps the targets and warm-ups of the plan, an added exercise those of the workout"
+    )
     func targets() throws {
         let update = try #require(detect("a3", "0x3 +y2"))
         let exercises = update.updatedDay.exercises
@@ -164,7 +167,8 @@ struct PlanUpdateTests {
                     sets: 3,
                     repRange: planRange,
                     restSeconds: 120,
-                    note: "note a"
+                    note: "note a",
+                    warmUpSets: 2
                 ),
                 PlanExercise(exerciseId: id("y"), sets: 2, repRange: addedRange, restSeconds: 90),
             ]

@@ -644,8 +644,10 @@ public enum AIPlanProposalValidator {
     }
 
     /// Converts an accepted `AIPlanProposal` into a brand new `PlanVersion` (plus any newly introduced exercises).
+    /// A proposal cannot state planned warm-up sets, so exercises keep those of `current`.
     public static func apply(
         proposal: AIPlanProposal,
+        to current: PlanVersion?,
         existingExercises: [Exercise],
         createdAt: Date
     ) -> (planVersion: PlanVersion, newExercises: [Exercise]) {
@@ -655,8 +657,16 @@ public enum AIPlanProposalValidator {
         )
         var newExercises: [Exercise] = []
 
-        let days: [TrainingDay] = proposal.days.map { day in
-            let planExercises: [PlanExercise] = day.exercises.map { ex in
+        let days: [TrainingDay] = proposal.days.enumerated().map { dayIndex, day in
+            // Days with the same name are matched in their order, as in the diff.
+            let dayName = normalize(day.name)
+            let sameName = (current?.days ?? []).filter { normalize($0.name) == dayName }
+            let dayOccurrence = proposal.days.prefix(dayIndex)
+                .filter { normalize($0.name) == dayName }.count
+            let currentDay =
+                sameName.indices.contains(dayOccurrence) ? sameName[dayOccurrence] : nil
+            var planExercises: [PlanExercise] = []
+            for ex in day.exercises {
                 let key = normalize(ex.exerciseName)
                 let exercise: Exercise
                 if let existing = exerciseByKey[key] {
@@ -670,13 +680,20 @@ public enum AIPlanProposalValidator {
                     exercise = created
                 }
 
-                return PlanExercise(
-                    exerciseId: exercise.id,
-                    sets: ex.sets,
-                    repRange: RepRange(min: ex.repMin, max: ex.repMax),
-                    restSeconds: ex.restSeconds,
-                    supersetGroup: ex.supersetGroup,
-                    note: ex.note
+                planExercises.append(
+                    PlanExercise(
+                        exerciseId: exercise.id,
+                        sets: ex.sets,
+                        repRange: RepRange(min: ex.repMin, max: ex.repMax),
+                        restSeconds: ex.restSeconds,
+                        supersetGroup: ex.supersetGroup,
+                        note: ex.note,
+                        warmUpSets: plannedWarmUpSets(
+                            of: exercise.id,
+                            occurrence: planExercises.filter { $0.exerciseId == exercise.id }.count,
+                            days: [currentDay].compactMap { $0 } + (current?.days ?? [])
+                        )
+                    )
                 )
             }
             return TrainingDay(
@@ -691,6 +708,19 @@ public enum AIPlanProposalValidator {
             days: days
         )
         return (version, newExercises)
+    }
+
+    /// Takes the number from the first of `days` with the exercise. That is the day itself or, because a proposal can
+    /// rename days and move exercises, another one. `occurrence` counts earlier entries on the proposed day.
+    private static func plannedWarmUpSets(
+        of exerciseId: UUID,
+        occurrence: Int,
+        days: [TrainingDay]
+    ) -> Int {
+        let planned =
+            days.map { day in day.exercises.filter { $0.exerciseId == exerciseId } }
+            .first { !$0.isEmpty } ?? []
+        return planned.indices.contains(occurrence) ? planned[occurrence].warmUpSets : 0
     }
 
     private static func normalize(_ raw: String) -> String {

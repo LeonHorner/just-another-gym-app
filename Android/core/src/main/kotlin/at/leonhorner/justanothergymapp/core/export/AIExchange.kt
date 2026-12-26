@@ -608,10 +608,12 @@ object AIPlanProposalValidator {
 
     /**
      * Converts an accepted [AIPlanProposal] into a brand new [PlanVersion] (plus any newly
-     * introduced exercises).
+     * introduced exercises). A proposal cannot state planned warm-up sets, so exercises keep those
+     * of [current].
      */
     fun apply(
         proposal: AIPlanProposal,
+        current: PlanVersion?,
         existingExercises: List<Exercise>,
         createdAt: Instant,
     ): AppliedAIPlanResult {
@@ -622,18 +624,29 @@ object AIPlanProposalValidator {
         val newExercises = mutableListOf<Exercise>()
 
         val days =
-            proposal.days.map { day ->
-                val planExercises =
-                    day.exercises.map { ex ->
-                        val key = normalize(ex.exerciseName)
-                        val exercise =
-                            exerciseByKey[key]
-                                ?: run {
-                                    val created = Exercise(name = ex.exerciseName.trim())
-                                    exerciseByKey[key] = created
-                                    newExercises.add(created)
-                                    created
-                                }
+            proposal.days.mapIndexed { dayIndex, day ->
+                // Days with the same name are matched in their order, as in the diff.
+                val dayOccurrence =
+                    proposal.days.take(dayIndex).count {
+                        normalize(it.name) == normalize(day.name)
+                    }
+                val currentDay =
+                    current
+                        ?.days
+                        ?.filter { normalize(it.name) == normalize(day.name) }
+                        ?.getOrNull(dayOccurrence)
+                val planExercises = mutableListOf<PlanExercise>()
+                day.exercises.forEach { ex ->
+                    val key = normalize(ex.exerciseName)
+                    val exercise =
+                        exerciseByKey[key]
+                            ?: run {
+                                val created = Exercise(name = ex.exerciseName.trim())
+                                exerciseByKey[key] = created
+                                newExercises.add(created)
+                                created
+                            }
+                    planExercises +=
                         PlanExercise(
                             exerciseId = exercise.id,
                             sets = ex.sets,
@@ -641,8 +654,15 @@ object AIPlanProposalValidator {
                             restSeconds = ex.restSeconds,
                             supersetGroup = ex.supersetGroup,
                             note = ex.note,
+                            warmUpSets =
+                                plannedWarmUpSets(
+                                    exerciseId = exercise.id,
+                                    occurrence =
+                                        planExercises.count { it.exerciseId == exercise.id },
+                                    days = listOfNotNull(currentDay) + current?.days.orEmpty(),
+                                ),
                         )
-                    }
+                }
                 TrainingDay(name = day.name.trim(), exercises = planExercises)
             }
 
@@ -654,6 +674,22 @@ object AIPlanProposalValidator {
             )
         return AppliedAIPlanResult(planVersion = version, newExercises = newExercises)
     }
+
+    /**
+     * Takes the number from the first of [days] with the exercise. That is the day itself or,
+     * because a proposal can rename days and move exercises, another one. [occurrence] counts
+     * earlier entries on the proposed day.
+     */
+    private fun plannedWarmUpSets(
+        exerciseId: UUID,
+        occurrence: Int,
+        days: List<TrainingDay>,
+    ): Int =
+        days
+            .map { day -> day.exercises.filter { it.exerciseId == exerciseId } }
+            .firstOrNull { it.isNotEmpty() }
+            ?.getOrNull(occurrence)
+            ?.warmUpSets ?: 0
 
     private fun normalize(raw: String): String = raw.trim().lowercase()
 

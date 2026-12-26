@@ -396,29 +396,27 @@ private fun PlanExerciseFields(
     exercise: PlanDraft.Exercise,
     onChange: (PlanDraft.Exercise) -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = pluralStringResource(R.plurals.plans_sets_count, exercise.sets, exercise.sets),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
-        )
-        FilledTonalIconButton(
-            enabled = exercise.sets > 1,
-            onClick = { onChange(exercise.copy(sets = exercise.sets - 1)) },
-        ) {
-            Icon(
-                Icons.Filled.Remove,
-                contentDescription = stringResource(R.string.plans_fewer_sets),
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        FilledTonalIconButton(
-            enabled = exercise.sets < 20,
-            onClick = { onChange(exercise.copy(sets = exercise.sets + 1)) },
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.plans_more_sets))
-        }
-    }
+    SetCountRow(
+        text =
+            pluralStringResource(
+                R.plurals.plans_warmup_sets_count,
+                exercise.warmUpSets,
+                exercise.warmUpSets,
+            ),
+        count = exercise.warmUpSets,
+        range = 0..5,
+        fewerLabel = stringResource(R.string.plans_fewer_warmup_sets),
+        moreLabel = stringResource(R.string.plans_more_warmup_sets),
+        onChange = { onChange(exercise.copy(warmUpSets = it)) },
+    )
+    SetCountRow(
+        text = pluralStringResource(R.plurals.plans_sets_count, exercise.sets, exercise.sets),
+        count = exercise.sets,
+        range = 1..20,
+        fewerLabel = stringResource(R.string.plans_fewer_sets),
+        moreLabel = stringResource(R.string.plans_more_sets),
+        onChange = { onChange(exercise.copy(sets = it)) },
+    )
 
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         RepRange.presets.forEach { preset ->
@@ -476,6 +474,31 @@ private fun PlanExerciseFields(
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+@Composable
+private fun SetCountRow(
+    text: String,
+    count: Int,
+    range: IntRange,
+    fewerLabel: String,
+    moreLabel: String,
+    onChange: (Int) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        FilledTonalIconButton(enabled = count > range.first, onClick = { onChange(count - 1) }) {
+            Icon(Icons.Filled.Remove, contentDescription = fewerLabel)
+        }
+        Spacer(Modifier.width(8.dp))
+        FilledTonalIconButton(enabled = count < range.last, onClick = { onChange(count + 1) }) {
+            Icon(Icons.Filled.Add, contentDescription = moreLabel)
+        }
+    }
 }
 
 @Composable

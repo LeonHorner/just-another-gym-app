@@ -44,8 +44,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   own page to view, edit and delete it without activating it; there, only "Use as
   active plan" switches. A newly created plan becomes active.
 - Editing a plan keeps its cycle, because unchanged days keep their identity.
-- Each plan exercise has an order, a number of working sets, a repetition range
-  (presets 6–10, 8–12, 10–15 or custom), a rest duration and an optional note.
+- Each plan exercise has an order, a number of warm-up sets (0 by default) and
+  working sets, a repetition range (presets 6–10, 8–12, 10–15 or custom), a rest
+  duration and an optional note.
 - Exercises can be grouped into supersets by linking an exercise with the next
   one in the plan editor. Moving always takes only one exercise. Another
   exercise between linked ones dissolves the link there and does not join the
@@ -59,7 +60,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   order, the number of working sets and supersets; warm-ups, weights, repetitions
   and RIR do not count, and neither do exercises or sets that were left out. A
   confirmation lists the changes; confirming takes over all of them as a new
-  version of the plan, cancelling leaves the plan as it is.
+  version of the plan, cancelling leaves the plan as it is. The planned number of
+  warm-up sets stays, also for a substitute; an added exercise starts with none.
   Nothing is offered for free workouts or when the day was edited during the
   workout. The details of the last 20 workouts offer the same, so that the update
   can be made up for later. Editing the workout or a change of the day ends the
@@ -108,6 +110,11 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   it directly in the active session: adopt an existing variant for this gym
   (sharing its history), create a new variant for this gym, pick a substitute
   or skip the exercise for this session.
+- Switching the variant during a workout offers the variants available in the
+  selected gym. Those of other gyms are behind the separate entry "From other
+  gyms", which names their gyms. Choosing one keeps its shared history. It is
+  assigned to the selected gym when a workout with logged sets of it is saved, so
+  trying it out, switching back or discarding the workout changes nothing.
 - Sets are logged for a variant. An exercise without one, also when no gym is
   selected, asks for the equipment before its first set.
 - Weight kinds: absolute weight, added weight on top of body weight, assisted
@@ -212,7 +219,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   supported. The RIR column is off by default and toggled in Settings.
 - Set types: warm-up and working. Tapping `+ Warm-up` adds one warm-up set
   derived from the working weight (for example 60 % × 8, further sets
-  75 % × 5). The trash icon below the sets
+  75 % × 5). A plan day starts with the planned warm-up sets before the working
+  sets, with the same values as if they were added by tapping. Those that are
+  neither logged nor deleted follow a change of the variant or the exercise. The
+  trash icon below the sets
   deletes the last open working set, never a logged one. Any set (warm-up or
   working) can be deleted in its input. Both show an undo banner. A deleted set
   does not come back when the variant or the exercise is changed afterwards.
@@ -406,7 +416,8 @@ them:
   with a reason per change.
 - Pasting it into the app validates it against the schema and shows a diff
   (old and new per exercise); accepting creates a new plan version. Days are
-  compared by name, and days with the same name in their order.
+  compared by name, and days with the same name in their order. A proposal cannot
+  state warm-up sets; exercises that were in the plan before keep their number.
 - The app never calls an AI service and never sends data anywhere itself.
 
 ## Data, import and export
