@@ -373,7 +373,8 @@ fun SetTable(
     }
 
     FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(top = CELL_GAP),
+        // The same distances as between the set rows. The button adds the start padding itself.
+        modifier = Modifier.fillMaxWidth().padding(top = CELL_GAP + ROW_PADDING, end = ROW_PADDING),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         // Looks like the next row of the table, where the new set appears.
@@ -382,7 +383,7 @@ fun SetTable(
             description = R.string.workout_add_working_set,
             color = MaterialTheme.colorScheme.primary,
             onClick = onAddSet,
-            iconFrame = Modifier.size(34.dp).dashedFrame(),
+            iconFrame = Modifier.size(widths.label, 34.dp).dashedFrame(),
         )
         // Logged sets are only deleted one by one, in their input.
         IconButton(
@@ -419,7 +420,7 @@ private fun AddSetButton(
         Box(contentAlignment = Alignment.Center, modifier = iconFrame) {
             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
         }
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(CELL_GAP))
         Text(stringResource(label), modifier = Modifier.clearAndSetSemantics {})
     }
 }
