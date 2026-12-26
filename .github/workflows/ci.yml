@@ -54,7 +54,7 @@ jobs:
           } | tee -a "$GITHUB_OUTPUT"
       - name: Look for the result of the merged pull request
         id: reuse
-        uses: LeonHorner/gantryline/reuse-checks@cfe5480ff8a7653d5c3cacb43e9208ed0b156dc6 # v1.4.1
+        uses: LeonHorner/gantryline/reuse-checks@1ef7c8877f5a9eb0120ee8785f8a6e8c32123d4a # v1.5.0
         with:
           jobs: |
             Core tests
@@ -246,7 +246,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: LeonHorner/gantryline/secret-scan@cfe5480ff8a7653d5c3cacb43e9208ed0b156dc6 # v1.4.1
+      - uses: LeonHorner/gantryline/secret-scan@1ef7c8877f5a9eb0120ee8785f8a6e8c32123d4a # v1.5.0
 
   dependency-review:
     # Blocks new vulnerable or AGPL-incompatible dependencies. Pull requests only.
