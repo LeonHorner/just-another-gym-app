@@ -358,7 +358,6 @@
     <string name="workout_finish_sets">Abgeschlossene Arbeitssätze: %1$d/%2$d</string>
     <string name="workout_finish_title">Training abschließen?</string>
     <string name="workout_free_empty">Füge deine erste Übung hinzu, um zu starten.</string>
-<<<<<<< HEAD
     <string name="workout_break_apply_all">Für alle übernehmen</string>
     <string name="workout_break_change">%1$s statt %2$s</string>
     <string name="workout_break_decide_each">Einzeln entscheiden</string>
@@ -368,10 +367,7 @@
     <string name="workout_break_reset">Zuletzt vor %1$d Wochen gemacht. Leichter einsteigen mit %2$s?</string>
     <string name="workout_break_title">Lange nicht trainiert</string>
     <string name="workout_break_unchanged">Gewicht bleibt gleich</string>
-    <string name="workout_keep_weight">Gewicht beibehalten</string>
-=======
     <string name="workout_keep_weight">Bisherige Werte beibehalten</string>
->>>>>>> feat/202-repetition-reset
     <string name="workout_log_set">Satz abhaken</string>
     <string name="workout_minimize">Training minimieren</string>
     <string name="workout_missing_variant_gym_title">Noch kein Gerät für dieses Gym</string>
