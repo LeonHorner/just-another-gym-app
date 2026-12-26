@@ -35,7 +35,7 @@ private final class TmpState {
 struct TmpRenderTests {
     private func shoot(_ index: Int) async throws {
         try Data().write(to: URL(fileURLWithPath: "/tmp/shot\(index).req"))
-        for _ in 0..<40
+        for _ in 0..<400
         where !FileManager.default.fileExists(atPath: "/tmp/shot\(index).done") {
             try await Task.sleep(for: .milliseconds(500))
         }
@@ -83,14 +83,14 @@ struct TmpRenderTests {
             rootView: TmpHost(viewModel: viewModel, state: state).environment(store)
         )
         window.makeKeyAndVisible()
-        try await Task.sleep(for: .seconds(2))
+        try await Task.sleep(for: .seconds(6))
         try await shoot(0)
         store.saveSettings("Einstellung: 7, 10", ofVariant: variant.id)
         state.variant = store.snapshot.variants.first { $0.id == variant.id }
-        try await Task.sleep(for: .seconds(4))
+        try await Task.sleep(for: .seconds(8))
         try await shoot(1)
         state.variant = nil
-        try await Task.sleep(for: .seconds(2))
+        try await Task.sleep(for: .seconds(6))
         try await shoot(2)
     }
 }
