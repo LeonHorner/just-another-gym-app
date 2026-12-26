@@ -212,6 +212,7 @@ struct AIExchangeSheet: View {
     private func applyProposal(_ proposal: AIPlanProposal) {
         let applied = AIPlanProposalValidator.apply(
             proposal: proposal,
+            to: plan?.latestVersion,
             existingExercises: store.snapshot.exercises,
             createdAt: store.now()
         )

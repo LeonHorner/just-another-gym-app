@@ -354,3 +354,12 @@ Dated entries; newest last. Each states the decision and its rationale.
   keep their id across plan versions; a day without history falls back to all
   sessions. The statistics judge the days of the active plan, or the day of the last
   session if the variant is on none of them, so old plans raise no warnings.
+- **2026-12-26 — Planned warm-up sets are only a number.** Weight and repetitions
+  are derived when the workout starts, by the same function as for `+ Warm-up`, so
+  they always fit the working weight. The export gets the optional field
+  `warmUpSets` (format version unchanged). `SchemaV8` stores it in one independent
+  model per plan exercise with warm-up sets, so existing stores migrate with a
+  lightweight stage. A plan proposal of an AI assistant cannot state the number, so
+  applying one keeps it for every exercise that was in the plan before. A running
+  workout marks the planned sets, so that a change of the variant or the exercise
+  brings back exactly those that are still open.

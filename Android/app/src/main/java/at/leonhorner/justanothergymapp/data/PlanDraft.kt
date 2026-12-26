@@ -38,6 +38,7 @@ data class PlanDraft(
         val restSecondsText: String = "90",
         override val supersetGroup: Int? = null,
         val note: String = "",
+        val warmUpSets: Int = 0,
     ) : SupersetMember<Exercise> {
         /** Null while the two fields do not describe a range. */
         val repRange: RepRange?
@@ -135,6 +136,7 @@ data class PlanDraft(
                                     restSeconds = exercise.restSecondsText.toIntOrNull(),
                                     supersetGroup = exercise.supersetGroup,
                                     note = exercise.note.trim().ifEmpty { null },
+                                    warmUpSets = exercise.warmUpSets,
                                 )
                             },
                     )
@@ -161,6 +163,7 @@ data class PlanDraft(
                                     restSecondsText = exercise.restSeconds?.toString().orEmpty(),
                                     supersetGroup = exercise.supersetGroup,
                                     note = exercise.note.orEmpty(),
+                                    warmUpSets = exercise.warmUpSets,
                                 )
                             },
                     )

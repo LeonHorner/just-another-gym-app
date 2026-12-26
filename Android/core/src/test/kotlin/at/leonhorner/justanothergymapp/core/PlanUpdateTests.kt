@@ -37,6 +37,7 @@ class PlanUpdateTests {
                         restSeconds = 120,
                         supersetGroup = it.substringAfter('/', "").toIntOrNull(),
                         note = "note ${it[0]}",
+                        warmUpSets = 2,
                     )
                 },
         )
@@ -169,7 +170,7 @@ class PlanUpdateTests {
         assertDetected("a3 b3", "0x3 1b3", listOf("a>x"), "x3 b3")
         val update = detect("a3 b3", "0x3 1b3")!!
         val exercise = update.updatedDay.exercises[0]
-        assertEquals(PlanExercise(id('x'), 3, planRange, 120, null, "note a"), exercise)
+        assertEquals(PlanExercise(id('x'), 3, planRange, 120, null, "note a", 2), exercise)
     }
 
     @Test

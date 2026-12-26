@@ -96,6 +96,12 @@
     <string name="plans_more_sets">Mehr Sätze</string>
     <string name="plans_switch_active">Aktiven Plan wechseln</string>
     <string name="plans_use_as_active">Als aktiven Plan verwenden</string>
+    <string name="plans_fewer_warmup_sets">Weniger Aufwärmsätze</string>
+    <string name="plans_more_warmup_sets">Mehr Aufwärmsätze</string>
+    <plurals name="plans_warmup_sets_count">
+        <item quantity="one">%1$d Aufwärmsatz</item>
+        <item quantity="other">%1$d Aufwärmsätze</item>
+    </plurals>
     <plurals name="plans_sets_count">
         <item quantity="one">%1$d Satz</item>
         <item quantity="other">%1$d Sätze</item>

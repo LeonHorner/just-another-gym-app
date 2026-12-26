@@ -60,7 +60,10 @@ struct PlanVersionHistoryView: View {
         let name =
             store.snapshot.exercises.first { $0.id == exercise.exerciseId }?.name
             ?? String(appLocalized: "Exercise")
+        let warmUps =
+            exercise.warmUpSets > 0
+            ? " · " + String(appLocalized: "Warm-up sets: \(exercise.warmUpSets)") : ""
         return
-            "\(label). \(name) · \(exercise.sets)×\(AppFormatting.formatRepRange(exercise.repRange))"
+            "\(label). \(name) · \(exercise.sets)×\(AppFormatting.formatRepRange(exercise.repRange))\(warmUps)"
     }
 }

@@ -171,6 +171,7 @@ struct AIExchangeTests {
 
         let applied = AIPlanProposalValidator.apply(
             proposal: proposal,
+            to: plan.latestVersion,
             existingExercises: snapshot.exercises,
             createdAt: fixedNow
         )

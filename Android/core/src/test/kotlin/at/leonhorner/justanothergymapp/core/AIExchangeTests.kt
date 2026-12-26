@@ -125,7 +125,7 @@ class AIExchangeTests {
             pushChanges.first { it.exerciseName == "Lateral Raise" }.kind,
         )
 
-        val applied = AIPlanProposalValidator.apply(proposal, listOf(bench), now)
+        val applied = AIPlanProposalValidator.apply(proposal, current, listOf(bench), now)
         assertEquals("Add lateral raises", applied.planVersion.reason)
         assertEquals(listOf("Lateral Raise"), applied.newExercises.map { it.name })
     }
