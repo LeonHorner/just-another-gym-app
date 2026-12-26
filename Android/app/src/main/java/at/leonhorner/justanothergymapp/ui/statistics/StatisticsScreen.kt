@@ -155,8 +155,7 @@ fun StatisticsScreen(
             StatisticsEngine.stagnatingVariants(
                 variants = snapshot.variants,
                 sessions = snapshot.sessions,
-                currentTrainingDayIds =
-                    state.activePlan?.latestVersion?.days?.map { it.id }.orEmpty(),
+                currentTrainingDays = state.activePlan?.latestVersion?.days.orEmpty(),
             )
         }
     val variantsWithHistory =
@@ -540,7 +539,10 @@ fun StatisticsScreen(
                         )
                     }
                     Spacer(Modifier.height(6.dp))
-                    if (state.suggestsWeights && stagnating.any { it.resetWeight != null }) {
+                    if (
+                        state.suggestsWeights &&
+                            stagnating.any { it.resetWeight != null || it.resetReps != null }
+                    ) {
                         Text(
                             text = stringResource(R.string.stats_stagnation_hint),
                             style = MaterialTheme.typography.bodyMedium,
@@ -597,6 +599,19 @@ fun StatisticsScreen(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = warningFg,
                                         )
+                                        item.resetReps
+                                            ?.takeIf { state.suggestsWeights }
+                                            ?.let { reps ->
+                                                Text(
+                                                    text =
+                                                        stringResource(
+                                                            R.string.stats_suggested_reps,
+                                                            reps.joinToString(", "),
+                                                        ),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = warningFg,
+                                                )
+                                            }
                                         item.resetWeight
                                             ?.takeIf { state.suggestsWeights }
                                             ?.let { resetWeight ->

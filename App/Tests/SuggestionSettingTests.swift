@@ -205,6 +205,38 @@ struct SuggestionSettingTests {
         #expect(startWorkout(last: flat, sessions: 3).exercises[0].stagnationResetWeight == nil)
     }
 
+    private static let nearMax = [12, 11, 11].map {
+        WorkoutSet(type: .working, weight: 80, reps: $0)
+    }
+
+    @Test("a repetition reset changes only the repetitions of open working sets")
+    func repetitionReset() {
+        let vm = startWorkout(last: Self.nearMax, sessions: 3)
+        #expect(vm.exercises[0].stagnationResetReps == [10, 9, 9])
+        #expect(vm.exercises[0].stagnationResetWeight == nil)
+        vm.addWarmUpSet(exerciseIndex: 0, store: store)
+        let warmUp = values(vm)[0]
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+        enter(vm, set: 1, weight: 80, reps: 12, log: true)
+
+        vm.applyStagnationReset(exerciseIndex: 0)
+
+        #expect(values(vm) == [warmUp, "80.0 × 12", "80.0 × 9", "80.0 × 9"])
+        #expect(vm.exercises[0].stagnationHandled)
+    }
+
+    @Test("a reduced weight comes back after a repetition reset")
+    func reductionAfterRepetitionReset() {
+        let vm = startWorkout(last: Self.nearMax, sessions: 3)
+        enter(vm, set: 0, weight: 80, reps: 5, log: true)
+        vm.applyStagnationReset(exerciseIndex: 0)
+        #expect(values(vm) == ["80.0 × 5", "77.5 × 9", "77.5 × 9"])
+
+        enter(vm, set: 0, weight: 80, reps: 10, log: true)
+
+        #expect(values(vm) == ["80.0 × 10", "80.0 × 9", "80.0 × 9"])
+    }
+
     @Test("turning suggestions off and on changes only open sets that were not edited")
     func switchesDuringWorkout() {
         let vm = startWorkout()

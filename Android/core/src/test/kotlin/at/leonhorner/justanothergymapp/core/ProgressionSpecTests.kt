@@ -45,6 +45,7 @@ private data class ProgressionCasesDocument(
         val nextSetWeight: Double? = null,
         val stagnation: Boolean? = null,
         val resetWeight: Double? = null,
+        val resetReps: List<Int>? = null,
     )
 
     @Serializable
@@ -175,6 +176,11 @@ class ProgressionSpecTests {
                     testCase.expected.resetWeight,
                     suggestion.resetWeight,
                     "Case '${testCase.id}' resetWeight mismatch",
+                )
+                assertEquals(
+                    testCase.expected.resetReps,
+                    suggestion.resetReps,
+                    "Case '${testCase.id}' resetReps mismatch",
                 )
             }
         }

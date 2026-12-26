@@ -70,6 +70,8 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
     var rationale: ProgressionRationale
     var reductionWeight: Double?
     var stagnationResetWeight: Double?
+    /// Repetitions per working set for a reset at the same weight, instead of `stagnationResetWeight`.
+    var stagnationResetReps: [Int]?
     var stagnationHandled: Bool
     var sets: [ActiveSetRow]
     var previousSets: [WorkoutSet]
@@ -89,6 +91,7 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
         rationale: ProgressionRationale = .noHistory,
         reductionWeight: Double? = nil,
         stagnationResetWeight: Double? = nil,
+        stagnationResetReps: [Int]? = nil,
         stagnationHandled: Bool = false,
         sets: [ActiveSetRow] = [],
         previousSets: [WorkoutSet] = []
@@ -107,6 +110,7 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
         self.rationale = rationale
         self.reductionWeight = reductionWeight
         self.stagnationResetWeight = stagnationResetWeight
+        self.stagnationResetReps = stagnationResetReps
         self.stagnationHandled = stagnationHandled
         self.sets = sets
         self.previousSets = previousSets
@@ -498,6 +502,7 @@ final class ActiveWorkoutViewModel {
             isPlanned: isPlanned,
             rationale: suggestion?.rationale ?? .noHistory,
             stagnationResetWeight: suggestion?.isStagnating == true ? suggestion?.resetWeight : nil,
+            stagnationResetReps: suggestion?.resetReps,
             stagnationHandled: false,
             sets: rows,
             previousSets: history.last ?? []
@@ -1091,6 +1096,7 @@ final class ActiveWorkoutViewModel {
         updated.repRange = repRange
         updated.rationale = fresh.rationale
         updated.stagnationResetWeight = fresh.stagnationResetWeight
+        updated.stagnationResetReps = fresh.stagnationResetReps
         let workingIndices = old.sets.indices.filter { old.sets[$0].type == .working }
         let lastSession =
             variant.map {
@@ -1131,18 +1137,23 @@ final class ActiveWorkoutViewModel {
     }
 
     func applyStagnationReset(exerciseIndex: Int) {
-        guard exercises.indices.contains(exerciseIndex),
-            let resetWeight = exercises[exerciseIndex].stagnationResetWeight
-        else { return }
-        for idx in exercises[exerciseIndex].sets.indices
-        where !exercises[exerciseIndex].sets[idx].isCompleted
-            && exercises[exerciseIndex].sets[idx].type == .working
-        {
-            exercises[exerciseIndex].sets[idx].weight = resetWeight
-            exercises[exerciseIndex].sets[idx].suggestedWeight = resetWeight
-            exercises[exerciseIndex].sets[idx].beforeReduction = nil
+        guard exercises.indices.contains(exerciseIndex) else { return }
+        var item = exercises[exerciseIndex]
+        let workingIndices = item.sets.indices.filter { item.sets[$0].type == .working }
+        for (ordinal, index) in workingIndices.enumerated() where !item.sets[index].isCompleted {
+            if let resetWeight = item.stagnationResetWeight {
+                item.sets[index].weight = resetWeight
+                item.sets[index].suggestedWeight = resetWeight
+                item.sets[index].beforeReduction = nil
+            } else if let resetReps = item.stagnationResetReps {
+                // The weight stays, so a reduction can still be undone.
+                let reps = ordinal < resetReps.count ? resetReps[ordinal] : item.repRange.min
+                item.sets[index].reps = reps
+                item.sets[index].suggestedReps = reps
+            }
         }
-        exercises[exerciseIndex].stagnationHandled = true
+        item.stagnationHandled = true
+        exercises[exerciseIndex] = item
     }
 
     func dismissStagnation(exerciseIndex: Int) {

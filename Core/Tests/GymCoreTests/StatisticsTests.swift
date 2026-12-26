@@ -208,7 +208,7 @@ struct StatisticsTests {
             StatisticsEngine.stagnatingVariants(
                 variants: [variant],
                 sessions: sessions,
-                currentTrainingDayIds: days
+                currentTrainingDays: days.map { TrainingDay(id: $0, name: "Day") }
             )
         }
         // Flat on push days, better every time on leg days in between.
@@ -230,6 +230,45 @@ struct StatisticsTests {
         #expect(flagged(spread, [push, legs]).isEmpty)
         let free = (1...3).map { session(nil, at: $0, 50, 8) }
         #expect(flagged(free, [push]).map(\.trainingDayId) == [nil])
+    }
+
+    @Test("the repetition range of the day decides about the kind of reset")
+    func kindOfReset() {
+        let variant = Variant(exerciseId: UUID(), equipment: "Bar", weightStep: 5)
+        let dayId = UUID()
+        let sessions = (1...3).map { seconds in
+            WorkoutSession(
+                trainingDayId: dayId,
+                startedAt: Date(timeIntervalSince1970: Double(seconds)),
+                exercises: [
+                    SessionExercise(
+                        variantId: variant.id,
+                        sets: [WorkoutSet(type: .working, weight: 60, reps: 10)]
+                    )
+                ]
+            )
+        }
+        func flagged(_ range: RepRange?) -> [StagnatingVariant] {
+            let planned = range.map {
+                PlanExercise(exerciseId: variant.exerciseId, sets: 1, repRange: $0)
+            }
+            let day = TrainingDay(id: dayId, name: "Push", exercises: planned.map { [$0] } ?? [])
+            return StatisticsEngine.stagnatingVariants(
+                variants: [variant],
+                sessions: sessions,
+                currentTrainingDays: [day]
+            )
+        }
+
+        let nearMax = flagged(RepRange(min: 8, max: 11))
+        #expect(nearMax.map(\.resetReps) == [[9]])
+        #expect(nearMax.map(\.resetWeight) == [nil])
+        for range in [RepRange(min: 10, max: 15), nil] {
+            #expect(flagged(range).map(\.resetReps) == [nil])
+            #expect(flagged(range).map(\.resetWeight) == [55])
+        }
+        // At the upper end the workout suggests an increase.
+        #expect(flagged(RepRange(min: 8, max: 10)).isEmpty)
     }
 
     @Test("empty history returns empty statistics safely")

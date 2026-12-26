@@ -262,6 +262,7 @@ class ActiveWorkoutController(
                 rationaleBeforeReduction = null,
                 isStagnating = fresh.isStagnating,
                 resetWeight = fresh.resetWeight,
+                resetReps = fresh.resetReps,
             )
         }
         recomputeRule4Reduction(exerciseIndex, store)
@@ -468,27 +469,39 @@ class ActiveWorkoutController(
 
     fun applyManualStagnationReset(exerciseIndex: Int) {
         val item = _state.value.exercises.getOrNull(exerciseIndex) ?: return
-        val resetWeight = item.resetWeight ?: return
+        if (item.resetWeight == null && item.resetReps == null) return
+        var workingIndex = 0
         val updatedSets =
             item.sets.map { row ->
-                if (row.type == SetType.working && !row.isCompleted) {
-                    row.copy(
-                        weight = resetWeight,
-                        suggestedWeight = resetWeight,
-                        beforeReduction = null,
-                    )
-                } else {
-                    row
-                }
+                if (row.type != SetType.working) return@map row
+                val reps = item.resetReps?.let { it.getOrElse(workingIndex) { item.repRange.min } }
+                workingIndex++
+                if (row.isCompleted) return@map row
+                row.copy(
+                    weight = item.resetWeight ?: row.weight,
+                    suggestedWeight = item.resetWeight ?: row.suggestedWeight,
+                    reps = reps ?: row.reps,
+                    suggestedReps = reps ?: row.suggestedReps,
+                    // A repetition reset keeps the weight, so a reduction can still be undone.
+                    beforeReduction = row.beforeReduction.takeIf { item.resetWeight == null },
+                )
             }
         mutateExercise(exerciseIndex) {
-            it.copy(
-                sets = updatedSets,
-                isStagnating = false,
-                resetWeight = null,
-                rationale = ProgressionRationale.HoldAndAddRep,
-                rationaleBeforeReduction = null,
-            )
+            val answered =
+                it.copy(
+                    sets = updatedSets,
+                    isStagnating = false,
+                    resetWeight = null,
+                    resetReps = null,
+                )
+            if (item.resetWeight == null) {
+                answered
+            } else {
+                answered.copy(
+                    rationale = ProgressionRationale.HoldAndAddRep,
+                    rationaleBeforeReduction = null,
+                )
+            }
         }
     }
 
@@ -497,6 +510,7 @@ class ActiveWorkoutController(
             it.copy(
                 isStagnating = false,
                 resetWeight = null,
+                resetReps = null,
                 rationale = ProgressionRationale.HoldAndAddRep,
             )
         }
@@ -548,6 +562,7 @@ class ActiveWorkoutController(
                     rationaleBeforeReduction = null,
                     isStagnating = fresh.isStagnating,
                     resetWeight = fresh.resetWeight,
+                    resetReps = fresh.resetReps,
                     previousSets = fresh.previousSets,
                     sets = updatedSets,
                 )
@@ -1340,6 +1355,7 @@ class ActiveWorkoutController(
                 rationale = suggestion?.rationale ?: ProgressionRationale.NoHistory,
                 isStagnating = suggestion?.isStagnating ?: false,
                 resetWeight = suggestion?.resetWeight,
+                resetReps = suggestion?.resetReps,
                 sets = rows,
                 previousSets = history.lastOrNull().orEmpty(),
             )

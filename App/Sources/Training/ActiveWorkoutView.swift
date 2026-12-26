@@ -768,31 +768,23 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(.secondaryText)
             }
 
-            if let resetWeight = item.stagnationResetWeight, !item.stagnationHandled {
-                let formattedReset = AppFormatting.formatWeight(
-                    resetWeight,
-                    kind: variant?.weightKind ?? .absolute,
-                    unit: weightUnit
-                )
+            if let reset = resetText(for: item, kind: variant?.weightKind ?? .absolute),
+                !item.stagnationHandled
+            {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill")
-                        Text(
-                            String(
-                                appLocalized:
-                                    "Reset to \(formattedReset) is optional and applies only after you confirm."
-                            )
-                        )
-                        .font(.footnote.weight(.medium))
+                        Text(reset.explanation)
+                            .font(.footnote.weight(.medium))
                     }
                     .foregroundStyle(AppTheme.warningText(for: colorScheme))
                     if dynamicTypeSize.isAccessibilitySize {
                         VStack(spacing: 8) {
-                            stagnationButtons(formattedReset: formattedReset, index: index)
+                            stagnationButtons(formattedReset: reset.value, index: index)
                         }
                     } else {
                         HStack(spacing: 8) {
-                            stagnationButtons(formattedReset: formattedReset, index: index)
+                            stagnationButtons(formattedReset: reset.value, index: index)
                         }
                     }
                 }
@@ -916,6 +908,28 @@ struct ActiveWorkoutView: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint(String(appLocalized: "Opens exercise and machine details"))
+    }
+
+    /// Names the repetitions of a reset at the same weight, otherwise the lower weight.
+    private func resetText(
+        for item: ActiveExerciseItem,
+        kind: WeightKind
+    ) -> (value: String, explanation: String)? {
+        if let resetReps = item.stagnationResetReps {
+            let list = resetReps.map(String.init).joined(separator: ", ")
+            let reps = String(appLocalized: "\(list) reps")
+            let explanation = String(
+                appLocalized:
+                    "Reset to \(reps) at the same weight is optional and applies only after you confirm."
+            )
+            return (reps, explanation)
+        }
+        guard let resetWeight = item.stagnationResetWeight else { return nil }
+        let weight = AppFormatting.formatWeight(resetWeight, kind: kind, unit: weightUnit)
+        let explanation = String(
+            appLocalized: "Reset to \(weight) is optional and applies only after you confirm."
+        )
+        return (weight, explanation)
     }
 
     @ViewBuilder

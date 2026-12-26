@@ -67,9 +67,14 @@ data class ActiveExerciseItem(
     val rationaleBeforeReduction: ProgressionRationale? = null,
     val isStagnating: Boolean = false,
     val resetWeight: Double? = null,
+    /** Repetitions per working set for a reset at the same weight, instead of [resetWeight]. */
+    val resetReps: List<Int>? = null,
     val sets: List<ActiveSetRow> = emptyList(),
     val previousSets: List<WorkoutSet> = emptyList(),
 ) : SupersetMember<ActiveExerciseItem> {
+    val suggestsReset: Boolean
+        get() = resetWeight != null || resetReps != null
+
     val hasLoggedSets: Boolean
         get() = sets.any { it.isCompleted }
 

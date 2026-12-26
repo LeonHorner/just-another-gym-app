@@ -7,7 +7,8 @@
     "steps": "With 'weightStep', the next and previous weight are one step up or down. With 'availableWeights', they are the neighboring entries of the sorted list.",
     "targetReps": "Target repetitions per planned working set of the next session. Omitted where the case does not define them.",
     "stagnation": "A variant stagnates when its last three sessions have the same working weight and no working set in the second or third session has more repetitions than the same set in the first of the three.",
-    "reset": "The reset weight is 90 % of the working weight, rounded to the nearest step or available weight; exact ties round down."
+    "reset": "The reset weight is 90 % of the working weight, rounded to the nearest step or available weight; exact ties round down.",
+    "resetReps": "Repetitions per planned working set of a repetition reset at the same weight, which replaces the weight reset. Offered once per working weight, for a range at least two wide, when all sets are at the working weight, no set misses more repetitions to the upper end than the reset takes off, and together they miss at most one per set. It takes two repetitions off every set, or one if the range is less than four wide. The next session is that reset if no set has more repetitions than before and the total is lower by at least one per set; the three sessions are then counted from there."
   },
   "cases": [
     {
@@ -172,6 +173,549 @@
         ] }
       ],
       "expected": { "action": "hold", "workingWeight": 60, "stagnation": true, "resetWeight": 55 }
+    },
+    {
+      "id": "stagnation-near-max-resets-repetitions",
+      "rule": 6,
+      "description": "Close to the upper end the reset keeps the weight and takes two repetitions off every set.",
+      "variant": { "weightKind": "absolute", "weightStep": 5 },
+      "repRange": { "min": 10, "max": 15 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "targetReps": [15, 15, 14], "stagnation": true, "resetReps": [13, 13, 11], "resetWeight": null }
+    },
+    {
+      "id": "stagnation-near-max-in-lower-range",
+      "rule": 6,
+      "description": "The same in a range of low repetitions that is at least four wide.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 6, "max": 10 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 80, "reps": 10 },
+          { "type": "working", "weight": 80, "reps": 9 },
+          { "type": "working", "weight": 80, "reps": 9 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 80, "reps": 10 },
+          { "type": "working", "weight": 80, "reps": 9 },
+          { "type": "working", "weight": 80, "reps": 9 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 80, "reps": 10 },
+          { "type": "working", "weight": 80, "reps": 9 },
+          { "type": "working", "weight": 80, "reps": 9 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 80, "targetReps": [10, 10, 10], "stagnation": true, "resetReps": [8, 7, 7], "resetWeight": null }
+    },
+    {
+      "id": "stagnation-near-max-in-narrow-range",
+      "rule": 6,
+      "description": "In a range less than four wide the reset takes one repetition off every set.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 3, "max": 5 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 100, "reps": 5 },
+          { "type": "working", "weight": 100, "reps": 5 },
+          { "type": "working", "weight": 100, "reps": 4 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 100, "reps": 5 },
+          { "type": "working", "weight": 100, "reps": 5 },
+          { "type": "working", "weight": 100, "reps": 4 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 100, "reps": 5 },
+          { "type": "working", "weight": 100, "reps": 5 },
+          { "type": "working", "weight": 100, "reps": 4 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 100, "targetReps": [5, 5, 5], "stagnation": true, "resetReps": [4, 4, 3], "resetWeight": null }
+    },
+    {
+      "id": "stagnation-near-max-bodyweight",
+      "rule": 6,
+      "description": "Without a weight a repetition reset is still possible.",
+      "variant": { "weightKind": "bodyweight" },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "reps": 12 },
+          { "type": "working", "reps": 11 }
+        ] },
+        { "sets": [
+          { "type": "working", "reps": 12 },
+          { "type": "working", "reps": 11 }
+        ] },
+        { "sets": [
+          { "type": "working", "reps": 12 },
+          { "type": "working", "reps": 11 }
+        ] }
+      ],
+      "expected": { "action": "hold", "stagnation": true, "resetReps": [10, 9], "resetWeight": null }
+    },
+    {
+      "id": "stagnation-far-from-max-resets-weight",
+      "rule": 6,
+      "description": "More than one missing repetition per set on average is not close to the upper end.",
+      "variant": { "weightKind": "absolute", "weightStep": 5 },
+      "repRange": { "min": 10, "max": 15 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 13 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 13 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 13 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "stagnation": true, "resetReps": null, "resetWeight": 55 }
+    },
+    {
+      "id": "stagnation-one-set-far-from-max-resets-weight",
+      "rule": 6,
+      "description": "Every set has to be close to the upper end, not only the average.",
+      "variant": { "weightKind": "absolute", "weightStep": 5 },
+      "repRange": { "min": 10, "max": 15 },
+      "plannedSets": 4,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 11 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 11 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 11 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "stagnation": true, "resetReps": null, "resetWeight": 55 }
+    },
+    {
+      "id": "stagnation-near-max-with-lighter-set-resets-weight",
+      "rule": 6,
+      "description": "Sets below the working weight are not close to an increase.",
+      "variant": { "weightKind": "absolute", "weightStep": 5 },
+      "repRange": { "min": 10, "max": 15 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 55, "reps": 15 },
+          { "type": "working", "weight": 55, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 55, "reps": 15 },
+          { "type": "working", "weight": 55, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 55, "reps": 15 },
+          { "type": "working", "weight": 55, "reps": 13 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "stagnation": true, "resetReps": null, "resetWeight": 55 }
+    },
+    {
+      "id": "stagnation-fixed-repetitions-reset-weight",
+      "rule": 6,
+      "description": "A single target repetition leaves no room for fewer repetitions.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 5, "max": 5 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 5 },
+          { "type": "working", "weight": 60, "reps": 5 },
+          { "type": "working", "weight": 60, "reps": 4 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 5 },
+          { "type": "working", "weight": 60, "reps": 5 },
+          { "type": "working", "weight": 60, "reps": 4 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 5 },
+          { "type": "working", "weight": 60, "reps": 5 },
+          { "type": "working", "weight": 60, "reps": 4 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "stagnation": true, "resetReps": null, "resetWeight": 55 }
+    },
+    {
+      "id": "no-stagnation-after-repetition-reset",
+      "rule": 6,
+      "description": "A repetition reset starts the count of three sessions again.",
+      "variant": { "weightKind": "absolute", "weightStep": 5 },
+      "repRange": { "min": 10, "max": 15 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 13 },
+          { "type": "working", "weight": 60, "reps": 13 },
+          { "type": "working", "weight": 60, "reps": 11 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "targetReps": [14, 14, 12], "stagnation": false }
+    },
+    {
+      "id": "stagnation-after-repetition-reset-resets-weight",
+      "rule": 6,
+      "description": "Without progress again after a repetition reset at the same weight, the weight is reset.",
+      "variant": { "weightKind": "absolute", "weightStep": 5 },
+      "repRange": { "min": 10, "max": 15 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 13 },
+          { "type": "working", "weight": 60, "reps": 13 },
+          { "type": "working", "weight": 60, "reps": 11 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 12 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "stagnation": true, "resetReps": null, "resetWeight": 55 }
+    },
+    {
+      "id": "stagnation-declining-sessions-stay-flagged",
+      "rule": 6,
+      "description": "Fewer repetitions that no repetition reset explains do not restart the count.",
+      "variant": { "weightKind": "absolute", "weightStep": 5 },
+      "repRange": { "min": 10, "max": 15 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 13 },
+          { "type": "working", "weight": 60, "reps": 12 },
+          { "type": "working", "weight": 60, "reps": 11 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 13 },
+          { "type": "working", "weight": 60, "reps": 12 },
+          { "type": "working", "weight": 60, "reps": 11 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 13 },
+          { "type": "working", "weight": 60, "reps": 12 },
+          { "type": "working", "weight": 60, "reps": 11 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 11 },
+          { "type": "working", "weight": 60, "reps": 11 },
+          { "type": "working", "weight": 60, "reps": 10 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "stagnation": true, "resetReps": null, "resetWeight": 55 }
+    },
+    {
+      "id": "stagnation-one-missing-repetition-per-set-resets-repetitions",
+      "rule": 6,
+      "description": "One missing repetition per set on average is still close to the upper end.",
+      "variant": { "weightKind": "absolute", "weightStep": 5 },
+      "repRange": { "min": 10, "max": 15 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 14 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 14 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 14 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "targetReps": [15, 15, 15], "stagnation": true, "resetReps": [12, 12, 12], "resetWeight": null }
+    },
+    {
+      "id": "stagnation-over-one-missing-repetition-per-set-resets-weight",
+      "rule": 6,
+      "description": "One repetition more in total is no longer close.",
+      "variant": { "weightKind": "absolute", "weightStep": 5 },
+      "repRange": { "min": 10, "max": 15 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "stagnation": true, "resetReps": null, "resetWeight": 55 }
+    },
+    {
+      "id": "stagnation-set-missing-three-repetitions-resets-weight",
+      "rule": 6,
+      "description": "A set that misses more than the reset takes off is not close, even with a low total.",
+      "variant": { "weightKind": "absolute", "weightStep": 5 },
+      "repRange": { "min": 10, "max": 15 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 12 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 12 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 12 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "stagnation": true, "resetReps": null, "resetWeight": 55 }
+    },
+    {
+      "id": "stagnation-near-max-in-range-of-three",
+      "rule": 6,
+      "description": "A range three wide still counts as narrow.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 11 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 11 },
+          { "type": "working", "weight": 60, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 10 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 11 },
+          { "type": "working", "weight": 60, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 10 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 11 },
+          { "type": "working", "weight": 60, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 10 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "targetReps": [11, 11, 11], "stagnation": true, "resetReps": [10, 9, 9], "resetWeight": null }
+    },
+    {
+      "id": "stagnation-range-of-one-resets-weight",
+      "rule": 6,
+      "description": "A range only one wide leaves no room for fewer repetitions.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 5, "max": 6 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 6 },
+          { "type": "working", "weight": 60, "reps": 6 },
+          { "type": "working", "weight": 60, "reps": 5 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 6 },
+          { "type": "working", "weight": 60, "reps": 6 },
+          { "type": "working", "weight": 60, "reps": 5 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 6 },
+          { "type": "working", "weight": 60, "reps": 6 },
+          { "type": "working", "weight": 60, "reps": 5 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "stagnation": true, "resetReps": null, "resetWeight": 55 }
+    },
+    {
+      "id": "no-stagnation-after-smallest-repetition-reset",
+      "rule": 6,
+      "description": "One repetition less per set in total is enough to count as a repetition reset.",
+      "variant": { "weightKind": "absolute", "weightStep": 5 },
+      "repRange": { "min": 10, "max": 15 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 12 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "targetReps": [15, 15, 13], "stagnation": false }
+    },
+    {
+      "id": "stagnation-after-smaller-drop-stays-flagged",
+      "rule": 6,
+      "description": "A smaller drop is an ordinary session and does not restart the count.",
+      "variant": { "weightKind": "absolute", "weightStep": 5 },
+      "repRange": { "min": 10, "max": 15 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 14 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "stagnation": true, "resetReps": null, "resetWeight": 55 }
+    },
+    {
+      "id": "no-stagnation-after-repetition-reset-with-fewer-sets",
+      "rule": 6,
+      "description": "Only sets done in both sessions are compared for a repetition reset.",
+      "variant": { "weightKind": "absolute", "weightStep": 5 },
+      "repRange": { "min": 10, "max": 15 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 13 },
+          { "type": "working", "weight": 60, "reps": 13 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "targetReps": [14, 14], "stagnation": false }
     },
     {
       "id": "stagnation-reset-at-least-one-step",

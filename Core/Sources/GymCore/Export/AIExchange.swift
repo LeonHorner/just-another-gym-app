@@ -321,7 +321,7 @@ public enum AIExporter {
             "- If the first working set falls below repMin: decrease one step next session."
         )
         lines.append(
-            "- Three flat sessions at the same load flag stagnation (manual reset decision only)."
+            "- Three flat sessions at the same load flag stagnation (manual reset decision only): fewer reps at the same load if all sets are close to repMax, otherwise about 90 % of the load."
         )
         lines.append("")
         lines.append("## Weight Unit")
