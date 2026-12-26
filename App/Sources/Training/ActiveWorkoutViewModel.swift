@@ -1247,7 +1247,7 @@ final class ActiveWorkoutViewModel {
     /// The next open set in the order of the workout, starting with the exercise that is being continued.
     private func activeLiveActivityTarget() -> (exerciseIndex: Int, setIndex: Int)? {
         let start = exercises.firstIndex { $0.id == continuedExerciseId } ?? 0
-        let order = (exercises.indices.suffix(from: start) + exercises.indices.prefix(upTo: start))
+        let order = exercises.indices.map { (start + $0) % exercises.count }
             .filter { !exercises[$0].isSkipped && exercises[$0].nextUnloggedSetIndex != nil }
         // Warm-ups that were left open come last.
         let target =
