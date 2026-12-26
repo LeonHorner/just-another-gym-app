@@ -192,7 +192,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   logged" popup is shown because the completed row provides direct visual
   feedback.
 - Tapping any weight, repetition or RIR cell opens a slide-up input overlay
-  with a numeric keypad, steppers and quick-pick pills. "Confirm & check off"
+  with a numeric keypad, steppers and quick-pick pills. The repetition pills of
+  a working set cover its target range. "Confirm & check off"
   appears in the overlay only for the next unlogged set; editing later or
   already logged sets shows only "Done". Typing replaces the shown value. A set
   is only logged with a weight (0 is allowed) and at least one repetition, and a
