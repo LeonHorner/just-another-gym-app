@@ -200,7 +200,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   derived from the working weight (for example 60 % × 8, further sets
   75 % × 5). The trash icon below the sets
   deletes the last open working set, never a logged one. Any set (warm-up or
-  working) can be deleted in its input. Both show an undo banner.
+  working) can be deleted in its input. Both show an undo banner. A deleted set
+  does not come back when the variant or the exercise is changed afterwards.
 - Day overview (`List`) with all exercises in the session; reorder by drag and
   drop, choose "next" when a machine is taken, add an extra exercise, or
   substitute, skip or remove one. Exercises can also be reordered in the strip

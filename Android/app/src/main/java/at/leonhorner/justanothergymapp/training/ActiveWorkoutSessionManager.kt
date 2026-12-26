@@ -151,6 +151,14 @@ class ActiveWorkoutSessionManager(
         persistDraft()
     }
 
+    /** Updates the texts of the running workout that were written in the previous app language. */
+    fun applyLanguageChange(freeWorkoutTitle: String) {
+        val controller = _activeController.value ?: return
+        controller.applyLanguageChange(freeWorkoutTitle)
+        persistDraft()
+        syncNotificationNow()
+    }
+
     fun syncNotificationNow() {
         val controller = _activeController.value ?: return
         val timerSnap = restTimer.snapshot.value
