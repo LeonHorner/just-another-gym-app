@@ -21,6 +21,7 @@ import at.leonhorner.justanothergymapp.core.model.workingSetHistory
 import at.leonhorner.justanothergymapp.core.model.workoutExercises
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
+import at.leonhorner.justanothergymapp.core.progression.trainingBreak
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import java.time.Duration
@@ -47,6 +48,11 @@ data class ActiveWorkoutState(
     val continuedExerciseId: UUID? = null,
     val undoDeletedSet: DeletedSetUndo? = null,
     val undoRemovedExercise: RemovedExerciseUndo? = null,
+    /**
+     * Asks once at the start how to continue after a break. Not part of the draft, because every
+     * exercise keeps its own suggestion.
+     */
+    val showsBreakNotice: Boolean = false,
     val stateRevision: Int = 0,
 ) {
     val isFreeWorkout: Boolean
@@ -533,7 +539,7 @@ class ActiveWorkoutController(
                     resetWeight = null,
                     resetReps = null,
                 )
-            if (item.resetWeight == null) {
+            if (item.resetWeight == null || item.breakWeeks != null) {
                 answered
             } else {
                 answered.copy(
@@ -550,9 +556,30 @@ class ActiveWorkoutController(
                 isStagnating = false,
                 resetWeight = null,
                 resetReps = null,
-                rationale = ProgressionRationale.HoldAndAddRep,
+                rationale =
+                    if (it.breakWeeks != null) it.rationale else ProgressionRationale.HoldAndAddRep,
             )
         }
+    }
+
+    fun applyAllBreakWeights() {
+        openBreakIndices().forEach(::applyManualStagnationReset)
+        dismissBreakNotice()
+    }
+
+    fun keepAllWeightsAfterBreak() {
+        openBreakIndices().forEach(::dismissStagnation)
+        dismissBreakNotice()
+    }
+
+    /** Leaves the decision to the suggestion of each exercise. */
+    fun dismissBreakNotice() {
+        _state.value = _state.value.copy(showsBreakNotice = false)
+    }
+
+    private fun openBreakIndices(): List<Int> {
+        val exercises = _state.value.exercises
+        return exercises.indices.filter { exercises[it].hasOpenBreakWeight }
     }
 
     /**
@@ -1186,6 +1213,7 @@ class ActiveWorkoutController(
                         gymId = gymId,
                         startedAt = store.now(),
                         exercises = items,
+                        showsBreakNotice = items.any { it.hasOpenBreakWeight },
                     ),
                 now = store.now,
             )
@@ -1270,7 +1298,19 @@ class ActiveWorkoutController(
                 variant
                     ?.takeIf { suggestsWeights }
                     ?.let {
-                        ProgressionEngine.suggestNextSession(it, repRange, setsCount, history, unit)
+                        ProgressionEngine.suggestNextSession(
+                            it,
+                            repRange,
+                            setsCount,
+                            history,
+                            unit,
+                            snapshot.sessions.trainingBreak(
+                                exerciseId,
+                                snapshot.exercises,
+                                snapshot.variants,
+                                store.now(),
+                            ),
+                        )
                     }
             val lastSession =
                 variant

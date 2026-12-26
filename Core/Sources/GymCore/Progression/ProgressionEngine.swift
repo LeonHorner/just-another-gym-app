@@ -15,6 +15,7 @@ public enum ProgressionRationale: Codable, Sendable, Equatable {
     case holdAndAddRep
     case firstSetBelowMin
     case stagnationDetected(sessionsWithoutProgress: Int)
+    case afterBreak(weeks: Int)
     case inSessionReduction(repMin: Int)
 }
 
@@ -84,11 +85,13 @@ public enum ProgressionEngine {
 
     /// Computes the suggested weight and per-set repetition targets for the next session.
     /// - Parameter history: Logged sessions of the **same variant**, ordered oldest first.
+    /// - Parameter trainingBreak: Time since the exercise was last done; `nil` ignores breaks.
     public static func suggestNextSession(
         variant: Variant,
         repRange: RepRange,
         plannedSets: Int,
-        history: [[WorkoutSet]]
+        history: [[WorkoutSet]],
+        trainingBreak: TrainingBreak? = nil
     ) -> ProgressionSuggestion {
         let workingSessions: [[WorkoutSet]] = history.compactMap { session in
             let working = session.filter { $0.type == .working }
@@ -111,6 +114,16 @@ public enum ProgressionEngine {
         let firstSet = lastWorkingSets[0]
         let lastWorkingWeight = firstSet.weight
         let firstReps = firstSet.reps ?? repRange.min
+
+        if let trainingBreak, trainingBreak.pausesProgress {
+            return suggestAfterBreak(
+                variant: variant,
+                repRange: repRange,
+                plannedSets: plannedSets,
+                lastWorkingSets: lastWorkingSets,
+                trainingBreak: trainingBreak
+            )
+        }
 
         let stagnation = detectStagnation(in: workingSessions, repRange: repRange)
         let isStagnating = stagnation != nil
@@ -193,6 +206,54 @@ public enum ProgressionEngine {
             rationale: isStagnating
                 ? .stagnationDetected(sessionsWithoutProgress: stagnationSessionCount)
                 : .holdAndAddRep
+        )
+    }
+
+    /// Rule 8: after a break the last session is repeated without an increase. Only rule 5 still lowers the weight.
+    /// After a longer one a lighter weight is suggested as a reset.
+    private static func suggestAfterBreak(
+        variant: Variant,
+        repRange: RepRange,
+        plannedSets: Int,
+        lastWorkingSets: [WorkoutSet],
+        trainingBreak: TrainingBreak
+    ) -> ProgressionSuggestion {
+        let lastWeight = lastWorkingSets[0].weight
+        let isBelowMin = (lastWorkingSets[0].reps ?? repRange.min) < repRange.min
+        var workingWeight = lastWeight.map(WeightMath.normalized)
+        if isBelowMin, let lastWeight,
+            let lowered = WeightMath.previousLoadWeight(
+                from: lastWeight,
+                kind: variant.weightKind,
+                step: variant.weightStep,
+                availableWeights: variant.availableWeights
+            )
+        {
+            workingWeight = lowered
+        }
+        var resetWeight: Double?
+        if let reduction = trainingBreak.weightReduction, let workingWeight,
+            let lighter = computeResetWeight(
+                from: lastWeight,
+                variant: variant,
+                reduction: reduction
+            ),
+            isUsableReset(lighter, from: workingWeight, kind: variant.weightKind)
+        {
+            resetWeight = lighter
+        }
+        let targetReps = (0..<max(0, plannedSets)).map { index -> Int in
+            guard !isBelowMin, index < lastWorkingSets.count,
+                let lastReps = lastWorkingSets[index].reps
+            else { return repRange.min }
+            return min(lastReps, repRange.max)
+        }
+        return ProgressionSuggestion(
+            action: isBelowMin ? .decrease : .hold,
+            workingWeight: workingWeight,
+            targetReps: targetReps,
+            resetWeight: resetWeight,
+            rationale: .afterBreak(weeks: trainingBreak.exerciseWeeks)
         )
     }
 
@@ -301,12 +362,15 @@ public enum ProgressionEngine {
         return reps.map { $0 - step }
     }
 
-    /// Computes a reset load (~90 % for absolute/added, ~110 % assistance for assisted), rounded with ties down
+    /// Computes a reset load that is lighter by `reduction` (more assistance for assisted), rounded with ties down
     /// and at least one step lighter than the working weight. Returns `nil` if there is no lighter load.
-    public static func computeResetWeight(from workingWeight: Double?, variant: Variant) -> Double?
-    {
+    public static func computeResetWeight(
+        from workingWeight: Double?,
+        variant: Variant,
+        reduction: Double = 0.1
+    ) -> Double? {
         guard variant.weightKind != .bodyweight, let workingWeight else { return nil }
-        let factor = variant.weightKind == .assisted ? 1.1 : 0.9
+        let factor = variant.weightKind == .assisted ? 1 + reduction : 1 - reduction
         let rounded = WeightMath.roundToNearest(
             target: workingWeight * factor,
             step: variant.weightStep,

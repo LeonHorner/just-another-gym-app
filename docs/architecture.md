@@ -363,3 +363,12 @@ Dated entries; newest last. Each states the decision and its rationale.
   needs no new database schema and also works for sessions logged before. The
   statistics take the range from the active plan; without one they show the weight
   reset.
+- **2026-12-26 — Suggestions take breaks into account.** Strength is largely kept for
+  about three weeks without training and declines afterwards, so an increase right
+  after a break is too much and a lighter start is only useful later. The limits are
+  estimates. Two weeks exactly are no break, because a plan with four days and two
+  workouts per week repeats every day after 14 days and would otherwise never
+  progress. The time since the primary muscles were trained decides about the lighter
+  weight, so changing the plan or replacing an exercise does not lower it. Weights are
+  not converted between exercises, because that would be a guess. `trainingBreak` in
+  both cores works out the days, and the engine stays free of dates.

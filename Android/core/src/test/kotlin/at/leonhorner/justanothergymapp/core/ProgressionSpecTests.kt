@@ -7,6 +7,7 @@ import at.leonhorner.justanothergymapp.core.model.WeightMath
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.progression.ProgressionAction
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
+import at.leonhorner.justanothergymapp.core.progression.TrainingBreak
 import java.io.File
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -35,6 +36,8 @@ private data class ProgressionCasesDocument(
         val max: Int,
     )
 
+    @Serializable data class BreakSpec(val exerciseDays: Int, val muscleDays: Int)
+
     @Serializable data class SessionSpec(val sets: List<WorkoutSet>)
 
     @Serializable
@@ -56,6 +59,7 @@ private data class ProgressionCasesDocument(
         val variant: VariantSpec,
         val repRange: RepRangeSpec,
         val plannedSets: Int,
+        val trainingBreak: BreakSpec? = null,
         val history: List<SessionSpec>,
         val currentSession: SessionSpec? = null,
         val expected: ExpectedSpec,
@@ -94,7 +98,7 @@ class ProgressionSpecTests {
             assertTrue(c.description.isNotBlank(), "Case description must not be blank for ${c.id}")
         }
         val coveredRules = document.cases.map { it.rule }.toSet()
-        for (rule in 1..7) {
+        for (rule in 1..8) {
             assertTrue(rule in coveredRules, "Rule $rule must have at least one normative case")
         }
     }
@@ -141,6 +145,10 @@ class ProgressionSpecTests {
                     repRange = repRange,
                     plannedSets = testCase.plannedSets,
                     history = testCase.history.map { it.sets },
+                    trainingBreak =
+                        testCase.trainingBreak?.let {
+                            TrainingBreak(it.exerciseDays, it.muscleDays)
+                        },
                 )
 
             testCase.expected.action?.let { expected ->
@@ -170,8 +178,9 @@ class ProgressionSpecTests {
                     "Case '${testCase.id}' stagnation mismatch",
                 )
             }
-            // Stagnating cases always state the reset; null means that none is suggested.
-            if (testCase.expected.stagnation == true) {
+            // Stagnating cases and breaks always state the reset; null means that none is
+            // suggested.
+            if (testCase.expected.stagnation == true || testCase.trainingBreak != null) {
                 assertEquals(
                     testCase.expected.resetWeight,
                     suggestion.resetWeight,

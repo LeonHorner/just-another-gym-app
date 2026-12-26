@@ -292,6 +292,11 @@ enum AppFormatting {
             )
         case .stagnationDetected(let count):
             return String(appLocalized: "No progress for \(count) sessions.")
+        case .afterBreak(let weeks):
+            return String(
+                appLocalized:
+                    "Last done \(weeks) weeks ago: same reps as last time, no increase yet."
+            )
         case .inSessionReduction(let repMin):
             return String(
                 appLocalized: "Below \(repMin) reps — lighter weight suggested for remaining sets."

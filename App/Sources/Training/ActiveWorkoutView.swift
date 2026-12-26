@@ -190,6 +190,9 @@ struct ActiveWorkoutView: View {
                     }
                 )
             }
+            .sheet(isPresented: $viewModel.showsBreakNotice) {
+                BreakNoticeSheet(viewModel: viewModel)
+            }
             .sheet(isPresented: $showExerciseDetails) {
                 if let index = validCurrentIndex {
                     ActiveExerciseDetailSheet(viewModel: viewModel, exerciseIndex: index)
@@ -780,11 +783,11 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(AppTheme.warningText(for: colorScheme))
                     if dynamicTypeSize.isAccessibilitySize {
                         VStack(spacing: 8) {
-                            stagnationButtons(formattedReset: reset.value, index: index)
+                            stagnationButtons(action: reset.action, index: index)
                         }
                     } else {
                         HStack(spacing: 8) {
-                            stagnationButtons(formattedReset: reset.value, index: index)
+                            stagnationButtons(action: reset.action, index: index)
                         }
                     }
                 }
@@ -914,7 +917,7 @@ struct ActiveWorkoutView: View {
     private func resetText(
         for item: ActiveExerciseItem,
         kind: WeightKind
-    ) -> (value: String, explanation: String)? {
+    ) -> (action: String, explanation: String)? {
         if let resetReps = item.stagnationResetReps {
             let list = resetReps.map(String.init).joined(separator: ", ")
             let reps = String(appLocalized: "\(list) reps")
@@ -922,22 +925,29 @@ struct ActiveWorkoutView: View {
                 appLocalized:
                     "Reset to \(reps) at the same weight is optional and applies only after you confirm."
             )
-            return (reps, explanation)
+            return (String(appLocalized: "Reset to \(reps)"), explanation)
         }
         guard let resetWeight = item.stagnationResetWeight else { return nil }
         let weight = AppFormatting.formatWeight(resetWeight, kind: kind, unit: weightUnit)
+        if item.breakWeeks != nil {
+            let explanation = String(
+                appLocalized:
+                    "After this break, \(weight) with the same reps is an easier start. It applies only after you confirm."
+            )
+            return (String(appLocalized: "Start with \(weight)"), explanation)
+        }
         let explanation = String(
             appLocalized: "Reset to \(weight) is optional and applies only after you confirm."
         )
-        return (weight, explanation)
+        return (String(appLocalized: "Reset to \(weight)"), explanation)
     }
 
     @ViewBuilder
-    private func stagnationButtons(formattedReset: String, index: Int) -> some View {
+    private func stagnationButtons(action: String, index: Int) -> some View {
         Button {
             viewModel.applyStagnationReset(exerciseIndex: index)
         } label: {
-            Text(String(appLocalized: "Reset to \(formattedReset)"))
+            Text(action)
                 .font(.caption.weight(.bold))
                 .frame(maxWidth: .infinity, minHeight: 44)
         }

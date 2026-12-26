@@ -330,6 +330,19 @@ history.
    by at least one per set.
 7. No history → no suggestion; the user enters the starting weight. Each
    logged working set then pre-fills its weight in the remaining open sets.
+8. Break: more than two weeks since the exercise was last done, in any variant and
+   on any day → the last session is repeated without an increase. Only rule 5 still
+   lowers the weight, and rule 6 does not apply. If other exercises have not trained
+   its primary muscles for more than three weeks either, a weight about 10 % lower
+   is suggested, after more than six weeks about 20 %, rounded like a reset. It
+   applies only after confirmation. An exercise without primary muscles counts on
+   its own.
+
+A workout of the plan that starts with such a lighter weight asks once: apply it to
+all exercises, decide for each exercise, or keep all weights. The question lists all
+exercises after a break. Deciding later, or closing the question, leaves the
+suggestion at each exercise, like a reset. Exercises added during a workout show it
+there as well.
 
 Suggestions can be turned off in the settings; they are on by default. Without
 them:
@@ -338,7 +351,7 @@ them:
   last session of its history. Sets the last session did not have repeat its last
   one. The values stay until the user changes them, also when another set is logged
   with different values. Rule 7 still applies without history.
-- The workout shows no reason, no reduction and no reset, and neither the Live
+- The workout shows no reason, no reduction, no reset and no question after a break, and neither the Live
   Activity nor the Android notification offers a suggestion. The statistics still
   show stagnation, but no suggested reset.
 - Added warm-up sets are still derived from the working weight.

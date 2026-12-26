@@ -21,6 +21,11 @@ private struct ProgressionCasesDocument: Decodable {
         let max: Int
     }
 
+    struct BreakSpec: Decodable {
+        let exerciseDays: Int
+        let muscleDays: Int
+    }
+
     struct SessionSpec: Decodable {
         let sets: [WorkoutSet]
     }
@@ -42,6 +47,7 @@ private struct ProgressionCasesDocument: Decodable {
         let variant: VariantSpec
         let repRange: RepRangeSpec
         let plannedSets: Int
+        let trainingBreak: BreakSpec?
         let history: [SessionSpec]
         let currentSession: SessionSpec?
         let expected: ExpectedSpec
@@ -94,7 +100,10 @@ struct ProgressionSpecTests {
                 variant: variant,
                 repRange: repRange,
                 plannedSets: testCase.plannedSets,
-                history: testCase.history.map(\.sets)
+                history: testCase.history.map(\.sets),
+                trainingBreak: testCase.trainingBreak.map {
+                    TrainingBreak(exerciseDays: $0.exerciseDays, muscleDays: $0.muscleDays)
+                }
             )
 
             if let expectedAction = testCase.expected.action {
@@ -122,8 +131,8 @@ struct ProgressionSpecTests {
                     "Case '\(testCase.id)' failed: expected stagnation \(expectedStagnation), got \(suggestion.isStagnating)"
                 )
             }
-            // Stagnating cases always state the reset; null means that none is suggested.
-            if testCase.expected.stagnation == true {
+            // Stagnating cases and breaks always state the reset; null means that none is suggested.
+            if testCase.expected.stagnation == true || testCase.trainingBreak != nil {
                 #expect(
                     suggestion.resetWeight == testCase.expected.resetWeight,
                     "Case '\(testCase.id)' failed: expected resetWeight \(String(describing: testCase.expected.resetWeight)), got \(String(describing: suggestion.resetWeight))"

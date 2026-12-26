@@ -645,7 +645,7 @@ fun ActiveWorkoutScreen(
                                 if (storeState.suggestsWeights) {
                                     Spacer(Modifier.height(8.dp))
                                     // The reset suggestion names the reason itself.
-                                    if (!item.isStagnating || !item.suggestsReset) {
+                                    if (!item.suggestsReset) {
                                         Text(
                                             text =
                                                 AppFormatting.rationaleText(
@@ -973,6 +973,10 @@ fun ActiveWorkoutScreen(
         )
     }
 
+    if (workout.showsBreakNotice) {
+        BreakNoticeSheet(controller = controller, snapshot = storeState.snapshot)
+    }
+
     if (showFinishSheet) {
         FinishWorkoutSheet(
             controller = controller,
@@ -1009,13 +1013,12 @@ private fun PrimaryWorkoutButton(icon: ImageVector, label: String, onClick: () -
 @Composable
 private fun resetText(item: ActiveExerciseItem, kind: WeightKind, unit: WeightUnit): String {
     val reps = item.resetReps
-    return if (reps != null) {
-        stringResource(R.string.workout_repetition_reset, reps.joinToString(", "))
-    } else {
-        stringResource(
-            R.string.workout_stagnation_reset,
-            AppFormatting.formatWeight(item.resetWeight, kind, unit),
-        )
+    val weight = AppFormatting.formatWeight(item.resetWeight, kind, unit)
+    val breakWeeks = item.breakWeeks
+    return when {
+        breakWeeks != null -> stringResource(R.string.workout_break_reset, breakWeeks, weight)
+        reps != null -> stringResource(R.string.workout_repetition_reset, reps.joinToString(", "))
+        else -> stringResource(R.string.workout_stagnation_reset, weight)
     }
 }
 

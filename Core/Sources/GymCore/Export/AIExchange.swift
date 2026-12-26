@@ -323,6 +323,9 @@ public enum AIExporter {
         lines.append(
             "- Three flat sessions at the same load flag stagnation (manual reset decision only): fewer reps at the same load if all sets are close to repMax, otherwise about 90 % of the load."
         )
+        lines.append(
+            "- After more than 2 weeks without an exercise: repeat the last session. If its primary muscles also rested for more than 3 weeks, a 10 % lighter load is offered (20 % after 6 weeks)."
+        )
         lines.append("")
         lines.append("## Weight Unit")
         lines.append(unit.rawValue)
