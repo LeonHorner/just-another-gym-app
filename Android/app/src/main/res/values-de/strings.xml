@@ -578,7 +578,7 @@
     <string name="health_workouts">Trainings schreiben</string>
     <string name="health_workouts_hint">Krafttraining mit Beginn, Dauer und Titel</string>
     <string name="health_calories">Geschätzte Kalorien mitschreiben</string>
-    <string name="health_calories_hint">Schätzung aus Dauer und Körpergewicht, nicht gemessen</string>
+    <string name="health_calories_hint">Schätzung aus Dauer, Sätzen und Körpergewicht, nicht gemessen</string>
     <string name="health_calories_no_weight">Trage zuerst dein Körpergewicht ein. Ohne es ist keine Schätzung möglich.</string>
     <string name="health_read_weight">Körpergewicht übernehmen</string>
     <string name="health_write_weight">Körpergewicht schreiben</string>

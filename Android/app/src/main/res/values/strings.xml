@@ -578,7 +578,7 @@
     <string name="health_workouts">Write workouts</string>
     <string name="health_workouts_hint">Strength training with start, duration and title</string>
     <string name="health_calories">Include estimated calories</string>
-    <string name="health_calories_hint">Estimated from duration and body weight, not measured</string>
+    <string name="health_calories_hint">Estimated from duration, sets and body weight, not measured</string>
     <string name="health_calories_no_weight">Log your body weight first. Without it nothing can be estimated.</string>
     <string name="health_read_weight">Read body weight</string>
     <string name="health_write_weight">Write body weight</string>

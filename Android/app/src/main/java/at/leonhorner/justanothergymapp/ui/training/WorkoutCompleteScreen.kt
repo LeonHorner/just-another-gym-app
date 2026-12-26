@@ -158,8 +158,7 @@ fun WorkoutCompleteScreen(
                 KeyFigures(summary, workout.weightUnit) {
                     if (LocalTracksBodyWeight.current) {
                         WorkoutEnergyLine(
-                            startedAt = workout.startedAt,
-                            durationSeconds = summary.durationSeconds,
+                            session = workout.session,
                             bodyWeights = state.snapshot.bodyWeights,
                             unit = state.weightUnit,
                             onLogWeight = { isLoggingWeight = true },
@@ -168,7 +167,7 @@ fun WorkoutCompleteScreen(
                 }
             }
             workout.planUpdate?.let { update ->
-                item { PlanUpdateCard(update, workout.startedAt, store) }
+                item { PlanUpdateCard(update, workout.session.startedAt, store) }
             }
             if (health != null) {
                 item { HealthExportNotice(health) }

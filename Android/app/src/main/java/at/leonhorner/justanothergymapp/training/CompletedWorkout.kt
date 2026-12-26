@@ -7,12 +7,11 @@ import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutSummary
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutSummaryEngine
-import java.time.Instant
 
 /** A saved workout whose result is shown before returning to the Training tab. */
 data class CompletedWorkout(
+    val session: WorkoutSession,
     val title: String,
-    val startedAt: Instant,
     val summary: WorkoutSummary,
     val weightUnit: WeightUnit,
     /** Changes the user can take over into the plan; null when the workout followed it. */
@@ -27,8 +26,8 @@ data class CompletedWorkout(
         ): CompletedWorkout {
             val unit = snapshot.weightUnitForGym(session.gymId)
             return CompletedWorkout(
+                session = session,
                 title = title,
-                startedAt = session.startedAt,
                 summary =
                     WorkoutSummaryEngine.summarize(
                         session,

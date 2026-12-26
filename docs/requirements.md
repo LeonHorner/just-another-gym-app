@@ -141,9 +141,12 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   - The week on the start screen has a row with the latest weight and its age.
     One tap logs a new weight. Days with a weight have the same dot as in the
     calendar.
-  - After a workout, the summary shows an estimate of the active calories. Without
-    a logged weight a small line offers to log one instead, and if the weight is
-    more than 30 days away from the workout, a small line names it.
+  - After a workout, the summary shows an estimate of the active calories. The
+    real duration counts, but at most four minutes per logged set over the whole
+    workout, warm-up sets included, so that waiting for a machine adds nothing.
+    A shorter workout is not topped up. Without a logged weight a small line offers
+    to log one instead, and if the weight is more than 30 days away from the
+    workout, a small line names it.
   - The training calendar marks days with a weight and lists them below the
     workouts of the selected day, where weights are added, changed and deleted.
     The calendar opens with today selected.
@@ -160,7 +163,7 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   - A workout is written as strength training with its title, start and end.
     Changing or deleting it later updates the record; workouts from before the
     opt-in are not added.
-  - Active calories are an estimate from duration and body weight, named as such
+  - Active calories are the same estimate as in the summary, named as such
     in the settings, and left out without a logged body weight.
   - Every record has a fixed id, so nothing is written twice. Weights that several
     apps recorded for the same minute are read once, and weights that were deleted

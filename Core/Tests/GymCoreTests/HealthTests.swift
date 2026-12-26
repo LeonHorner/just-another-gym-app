@@ -8,7 +8,16 @@ struct HealthTests {
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func makeSession(duration: Int?) -> WorkoutSession {
-        WorkoutSession(startedAt: start, durationSeconds: duration)
+        WorkoutSession(
+            startedAt: start,
+            durationSeconds: duration,
+            exercises: [
+                SessionExercise(
+                    variantId: UUID(),
+                    sets: Array(repeating: WorkoutSet(type: .working), count: 15)
+                )
+            ]
+        )
     }
 
     @Test("A workout keeps its record id, start, end and title")
@@ -49,9 +58,10 @@ struct HealthTests {
     @Test("Calories are only estimated when they are turned on and a body weight exists")
     func calories() {
         let weights = [BodyWeightEntry(measuredAt: start, weight: 80)]
-        func kilocalories(_ isOn: Bool, _ weights: [BodyWeightEntry]) -> Int? {
+        func kilocalories(_ isOn: Bool, _ weights: [BodyWeightEntry], duration: Int = 3600) -> Int?
+        {
             HealthWorkout(
-                session: makeSession(duration: 3600),
+                session: makeSession(duration: duration),
                 title: "",
                 estimatesCalories: isOn,
                 bodyWeights: weights
@@ -59,6 +69,7 @@ struct HealthTests {
             .activeKilocalories
         }
         #expect(kilocalories(true, weights) == 200)
+        #expect(kilocalories(true, weights, duration: 7200) == 200)
         #expect(kilocalories(true, []) == nil)
         #expect(kilocalories(false, weights) == nil)
     }

@@ -3,8 +3,8 @@ import SwiftUI
 
 /// A saved workout whose result is shown before returning to the Training tab.
 struct CompletedWorkout {
+    let session: WorkoutSession
     let title: String
-    let startedAt: Date
     let summary: WorkoutSummary
     let weightUnit: WeightUnit
     /// Changes the user can take over into the plan; nil when the workout followed it.
@@ -12,8 +12,8 @@ struct CompletedWorkout {
 
     @MainActor
     init(session: WorkoutSession, title: String, store: GymStore) {
+        self.session = session
         self.title = title
-        startedAt = session.startedAt
         planUpdate = store.planUpdate(for: session)
         weightUnit = store.weightUnit(forGym: session.gymId)
         summary = WorkoutSummaryEngine.summarize(
@@ -46,7 +46,7 @@ struct WorkoutCompleteView: View {
                 header
                 keyFigures
                 if let planUpdate = workout.planUpdate {
-                    PlanUpdateCard(update: planUpdate, workoutDate: workout.startedAt)
+                    PlanUpdateCard(update: planUpdate, workoutDate: workout.session.startedAt)
                 }
                 if let health, health.problem != nil, health.enabled.contains(.workouts) {
                     Text(
@@ -130,10 +130,7 @@ struct WorkoutCompleteView: View {
         return VStack(alignment: .leading, spacing: 12) {
             figures
             if tracksBodyWeight {
-                WorkoutEnergyLine(
-                    startedAt: workout.startedAt,
-                    durationSeconds: summary.durationSeconds
-                ) {
+                WorkoutEnergyLine(session: workout.session) {
                     isLoggingWeight = true
                 }
             }

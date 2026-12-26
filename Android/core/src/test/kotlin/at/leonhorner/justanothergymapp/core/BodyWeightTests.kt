@@ -6,9 +6,13 @@ import at.leonhorner.justanothergymapp.core.model.BodyWeightLog
 import at.leonhorner.justanothergymapp.core.model.BodyWeightPeriod
 import at.leonhorner.justanothergymapp.core.model.BodyWeightSource
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
+import at.leonhorner.justanothergymapp.core.model.SessionExercise
+import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WorkoutEnergyEstimate
 import at.leonhorner.justanothergymapp.core.model.WorkoutEnergyEstimator
+import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -62,7 +66,7 @@ class BodyWeightTests {
     fun anEstimateNamesABodyWeightThatIsMoreThanThirtyDaysAway(daysAgo: Long, isOutdated: Boolean) {
         val weight = entry(daysAgo, 80.0)
         fun estimate(vararg entries: BodyWeightEntry) =
-            WorkoutEnergyEstimator.estimate(now.minusSeconds(3600), 3600, entries.toList())
+            WorkoutEnergyEstimator.estimate(workout(0, 15), entries.toList())
 
         assertEquals(WorkoutEnergyEstimate(200, weight, isOutdated), estimate(weight))
         assertNull(estimate())
@@ -84,18 +88,50 @@ class BodyWeightTests {
         weight: Double,
         expected: Int,
     ) {
-        assertEquals(expected, WorkoutEnergyEstimator.activeKilocalories(seconds, weight))
+        assertEquals(expected, WorkoutEnergyEstimator.activeKilocalories(seconds, 15, weight))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "15, 1800, 100",
+        "15, 3240, 180",
+        "15, 3600, 200",
+        "15, 3960, 200",
+        "15, 36000, 200",
+        "1, 3600, 13",
+        "0, 3600,",
+    )
+    fun countsAtMostFourMinutesPerSetOverTheWholeWorkout(sets: Int, seconds: Int, expected: Int?) {
+        assertEquals(expected, WorkoutEnergyEstimator.activeKilocalories(seconds, sets, 80.0))
+    }
+
+    @Test
+    fun warmUpSetsAndTheSetsOfAllExercisesCountForTheLongestTime() {
+        val session = workout(warmUpSets = 1, workingSets = 2, exercises = 2)
+        val weights = listOf(entry(0, 80.0))
+        assertEquals(80, WorkoutEnergyEstimator.estimate(session, weights)?.kilocalories)
+    }
+
+    /** A workout of one hour that ends now. */
+    private fun workout(warmUpSets: Int, workingSets: Int, exercises: Int = 1): WorkoutSession {
+        val sets =
+            List(warmUpSets) { WorkoutSet(SetType.warmUp) } +
+                List(workingSets) { WorkoutSet(SetType.working) }
+        return WorkoutSession(
+            startedAt = now.minusSeconds(3600),
+            durationSeconds = 3600,
+            exercises = List(exercises) { SessionExercise(UUID.randomUUID(), sets = sets) },
+        )
     }
 
     @Test
     fun estimatesNothingWithoutUsableDurationOrBodyWeight() {
-        assertNull(WorkoutEnergyEstimator.activeKilocalories(null, 80.0))
-        assertNull(WorkoutEnergyEstimator.activeKilocalories(0, 80.0))
-        assertNull(WorkoutEnergyEstimator.activeKilocalories(-1, 80.0))
-        assertNull(WorkoutEnergyEstimator.activeKilocalories(3600, null))
-        assertNull(WorkoutEnergyEstimator.activeKilocalories(3600, 19.9))
-        assertNull(WorkoutEnergyEstimator.activeKilocalories(3600, 500.1))
-        assertNull(WorkoutEnergyEstimator.activeKilocalories(1, 20.0))
+        assertNull(WorkoutEnergyEstimator.activeKilocalories(null, 15, 80.0))
+        assertNull(WorkoutEnergyEstimator.activeKilocalories(0, 15, 80.0))
+        assertNull(WorkoutEnergyEstimator.activeKilocalories(-1, 15, 80.0))
+        assertNull(WorkoutEnergyEstimator.activeKilocalories(3600, 15, 19.9))
+        assertNull(WorkoutEnergyEstimator.activeKilocalories(3600, 15, 500.1))
+        assertNull(WorkoutEnergyEstimator.activeKilocalories(1, 15, 20.0))
     }
 
     @ParameterizedTest

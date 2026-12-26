@@ -1837,12 +1837,12 @@
         }
       }
     },
-    "Estimated from duration and body weight, not measured": {
+    "Estimated from duration, sets and body weight, not measured": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schätzung aus Dauer und Körpergewicht, nicht gemessen"
+            "value": "Schätzung aus Dauer, Sätzen und Körpergewicht, nicht gemessen"
           }
         }
       }

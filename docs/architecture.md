@@ -341,3 +341,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   asked. It is stored on the device next to the other settings of the app, on iOS in
   `UserDefaults`, so it needs no new database schema, and it is not part of the
   backup.
+- **2026-12-26 — Long breaks add no workout energy.** The estimate counts the
+  duration of the workout up to four minutes per logged set. The limit applies to
+  the whole workout, because single breaks are not stored, so a long break and
+  short ones balance out. Warm-up sets count, because they take time as well. The
+  summary and the health store use the same function. Workouts that were already
+  written to the health store keep their value until they are changed.

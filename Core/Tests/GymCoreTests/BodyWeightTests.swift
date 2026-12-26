@@ -59,8 +59,7 @@ struct BodyWeightTests {
         )
         func estimate(_ entries: [BodyWeightEntry]) -> WorkoutEnergyEstimate? {
             WorkoutEnergyEstimator.estimate(
-                startedAt: now.addingTimeInterval(-3600),
-                durationSeconds: 3600,
+                for: workout(warmUpSets: 0, workingSets: 15),
                 bodyWeights: entries
             )
         }
@@ -82,21 +81,65 @@ struct BodyWeightTests {
     )
     func calories(seconds: Int, weight: Double, expected: Int) {
         #expect(
-            WorkoutEnergyEstimator.activeKilocalories(durationSeconds: seconds, bodyWeight: weight)
-                == expected
+            WorkoutEnergyEstimator.activeKilocalories(
+                durationSeconds: seconds,
+                setCount: 15,
+                bodyWeight: weight
+            ) == expected
+        )
+    }
+
+    @Test(
+        "counts at most four minutes per set over the whole workout",
+        arguments: [
+            (15, 1800, 100), (15, 3240, 180), (15, 3600, 200), (15, 3960, 200), (15, 36_000, 200),
+            (1, 3600, 13), (0, 3600, nil),
+        ] as [(Int, Int, Int?)]
+    )
+    func longBreaks(sets: Int, seconds: Int, expected: Int?) {
+        #expect(
+            WorkoutEnergyEstimator.activeKilocalories(
+                durationSeconds: seconds,
+                setCount: sets,
+                bodyWeight: 80
+            ) == expected
+        )
+    }
+
+    @Test("warm-up sets and the sets of all exercises count for the longest time")
+    func countedSets() {
+        let weights = [BodyWeightEntry(measuredAt: now, weight: 80)]
+        let session = workout(warmUpSets: 1, workingSets: 2, exercises: 2)
+        #expect(
+            WorkoutEnergyEstimator.estimate(for: session, bodyWeights: weights)?.kilocalories == 80
+        )
+    }
+
+    /// A workout of one hour that ends now.
+    private func workout(warmUpSets: Int, workingSets: Int, exercises: Int = 1) -> WorkoutSession {
+        let sets =
+            Array(repeating: WorkoutSet(type: .warmUp), count: warmUpSets)
+            + Array(repeating: WorkoutSet(type: .working), count: workingSets)
+        return WorkoutSession(
+            startedAt: now.addingTimeInterval(-3600),
+            durationSeconds: 3600,
+            exercises: (0..<exercises).map { _ in SessionExercise(variantId: UUID(), sets: sets) }
         )
     }
 
     @Test(
         "estimates nothing without a usable duration or body weight",
         arguments: [
-            (nil, 80), (0, 80), (-1, 80), (3600, nil), (3600, 19.9), (3600, 500.1), (1, 20),
-        ] as [(Int?, Double?)]
+            (nil, 80), (0, 80), (-1, 80), (3600, 19.9), (3600, 500.1), (1, 20),
+        ] as [(Int?, Double)]
     )
-    func noCalories(seconds: Int?, weight: Double?) {
+    func noCalories(seconds: Int?, weight: Double) {
         #expect(
-            WorkoutEnergyEstimator.activeKilocalories(durationSeconds: seconds, bodyWeight: weight)
-                == nil
+            WorkoutEnergyEstimator.activeKilocalories(
+                durationSeconds: seconds,
+                setCount: 15,
+                bodyWeight: weight
+            ) == nil
         )
     }
 

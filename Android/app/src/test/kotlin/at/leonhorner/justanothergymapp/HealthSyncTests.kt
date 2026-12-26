@@ -5,7 +5,10 @@ import at.leonhorner.justanothergymapp.core.health.HealthRecordId
 import at.leonhorner.justanothergymapp.core.health.HealthWorkout
 import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.BodyWeightSource
+import at.leonhorner.justanothergymapp.core.model.SessionExercise
+import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.InMemoryPreferenceBackend
@@ -82,7 +85,17 @@ class HealthSyncTests {
         HealthSync(store, client, backend, CoroutineScope(Dispatchers.Unconfined)) { "Push" }
 
     private fun session(duration: Int = 3600) =
-        WorkoutSession(startedAt = now.minusSeconds(7200), durationSeconds = duration)
+        WorkoutSession(
+            startedAt = now.minusSeconds(7200),
+            durationSeconds = duration,
+            exercises =
+                listOf(
+                    SessionExercise(
+                        UUID.randomUUID(),
+                        sets = List(15) { WorkoutSet(SetType.working) },
+                    )
+                ),
+        )
 
     private fun bodyWeights() = store.state.value.snapshot.bodyWeights
 

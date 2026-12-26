@@ -1,7 +1,6 @@
 package at.leonhorner.justanothergymapp.core.health
 
 import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
-import at.leonhorner.justanothergymapp.core.model.BodyWeightLog
 import at.leonhorner.justanothergymapp.core.model.BodyWeightSource
 import at.leonhorner.justanothergymapp.core.model.WorkoutEnergyEstimator
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
@@ -34,18 +33,14 @@ data class HealthWorkout(
             bodyWeights: List<BodyWeightEntry>,
         ): HealthWorkout? {
             val duration = session.durationSeconds?.takeIf { it > 0 } ?: return null
-            val end = session.startedAt.plusSeconds(duration.toLong())
             return HealthWorkout(
                 recordId = HealthRecordId.workout(session.id),
                 title = title,
                 start = session.startedAt,
-                end = end,
+                end = session.startedAt.plusSeconds(duration.toLong()),
                 activeKilocalories =
                     if (estimatesCalories) {
-                        WorkoutEnergyEstimator.activeKilocalories(
-                            duration,
-                            BodyWeightLog.entryForWorkout(end, bodyWeights)?.weight,
-                        )
+                        WorkoutEnergyEstimator.estimate(session, bodyWeights)?.kilocalories
                     } else {
                         null
                     },
