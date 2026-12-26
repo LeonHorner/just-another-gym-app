@@ -274,9 +274,9 @@ class WorkoutNotificationService : Service() {
 
     private fun postFinishedAlert(title: String, target: String) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val text =
-            if (target.isNotBlank()) localized.getString(R.string.notif_rest_finished_body, target)
-            else title
+        // The next set can belong to another exercise, so its weight alone would be misleading.
+        val next = listOf(title, target).filter { it.isNotBlank() }.joinToString(" · ")
+        val text = localized.getString(R.string.notif_rest_finished_body, next)
         val alert =
             NotificationCompat.Builder(this, CHANNEL_ALERT_ID)
                 .setSmallIcon(R.drawable.ic_notification)

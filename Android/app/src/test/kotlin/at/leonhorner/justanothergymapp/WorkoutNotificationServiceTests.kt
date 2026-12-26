@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp
 
 import android.app.Application
 import android.app.Notification
+import android.app.NotificationManager
 import android.content.Intent
 import at.leonhorner.justanothergymapp.training.RestTimerContext
 import at.leonhorner.justanothergymapp.training.RestTimerState
@@ -78,6 +79,17 @@ class WorkoutNotificationServiceTests {
             notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString(),
         )
         assertEquals(listOf("+15 s", "Vorschlag", "Abhaken"), notification.actionTitles)
+    }
+
+    @Test
+    fun theAlertAtTheEndOfARestNamesTheNextExercise() {
+        val application = RuntimeEnvironment.getApplication()
+        WorkoutNotificationService.update(application, snapshot, finished, playFinishedAlert = true)
+        startService(shadowOf(application).nextStartedService)
+
+        val manager = application.getSystemService(NotificationManager::class.java)
+        val alert = shadowOf(manager).allNotifications.single { it.channelId == "rest_finished" }
+        assertEquals("Als Nächstes: Bankdrücken · Langhantel · 82,5 kg × 8", alert.text)
     }
 
     @Test

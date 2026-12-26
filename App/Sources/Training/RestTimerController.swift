@@ -149,6 +149,26 @@ final class RestTimerController {
         liveActivity.upsert(sessionId: sessionId, state: payload, staleDate: staleDate)
     }
 
+    /// Names the exercise that is next in the pending notification after it changed during the rest, for example
+    /// because one was skipped.
+    func updateNextExercise(_ snapshot: LiveActivityWorkoutSnapshot) {
+        guard case .running(var context, let endDate, let totalSeconds) = state,
+            !snapshot.isWorkoutComplete, context.exerciseName != snapshot.exerciseName
+        else { return }
+        context.exerciseName = snapshot.exerciseName
+        context.setLabel = snapshot.setLabel
+        context.targetSummary = snapshot.targetSummary
+        state = .running(context: context, endDate: endDate, totalSeconds: totalSeconds)
+        let remaining = endDate.timeIntervalSince(now())
+        Task {
+            await scheduler.scheduleRestFinished(
+                id: Self.notificationID,
+                exerciseName: snapshot.exerciseName,
+                fireIn: remaining
+            )
+        }
+    }
+
     /// Shows the Live Activity and a pending notification in the new app language. The rest itself is unchanged.
     /// `renamedExercises` maps the old names of exercises that follow the app language to the new ones.
     func applyLanguageChange(

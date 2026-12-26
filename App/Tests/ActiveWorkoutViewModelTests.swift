@@ -793,6 +793,24 @@ struct ActiveWorkoutViewModelTests {
         #expect(shown() == names[0])
     }
 
+    @Test("The rest after the last set of an exercise announces the next exercise")
+    func restAnnouncesNextExercise() throws {
+        let (store, vm) = try startPress()
+        let row = store.saveExercise(Exercise(name: "Cable Row"))
+        store.saveVariant(
+            Variant(exerciseId: row.id, gymAvailability: .allGyms, equipment: "Cable")
+        )
+        vm.addExercise(exerciseId: row.id, store: store)
+        let press = vm.currentLiveActivitySnapshot(store: store).exerciseName
+        var events: [CompletedSetRestEvent] = []
+        vm.onSetRestEvent = { events.append($0) }
+
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 1, store: store)
+
+        #expect(events.map(\.exerciseName) == [press, "Cable Row"])
+    }
+
     @Test("A warm-up set in a superset stays on its exercise and starts a short rest")
     func warmUpInSupersetStaysOnExercise() throws {
         let (store, vm) = try startPress()
