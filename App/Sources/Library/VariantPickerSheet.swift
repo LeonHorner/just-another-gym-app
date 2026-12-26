@@ -32,7 +32,7 @@ struct VariantOption: Identifiable, Equatable {
     static func search(_ options: [VariantOption], query: String) -> [VariantOption] {
         let words = query.split(separator: " ")
         return options.filter { option in
-            words.allSatisfy { option.displayName.localizedStandardContains($0) }
+            words.allSatisfy { ExerciseSearch.contains(option.displayName, String($0)) }
         }
     }
 }
