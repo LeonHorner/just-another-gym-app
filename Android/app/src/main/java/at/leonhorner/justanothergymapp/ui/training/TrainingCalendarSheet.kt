@@ -89,8 +89,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 /**
- * Vertically scrolling calendar. Tapping a day shows its workouts below, tapping it again hides
- * them.
+ * Vertically scrolling calendar that opens with today selected. Tapping a day shows its workouts
+ * below, tapping it again hides them.
  */
 @Composable
 fun TrainingCalendarSheet(
@@ -100,7 +100,7 @@ fun TrainingCalendarSheet(
 ) {
     val state by store.state.collectAsState()
     val today = remember { store.now().atZone(ZoneId.systemDefault()).toLocalDate() }
-    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
+    var selectedDate by remember { mutableStateOf<LocalDate?>(today) }
 
     val tracksBodyWeight = LocalTracksBodyWeight.current
     val bodyWeights = if (tracksBodyWeight) state.snapshot.bodyWeights else emptyList()
