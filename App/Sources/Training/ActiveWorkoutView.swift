@@ -1188,7 +1188,7 @@ struct ActiveWorkoutView: View {
     private func valueBackground(isCompleted: Bool, isNext: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         if isNext {
-            shape.fill(Color(.systemBackground))
+            shape.fill(Color(.secondarySystemGroupedBackground))
                 .overlay(shape.strokeBorder(Color.accentColor.opacity(0.3), lineWidth: 1))
         } else if !isCompleted {
             shape.fill(Color(.tertiarySystemFill))

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -384,7 +385,14 @@ fun SetTable(
             iconFrame = Modifier.size(34.dp).dashedFrame(),
         )
         // Logged sets are only deleted one by one, in their input.
-        IconButton(onClick = onRemoveSet, enabled = item.lastOpenWorkingSetIndex != null) {
+        IconButton(
+            onClick = onRemoveSet,
+            enabled = item.lastOpenWorkingSetIndex != null,
+            colors =
+                IconButtonDefaults.iconButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+        ) {
             Icon(
                 Icons.Outlined.Delete,
                 contentDescription = stringResource(R.string.workout_delete_last_open_set),
