@@ -1,0 +1,114 @@
+import Foundation
+import GymCore
+import Testing
+
+@testable import JustAnotherGymApp
+
+@MainActor
+@Suite("Training break")
+struct BreakNoticeTests {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    /// Starts a day with two exercises, last done with 100 kg for 10 and 9 repetitions a number of days ago.
+    private func startWorkout(
+        daysAgo: [Double],
+        suggestsWeights: Bool = true
+    ) throws -> ActiveWorkoutViewModel {
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { [now] in now },
+            userDefaults: defaults
+        )
+        store.setSuggestsWeights(suggestsWeights)
+        let planned = daysAgo.enumerated().map { index, days in
+            let exercise = store.saveExercise(Exercise(name: "Exercise \(index)"))
+            let variant = store.saveVariant(
+                Variant(
+                    exerciseId: exercise.id,
+                    gymAvailability: .allGyms,
+                    equipment: "Barbell",
+                    weightStep: 2.5
+                )
+            )
+            let sets = [10, 9].map { WorkoutSet(type: .working, weight: 100, reps: $0) }
+            store.saveSession(
+                WorkoutSession(
+                    startedAt: now.addingTimeInterval(-days * 86_400),
+                    exercises: [SessionExercise(variantId: variant.id, sets: sets)]
+                )
+            )
+            return PlanExercise(
+                exerciseId: exercise.id,
+                sets: 2,
+                repRange: RepRange(min: 8, max: 12)
+            )
+        }
+        return ActiveWorkoutViewModel.startPlanDay(
+            day: TrainingDay(name: "Upper", exercises: planned),
+            planVersionId: UUID(),
+            gymId: nil,
+            store: store
+        )
+    }
+
+    private func weights(_ viewModel: ActiveWorkoutViewModel) -> [[Double?]] {
+        viewModel.exercises.map { $0.sets.map(\.weight) }
+    }
+
+    private func reps(_ viewModel: ActiveWorkoutViewModel) -> [[Int?]] {
+        viewModel.exercises.map { $0.sets.map(\.reps) }
+    }
+
+    @Test("applying to all lowers only exercises after a long break")
+    func appliesToAll() throws {
+        let viewModel = try startWorkout(daysAgo: [50, 16])
+        #expect(viewModel.showsBreakNotice)
+        #expect(weights(viewModel) == [[100, 100], [100, 100]])
+
+        viewModel.applyAllBreakWeights()
+
+        #expect(weights(viewModel) == [[80, 80], [100, 100]])
+        #expect(reps(viewModel) == [[10, 9], [10, 9]])
+        #expect(!viewModel.showsBreakNotice)
+    }
+
+    @Test("each exercise can be decided on its own")
+    func decidesForEach() throws {
+        let viewModel = try startWorkout(daysAgo: [30, 30])
+
+        viewModel.showsBreakNotice = false
+        #expect(viewModel.exercises.map(\.openBreakWeight) == [90, 90])
+        viewModel.applyStagnationReset(exerciseIndex: 0)
+
+        #expect(weights(viewModel) == [[90, 90], [100, 100]])
+        #expect(viewModel.exercises.map(\.openBreakWeight) == [nil, 90])
+    }
+
+    @Test("keeping all weights answers every suggestion")
+    func keepsAll() throws {
+        let viewModel = try startWorkout(daysAgo: [30, 30])
+
+        viewModel.keepAllWeightsAfterBreak()
+
+        #expect(weights(viewModel) == [[100, 100], [100, 100]])
+        #expect(viewModel.exercises.map(\.openBreakWeight) == [nil, nil])
+        #expect(!viewModel.showsBreakNotice)
+    }
+
+    @Test("a short break is not asked about")
+    func shortBreak() throws {
+        let viewModel = try startWorkout(daysAgo: [16, 7])
+
+        #expect(!viewModel.showsBreakNotice)
+        #expect(reps(viewModel) == [[10, 9], [11, 10]])
+    }
+
+    @Test("nothing is asked without suggestions")
+    func withoutSuggestions() throws {
+        let viewModel = try startWorkout(daysAgo: [50, 50], suggestsWeights: false)
+
+        #expect(!viewModel.showsBreakNotice)
+        #expect(weights(viewModel) == [[100, 100], [100, 100]])
+    }
+}

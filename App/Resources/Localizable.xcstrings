@@ -7642,22 +7642,6 @@
         }
       }
     },
-    "In the next workout you can apply the suggested weight with one tap.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Im nächsten Training kannst du das empfohlene Gewicht mit einem Tipp übernehmen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In the next workout you can apply the suggested weight with one tap."
-          }
-        }
-      }
-    },
     "Suggested weight: %@": {
       "localizations": {
         "de": {
@@ -8214,6 +8198,282 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vor %lld Tagen"
+          }
+        }
+      }
+    },
+    "From other gyms": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus anderen Gyms"
+          }
+        }
+      }
+    },
+    "Once you finish a workout with it, the variant is also assigned to “%@”. All its gyms share one history.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobald du ein Training damit abschließt, wird die Variante auch „%@“ zugewiesen. Alle ihre Gyms teilen sich einen Verlauf."
+          }
+        }
+      }
+    },
+    "Warm-up sets: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufwärmsätze: %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm-up sets: %lld"
+          }
+        }
+      }
+    },
+    "In the next workout you can apply the suggested reset with one tap.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im nächsten Training kannst du den empfohlenen Reset mit einem Tipp übernehmen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the next workout you can apply the suggested reset with one tap."
+          }
+        }
+      }
+    },
+    "%@ reps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Wdh."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ reps"
+          }
+        }
+      }
+    },
+    "Suggested repetitions: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfohlene Wiederholungen: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested repetitions: %@"
+          }
+        }
+      }
+    },
+    "Reset to %@ at the same weight is optional and applies only after you confirm.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Reset auf %@ bei gleichem Gewicht ist optional und gilt erst nach deiner Bestätigung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset to %@ at the same weight is optional and applies only after you confirm."
+          }
+        }
+      }
+    },
+    "It has been a while": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lange nicht trainiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It has been a while"
+          }
+        }
+      }
+    },
+    "Start lighter? The reps stay the same as last time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leichter einsteigen? Die Wiederholungen bleiben wie beim letzten Mal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start lighter? The reps stay the same as last time."
+          }
+        }
+      }
+    },
+    "Last done %lld weeks ago": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt vor %lld Wochen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last done %lld weeks ago"
+          }
+        }
+      }
+    },
+    "Weight stays the same": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht bleibt gleich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight stays the same"
+          }
+        }
+      }
+    },
+    "Apply to all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für alle übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply to all"
+          }
+        }
+      }
+    },
+    "Decide for each exercise": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einzeln entscheiden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decide for each exercise"
+          }
+        }
+      }
+    },
+    "Keep all weights": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Gewichte gleich lassen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep all weights"
+          }
+        }
+      }
+    },
+    "Last done %lld weeks ago: same reps as last time, no increase yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt vor %lld Wochen: gleiche Wiederholungen, noch keine Steigerung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last done %lld weeks ago: same reps as last time, no increase yet."
+          }
+        }
+      }
+    },
+    "After this break, %@ with the same reps is an easier start. It applies only after you confirm.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dieser Pause sind %@ mit gleichen Wiederholungen ein leichterer Einstieg. Das gilt erst nach deiner Bestätigung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After this break, %@ with the same reps is an easier start. It applies only after you confirm."
+          }
+        }
+      }
+    },
+    "Start with %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit %@ einsteigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start with %@"
+          }
+        }
+      }
+    },
+    "%@ instead of %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ statt %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ instead of %2$@"
           }
         }
       }

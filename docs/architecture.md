@@ -354,3 +354,35 @@ Dated entries; newest last. Each states the decision and its rationale.
   keep their id across plan versions; a day without history falls back to all
   sessions. The statistics judge the days of the active plan, or the day of the last
   session if the variant is on none of them, so old plans raise no warnings.
+- **2026-12-26 — A variant of another gym is assigned when the workout is saved.**
+  Assigning it as soon as it is chosen left a wrong assignment behind after a
+  mistake, even if the user switched back or discarded the workout. The saved
+  workout decides instead: only variants with logged sets become available in its
+  gym. Nothing has to be undone, and the draft of the workout needs no new field.
+- **2026-12-26 — Planned warm-up sets are only a number.** Weight and repetitions
+  are derived when the workout starts, by the same function as for `+ Warm-up`, so
+  they always fit the working weight. The export gets the optional field
+  `warmUpSets` (format version unchanged). `SchemaV8` stores it in one independent
+  model per plan exercise with warm-up sets, so existing stores migrate with a
+  lightweight stage. A plan proposal of an AI assistant cannot state the number, so
+  applying one keeps it for every exercise that was in the plan before. A running
+  workout marks the planned sets, so that a change of the variant or the exercise
+  brings back exactly those that are still open.
+- **2026-12-26 — Stagnation close to the upper end lowers the repetitions first.**
+  Someone who repeats 15, 15, 13 in the range 10–15 is nearly ready for more weight,
+  so a lighter weight would throw them back too far. The reset takes two repetitions
+  off every set, and only one in narrow ranges, where two would leave the range.
+  It is offered once per weight, so an exercise cannot stay at one weight forever. A
+  repetition reset is recognized from the logged sets instead of being stored, which
+  needs no new database schema and also works for sessions logged before. The
+  statistics take the range from the active plan; without one they show the weight
+  reset.
+- **2026-12-26 — Suggestions take breaks into account.** Strength is largely kept for
+  about three weeks without training and declines afterwards, so an increase right
+  after a break is too much and a lighter start is only useful later. The limits are
+  estimates. Two weeks exactly are no break, because a plan with four days and two
+  workouts per week repeats every day after 14 days and would otherwise never
+  progress. The time since the primary muscles were trained decides about the lighter
+  weight, so changing the plan or replacing an exercise does not lower it. Weights are
+  not converted between exercises, because that would be a guess. `trainingBreak` in
+  both cores works out the days, and the engine stays free of dates.

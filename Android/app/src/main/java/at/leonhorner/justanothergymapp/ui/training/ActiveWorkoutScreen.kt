@@ -186,18 +186,7 @@ fun ActiveWorkoutScreen(
         }
     }
 
-    /** Makes the variant available in the current gym if needed before it is used. */
     fun useVariant(exerciseIndex: Int, variantId: UUID, includesLoggedSets: Boolean) {
-        val item = workout.exercises.getOrNull(exerciseIndex) ?: return
-        workout.gymId?.let { gymId ->
-            val adoptable =
-                VariantResolver.adoptableVariants(
-                    item.exerciseId,
-                    gymId,
-                    store.state.value.snapshot.variants,
-                )
-            if (adoptable.any { it.id == variantId }) store.adoptVariant(variantId, gymId)
-        }
         if (includesLoggedSets) {
             controller.selectVariant(exerciseIndex, variantId, store)
         } else {
@@ -432,7 +421,22 @@ fun ActiveWorkoutScreen(
                         workout.gymId?.let { gid ->
                             storeState.snapshot.gyms.firstOrNull { it.id == gid }?.name
                         }
+                    // The variant in use can belong to another gym only.
+                    val otherGymVariants = adoptableVariants.filter { it.id != item.variantId }
                     var showVariantMenu by remember { mutableStateOf(false) }
+                    var showOtherGyms by remember { mutableStateOf(false) }
+                    if (showOtherGyms) {
+                        OtherGymVariantsDialog(
+                            variants = otherGymVariants,
+                            gyms = storeState.snapshot.gyms,
+                            workoutGymName = gymName.orEmpty(),
+                            onChoose = {
+                                showOtherGyms = false
+                                chooseVariant(pageIdx, it.id)
+                            },
+                            onDismiss = { showOtherGyms = false },
+                        )
+                    }
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -515,22 +519,25 @@ fun ActiveWorkoutScreen(
                                                     },
                                                 )
                                             }
-                                            adoptableVariants.forEach { v ->
+                                            if (otherGymVariants.isNotEmpty()) {
                                                 DropdownMenuItem(
                                                     text = {
                                                         Text(
                                                             stringResource(
-                                                                R.string.workout_adopt_variant,
-                                                                AppFormatting.localizedEquipment(
-                                                                    v.equipment,
-                                                                    isGerman,
-                                                                ),
+                                                                R.string.workout_other_gyms
                                                             )
+                                                        )
+                                                    },
+                                                    trailingIcon = {
+                                                        Icon(
+                                                            Icons.AutoMirrored.Filled
+                                                                .KeyboardArrowRight,
+                                                            contentDescription = null,
                                                         )
                                                     },
                                                     onClick = {
                                                         showVariantMenu = false
-                                                        chooseVariant(pageIdx, v.id)
+                                                        showOtherGyms = true
                                                     },
                                                 )
                                             }
@@ -621,7 +628,7 @@ fun ActiveWorkoutScreen(
                                 if (storeState.suggestsWeights) {
                                     Spacer(Modifier.height(8.dp))
                                     // The reset suggestion names the reason itself.
-                                    if (!item.isStagnating || item.resetWeight == null) {
+                                    if (!item.suggestsReset) {
                                         Text(
                                             text =
                                                 AppFormatting.rationaleText(
@@ -639,14 +646,10 @@ fun ActiveWorkoutScreen(
                                         ) {
                                             StagnationHint(
                                                 text =
-                                                    stringResource(
-                                                        R.string.workout_stagnation_reset,
-                                                        AppFormatting.formatWeight(
-                                                            item.resetWeight,
-                                                            variant?.weightKind
-                                                                ?: WeightKind.absolute,
-                                                            weightUnit,
-                                                        ),
+                                                    resetText(
+                                                        item,
+                                                        variant?.weightKind ?: WeightKind.absolute,
+                                                        weightUnit,
                                                     ),
                                                 color = warningFg,
                                                 onApply = {
@@ -953,6 +956,10 @@ fun ActiveWorkoutScreen(
         )
     }
 
+    if (workout.showsBreakNotice) {
+        BreakNoticeSheet(controller = controller, snapshot = storeState.snapshot)
+    }
+
     if (showFinishSheet) {
         FinishWorkoutSheet(
             controller = controller,
@@ -982,6 +989,19 @@ private fun PrimaryWorkoutButton(icon: ImageVector, label: String, onClick: () -
         Icon(icon, contentDescription = null)
         Spacer(Modifier.width(8.dp))
         Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    }
+}
+
+/** Names the repetitions of a reset at the same weight, otherwise the lower weight. */
+@Composable
+private fun resetText(item: ActiveExerciseItem, kind: WeightKind, unit: WeightUnit): String {
+    val reps = item.resetReps
+    val weight = AppFormatting.formatWeight(item.resetWeight, kind, unit)
+    val breakWeeks = item.breakWeeks
+    return when {
+        breakWeeks != null -> stringResource(R.string.workout_break_reset, breakWeeks, weight)
+        reps != null -> stringResource(R.string.workout_repetition_reset, reps.joinToString(", "))
+        else -> stringResource(R.string.workout_stagnation_reset, weight)
     }
 }
 

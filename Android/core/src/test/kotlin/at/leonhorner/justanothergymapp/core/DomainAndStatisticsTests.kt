@@ -170,9 +170,12 @@ class DomainAndStatisticsTests {
                     ),
             )
         fun flagged(sessions: List<WorkoutSession>, vararg days: UUID) =
-            StatisticsEngine.stagnatingVariants(listOf(variant), sessions, days.toList()).map {
-                it.trainingDayId to it.workingWeight
-            }
+            StatisticsEngine.stagnatingVariants(
+                    listOf(variant),
+                    sessions,
+                    days.map { TrainingDay(id = it, name = "Day") },
+                )
+                .map { it.trainingDayId to it.workingWeight }
         // Flat on push days, better every time on leg days in between.
         val mixed =
             (0L..2L).flatMap {
@@ -193,6 +196,39 @@ class DomainAndStatisticsTests {
         assertEquals(emptyList<Any>(), flagged(spread, push, legs))
         val free = (1L..3L).map { session(null, it, 50.0, 8) }
         assertEquals(listOf(null to 50.0), flagged(free, push))
+    }
+
+    @Test
+    fun theRepetitionRangeOfTheDayDecidesAboutTheKindOfReset() {
+        val variant = Variant(exerciseId = UUID.randomUUID(), equipment = "Bar", weightStep = 5.0)
+        val day = UUID.randomUUID()
+        val sessions =
+            (1L..3L).map {
+                WorkoutSession(
+                    trainingDayId = day,
+                    startedAt = Instant.ofEpochSecond(it),
+                    exercises =
+                        listOf(
+                            SessionExercise(
+                                variantId = variant.id,
+                                sets = listOf(WorkoutSet(SetType.working, 60.0, 10)),
+                            )
+                        ),
+                )
+            }
+        fun reset(range: RepRange?): Pair<List<Int>?, Double?>? {
+            val planned = listOfNotNull(range?.let { PlanExercise(variant.exerciseId, 1, it) })
+            val days = listOf(TrainingDay(id = day, name = "Push", exercises = planned))
+            return StatisticsEngine.stagnatingVariants(listOf(variant), sessions, days)
+                .singleOrNull()
+                ?.let { it.resetReps to it.resetWeight }
+        }
+
+        assertEquals(listOf(9) to null, reset(RepRange(8, 11)))
+        assertEquals(null to 55.0, reset(RepRange(10, 15)))
+        assertEquals(null to 55.0, reset(null))
+        // At the upper end the workout suggests an increase.
+        assertEquals(null, reset(RepRange(8, 10)))
     }
 
     @Test

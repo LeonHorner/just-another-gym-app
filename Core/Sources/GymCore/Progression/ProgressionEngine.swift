@@ -15,6 +15,7 @@ public enum ProgressionRationale: Codable, Sendable, Equatable {
     case holdAndAddRep
     case firstSetBelowMin
     case stagnationDetected(sessionsWithoutProgress: Int)
+    case afterBreak(weeks: Int)
     case inSessionReduction(repMin: Int)
 }
 
@@ -25,6 +26,8 @@ public struct ProgressionSuggestion: Sendable, Equatable {
     public var targetReps: [Int]?
     public var isStagnating: Bool
     public var resetWeight: Double?
+    /// Repetitions per set for a reset at the same weight, instead of `resetWeight`.
+    public var resetReps: [Int]?
     public var rationale: ProgressionRationale
 
     public init(
@@ -33,6 +36,7 @@ public struct ProgressionSuggestion: Sendable, Equatable {
         targetReps: [Int]? = nil,
         isStagnating: Bool = false,
         resetWeight: Double? = nil,
+        resetReps: [Int]? = nil,
         rationale: ProgressionRationale
     ) {
         self.action = action
@@ -40,7 +44,25 @@ public struct ProgressionSuggestion: Sendable, Equatable {
         self.targetReps = targetReps
         self.isStagnating = isStagnating
         self.resetWeight = resetWeight
+        self.resetReps = resetReps
         self.rationale = rationale
+    }
+}
+
+/// Sessions without progress and the kind of reset they suggest.
+public struct Stagnation: Sendable, Equatable {
+    /// Repetitions per set of the last session for a reset at the same weight; `nil` if the weight is to be reset.
+    public var resetReps: [Int]?
+
+    public init(resetReps: [Int]?) {
+        self.resetReps = resetReps
+    }
+
+    /// `resetReps` for each set of the next session. Sets the last one did not have start low.
+    public func plannedResetReps(plannedSets: Int, repRange: RepRange) -> [Int]? {
+        resetReps.map { reps in
+            (0..<max(0, plannedSets)).map { $0 < reps.count ? reps[$0] : repRange.min }
+        }
     }
 }
 
@@ -63,11 +85,13 @@ public enum ProgressionEngine {
 
     /// Computes the suggested weight and per-set repetition targets for the next session.
     /// - Parameter history: Logged sessions of the **same variant**, ordered oldest first.
+    /// - Parameter trainingBreak: Time since the exercise was last done; `nil` ignores breaks.
     public static func suggestNextSession(
         variant: Variant,
         repRange: RepRange,
         plannedSets: Int,
-        history: [[WorkoutSet]]
+        history: [[WorkoutSet]],
+        trainingBreak: TrainingBreak? = nil
     ) -> ProgressionSuggestion {
         let workingSessions: [[WorkoutSet]] = history.compactMap { session in
             let working = session.filter { $0.type == .working }
@@ -91,9 +115,21 @@ public enum ProgressionEngine {
         let lastWorkingWeight = firstSet.weight
         let firstReps = firstSet.reps ?? repRange.min
 
-        let isStagnating = detectStagnation(in: workingSessions)
+        if let trainingBreak, trainingBreak.pausesProgress {
+            return suggestAfterBreak(
+                variant: variant,
+                repRange: repRange,
+                plannedSets: plannedSets,
+                lastWorkingSets: lastWorkingSets,
+                trainingBreak: trainingBreak
+            )
+        }
+
+        let stagnation = detectStagnation(in: workingSessions, repRange: repRange)
+        let isStagnating = stagnation != nil
+        let resetReps = stagnation?.plannedResetReps(plannedSets: plannedSets, repRange: repRange)
         let resetWeight: Double? =
-            isStagnating
+            isStagnating && resetReps == nil
             ? computeResetWeight(from: lastWorkingWeight, variant: variant)
             : nil
 
@@ -166,9 +202,58 @@ public enum ProgressionEngine {
             targetReps: targetReps,
             isStagnating: isStagnating,
             resetWeight: resetWeight,
+            resetReps: resetReps,
             rationale: isStagnating
                 ? .stagnationDetected(sessionsWithoutProgress: stagnationSessionCount)
                 : .holdAndAddRep
+        )
+    }
+
+    /// Rule 8: after a break the last session is repeated without an increase. Only rule 5 still lowers the weight.
+    /// After a longer one a lighter weight is suggested as a reset.
+    private static func suggestAfterBreak(
+        variant: Variant,
+        repRange: RepRange,
+        plannedSets: Int,
+        lastWorkingSets: [WorkoutSet],
+        trainingBreak: TrainingBreak
+    ) -> ProgressionSuggestion {
+        let lastWeight = lastWorkingSets[0].weight
+        let isBelowMin = (lastWorkingSets[0].reps ?? repRange.min) < repRange.min
+        var workingWeight = lastWeight.map(WeightMath.normalized)
+        if isBelowMin, let lastWeight,
+            let lowered = WeightMath.previousLoadWeight(
+                from: lastWeight,
+                kind: variant.weightKind,
+                step: variant.weightStep,
+                availableWeights: variant.availableWeights
+            )
+        {
+            workingWeight = lowered
+        }
+        var resetWeight: Double?
+        if let reduction = trainingBreak.weightReduction, let workingWeight,
+            let lighter = computeResetWeight(
+                from: lastWeight,
+                variant: variant,
+                reduction: reduction
+            ),
+            isUsableReset(lighter, from: workingWeight, kind: variant.weightKind)
+        {
+            resetWeight = lighter
+        }
+        let targetReps = (0..<max(0, plannedSets)).map { index -> Int in
+            guard !isBelowMin, index < lastWorkingSets.count,
+                let lastReps = lastWorkingSets[index].reps
+            else { return repRange.min }
+            return min(lastReps, repRange.max)
+        }
+        return ProgressionSuggestion(
+            action: isBelowMin ? .decrease : .hold,
+            workingWeight: workingWeight,
+            targetReps: targetReps,
+            resetWeight: resetWeight,
+            rationale: .afterBreak(weeks: trainingBreak.exerciseWeeks)
         )
     }
 
@@ -197,45 +282,95 @@ public enum ProgressionEngine {
         )
     }
 
-    /// Rule 6 helper: returns `true` when the last three sessions share the same working weight
-    /// and neither the second nor third session beat the first on any working set.
-    public static func detectStagnation(in workingSessions: [[WorkoutSet]]) -> Bool {
-        guard workingSessions.count >= stagnationSessionCount else { return false }
-        let window = Array(workingSessions.suffix(stagnationSessionCount))
-        let firstWeight = window[0][0].weight
-
-        let sameWeight = window.allSatisfy { session in
-            let sessionWeight = session[0].weight
-            switch (firstWeight, sessionWeight) {
-            case let (lhs?, rhs?):
-                return WeightMath.areEqual(lhs, rhs)
-            case (nil, nil):
-                return true
-            default:
-                return false
-            }
-        }
-        guard sameWeight else { return false }
-
-        let baseline = window[0]
-        for later in window.dropFirst() {
-            for (index, set) in later.enumerated() where index < baseline.count {
-                let laterReps = set.reps ?? 0
-                let baseReps = baseline[index].reps ?? 0
-                if laterReps > baseReps {
-                    return false
+    /// Rule 6: the last three sessions share the same working weight and neither the second nor the third session beat
+    /// the first on any working set. A repetition reset starts the count again, and a session that leads to an
+    /// increase never stagnates. Without `repRange` only a weight reset is possible.
+    /// - Parameter workingSessions: Working sets per session, oldest first, without empty sessions.
+    public static func detectStagnation(
+        in workingSessions: [[WorkoutSet]],
+        repRange: RepRange?
+    ) -> Stagnation? {
+        var start = 0
+        var hadRepetitionReset = false
+        var stagnation: Stagnation?
+        for (index, session) in workingSessions.enumerated() {
+            let previous = index > 0 ? workingSessions[index - 1] : nil
+            if let previous, hasSameWeight(previous[0], session[0]) {
+                if stagnation?.resetReps != nil, isRepetitionReset(session, after: previous) {
+                    start = index
+                    hadRepetitionReset = true
                 }
+            } else {
+                start = index
+                hadRepetitionReset = false
+            }
+            let window = Array(workingSessions[start...index].suffix(stagnationSessionCount))
+            let leadsToIncrease = repRange.map { isAtUpperEnd(session, of: $0) } ?? false
+            if isFlat(window) && !leadsToIncrease {
+                let range = hadRepetitionReset ? nil : repRange
+                let resetReps = range.flatMap { reducedReps(for: session, in: $0) }
+                stagnation = Stagnation(resetReps: resetReps)
+            } else {
+                stagnation = nil
             }
         }
-        return true
+        return stagnation
     }
 
-    /// Computes a reset load (~90 % for absolute/added, ~110 % assistance for assisted), rounded with ties down
+    private static func hasSameWeight(_ lhs: WorkoutSet, _ rhs: WorkoutSet) -> Bool {
+        switch (lhs.weight, rhs.weight) {
+        case let (left?, right?):
+            return WeightMath.areEqual(left, right)
+        case (nil, nil):
+            return true
+        default:
+            return false
+        }
+    }
+
+    private static func isFlat(_ window: [[WorkoutSet]]) -> Bool {
+        window.count >= stagnationSessionCount
+            && !window.dropFirst().contains { beatsAnySet($0, of: window[0]) }
+    }
+
+    private static func isAtUpperEnd(_ session: [WorkoutSet], of repRange: RepRange) -> Bool {
+        session.allSatisfy { hasSameWeight($0, session[0]) && ($0.reps ?? 0) >= repRange.max }
+    }
+
+    private static func beatsAnySet(_ session: [WorkoutSet], of baseline: [WorkoutSet]) -> Bool {
+        zip(session, baseline).contains { ($0.reps ?? 0) > ($1.reps ?? 0) }
+    }
+
+    private static func isRepetitionReset(
+        _ session: [WorkoutSet],
+        after previous: [WorkoutSet]
+    ) -> Bool {
+        let dropped = zip(session, previous).map { ($1.reps ?? 0) - ($0.reps ?? 0) }
+        return !beatsAnySet(session, of: previous) && dropped.reduce(0, +) >= dropped.count
+    }
+
+    /// Fewer repetitions for sets that are all close to the upper end of the range, else `nil`.
+    private static func reducedReps(for sets: [WorkoutSet], in repRange: RepRange) -> [Int]? {
+        let width = repRange.max - repRange.min
+        guard width >= 2, sets.allSatisfy({ hasSameWeight($0, sets[0]) }) else { return nil }
+        let step = width < 4 ? 1 : 2
+        let reps = sets.map { min($0.reps ?? 0, repRange.max) }
+        let missing = reps.map { repRange.max - $0 }
+        guard missing.allSatisfy({ $0 <= step }), missing.reduce(0, +) <= sets.count else {
+            return nil
+        }
+        return reps.map { $0 - step }
+    }
+
+    /// Computes a reset load that is lighter by `reduction` (more assistance for assisted), rounded with ties down
     /// and at least one step lighter than the working weight. Returns `nil` if there is no lighter load.
-    public static func computeResetWeight(from workingWeight: Double?, variant: Variant) -> Double?
-    {
+    public static func computeResetWeight(
+        from workingWeight: Double?,
+        variant: Variant,
+        reduction: Double = 0.1
+    ) -> Double? {
         guard variant.weightKind != .bodyweight, let workingWeight else { return nil }
-        let factor = variant.weightKind == .assisted ? 1.1 : 0.9
+        let factor = variant.weightKind == .assisted ? 1 + reduction : 1 - reduction
         let rounded = WeightMath.roundToNearest(
             target: workingWeight * factor,
             step: variant.weightStep,

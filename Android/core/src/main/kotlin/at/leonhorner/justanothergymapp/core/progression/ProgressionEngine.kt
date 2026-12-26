@@ -38,6 +38,8 @@ sealed class ProgressionRationale {
     @Serializable
     data class StagnationDetected(val sessionsWithoutProgress: Int) : ProgressionRationale()
 
+    @Serializable data class AfterBreak(val weeks: Int) : ProgressionRationale()
+
     @Serializable data class InSessionReduction(val repMin: Int) : ProgressionRationale()
 }
 
@@ -48,8 +50,25 @@ data class ProgressionSuggestion(
     val targetReps: List<Int>? = null,
     val isStagnating: Boolean = false,
     val resetWeight: Double? = null,
+    /** Repetitions per set for a reset at the same weight, instead of [resetWeight]. */
+    val resetReps: List<Int>? = null,
     val rationale: ProgressionRationale,
 )
+
+/** Sessions without progress and the kind of reset they suggest. */
+data class Stagnation(
+    /**
+     * Repetitions per set of the last session for a reset at the same weight; `null` if the weight
+     * is to be reset.
+     */
+    val resetReps: List<Int>?
+) {
+    /** [resetReps] for each set of the next session. Sets the last one did not have start low. */
+    fun plannedResetReps(plannedSets: Int, repRange: RepRange): List<Int>? =
+        resetReps?.let { reps ->
+            List(max(0, plannedSets)) { reps.getOrElse(it) { repRange.min } }
+        }
+}
 
 /** Derived warm-up set values. */
 data class WarmUpSuggestion(
@@ -69,12 +88,14 @@ object ProgressionEngine {
      * Computes the suggested weight and per-set repetition targets for the next session.
      *
      * @param history Logged sessions of the **same variant**, ordered oldest first.
+     * @param trainingBreak Time since the exercise was last done; `null` ignores breaks.
      */
     fun suggestNextSession(
         variant: Variant,
         repRange: RepRange,
         plannedSets: Int,
         history: List<List<WorkoutSet>>,
+        trainingBreak: TrainingBreak? = null,
     ): ProgressionSuggestion {
         val workingSessions = history.mapNotNull { session ->
             val working = session.filter { it.type == SetType.working }
@@ -98,8 +119,16 @@ object ProgressionEngine {
         val lastWorkingWeight = firstSet.weight
         val firstReps = firstSet.reps ?: repRange.min
 
-        val isStagnating = detectStagnation(workingSessions)
-        val resetWeight = if (isStagnating) computeResetWeight(lastWorkingWeight, variant) else null
+        if (trainingBreak != null && trainingBreak.pausesProgress) {
+            return suggestAfterBreak(variant, repRange, plannedSets, lastWorkingSets, trainingBreak)
+        }
+
+        val stagnation = detectStagnation(workingSessions, repRange)
+        val isStagnating = stagnation != null
+        val resetReps = stagnation?.plannedResetReps(plannedSets, repRange)
+        val resetWeight =
+            if (isStagnating && resetReps == null) computeResetWeight(lastWorkingWeight, variant)
+            else null
 
         // Rule 5: first working set below lower bound -> start one load step lower next session.
         if (firstReps < repRange.min) {
@@ -176,12 +205,59 @@ object ProgressionEngine {
             targetReps = targetReps,
             isStagnating = isStagnating,
             resetWeight = resetWeight,
+            resetReps = resetReps,
             rationale =
                 if (isStagnating) {
                     ProgressionRationale.StagnationDetected(STAGNATION_SESSION_COUNT)
                 } else {
                     ProgressionRationale.HoldAndAddRep
                 },
+        )
+    }
+
+    /**
+     * Rule 8: after a break the last session is repeated without an increase. Only rule 5 still
+     * lowers the weight. After a longer one a lighter weight is suggested as a reset.
+     */
+    private fun suggestAfterBreak(
+        variant: Variant,
+        repRange: RepRange,
+        plannedSets: Int,
+        lastWorkingSets: List<WorkoutSet>,
+        trainingBreak: TrainingBreak,
+    ): ProgressionSuggestion {
+        val lastWeight = lastWorkingSets[0].weight
+        val isBelowMin = (lastWorkingSets[0].reps ?: repRange.min) < repRange.min
+        val lowered =
+            lastWeight
+                ?.takeIf { isBelowMin }
+                ?.let {
+                    WeightMath.previousLoadWeight(
+                        from = it,
+                        kind = variant.weightKind,
+                        step = variant.weightStep,
+                        availableWeights = variant.availableWeights,
+                    )
+                }
+        val workingWeight = lowered ?: lastWeight?.let(WeightMath::normalized)
+        val resetWeight =
+            trainingBreak.weightReduction?.let {
+                computeResetWeight(lastWeight, variant, reduction = it)
+            }
+        return ProgressionSuggestion(
+            action = if (isBelowMin) ProgressionAction.decrease else ProgressionAction.hold,
+            workingWeight = workingWeight,
+            targetReps =
+                List(max(0, plannedSets)) { index ->
+                    val lastReps = lastWorkingSets.getOrNull(index)?.reps
+                    if (isBelowMin || lastReps == null) repRange.min
+                    else min(lastReps, repRange.max)
+                },
+            resetWeight =
+                resetWeight?.takeIf {
+                    workingWeight != null && isUsableReset(it, workingWeight, variant.weightKind)
+                },
+            rationale = ProgressionRationale.AfterBreak(trainingBreak.exerciseWeeks),
         )
     }
 
@@ -210,45 +286,93 @@ object ProgressionEngine {
     }
 
     /**
-     * Rule 6 helper: returns `true` when the last three sessions share the same working weight and
-     * neither the second nor third session beat the first on any working set.
+     * Rule 6: the last three sessions share the same working weight and neither the second nor the
+     * third session beat the first on any working set. A repetition reset starts the count again,
+     * and a session that leads to an increase never stagnates. Without [repRange] only a weight
+     * reset is possible.
+     *
+     * @param workingSessions Working sets per session, oldest first, without empty sessions.
      */
-    fun detectStagnation(workingSessions: List<List<WorkoutSet>>): Boolean {
-        if (workingSessions.size < STAGNATION_SESSION_COUNT) return false
-        val window = workingSessions.takeLast(STAGNATION_SESSION_COUNT)
-        val firstWeight = window[0][0].weight
-
-        val sameWeight = window.all { session ->
-            val sessionWeight = session[0].weight
-            when {
-                firstWeight != null && sessionWeight != null ->
-                    WeightMath.areEqual(firstWeight, sessionWeight)
-                firstWeight == null && sessionWeight == null -> true
-                else -> false
+    fun detectStagnation(
+        workingSessions: List<List<WorkoutSet>>,
+        repRange: RepRange?,
+    ): Stagnation? {
+        var start = 0
+        var hadRepetitionReset = false
+        var stagnation: Stagnation? = null
+        workingSessions.forEachIndexed { index, session ->
+            val previous = workingSessions.getOrNull(index - 1)
+            if (previous == null || !hasSameWeight(previous[0], session[0])) {
+                start = index
+                hadRepetitionReset = false
+            } else if (stagnation?.resetReps != null && isRepetitionReset(session, previous)) {
+                start = index
+                hadRepetitionReset = true
             }
+            val window =
+                workingSessions.subList(start, index + 1).takeLast(STAGNATION_SESSION_COUNT)
+            stagnation =
+                if (isFlat(window) && !(repRange != null && isAtUpperEnd(session, repRange))) {
+                    Stagnation(
+                        repRange?.takeIf { !hadRepetitionReset }?.let { reducedReps(session, it) }
+                    )
+                } else {
+                    null
+                }
         }
-        if (!sameWeight) return false
+        return stagnation
+    }
 
-        val baseline = window[0]
-        for (later in window.drop(1)) {
-            for ((index, set) in later.withIndex()) {
-                if (index >= baseline.size) break
-                val laterReps = set.reps ?: 0
-                val baseReps = baseline[index].reps ?: 0
-                if (laterReps > baseReps) return false
-            }
-        }
-        return true
+    private fun hasSameWeight(lhs: WorkoutSet, rhs: WorkoutSet): Boolean {
+        val left = lhs.weight
+        val right = rhs.weight
+        return if (left != null && right != null) WeightMath.areEqual(left, right)
+        else left == right
+    }
+
+    private fun isFlat(window: List<List<WorkoutSet>>): Boolean =
+        window.size >= STAGNATION_SESSION_COUNT &&
+            window.drop(1).none { beatsAnySet(it, window[0]) }
+
+    private fun isAtUpperEnd(session: List<WorkoutSet>, repRange: RepRange): Boolean = session.all {
+        hasSameWeight(it, session[0]) && (it.reps ?: 0) >= repRange.max
+    }
+
+    private fun beatsAnySet(session: List<WorkoutSet>, baseline: List<WorkoutSet>): Boolean =
+        session.zip(baseline).any { (set, base) -> (set.reps ?: 0) > (base.reps ?: 0) }
+
+    private fun isRepetitionReset(
+        session: List<WorkoutSet>,
+        previous: List<WorkoutSet>,
+    ): Boolean {
+        val sets = session.zip(previous)
+        return !beatsAnySet(session, previous) &&
+            sets.sumOf { (set, base) -> (base.reps ?: 0) - (set.reps ?: 0) } >= sets.size
+    }
+
+    /** Fewer repetitions for sets that are all close to the upper end of the range, else `null`. */
+    private fun reducedReps(sets: List<WorkoutSet>, repRange: RepRange): List<Int>? {
+        val width = repRange.max - repRange.min
+        if (width < 2 || !sets.all { hasSameWeight(it, sets[0]) }) return null
+        val step = if (width < 4) 1 else 2
+        val reps = sets.map { min(it.reps ?: 0, repRange.max) }
+        val missing = reps.map { repRange.max - it }
+        if (missing.any { it > step } || missing.sum() > sets.size) return null
+        return reps.map { it - step }
     }
 
     /**
-     * Computes a reset load (~90 % for absolute/added, ~110 % assistance for assisted), rounded
+     * Computes a reset load that is lighter by [reduction] (more assistance for assisted), rounded
      * with ties down and at least one step lighter than the working weight. Returns null if there
      * is no lighter load.
      */
-    fun computeResetWeight(workingWeight: Double?, variant: Variant): Double? {
+    fun computeResetWeight(
+        workingWeight: Double?,
+        variant: Variant,
+        reduction: Double = 0.1,
+    ): Double? {
         if (variant.weightKind == WeightKind.bodyweight || workingWeight == null) return null
-        val factor = if (variant.weightKind == WeightKind.assisted) 1.1 else 0.9
+        val factor = if (variant.weightKind == WeightKind.assisted) 1 + reduction else 1 - reduction
         val rounded =
             WeightMath.roundToNearest(
                 target = workingWeight * factor,
@@ -311,6 +435,7 @@ object ProgressionEngine {
         plannedSets: Int,
         history: List<List<WorkoutSet>>,
         unit: WeightUnit,
+        trainingBreak: TrainingBreak? = null,
     ): ProgressionSuggestion {
         val suggestion =
             suggestNextSession(
@@ -318,6 +443,7 @@ object ProgressionEngine {
                 repRange = repRange,
                 plannedSets = plannedSets,
                 history = history.map { variant.loadableSets(it, unit) },
+                trainingBreak = trainingBreak,
             )
         return suggestion.copy(
             workingWeight = suggestion.workingWeight?.let { variant.toKilograms(it, unit) },

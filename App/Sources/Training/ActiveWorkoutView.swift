@@ -190,6 +190,9 @@ struct ActiveWorkoutView: View {
                     }
                 )
             }
+            .sheet(isPresented: $viewModel.showsBreakNotice) {
+                BreakNoticeSheet(viewModel: viewModel)
+            }
             .sheet(isPresented: $showExerciseDetails) {
                 if let index = validCurrentIndex {
                     ActiveExerciseDetailSheet(viewModel: viewModel, exerciseIndex: index)
@@ -758,31 +761,23 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(.secondaryText)
             }
 
-            if let resetWeight = item.stagnationResetWeight, !item.stagnationHandled {
-                let formattedReset = AppFormatting.formatWeight(
-                    resetWeight,
-                    kind: variant?.weightKind ?? .absolute,
-                    unit: weightUnit
-                )
+            if let reset = resetText(for: item, kind: variant?.weightKind ?? .absolute),
+                !item.stagnationHandled
+            {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill")
-                        Text(
-                            String(
-                                appLocalized:
-                                    "Reset to \(formattedReset) is optional and applies only after you confirm."
-                            )
-                        )
-                        .font(.footnote.weight(.medium))
+                        Text(reset.explanation)
+                            .font(.footnote.weight(.medium))
                     }
                     .foregroundStyle(AppTheme.warningText(for: colorScheme))
                     if dynamicTypeSize.isAccessibilitySize {
                         VStack(spacing: 8) {
-                            stagnationButtons(formattedReset: formattedReset, index: index)
+                            stagnationButtons(action: reset.action, index: index)
                         }
                     } else {
                         HStack(spacing: 8) {
-                            stagnationButtons(formattedReset: formattedReset, index: index)
+                            stagnationButtons(action: reset.action, index: index)
                         }
                     }
                 }
@@ -909,12 +904,41 @@ struct ActiveWorkoutView: View {
         .accessibilityHint(String(appLocalized: "Opens exercise and machine details"))
     }
 
+    /// Names the repetitions of a reset at the same weight, otherwise the lower weight.
+    private func resetText(
+        for item: ActiveExerciseItem,
+        kind: WeightKind
+    ) -> (action: String, explanation: String)? {
+        if let resetReps = item.stagnationResetReps {
+            let list = resetReps.map(String.init).joined(separator: ", ")
+            let reps = String(appLocalized: "\(list) reps")
+            let explanation = String(
+                appLocalized:
+                    "Reset to \(reps) at the same weight is optional and applies only after you confirm."
+            )
+            return (String(appLocalized: "Reset to \(reps)"), explanation)
+        }
+        guard let resetWeight = item.stagnationResetWeight else { return nil }
+        let weight = AppFormatting.formatWeight(resetWeight, kind: kind, unit: weightUnit)
+        if item.breakWeeks != nil {
+            let explanation = String(
+                appLocalized:
+                    "After this break, \(weight) with the same reps is an easier start. It applies only after you confirm."
+            )
+            return (String(appLocalized: "Start with \(weight)"), explanation)
+        }
+        let explanation = String(
+            appLocalized: "Reset to \(weight) is optional and applies only after you confirm."
+        )
+        return (String(appLocalized: "Reset to \(weight)"), explanation)
+    }
+
     @ViewBuilder
-    private func stagnationButtons(formattedReset: String, index: Int) -> some View {
+    private func stagnationButtons(action: String, index: Int) -> some View {
         Button {
             viewModel.applyStagnationReset(exerciseIndex: index)
         } label: {
-            Text(String(appLocalized: "Reset to \(formattedReset)"))
+            Text(action)
                 .font(.caption.weight(.bold))
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
@@ -967,7 +991,12 @@ struct ActiveWorkoutView: View {
 
             ForEach(adoptable) { variant in
                 Button {
-                    viewModel.adoptVariant(variant, forExerciseAt: index, store: store)
+                    viewModel.useVariant(
+                        variant,
+                        forExerciseAt: index,
+                        includesLoggedSets: true,
+                        store: store
+                    )
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {

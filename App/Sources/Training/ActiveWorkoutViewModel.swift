@@ -22,6 +22,9 @@ struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
     /// Set while the weight is lowered by an earlier set, so that correcting that set brings it back.
     var beforeReduction: WeightBeforeReduction?
     var isCompleted: Bool
+    /// True for a warm-up set of the plan, which follows a changed variant or exercise. Missing in drafts of older app
+    /// versions.
+    var isPlannedWarmUp: Bool?
 
     init(
         id: UUID = UUID(),
@@ -33,7 +36,8 @@ struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
         suggestedReps: Int? = nil,
         prefilledWeight: Double? = nil,
         beforeReduction: WeightBeforeReduction? = nil,
-        isCompleted: Bool = false
+        isCompleted: Bool = false,
+        isPlannedWarmUp: Bool? = nil
     ) {
         self.id = id
         self.type = type
@@ -45,6 +49,7 @@ struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
         self.prefilledWeight = prefilledWeight
         self.beforeReduction = beforeReduction
         self.isCompleted = isCompleted
+        self.isPlannedWarmUp = isPlannedWarmUp
     }
 }
 
@@ -65,6 +70,8 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
     var rationale: ProgressionRationale
     var reductionWeight: Double?
     var stagnationResetWeight: Double?
+    /// Repetitions per working set for a reset at the same weight, instead of `stagnationResetWeight`.
+    var stagnationResetReps: [Int]?
     var stagnationHandled: Bool
     var sets: [ActiveSetRow]
     var previousSets: [WorkoutSet]
@@ -84,6 +91,7 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
         rationale: ProgressionRationale = .noHistory,
         reductionWeight: Double? = nil,
         stagnationResetWeight: Double? = nil,
+        stagnationResetReps: [Int]? = nil,
         stagnationHandled: Bool = false,
         sets: [ActiveSetRow] = [],
         previousSets: [WorkoutSet] = []
@@ -102,9 +110,21 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
         self.rationale = rationale
         self.reductionWeight = reductionWeight
         self.stagnationResetWeight = stagnationResetWeight
+        self.stagnationResetReps = stagnationResetReps
         self.stagnationHandled = stagnationHandled
         self.sets = sets
         self.previousSets = previousSets
+    }
+
+    /// Weeks since the exercise was last done, if that is long enough to pause the progression.
+    var breakWeeks: Int? {
+        if case .afterBreak(let weeks) = rationale { return weeks }
+        return nil
+    }
+
+    /// A lighter start after a break that was neither applied nor declined yet.
+    var openBreakWeight: Double? {
+        breakWeeks == nil || stagnationHandled ? nil : stagnationResetWeight
     }
 
     /// Index of the first set that is not logged, or `nil` if all sets are logged.
@@ -115,6 +135,11 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
     /// Index of the last working set that is not logged, or `nil` if there is none.
     var lastOpenWorkingSetIndex: Int? {
         sets.lastIndex { $0.type == .working && !$0.isCompleted }
+    }
+
+    /// Planned warm-up sets that were neither logged nor deleted.
+    var openPlannedWarmUpCount: Int {
+        sets.filter { $0.isPlannedWarmUp == true && !$0.isCompleted }.count
     }
 
     /// Weight to load next. Views read it from the item they show: SwiftUI can draw a page with an older item
@@ -234,6 +259,9 @@ final class ActiveWorkoutViewModel {
     var undoDeletedSet: DeletedSetUndo?
     private(set) var undoRemovedExercise: RemovedExerciseUndo?
     var lastAnnouncement: String = ""
+    /// Asks once at the start how to continue after a break. Not part of the draft, because every exercise keeps
+    /// its own suggestion.
+    var showsBreakNotice = false
 
     /// Callback fired when a set is checked off (used by Issue #11 rest timer).
     var onSetRestEvent: ((CompletedSetRestEvent) -> Void)?
@@ -322,9 +350,10 @@ final class ActiveWorkoutViewModel {
                 store: store
             )
             item.planIndex = index
+            addPlannedWarmUps(planEx.warmUpSets, to: &item, gymId: gymId, store: store)
             return item
         }
-        return ActiveWorkoutViewModel(
+        let viewModel = ActiveWorkoutViewModel(
             title: day.name,
             planVersionId: planVersionId,
             trainingDayId: day.id,
@@ -333,6 +362,8 @@ final class ActiveWorkoutViewModel {
             exercises: items,
             now: store.now
         )
+        viewModel.showsBreakNotice = items.contains { $0.openBreakWeight != nil }
+        return viewModel
     }
 
     private static var freeWorkoutTitle: String { String(appLocalized: "Free workout") }
@@ -436,7 +467,13 @@ final class ActiveWorkoutViewModel {
                 repRange: repRange,
                 plannedSets: plannedSets,
                 history: history,
-                unit: unit
+                unit: unit,
+                trainingBreak: store.snapshot.sessions.trainingBreak(
+                    ofExercise: exerciseId,
+                    exercises: store.snapshot.exercises,
+                    variants: store.snapshot.variants,
+                    now: store.now()
+                )
             ) : nil
 
         let rows: [ActiveSetRow]
@@ -486,7 +523,8 @@ final class ActiveWorkoutViewModel {
             isSkipped: false,
             isPlanned: isPlanned,
             rationale: suggestion?.rationale ?? .noHistory,
-            stagnationResetWeight: suggestion?.isStagnating == true ? suggestion?.resetWeight : nil,
+            stagnationResetWeight: suggestion?.resetWeight,
+            stagnationResetReps: suggestion?.resetReps,
             stagnationHandled: false,
             sets: rows,
             previousSets: history.last ?? []
@@ -656,40 +694,67 @@ final class ActiveWorkoutViewModel {
 
     func addWarmUpSet(exerciseIndex: Int, store: GymStore) {
         guard exercises.indices.contains(exerciseIndex) else { return }
-        let item = exercises[exerciseIndex]
+        Self.addWarmUpSet(to: &exercises[exerciseIndex], gymId: gymId, store: store)
+    }
+
+    private static func addWarmUpSet(
+        to item: inout ActiveExerciseItem,
+        isPlanned: Bool = false,
+        gymId: UUID?,
+        store: GymStore
+    ) {
         let existingWarmUps = item.sets.filter { $0.type == .warmUp }.count
+        var row = warmUpRow(after: existingWarmUps, of: item, gymId: gymId, store: store)
+        if isPlanned { row.isPlannedWarmUp = true }
+        // Insert after existing warm-up sets so warm-ups stay grouped at the top.
+        item.sets.insert(row, at: min(existingWarmUps, item.sets.count))
+    }
+
+    /// A warm-up set derived from the first working set of `item`, following `count` other warm-up sets.
+    private static func warmUpRow(
+        after count: Int,
+        of item: ActiveExerciseItem,
+        gymId: UUID?,
+        store: GymStore
+    ) -> ActiveSetRow {
         let firstWorkingWeight = item.sets.first(where: { $0.type == .working })?.weight
         let variant = item.variantId.flatMap { id in
             store.snapshot.variants.first(where: { $0.id == id })
         }
-
-        let newRow: ActiveSetRow
-        if let variant, let workingWeight = firstWorkingWeight, variant.weightKind != .bodyweight {
-            let suggestion = ProgressionEngine.suggestWarmUpSet(
-                workingWeight: workingWeight,
-                variant: variant,
-                existingWarmUpCount: existingWarmUps,
-                unit: store.weightUnit(forGym: gymId)
-            )
-            newRow = ActiveSetRow(
-                type: .warmUp,
-                weight: suggestion.weight,
-                reps: suggestion.reps,
-                suggestedWeight: store.suggestsWeights ? suggestion.weight : nil,
-                suggestedReps: store.suggestsWeights ? suggestion.reps : nil
-            )
-        } else {
-            newRow = ActiveSetRow(
+        guard let variant, let workingWeight = firstWorkingWeight, variant.weightKind != .bodyweight
+        else {
+            return ActiveSetRow(
                 type: .warmUp,
                 weight: nil,
                 reps: 8,
                 suggestedReps: store.suggestsWeights ? 8 : nil
             )
         }
+        let suggestion = ProgressionEngine.suggestWarmUpSet(
+            workingWeight: workingWeight,
+            variant: variant,
+            existingWarmUpCount: count,
+            unit: store.weightUnit(forGym: gymId)
+        )
+        return ActiveSetRow(
+            type: .warmUp,
+            weight: suggestion.weight,
+            reps: suggestion.reps,
+            suggestedWeight: store.suggestsWeights ? suggestion.weight : nil,
+            suggestedReps: store.suggestsWeights ? suggestion.reps : nil
+        )
+    }
 
-        // Insert after existing warm-up sets so warm-ups stay grouped at the top.
-        let insertAt = min(existingWarmUps, exercises[exerciseIndex].sets.count)
-        exercises[exerciseIndex].sets.insert(newRow, at: insertAt)
+    /// Puts the warm-up sets of the plan before the working sets.
+    private static func addPlannedWarmUps(
+        _ count: Int,
+        to item: inout ActiveExerciseItem,
+        gymId: UUID?,
+        store: GymStore
+    ) {
+        for _ in 0..<max(0, count) {
+            addWarmUpSet(to: &item, isPlanned: true, gymId: gymId, store: store)
+        }
     }
 
     func addWorkingSet(exerciseIndex: Int) {
@@ -935,6 +1000,12 @@ final class ActiveWorkoutViewModel {
             store: store
         )
         exercises[index].planIndex = current.planIndex
+        Self.addPlannedWarmUps(
+            current.openPlannedWarmUpCount,
+            to: &exercises[index],
+            gymId: gymId,
+            store: store
+        )
     }
 
     /// Whether switching the variant has to be clear about the sets that were already logged with the current one.
@@ -961,7 +1032,7 @@ final class ActiveWorkoutViewModel {
             trainingDayId: trainingDayId,
             store: store
         )
-        replaceOpenSets(ofExerciseAt: index, with: newItem)
+        replaceOpenSets(ofExerciseAt: index, with: newItem, store: store)
     }
 
     /// Updates the exercise's variant after mid-workout editing or switching, including the sets already logged.
@@ -976,7 +1047,7 @@ final class ActiveWorkoutViewModel {
         assignVariant(variant, toExerciseAt: index, store: store)
         guard current.sets.contains(where: \.isCompleted) else { return }
 
-        let suggestions = exercises[index].sets
+        let suggestions = exercises[index].sets.filter { $0.type == .working }
         var workingOrdinal = 0
         exercises[index].sets = current.sets.map { row in
             guard row.type == .working else { return row }
@@ -992,8 +1063,23 @@ final class ActiveWorkoutViewModel {
                 suggestedReps: suggestion.suggestedReps
             )
         }
+        refreshPlannedWarmUps(exerciseIndex: index, store: store)
         recomputeRule4Reduction(exerciseIndex: index, store: store)
         carryLoggedWeightForward(exerciseIndex: index)
+    }
+
+    /// Derives the open warm-up sets of the plan again after the variant changed.
+    private func refreshPlannedWarmUps(exerciseIndex: Int, store: GymStore) {
+        let item = exercises[exerciseIndex]
+        let warmUps = item.sets.indices.filter { item.sets[$0].type == .warmUp }
+        for (position, index) in warmUps.enumerated()
+        where item.sets[index].isPlannedWarmUp == true && !item.sets[index].isCompleted {
+            let row = Self.warmUpRow(after: position, of: item, gymId: gymId, store: store)
+            exercises[exerciseIndex].sets[index].weight = row.weight
+            exercises[exerciseIndex].sets[index].reps = row.reps
+            exercises[exerciseIndex].sets[index].suggestedWeight = row.suggestedWeight
+            exercises[exerciseIndex].sets[index].suggestedReps = row.suggestedReps
+        }
     }
 
     /// Changes target and rest for this session only. Open sets that were not edited get the new suggestion.
@@ -1032,6 +1118,7 @@ final class ActiveWorkoutViewModel {
         updated.repRange = repRange
         updated.rationale = fresh.rationale
         updated.stagnationResetWeight = fresh.stagnationResetWeight
+        updated.stagnationResetReps = fresh.stagnationResetReps
         let workingIndices = old.sets.indices.filter { old.sets[$0].type == .working }
         let lastSession =
             variant.map {
@@ -1072,18 +1159,37 @@ final class ActiveWorkoutViewModel {
     }
 
     func applyStagnationReset(exerciseIndex: Int) {
-        guard exercises.indices.contains(exerciseIndex),
-            let resetWeight = exercises[exerciseIndex].stagnationResetWeight
-        else { return }
-        for idx in exercises[exerciseIndex].sets.indices
-        where !exercises[exerciseIndex].sets[idx].isCompleted
-            && exercises[exerciseIndex].sets[idx].type == .working
-        {
-            exercises[exerciseIndex].sets[idx].weight = resetWeight
-            exercises[exerciseIndex].sets[idx].suggestedWeight = resetWeight
-            exercises[exerciseIndex].sets[idx].beforeReduction = nil
+        guard exercises.indices.contains(exerciseIndex) else { return }
+        var item = exercises[exerciseIndex]
+        let workingIndices = item.sets.indices.filter { item.sets[$0].type == .working }
+        for (ordinal, index) in workingIndices.enumerated() where !item.sets[index].isCompleted {
+            if let resetWeight = item.stagnationResetWeight {
+                item.sets[index].weight = resetWeight
+                item.sets[index].suggestedWeight = resetWeight
+                item.sets[index].beforeReduction = nil
+            } else if let resetReps = item.stagnationResetReps {
+                // The weight stays, so a reduction can still be undone.
+                let reps = ordinal < resetReps.count ? resetReps[ordinal] : item.repRange.min
+                item.sets[index].reps = reps
+                item.sets[index].suggestedReps = reps
+            }
         }
-        exercises[exerciseIndex].stagnationHandled = true
+        item.stagnationHandled = true
+        exercises[exerciseIndex] = item
+    }
+
+    func applyAllBreakWeights() {
+        for index in exercises.indices where exercises[index].openBreakWeight != nil {
+            applyStagnationReset(exerciseIndex: index)
+        }
+        showsBreakNotice = false
+    }
+
+    func keepAllWeightsAfterBreak() {
+        for index in exercises.indices where exercises[index].openBreakWeight != nil {
+            dismissStagnation(exerciseIndex: index)
+        }
+        showsBreakNotice = false
     }
 
     func dismissStagnation(exerciseIndex: Int) {
@@ -1091,12 +1197,42 @@ final class ActiveWorkoutViewModel {
         exercises[exerciseIndex].stagnationHandled = true
     }
 
-    func adoptVariant(_ variant: Variant, forExerciseAt index: Int, store: GymStore) {
-        if let gymId {
-            store.adoptVariant(variant.id, forGym: gymId)
+    /// Switches to `variant`. A variant of another gym is assigned to the gym of this workout by `saveSession`.
+    func useVariant(
+        _ variant: Variant,
+        forExerciseAt index: Int,
+        includesLoggedSets: Bool,
+        store: GymStore
+    ) {
+        if includesLoggedSets {
+            refreshVariant(variant, forExerciseAt: index, store: store)
+        } else {
+            continueWithVariant(variant, forExerciseAt: index, store: store)
         }
-        let refreshed = store.snapshot.variants.first(where: { $0.id == variant.id }) ?? variant
-        refreshVariant(refreshed, forExerciseAt: index, store: store)
+    }
+
+    /// Variants the exercise can switch to in the gym of this workout. Without a gym these are all of them.
+    func variantsInGym(forExerciseAt index: Int, store: GymStore) -> [Variant] {
+        guard exercises.indices.contains(index) else { return [] }
+        let item = exercises[index]
+        return VariantResolver.matchingVariants(
+            for: item.exerciseId,
+            in: gymId,
+            from: store.snapshot.variants
+        )
+        .filter { $0.id != item.variantId }
+    }
+
+    /// Variants the exercise can switch to that are not available in the gym of this workout yet.
+    func variantsFromOtherGyms(forExerciseAt index: Int, store: GymStore) -> [Variant] {
+        guard let gymId, exercises.indices.contains(index) else { return [] }
+        let item = exercises[index]
+        return VariantResolver.adoptableVariants(
+            for: item.exerciseId,
+            forGym: gymId,
+            from: store.snapshot.variants
+        )
+        .filter { $0.id != item.variantId }
     }
 
     func addExercise(exerciseId: UUID, variantId: UUID? = nil, store: GymStore) {
@@ -1144,13 +1280,23 @@ final class ActiveWorkoutViewModel {
             trainingDayId: trainingDayId,
             store: store
         )
-        replaceOpenSets(ofExerciseAt: index, with: newItem)
+        replaceOpenSets(ofExerciseAt: index, with: newItem, store: store)
     }
 
     /// Without logged sets the new item takes the place of the exercise, otherwise it follows the logged ones.
-    private func replaceOpenSets(ofExerciseAt index: Int, with newItem: ActiveExerciseItem) {
+    private func replaceOpenSets(
+        ofExerciseAt index: Int,
+        with newItem: ActiveExerciseItem,
+        store: GymStore
+    ) {
         var newItem = newItem
         newItem.planIndex = exercises[index].planIndex
+        Self.addPlannedWarmUps(
+            exercises[index].openPlannedWarmUpCount,
+            to: &newItem,
+            gymId: gymId,
+            store: store
+        )
         if continuedExerciseId == exercises[index].id { continuedExerciseId = newItem.id }
         let logged = exercises[index].sets.filter(\.isCompleted)
         guard !logged.isEmpty else {
@@ -1389,10 +1535,20 @@ final class ActiveWorkoutViewModel {
     }
 
     /// Returns the stored session, or nil when saving failed and the workout must stay active.
+    /// Only now the variants it was done with become available in its gym, so that one that was only tried out or
+    /// chosen by mistake leaves no trace.
     func saveSession(to store: GymStore) -> WorkoutSession? {
         let session = buildSession()
         store.saveSession(session, layout: workoutLayout())
-        return store.snapshot.sessions.first { $0.id == session.id }
+        guard let saved = store.snapshot.sessions.first(where: { $0.id == session.id }) else {
+            return nil
+        }
+        if let gymId {
+            for exercise in saved.exercises {
+                store.adoptVariant(exercise.variantId, forGym: gymId)
+            }
+        }
+        return saved
     }
 
     func makeDraft(restTimerState: RestTimerState) -> ActiveWorkoutDraft {

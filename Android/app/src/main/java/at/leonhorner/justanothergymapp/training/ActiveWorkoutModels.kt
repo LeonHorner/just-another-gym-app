@@ -41,6 +41,8 @@ data class ActiveSetRow(
      */
     val beforeReduction: WeightBeforeReduction? = null,
     val isCompleted: Boolean = false,
+    /** True for a warm-up set of the plan, which follows a changed exercise. */
+    val isPlannedWarmUp: Boolean = false,
 )
 
 @Serializable
@@ -65,11 +67,28 @@ data class ActiveExerciseItem(
     val rationaleBeforeReduction: ProgressionRationale? = null,
     val isStagnating: Boolean = false,
     val resetWeight: Double? = null,
+    /** Repetitions per working set for a reset at the same weight, instead of [resetWeight]. */
+    val resetReps: List<Int>? = null,
     val sets: List<ActiveSetRow> = emptyList(),
     val previousSets: List<WorkoutSet> = emptyList(),
 ) : SupersetMember<ActiveExerciseItem> {
+    val suggestsReset: Boolean
+        get() = resetWeight != null || resetReps != null
+
+    /** Weeks since the exercise was last done, if long enough to pause the progression. */
+    val breakWeeks: Int?
+        get() = ((rationaleBeforeReduction ?: rationale) as? ProgressionRationale.AfterBreak)?.weeks
+
+    /** A lighter start after a break that was neither applied nor declined yet. */
+    val hasOpenBreakWeight: Boolean
+        get() = breakWeeks != null && resetWeight != null
+
     val hasLoggedSets: Boolean
         get() = sets.any { it.isCompleted }
+
+    /** Planned warm-up sets that were neither logged nor deleted. */
+    val openPlannedWarmUpCount: Int
+        get() = sets.count { it.isPlannedWarmUp && !it.isCompleted }
 
     val nextUnloggedSetIndex: Int?
         get() = sets.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }

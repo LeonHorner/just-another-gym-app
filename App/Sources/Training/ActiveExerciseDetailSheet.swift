@@ -15,6 +15,8 @@ struct ActiveExerciseDetailSheet: View {
     @State private var showCreateVariant = false
     /// Applied once the editor is gone, because an alert cannot appear while a sheet is closing.
     @State private var createdVariant: Variant?
+    /// Applied once the list of other gyms is closed, so that the question about logged sets can appear.
+    @State private var otherGymVariant: Variant?
     /// Waits for the decision about the sets already logged.
     @State private var pendingVariant: Variant?
 
@@ -31,13 +33,6 @@ struct ActiveExerciseDetailSheet: View {
     private var activeVariant: Variant? {
         guard let vid = item?.variantId else { return nil }
         return store.snapshot.variants.first { $0.id == vid }
-    }
-
-    private var otherVariants: [Variant] {
-        guard let item else { return [] }
-        return store.snapshot.variants.filter {
-            $0.exerciseId == item.exerciseId && $0.id != item.variantId
-        }
     }
 
     private var recentSessions: [(session: WorkoutSession, sets: [WorkoutSet])] {
@@ -95,18 +90,10 @@ struct ActiveExerciseDetailSheet: View {
                         presenting: pendingVariant
                     ) { variant in
                         Button(String(appLocalized: "Only the next sets")) {
-                            viewModel.continueWithVariant(
-                                variant,
-                                forExerciseAt: exerciseIndex,
-                                store: store
-                            )
+                            useVariant(variant, includesLoggedSets: false)
                         }
                         Button(String(appLocalized: "Logged sets too")) {
-                            viewModel.refreshVariant(
-                                variant,
-                                forExerciseAt: exerciseIndex,
-                                store: store
-                            )
+                            useVariant(variant, includesLoggedSets: true)
                         }
                         Button(String(appLocalized: "Cancel"), role: .cancel) {}
                     } message: { _ in
@@ -133,6 +120,9 @@ struct ActiveExerciseDetailSheet: View {
                                 isPresentedModally: true,
                                 weightUnit: weightUnit
                             ) { saved in
+                                if let gymId = viewModel.gymId {
+                                    store.adoptVariant(saved.id, forGym: gymId)
+                                }
                                 createdVariant = saved
                             }
                         }
@@ -294,8 +284,17 @@ struct ActiveExerciseDetailSheet: View {
         if activeVariant != nil, viewModel.hasLoggedSets(exerciseIndex: exerciseIndex) {
             pendingVariant = variant
         } else {
-            viewModel.refreshVariant(variant, forExerciseAt: exerciseIndex, store: store)
+            useVariant(variant, includesLoggedSets: true)
         }
+    }
+
+    private func useVariant(_ variant: Variant, includesLoggedSets: Bool) {
+        viewModel.useVariant(
+            variant,
+            forExerciseAt: exerciseIndex,
+            includesLoggedSets: includesLoggedSets,
+            store: store
+        )
     }
 
     private func mediaStrip(filenames: [String]) -> some View {
@@ -327,8 +326,13 @@ struct ActiveExerciseDetailSheet: View {
     }
 
     private func switchVariantSection(item: ActiveExerciseItem, exercise: Exercise) -> some View {
-        Section(String(appLocalized: "Switch variant")) {
-            ForEach(otherVariants) { variant in
+        let gymVariants = viewModel.variantsInGym(forExerciseAt: exerciseIndex, store: store)
+        let otherGymVariants = viewModel.variantsFromOtherGyms(
+            forExerciseAt: exerciseIndex,
+            store: store
+        )
+        return Section(String(appLocalized: "Switch variant")) {
+            ForEach(gymVariants) { variant in
                 Button {
                     switchVariant(to: variant)
                 } label: {
@@ -352,11 +356,38 @@ struct ActiveExerciseDetailSheet: View {
                 }
             }
 
+            if !otherGymVariants.isEmpty {
+                NavigationLink {
+                    otherGymsList(otherGymVariants)
+                } label: {
+                    LabeledContent(
+                        String(appLocalized: "From other gyms"),
+                        value: "\(otherGymVariants.count)"
+                    )
+                }
+            }
+
             Button {
                 showCreateVariant = true
             } label: {
                 Label(String(appLocalized: "Create new variant"), systemImage: "plus.circle")
             }
+        }
+    }
+
+    /// Names the gyms first, because the equipment is often the same everywhere.
+    private func otherGymsList(_ variants: [Variant]) -> some View {
+        let gymName = store.snapshot.gyms.first { $0.id == viewModel.gymId }?.name ?? ""
+        return OtherGymVariantsList(
+            variants: variants,
+            gymName: gymName,
+            availabilitySummary: availabilitySummary
+        ) {
+            otherGymVariant = $0
+        }
+        .onDisappear {
+            otherGymVariant.map(switchVariant(to:))
+            otherGymVariant = nil
         }
     }
 
@@ -455,5 +486,55 @@ struct ActiveExerciseDetailSheet: View {
             return String(appLocalized: "No gym assigned")
         }
         return names.joined(separator: ", ")
+    }
+}
+
+/// Variants of an exercise that the gym of the workout does not have yet.
+private struct OtherGymVariantsList: View {
+    @Environment(\.dismiss) private var dismiss
+
+    let variants: [Variant]
+    let gymName: String
+    let availabilitySummary: (Variant) -> String
+    let onChoose: (Variant) -> Void
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(variants) { variant in
+                    Button {
+                        onChoose(variant)
+                        dismiss()
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(availabilitySummary(variant))
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(.primary)
+                                Text(
+                                    "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.weightKindLabel(variant.weightKind))"
+                                )
+                                .font(.caption)
+                                .foregroundStyle(.secondaryText)
+                            }
+                            Spacer()
+                            Image(systemName: "plus.circle")
+                                .foregroundStyle(.tint)
+                                .accessibilityHidden(true)
+                        }
+                        .frame(minHeight: 44)
+                    }
+                }
+            } footer: {
+                Text(
+                    String(
+                        appLocalized:
+                            "Once you finish a workout with it, the variant is also assigned to “\(gymName)”. All its gyms share one history."
+                    )
+                )
+            }
+        }
+        .navigationTitle(String(appLocalized: "From other gyms"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

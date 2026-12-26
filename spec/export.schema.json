@@ -189,7 +189,12 @@
         },
         "restSeconds": { "type": "integer", "minimum": 0 },
         "supersetGroup": { "type": "integer", "minimum": 1 },
-        "note": { "type": "string" }
+        "note": { "type": "string" },
+        "warmUpSets": {
+          "description": "Warm-up sets a workout starts with, in addition to sets. Absent in older files, which means 0.",
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "session": {

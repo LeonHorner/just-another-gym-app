@@ -96,6 +96,12 @@
     <string name="plans_more_sets">More sets</string>
     <string name="plans_switch_active">Switch active plan</string>
     <string name="plans_use_as_active">Use as active plan</string>
+    <string name="plans_fewer_warmup_sets">Fewer warm-up sets</string>
+    <string name="plans_more_warmup_sets">More warm-up sets</string>
+    <plurals name="plans_warmup_sets_count">
+        <item quantity="one">%1$d warm-up set</item>
+        <item quantity="other">%1$d warm-up sets</item>
+    </plurals>
     <plurals name="plans_sets_count">
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>
@@ -358,7 +364,16 @@
     <string name="workout_finish_sets">Completed working sets: %1$d/%2$d</string>
     <string name="workout_finish_title">Finish workout?</string>
     <string name="workout_free_empty">Add your first exercise to start logging.</string>
-    <string name="workout_keep_weight">Keep current weight</string>
+    <string name="workout_break_apply_all">Apply to all</string>
+    <string name="workout_break_change">%1$s instead of %2$s</string>
+    <string name="workout_break_decide_each">Decide for each exercise</string>
+    <string name="workout_break_keep_all">Keep all weights</string>
+    <string name="workout_break_last_done">Last done %1$d weeks ago</string>
+    <string name="workout_break_message">Start lighter? The reps stay the same as last time.</string>
+    <string name="workout_break_reset">Last done %1$d weeks ago. Start lighter with %2$s?</string>
+    <string name="workout_break_title">It has been a while</string>
+    <string name="workout_break_unchanged">Weight stays the same</string>
+    <string name="workout_keep_weight">Keep current values</string>
     <string name="workout_log_set">Log set</string>
     <string name="workout_minimize">Minimize workout</string>
     <string name="workout_missing_variant_gym_title">No equipment for this gym yet</string>
@@ -367,6 +382,8 @@
     <string name="workout_move_earlier">Move earlier</string>
     <string name="workout_move_later">Move later</string>
     <string name="workout_note_button">Note</string>
+    <string name="workout_other_gyms">From other gyms</string>
+    <string name="workout_other_gyms_message">Once you finish a workout with it, the variant is also assigned to “%1$s”. All its gyms share one history.</string>
     <string name="workout_overview_title">Exercise overview</string>
     <string name="workout_prev">Previous</string>
     <string name="workout_previous_set_first">Complete previous set first</string>
@@ -383,6 +400,7 @@
     <string name="workout_sets_title">Sets</string>
     <string name="workout_skip">Skip</string>
     <string name="workout_skipped">Skipped</string>
+    <string name="workout_repetition_reset">No progress recently. Suggested reset: same weight with %1$s reps</string>
     <string name="workout_stagnation_reset">No progress recently. Suggested reset: %1$s</string>
     <string name="workout_start_rest">Start rest · %1$s</string>
     <string name="workout_substitute">Swap</string>
@@ -454,8 +472,9 @@
     <string name="stats_sessions_per_week">sessions / week</string>
     <string name="stats_one_set">1 set</string>
     <string name="stats_sets_format">%1$s sets</string>
-    <string name="stats_stagnation_hint">In the next workout you can apply the suggested weight with one tap.</string>
+    <string name="stats_stagnation_hint">In the next workout you can apply the suggested reset with one tap.</string>
     <string name="stats_stagnation_title">Stagnation detected</string>
+    <string name="stats_suggested_reps">Suggested repetitions: %1$s</string>
     <string name="stats_suggested_weight">Suggested weight: %1$s</string>
     <string name="stats_table_toggle">Table</string>
     <string name="stats_total_sessions">total sessions</string>
