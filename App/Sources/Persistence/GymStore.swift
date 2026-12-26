@@ -309,6 +309,13 @@ final class GymStore {
         return variant
     }
 
+    /// Changes only the machine settings of a variant, for example during a workout.
+    func saveSettings(_ settings: String, ofVariant id: UUID) {
+        guard var variant = snapshot.variants.first(where: { $0.id == id }) else { return }
+        variant.settings = settings.trimmingCharacters(in: .whitespacesAndNewlines)
+        saveVariant(variant)
+    }
+
     /// Assigns an existing variant to `gymId` so the same machine/variant shares one history across gyms.
     func adoptVariant(_ variantId: UUID, forGym gymId: UUID) {
         perform { context in

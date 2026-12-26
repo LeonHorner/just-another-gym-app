@@ -396,6 +396,11 @@
     <string name="workout_switch_variant_next">Nur die nächsten Sätze</string>
     <string name="workout_switch_variant_title">Abgehakte Sätze auch umstellen?</string>
     <string name="workout_target_hint">Dein Plan bleibt unverändert.</string>
+    <string name="workout_settings_add">Geräteeinstellung hinzufügen</string>
+    <string name="workout_settings_edit">Geräteeinstellungen bearbeiten</string>
+    <string name="workout_settings_title">Geräteeinstellungen</string>
+    <string name="workout_settings_placeholder">Sitzhöhe, Griff, Pin</string>
+    <string name="workout_settings_hint">Gilt für dieses und deine nächsten Trainings.</string>
     <string name="workout_target_max">Max. Wdh.: %1$d</string>
     <string name="workout_target_min">Min. Wdh.: %1$d</string>
     <string name="workout_target_range">Ziel: %1$s Wdh.</string>

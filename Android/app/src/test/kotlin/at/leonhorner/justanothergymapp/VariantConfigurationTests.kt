@@ -100,6 +100,32 @@ class VariantConfigurationTests {
     }
 
     @Test
+    fun machineSettingsAreOfferedOnlyForEquipmentWithSomethingToAdjust() {
+        listOf(
+                "Machine",
+                "Plate Machine",
+                "Smith Machine",
+                "Cable",
+                "Machine (Hall 2)",
+                "Kabelzug",
+                "Leg Press",
+            )
+            .forEach { assertTrue(EquipmentCatalog.offersSettings(it), it) }
+        listOf(
+                "Barbell",
+                "Dumbbell",
+                "Kettlebell",
+                "Pull-Up Bar",
+                "Dip Station",
+                "Dip Belt",
+                "Resistance Band",
+                "Bodyweight",
+                "Kurzhantel (weit)",
+            )
+            .forEach { assertFalse(EquipmentCatalog.offersSettings(it), it) }
+    }
+
+    @Test
     fun everyPresetHasItsOwnGermanName() {
         val names =
             EquipmentCatalog.presets.map { AppFormatting.localizedEquipment(it, isGerman = true) }

@@ -186,6 +186,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   top plus one exercise at a time: name, target repetitions, suggested weight
   with a short rationale, machine settings (sliders icon) and the values of the
   last session of this variant in a tabular set list.
+- Tapping the machine settings edits them without leaving the workout; they are
+  saved in the variant. While a variant has none, a row offers to add them,
+  except for equipment with nothing to adjust: barbell, dumbbell, kettlebell,
+  pull-up bar, dip station, dip belt, resistance band and body weight.
 - Sets are checked off sequentially: only the next unlogged set is active to
   check off (later unlogged sets are muted and disabled until the preceding set
   is logged; tapping a logged green checkmark resets it). No separate "set

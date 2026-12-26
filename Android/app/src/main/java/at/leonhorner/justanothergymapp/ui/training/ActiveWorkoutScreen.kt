@@ -39,7 +39,6 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
@@ -90,6 +89,7 @@ import at.leonhorner.justanothergymapp.core.model.plateSetFor
 import at.leonhorner.justanothergymapp.core.model.usesPlateCalculator
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.data.AppFormatting
+import at.leonhorner.justanothergymapp.data.EquipmentCatalog
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.GymStoreState
 import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
@@ -155,6 +155,7 @@ fun ActiveWorkoutScreen(
     var detailExerciseIndex by remember { mutableStateOf<Int?>(null) }
     var editingSetTarget by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var plateSetVariantId by remember { mutableStateOf<UUID?>(null) }
+    var settingsVariantId by remember { mutableStateOf<UUID?>(null) }
     var noteEditingIndex by remember { mutableStateOf<Int?>(null) }
     var targetEditingIndex by remember { mutableStateOf<Int?>(null) }
     var noteDraft by remember { mutableStateOf("") }
@@ -597,22 +598,15 @@ fun ActiveWorkoutScreen(
                                     )
                                 }
 
-                                if (variant != null && variant.settings.isNotBlank()) {
-                                    Spacer(Modifier.height(8.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            Icons.Filled.Tune,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = variant.settings,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
+                                if (
+                                    variant != null &&
+                                        (variant.settings.isNotBlank() ||
+                                            EquipmentCatalog.offersSettings(variant.equipment))
+                                ) {
+                                    MachineSettingsRow(
+                                        settings = variant.settings,
+                                        onEdit = { settingsVariantId = variant.id },
+                                    )
                                 }
 
                                 val nextWeight =
@@ -812,6 +806,22 @@ fun ActiveWorkoutScreen(
                 variantId,
                 weightUnit,
                 onDismiss = { plateSetVariantId = null },
+            )
+        }
+    }
+
+    settingsVariantId?.let { variantId ->
+        val variant = storeState.snapshot.variants.firstOrNull { it.id == variantId }
+        if (variant != null) {
+            MachineSettingsDialog(
+                variant = variant,
+                exerciseName = exerciseNames[variant.exerciseId],
+                isGerman = isGerman,
+                onSave = { settings ->
+                    store.saveSettings(variantId, settings)
+                    settingsVariantId = null
+                },
+                onDismiss = { settingsVariantId = null },
             )
         }
     }

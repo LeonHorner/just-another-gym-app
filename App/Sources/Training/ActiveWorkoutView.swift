@@ -39,6 +39,8 @@ struct ActiveWorkoutView: View {
     @State private var showCreateVariant = false
     @State private var showExerciseDetails = false
     @State private var showPlateSets = false
+    /// The variant whose machine settings are being edited.
+    @State private var settingsVariant: Variant?
     @State private var hapticSuccessCount = 0
     @State private var reorderHapticCount = 0
     @State private var reorderDrag: ExerciseReorderDrag?
@@ -198,6 +200,13 @@ struct ActiveWorkoutView: View {
                 {
                     PlateSetPickerSheet(gymId: gymId, variantId: variantId)
                 }
+            }
+            .sheet(item: $settingsVariant) { variant in
+                MachineSettingsSheet(
+                    variant: variant,
+                    exerciseName: store.snapshot.exercises.first { $0.id == variant.exerciseId }?
+                        .name
+                )
             }
             .sheet(isPresented: $showDayOverview, onDismiss: showFinishSheetIfRequested) {
                 DayOverviewSheet(viewModel: viewModel) {
@@ -689,20 +698,12 @@ struct ActiveWorkoutView: View {
                 )
             }
 
-            if let settings = variant?.settings, !settings.isEmpty {
-                Button {
-                    showExerciseDetails = true
-                } label: {
-                    Label(settings, systemImage: "slider.horizontal.3")
-                        .font(.caption)
-                        .foregroundStyle(.secondaryText)
-                        .multilineTextAlignment(.leading)
-                        // A larger tap area without more space between the lines.
-                        .padding(.vertical, 10)
-                        .contentShape(Rectangle())
-                        .padding(.vertical, -10)
+            if let variant,
+                !variant.settings.isEmpty || EquipmentCatalog.offersSettings(variant.equipment)
+            {
+                MachineSettingsRow(settings: variant.settings) {
+                    settingsVariant = variant
                 }
-                .buttonStyle(.plain)
             }
 
             if let variant, variant.usesPlateCalculator, let gym = currentGym {

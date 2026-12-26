@@ -396,6 +396,11 @@
     <string name="workout_switch_variant_next">Only the next sets</string>
     <string name="workout_switch_variant_title">Switch the logged sets too?</string>
     <string name="workout_target_hint">Your plan stays as it is.</string>
+    <string name="workout_settings_add">Add machine setting</string>
+    <string name="workout_settings_edit">Edit machine settings</string>
+    <string name="workout_settings_title">Machine settings</string>
+    <string name="workout_settings_placeholder">Seat height, handle, pin</string>
+    <string name="workout_settings_hint">Saved for this and your next workouts.</string>
     <string name="workout_target_max">Max. reps: %1$d</string>
     <string name="workout_target_min">Min. reps: %1$d</string>
     <string name="workout_target_range">Target: %1$s reps</string>

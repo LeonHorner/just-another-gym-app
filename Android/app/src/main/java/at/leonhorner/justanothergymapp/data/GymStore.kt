@@ -315,6 +315,12 @@ class GymStore(
         return normalized
     }
 
+    /** Changes only the machine settings of a variant, for example during a workout. */
+    fun saveSettings(variantId: UUID, settings: String) {
+        val variant = state.value.snapshot.variants.firstOrNull { it.id == variantId } ?: return
+        saveVariant(variant.copy(settings = settings.trim()))
+    }
+
     fun adoptVariant(variantId: UUID, gymId: UUID) {
         updateState { current ->
             val updated =
