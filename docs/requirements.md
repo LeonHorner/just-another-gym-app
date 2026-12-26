@@ -185,7 +185,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - The active workout shows a horizontal strip of individual exercises at the
   top plus one exercise at a time: name, target repetitions, suggested weight
   with a short rationale, machine settings (sliders icon) and the values of the
-  last session of this variant in a tabular set list.
+  last session of this variant on the same training day (see
+  [weight suggestions](#weight-suggestions)) in a tabular set list. The recent
+  history in the exercise details names the training day of each session.
 - Sets are checked off sequentially: only the next unlogged set is active to
   check off (later unlogged sets are muted and disabled until the preceding set
   is logged; tapping a logged green checkmark resets it). No separate "set
@@ -283,6 +285,13 @@ variant. They never change data on their own; a set counts only when the user
 logs it. The normative examples are in
 [`spec/progression/cases.json`](../spec/progression/cases.json).
 
+The history of a variant is the sessions of the same training day, because the
+exercises done before change what is possible. If the variant was never trained on
+that day, for example after switching to another plan, all its sessions count. In a
+free workout all sessions count as well. The previous values in the set list,
+the suggestions, stagnation and the start values without suggestions all use this
+history.
+
 1. The working weight is the weight of the first working set. Warm-up sets do
    not count for working weight or progression.
 2. All working sets of the last session were done at the working weight and
@@ -296,7 +305,7 @@ logs it. The normative examples are in
    previous working weight again.
 5. Already the first working set below the lower end → the next session starts
    one step lower.
-6. Stagnation: three sessions of the same variant without progress (neither
+6. Stagnation: three sessions of this history without progress (neither
    more repetitions nor more weight) → the variant is flagged and a reset to
    about 90 % of the working weight, rounded to the nearest step or available
    weight, but at least one step lower, is suggested. It applies only after
@@ -308,7 +317,7 @@ Suggestions can be turned off in the settings; they are on by default. Without
 them:
 
 - Each working set starts with the weight and repetitions of the same set in the
-  last session of the variant. Sets the last session did not have repeat its last
+  last session of its history. Sets the last session did not have repeat its last
   one. The values stay until the user changes them, also when another set is logged
   with different values. Rule 7 still applies without history.
 - The workout shows no reason, no reduction and no reset, and neither the Live
@@ -326,7 +335,7 @@ them:
 | Progress per variant | Top set and estimated 1RM (Epley) | all history |
 | Frequency | Sessions per week, days since each training day | 12 weeks |
 | Records | Best weight, repetitions at weight, estimated 1RM per variant | all history |
-| Stagnation | Variants without progress for n sessions | current |
+| Stagnation | Variants without progress for n sessions, per day of the active plan | current |
 
 ## Exercise library
 

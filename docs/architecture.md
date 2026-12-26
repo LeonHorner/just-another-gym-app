@@ -347,3 +347,10 @@ Dated entries; newest last. Each states the decision and its rationale.
   short ones balance out. Warm-up sets count, because they take time as well. The
   summary and the health store use the same function. Workouts that were already
   written to the health store keep their value until they are changed.
+- **2026-12-26 — The history of a variant is kept per training day.** The exercises
+  done before change what is possible, so values of another day mislead. Previous
+  values, suggestions and stagnation share `workingSetHistory` in both cores, so they
+  cannot contradict each other. An increase therefore counts only for its day. Days
+  keep their id across plan versions; a day without history falls back to all
+  sessions. The statistics judge the days of the active plan, or the day of the last
+  session if the variant is on none of them, so old plans raise no warnings.

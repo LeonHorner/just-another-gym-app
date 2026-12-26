@@ -196,6 +196,59 @@ struct DomainAndProgressionTests {
         #expect(preferred(gym: nil, day: nil, []) == barbell.id)
     }
 
+    @Test("the history comes from the same training day, otherwise from all sessions")
+    func historyFollowsTheTrainingDay() {
+        let variant = UUID()
+        let push = UUID()
+        let legs = UUID()
+        func sets(_ reps: Int, _ type: SetType = .working) -> [WorkoutSet] {
+            [WorkoutSet(type: type, weight: 50, reps: reps)]
+        }
+        func session(_ day: UUID?, at seconds: Double, _ exercises: [SessionExercise])
+            -> WorkoutSession
+        {
+            WorkoutSession(
+                trainingDayId: day,
+                startedAt: Date(timeIntervalSince1970: seconds),
+                exercises: exercises
+            )
+        }
+        func reps(_ day: UUID?, _ sessions: [WorkoutSession]) -> [[Int?]] {
+            sessions.workingSetHistory(ofVariant: variant, onTrainingDay: day)
+                .map { $0.map(\.reps) }
+        }
+        // Not in the order of their dates.
+        let history = [
+            session(nil, at: 400, [SessionExercise(variantId: variant, sets: sets(4))]),
+            session(push, at: 200, [SessionExercise(variantId: variant, sets: sets(2))]),
+            session(push, at: 100, [SessionExercise(variantId: variant, sets: sets(1))]),
+            session(legs, at: 300, [SessionExercise(variantId: variant, sets: sets(3))]),
+        ]
+
+        #expect(reps(push, history) == [[1], [2]])
+        #expect(reps(legs, history) == [[3]])
+        #expect(reps(UUID(), history) == [[1], [2], [3], [4]])
+        #expect(reps(nil, history) == [[1], [2], [3], [4]])
+        #expect(reps(push, []).isEmpty)
+
+        let withoutWorkingSets = [
+            session(push, at: 500, [SessionExercise(variantId: variant, sets: sets(5, .warmUp))]),
+            session(push, at: 600, [SessionExercise(variantId: UUID(), sets: sets(6))]),
+        ]
+        #expect(reps(push, history + withoutWorkingSets) == [[1], [2]])
+        #expect(reps(push, withoutWorkingSets).isEmpty)
+
+        let twice = session(
+            push,
+            at: 700,
+            [
+                SessionExercise(variantId: variant, sets: sets(9, .warmUp) + sets(7)),
+                SessionExercise(variantId: variant, sets: sets(8)),
+            ]
+        )
+        #expect(reps(push, history + [twice]) == [[1], [2], [7, 8]])
+    }
+
     @Test("Variant decoding defaults omitted gymAvailability to selectedGyms")
     func variantDecodesLegacyWithoutGymAvailability() throws {
         let id = UUID()

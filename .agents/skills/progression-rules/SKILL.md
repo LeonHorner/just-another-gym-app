@@ -16,13 +16,14 @@ normative. If the description and the cases disagree, stop and ask.
 | Term | Meaning |
 |---|---|
 | Variant | A concrete way to do an exercise (equipment, machine, gym). History and progression belong to the variant. |
+| History | Sessions of a variant on the same training day, or all of its sessions if it has none on that day or the workout is free (`workingSetHistory`). |
 | Set type | `warmUp` or `working`. Only working sets count. |
 | Working weight | Weight of the first working set of a variant in a session. |
 | Repetition range | `min`–`max` per plan exercise (presets 6–10, 8–12, 10–15). |
 | Weight step | Increment of a variant (for example 2.5 kg), or an ordered list of available weights for machines with uneven stacks. |
 | Next weight / previous weight | One step up or down, or the neighboring entry in the list of available weights. |
 | Weight kind | `absolute`, `added` (body weight plus load), `assisted` (body weight minus assistance), `bodyweight`. For `assisted`, more assistance means less load: "increase" moves to less assistance. |
-| Stagnation | The last three sessions of a variant have the same working weight and no working set in the second or third session has more repetitions than the same set in the first of the three. |
+| Stagnation | The last three sessions of the history have the same working weight and no working set in the second or third session has more repetitions than the same set in the first of the three. |
 | Reset weight | 90 % of the working weight, rounded to the nearest step or available weight; exact ties round down. At least one step lighter than the working weight; none if there is no lighter load. |
 
 ## Rules (summary)

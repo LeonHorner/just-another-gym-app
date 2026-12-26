@@ -7,6 +7,7 @@ import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutSummary
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutSummaryEngine
+import java.util.UUID
 
 /** A saved workout whose result is shown before returning to the Training tab. */
 data class CompletedWorkout(
@@ -46,12 +47,14 @@ data class CompletedWorkout(
  * Name of the trained plan day, looked up in all plan versions. `null` for free workouts and
  * deleted plans.
  */
-fun GymDataSnapshot.trainingDayName(session: WorkoutSession): String? {
-    val dayId = session.trainingDayId ?: return null
-    return plans
+fun GymDataSnapshot.trainingDayName(session: WorkoutSession): String? =
+    session.trainingDayId?.let(::trainingDayName)
+
+/** Name of a plan day, looked up in all plan versions. `null` for deleted plans. */
+fun GymDataSnapshot.trainingDayName(dayId: UUID): String? =
+    plans
         .asSequence()
         .flatMap { it.versions }
         .flatMap { it.days }
         .firstOrNull { it.id == dayId }
         ?.name
-}

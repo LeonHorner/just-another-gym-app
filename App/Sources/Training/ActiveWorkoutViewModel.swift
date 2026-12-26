@@ -388,6 +388,7 @@ final class ActiveWorkoutViewModel {
             note: note,
             isPlanned: isPlanned,
             gymId: gymId,
+            trainingDayId: trainingDayId,
             store: store
         )
     }
@@ -402,6 +403,7 @@ final class ActiveWorkoutViewModel {
         note: String?,
         isPlanned: Bool,
         gymId: UUID?,
+        trainingDayId: UUID?,
         store: GymStore
     ) -> ActiveExerciseItem {
         guard let variant else {
@@ -424,8 +426,7 @@ final class ActiveWorkoutViewModel {
             )
         }
 
-        let history = store.history(forVariant: variant.id)
-        let previousWorking = history.last?.filter { $0.type == .working } ?? []
+        let history = store.history(forVariant: variant.id, onTrainingDay: trainingDayId)
         let unit = store.weightUnit(forGym: gymId)
         let setCount = max(1, plannedSets)
         let suggestion =
@@ -488,7 +489,7 @@ final class ActiveWorkoutViewModel {
             stagnationResetWeight: suggestion?.isStagnating == true ? suggestion?.resetWeight : nil,
             stagnationHandled: false,
             sets: rows,
-            previousSets: previousWorking
+            previousSets: history.last ?? []
         )
     }
 
@@ -984,6 +985,7 @@ final class ActiveWorkoutViewModel {
             note: current.note,
             isPlanned: current.isPlanned,
             gymId: gymId,
+            trainingDayId: trainingDayId,
             store: store
         )
         exercises[index].planIndex = current.planIndex
@@ -1010,6 +1012,7 @@ final class ActiveWorkoutViewModel {
             note: hasLoggedSets(exerciseIndex: index) ? nil : current.note,
             isPlanned: current.isPlanned,
             gymId: gymId,
+            trainingDayId: trainingDayId,
             store: store
         )
         replaceOpenSets(ofExerciseAt: index, with: newItem)
@@ -1076,6 +1079,7 @@ final class ActiveWorkoutViewModel {
             note: old.note,
             isPlanned: old.isPlanned,
             gymId: gymId,
+            trainingDayId: trainingDayId,
             store: store
         )
         var updated = old
@@ -1088,7 +1092,10 @@ final class ActiveWorkoutViewModel {
                 ProgressionEngine.repeatLastSession(
                     variant: $0,
                     plannedSets: workingIndices.count,
-                    history: store.history(forVariant: $0.id),
+                    history: store.history(
+                        forVariant: $0.id,
+                        onTrainingDay: trainingDayId
+                    ),
                     unit: store.weightUnit(forGym: gymId)
                 )
             } ?? []
@@ -1167,6 +1174,7 @@ final class ActiveWorkoutViewModel {
             note: nil,
             isPlanned: false,
             gymId: gymId,
+            trainingDayId: trainingDayId,
             store: store
         )
         exercises.append(item)

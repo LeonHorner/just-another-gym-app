@@ -62,6 +62,7 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.lastTrainedVariantId
 import at.leonhorner.justanothergymapp.data.variantOptions
+import at.leonhorner.justanothergymapp.training.trainingDayName
 import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightCard
 import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.ChartDateAxis
@@ -150,10 +151,12 @@ fun StatisticsScreen(
             )
         }
     val stagnating =
-        remember(snapshot.variants, snapshot.sessions) {
+        remember(snapshot.variants, snapshot.sessions, state.activePlanId, snapshot.plans) {
             StatisticsEngine.stagnatingVariants(
                 variants = snapshot.variants,
                 sessions = snapshot.sessions,
+                currentTrainingDayIds =
+                    state.activePlan?.latestVersion?.days?.map { it.id }.orEmpty(),
             )
         }
     val variantsWithHistory =
@@ -577,6 +580,13 @@ fun StatisticsScreen(
                                                 ),
                                             color = warningFg,
                                         )
+                                        item.trainingDayId?.let(snapshot::trainingDayName)?.let {
+                                            Text(
+                                                text = it,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = warningFg,
+                                            )
+                                        }
                                         Text(
                                             text =
                                                 stringResource(

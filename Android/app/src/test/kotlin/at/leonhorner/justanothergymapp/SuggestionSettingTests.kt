@@ -17,6 +17,7 @@ import at.leonhorner.justanothergymapp.data.LocalMediaStorage
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import java.io.File
 import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -106,6 +107,49 @@ class SuggestionSettingTests {
         assertTrue(
             controller.item.sets.all { it.suggestedWeight == null && it.suggestedReps == null }
         )
+    }
+
+    @Test
+    fun theValuesAndThePreviousSetsComeFromTheSameTrainingDay() {
+        store.setSuggestsWeights(false)
+        val exercise = store.saveExercise(Exercise(name = "Bench Press"))
+        val variant =
+            store.saveVariant(
+                Variant(exerciseId = exercise.id, equipment = "Barbell", weightStep = 2.5)
+            )
+        val day =
+            TrainingDay(
+                name = "Push",
+                exercises = listOf(PlanExercise(exercise.id, sets = 2, repRange = RepRange(8, 12))),
+            )
+        val onDay = WorkoutSet(SetType.working, 70.0, 9)
+        val elsewhere = WorkoutSet(SetType.working, 80.0, 11)
+        listOf(Triple(day.id, 3L, onDay), Triple(UUID.randomUUID(), 1L, elsewhere)).forEach {
+            (dayId, daysAgo, set) ->
+            store.saveSession(
+                WorkoutSession(
+                    planVersionId = UUID.randomUUID(),
+                    trainingDayId = dayId,
+                    startedAt = fixedNow.minusSeconds(86_400L * daysAgo),
+                    exercises = listOf(SessionExercise(variantId = variant.id, sets = listOf(set))),
+                )
+            )
+        }
+
+        val controller =
+            ActiveWorkoutController.startPlanDay(day, UUID.randomUUID(), null, store)
+        assertEquals(listOf(onDay), controller.item.previousSets)
+        assertEquals(listOf(70.0 to 9, 70.0 to 9), controller.values)
+
+        // Open sets that were not edited are recognized by the values of the same day.
+        store.setSuggestsWeights(true)
+        controller.applySuggestionSetting(store)
+        assertTrue(controller.item.sets.all { it.weight == it.suggestedWeight })
+        assertEquals(listOf(onDay), controller.item.previousSets)
+
+        val free = ActiveWorkoutController.startFreeWorkout("Free", null, store)
+        free.addExerciseToSession(exercise.id, store)
+        assertEquals(listOf(elsewhere), free.item.previousSets)
     }
 
     @Test
