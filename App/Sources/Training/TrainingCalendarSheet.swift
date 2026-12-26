@@ -133,7 +133,7 @@ struct TrainingCalendarModel: Sendable {
 }
 
 /// Vertically scrolling calendar highlighting training days with green dots and days with a body weight
-/// with blue ones. Tapping a day lists its workouts and weights below, tapping it again hides them. Workouts open inside the same sheet.
+/// with blue ones. Opens with today selected. Tapping a day lists its workouts and weights below, tapping it again hides them. Workouts open inside the same sheet.
 struct TrainingCalendarSheet: View {
     /// Workouts of a day that are visible at once; more scroll.
     private static let maxVisibleSessions = 2
@@ -155,6 +155,8 @@ struct TrainingCalendarSheet: View {
     @State private var contentHeight: CGFloat = 0
     /// The calendar appears again after a workout was viewed and must keep its position then.
     @State private var didShowToday = false
+    /// Today stays in the middle while its workouts take their space, until a day is tapped.
+    @State private var keepsTodayCentered = true
 
     /// Weekday names in the app language; the first weekday stays the one of the iPhone's region.
     private var calendar: Calendar {
@@ -194,6 +196,7 @@ struct TrainingCalendarSheet: View {
                         .onAppear {
                             guard !didShowToday else { return }
                             didShowToday = true
+                            selectedDate = today
                             show(today, in: rows, anchor: .center, proxy: proxy)
                         }
                         .onGeometryChange(for: CGFloat.self) {
@@ -202,7 +205,12 @@ struct TrainingCalendarSheet: View {
                             // The workouts of the selected day must not cover the day itself.
                             guard newHeight < oldHeight, openedSession == nil, let selectedDate
                             else { return }
-                            show(selectedDate, in: rows, anchor: nil, proxy: proxy)
+                            show(
+                                selectedDate,
+                                in: rows,
+                                anchor: keepsTodayCentered ? .center : nil,
+                                proxy: proxy
+                            )
                         }
                     if let selectedDate {
                         Divider()
@@ -224,6 +232,7 @@ struct TrainingCalendarSheet: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button(String(appLocalized: "Today")) {
+                            keepsTodayCentered = true
                             selectedDate = today
                             withAnimation(reduceMotion ? nil : .default) {
                                 show(today, in: rows, anchor: .center, proxy: proxy)
@@ -381,6 +390,7 @@ struct TrainingCalendarSheet: View {
         let dayNumber = calendar.component(.day, from: date)
 
         return Button {
+            keepsTodayCentered = false
             selectedDate = isSelected ? nil : date
         } label: {
             VStack(spacing: 3) {
