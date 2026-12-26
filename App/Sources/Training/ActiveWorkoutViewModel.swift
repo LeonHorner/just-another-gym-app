@@ -702,6 +702,8 @@ final class ActiveWorkoutViewModel {
             exercises[exerciseIndex].sets.indices.contains(setIndex)
         else { return }
         let removed = exercises[exerciseIndex].sets.remove(at: setIndex)
+        // Otherwise the set would come back when the variant or the exercise changes.
+        if removed.type == .working { exercises[exerciseIndex].plannedSets -= 1 }
         undoRemovedExercise = nil
         undoDeletedSet = DeletedSetUndo(
             exerciseItemId: exercises[exerciseIndex].id,
@@ -725,6 +727,7 @@ final class ActiveWorkoutViewModel {
         else { return }
         let targetIndex = min(undo.setIndex, exercises[exerciseIndex].sets.count)
         exercises[exerciseIndex].sets.insert(undo.row, at: targetIndex)
+        if undo.row.type == .working { exercises[exerciseIndex].plannedSets += 1 }
         undoDeletedSet = nil
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
     }
