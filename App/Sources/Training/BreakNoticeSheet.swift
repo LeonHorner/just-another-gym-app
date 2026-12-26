@@ -33,9 +33,6 @@ struct BreakNoticeSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) { answers }
         }
-        .presentationDetents([.medium, .large])
-        // The default of the smaller size is see-through and hard to read over the screen behind it.
-        .presentationBackground(Color(.systemGroupedBackground))
     }
 
     private func row(_ item: ActiveExerciseItem) -> some View {

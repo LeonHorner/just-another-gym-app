@@ -358,6 +358,7 @@
     <string name="workout_finish_sets">Completed working sets: %1$d/%2$d</string>
     <string name="workout_finish_title">Finish workout?</string>
     <string name="workout_free_empty">Add your first exercise to start logging.</string>
+<<<<<<< HEAD
     <string name="workout_break_apply_all">Apply to all</string>
     <string name="workout_break_change">%1$s instead of %2$s</string>
     <string name="workout_break_decide_each">Decide for each exercise</string>
@@ -368,6 +369,9 @@
     <string name="workout_break_title">It has been a while</string>
     <string name="workout_break_unchanged">Weight stays the same</string>
     <string name="workout_keep_weight">Keep current weight</string>
+=======
+    <string name="workout_keep_weight">Keep current values</string>
+>>>>>>> feat/202-repetition-reset
     <string name="workout_log_set">Log set</string>
     <string name="workout_minimize">Minimize workout</string>
     <string name="workout_missing_variant_gym_title">No equipment for this gym yet</string>
