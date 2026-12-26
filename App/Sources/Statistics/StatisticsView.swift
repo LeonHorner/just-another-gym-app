@@ -50,7 +50,8 @@ struct StatisticsView: View {
     private var stagnating: [StagnatingVariant] {
         StatisticsEngine.stagnatingVariants(
             variants: store.snapshot.variants,
-            sessions: store.snapshot.sessions
+            sessions: store.snapshot.sessions,
+            currentTrainingDayIds: store.activePlan?.latestVersion?.days.map(\.id) ?? []
         )
     }
 
@@ -455,6 +456,11 @@ struct StatisticsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(variant.map(variantDisplayName) ?? String(appLocalized: "Variant"))
                         .font(.subheadline.weight(.semibold))
+                    if let dayName = store.trainingDayName(item.trainingDayId) {
+                        Text(dayName)
+                            .font(.caption)
+                            .foregroundStyle(.secondaryText)
+                    }
                     Text(
                         String(
                             appLocalized: "\(item.sessionsWithoutProgress) flat sessions at \(load)"

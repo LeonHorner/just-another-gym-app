@@ -82,6 +82,9 @@ import at.leonhorner.justanothergymapp.ui.components.UndoBanner
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseInstructionsText
 import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
 import java.time.Duration
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -107,10 +110,14 @@ fun ActiveExerciseDetailSheet(
                                 .filter { it.variantId == variant.id }
                                 .flatMap { it.sets }
                                 .filter { it.type == SetType.working }
-                        if (sets.isEmpty()) null else sets
+                        if (sets.isEmpty()) null else s to sets
                     }
                     .take(5)
         }
+
+    val dateFormatter = remember {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
+    }
 
     var showVariantEditor by remember { mutableStateOf(false) }
 
@@ -201,7 +208,7 @@ fun ActiveExerciseDetailSheet(
             if (recentSessions.isNotEmpty()) {
                 item {
                     GymSectionCard(header = stringResource(R.string.workout_recent_history)) {
-                        recentSessions.forEachIndexed { idx, sets ->
+                        recentSessions.forEach { (session, sets) ->
                             val summary =
                                 sets.joinToString("  ·  ") {
                                     AppFormatting.formatSetCompact(
@@ -210,12 +217,17 @@ fun ActiveExerciseDetailSheet(
                                         weightUnit,
                                     )
                                 }
-                            Text(
-                                text = "${idx + 1}. $summary",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 2.dp),
-                            )
+                            // The exercises done before explain different values.
+                            val title = workoutTitle(session, state.snapshot)
+                            val date = dateFormatter.format(session.startedAt)
+                            Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                Text(
+                                    text = "$title · $date",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(text = summary, style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                     }
                 }

@@ -121,10 +121,12 @@ public struct FrequencySummary: Sendable, Equatable {
     }
 }
 
-/// Summary of a variant currently flagged for stagnation.
+/// Summary of a variant currently flagged for stagnation on a training day.
 public struct StagnatingVariant: Sendable, Equatable, Identifiable {
-    public var id: UUID { variantId }
+    public var id: [UUID?] { [variantId, trainingDayId] }
     public var variantId: UUID
+    /// `nil` when the variant was last trained in a free workout and is on no current training day.
+    public var trainingDayId: UUID?
     public var workingWeight: Double
     public var resetWeight: Double?
     public var sessionsWithoutProgress: Int
@@ -133,12 +135,14 @@ public struct StagnatingVariant: Sendable, Equatable, Identifiable {
 
     public init(
         variantId: UUID,
+        trainingDayId: UUID? = nil,
         workingWeight: Double,
         resetWeight: Double?,
         sessionsWithoutProgress: Int,
         weightUnit: WeightUnit = .kg
     ) {
         self.variantId = variantId
+        self.trainingDayId = trainingDayId
         self.workingWeight = workingWeight
         self.resetWeight = resetWeight
         self.sessionsWithoutProgress = sessionsWithoutProgress
@@ -346,40 +350,57 @@ public enum StatisticsEngine {
         )
     }
 
-    /// Lists all variants that currently meet the stagnation rule (three sessions without progress).
+    /// Lists all variants that currently meet the stagnation rule (three sessions without progress). Each of
+    /// `currentTrainingDayIds` with the variant is judged on its own, like the suggestions of that day. A variant on
+    /// none of them is judged for the day of its last session.
     public static func stagnatingVariants(
         variants: [Variant],
-        sessions: [WorkoutSession]
+        sessions: [WorkoutSession],
+        currentTrainingDayIds: [UUID] = []
     ) -> [StagnatingVariant] {
-        let sortedSessions = sessions.sorted { $0.startedAt < $1.startedAt }
-        var result: [StagnatingVariant] = []
-
-        for variant in variants {
-            let history: [[WorkoutSet]] = sortedSessions.compactMap { session in
-                let working = session.exercises
-                    .filter { $0.variantId == variant.id }
-                    .flatMap { $0.sets.filter { $0.type == .working } }
-                return working.isEmpty ? nil : working
+        variants.flatMap { variant -> [StagnatingVariant] in
+            let uses = sessions.filter { session in
+                session.exercises.contains {
+                    $0.variantId == variant.id && $0.sets.contains { $0.type == .working }
+                }
             }
-            guard let lastWeight = history.last?.first?.weight else { continue }
-            let unit = WeightUnit.entryUnit(ofKilograms: lastWeight)
-            let loadableHistory = history.map { variant.loadableSets($0, in: unit) }
-            guard ProgressionEngine.detectStagnation(in: loadableHistory) else { continue }
-            let resetWeight = ProgressionEngine.computeResetWeight(
-                from: unit.value(fromKilograms: lastWeight),
-                variant: variant.expressed(in: unit)
-            )
-            result.append(
-                StagnatingVariant(
-                    variantId: variant.id,
-                    workingWeight: lastWeight,
-                    resetWeight: resetWeight.map { variant.kilograms(fromValue: $0, in: unit) },
-                    sessionsWithoutProgress: ProgressionEngine.stagnationSessionCount,
-                    weightUnit: unit
-                )
-            )
+            guard let lastUse = uses.max(by: { $0.startedAt < $1.startedAt }) else {
+                return []
+            }
+            let trainedDayIds = Set(uses.compactMap(\.trainingDayId))
+            let currentDayIds = currentTrainingDayIds.filter(trainedDayIds.contains)
+            let dayIds: [UUID?] = currentDayIds.isEmpty ? [lastUse.trainingDayId] : currentDayIds
+            return dayIds.compactMap {
+                stagnation(of: variant, onTrainingDay: $0, sessions: uses)
+            }
         }
-        return result
+    }
+
+    private static func stagnation(
+        of variant: Variant,
+        onTrainingDay trainingDayId: UUID?,
+        sessions: [WorkoutSession]
+    ) -> StagnatingVariant? {
+        let history = sessions.workingSetHistory(
+            ofVariant: variant.id,
+            onTrainingDay: trainingDayId
+        )
+        guard let lastWeight = history.last?.first?.weight else { return nil }
+        let unit = WeightUnit.entryUnit(ofKilograms: lastWeight)
+        let loadableHistory = history.map { variant.loadableSets($0, in: unit) }
+        guard ProgressionEngine.detectStagnation(in: loadableHistory) else { return nil }
+        let resetWeight = ProgressionEngine.computeResetWeight(
+            from: unit.value(fromKilograms: lastWeight),
+            variant: variant.expressed(in: unit)
+        )
+        return StagnatingVariant(
+            variantId: variant.id,
+            trainingDayId: trainingDayId,
+            workingWeight: lastWeight,
+            resetWeight: resetWeight.map { variant.kilograms(fromValue: $0, in: unit) },
+            sessionsWithoutProgress: ProgressionEngine.stagnationSessionCount,
+            weightUnit: unit
+        )
     }
 
     private static func bestSetByEstimated1RM(in sets: [WorkoutSet]) -> (weight: Double, reps: Int)?

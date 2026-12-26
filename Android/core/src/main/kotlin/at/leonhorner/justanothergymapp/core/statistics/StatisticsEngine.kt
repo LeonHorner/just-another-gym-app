@@ -13,6 +13,7 @@ import at.leonhorner.justanothergymapp.core.model.expressedIn
 import at.leonhorner.justanothergymapp.core.model.fromKilograms
 import at.leonhorner.justanothergymapp.core.model.loadableSets
 import at.leonhorner.justanothergymapp.core.model.toKilograms
+import at.leonhorner.justanothergymapp.core.model.workingSetHistory
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import java.time.Instant
 import java.time.ZoneId
@@ -76,7 +77,7 @@ data class FrequencySummary(
     val daysSinceTrainingDay: List<DayRecency>,
 )
 
-/** Summary of a variant currently flagged for stagnation. */
+/** Summary of a variant currently flagged for stagnation on a training day. */
 data class StagnatingVariant(
     val variantId: UUID,
     val workingWeight: Double,
@@ -84,6 +85,10 @@ data class StagnatingVariant(
     val sessionsWithoutProgress: Int,
     /** Unit in which the working weight was entered and the reset weight can be loaded. */
     val weightUnit: WeightUnit = WeightUnit.kg,
+    /**
+     * `null` when the variant was last trained in a free workout and is on no current training day.
+     */
+    val trainingDayId: UUID? = null,
 )
 
 /** Pure, clock-injected statistical calculations over training history. */
@@ -285,42 +290,50 @@ object StatisticsEngine {
 
     /**
      * Lists all variants that currently meet the stagnation rule (three sessions without progress).
+     * Each of [currentTrainingDayIds] with the variant is judged on its own, like the suggestions
+     * of that day. A variant on none of them is judged for the day of its last session.
      */
     fun stagnatingVariants(
         variants: List<Variant>,
         sessions: List<WorkoutSession>,
-    ): List<StagnatingVariant> {
-        val sortedSessions = sessions.sortedBy { it.startedAt }
-        val result = ArrayList<StagnatingVariant>()
-
-        for (variant in variants) {
-            val history = sortedSessions.mapNotNull { session ->
-                val working =
-                    session.exercises
-                        .filter { it.variantId == variant.id }
-                        .flatMap { ex -> ex.sets.filter { it.type == SetType.working } }
-                working.ifEmpty { null }
+        currentTrainingDayIds: List<UUID> = emptyList(),
+    ): List<StagnatingVariant> = variants.flatMap { variant ->
+        val uses = sessions.filter { session ->
+            session.exercises.any { exercise ->
+                exercise.variantId == variant.id && exercise.sets.any { it.type == SetType.working }
             }
-            val lastWeight = history.lastOrNull()?.firstOrNull()?.weight ?: continue
-            val unit = WeightUnit.entryUnit(lastWeight)
-            if (!ProgressionEngine.detectStagnation(history.map { variant.loadableSets(it, unit) }))
-                continue
-            val resetWeight =
-                ProgressionEngine.computeResetWeight(
-                    unit.fromKilograms(lastWeight),
-                    variant.expressedIn(unit),
-                )
-            result.add(
-                StagnatingVariant(
-                    variantId = variant.id,
-                    workingWeight = lastWeight,
-                    resetWeight = resetWeight?.let { variant.toKilograms(it, unit) },
-                    sessionsWithoutProgress = ProgressionEngine.STAGNATION_SESSION_COUNT,
-                    weightUnit = unit,
-                )
-            )
         }
-        return result
+        val lastUse = uses.maxByOrNull { it.startedAt } ?: return@flatMap emptyList()
+        val trainedDayIds = uses.mapNotNull { it.trainingDayId }.toSet()
+        currentTrainingDayIds
+            .filter { it in trainedDayIds }
+            .ifEmpty { listOf(lastUse.trainingDayId) }
+            .mapNotNull { stagnation(variant, it, uses) }
+    }
+
+    private fun stagnation(
+        variant: Variant,
+        trainingDayId: UUID?,
+        sessions: List<WorkoutSession>,
+    ): StagnatingVariant? {
+        val history = sessions.workingSetHistory(variant.id, trainingDayId)
+        val lastWeight = history.lastOrNull()?.firstOrNull()?.weight ?: return null
+        val unit = WeightUnit.entryUnit(lastWeight)
+        if (!ProgressionEngine.detectStagnation(history.map { variant.loadableSets(it, unit) }))
+            return null
+        val resetWeight =
+            ProgressionEngine.computeResetWeight(
+                unit.fromKilograms(lastWeight),
+                variant.expressedIn(unit),
+            )
+        return StagnatingVariant(
+            variantId = variant.id,
+            workingWeight = lastWeight,
+            resetWeight = resetWeight?.let { variant.toKilograms(it, unit) },
+            sessionsWithoutProgress = ProgressionEngine.STAGNATION_SESSION_COUNT,
+            weightUnit = unit,
+            trainingDayId = trainingDayId,
+        )
     }
 
     private fun bestSetByEstimated1RM(sets: List<WorkoutSet>): Pair<Double, Int>? {

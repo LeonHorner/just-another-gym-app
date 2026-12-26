@@ -79,3 +79,29 @@ data class GymDataSnapshot(
             bodyWeights = bodyWeights.distinctBy { it.id },
         )
 }
+
+/**
+ * Working sets per session with [variantId], oldest first, as the previous sets and the basis of
+ * suggestions. Only sessions of [trainingDayId] count, because the exercises done before make days
+ * hard to compare. Without one on that day, or without a day, all sessions count.
+ */
+fun List<WorkoutSession>.workingSetHistory(
+    variantId: UUID,
+    trainingDayId: UUID?,
+): List<List<WorkoutSet>> {
+    val uses = mapNotNull { session ->
+        val sets =
+            session.exercises
+                .filter { it.variantId == variantId }
+                .flatMap { it.sets }
+                .filter { it.type == SetType.working }
+        if (sets.isEmpty()) null else session to sets
+    }
+    val sameDay = uses.filter { (session, _) ->
+        trainingDayId != null && session.trainingDayId == trainingDayId
+    }
+    return sameDay
+        .ifEmpty { uses }
+        .sortedBy { (session, _) -> session.startedAt }
+        .map { (_, sets) -> sets }
+}

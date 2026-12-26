@@ -15,6 +15,7 @@ import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightMath
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.model.workingSetHistory
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import at.leonhorner.justanothergymapp.core.statistics.StatisticsEngine
 import at.leonhorner.justanothergymapp.core.statistics.StatisticsPeriod
@@ -149,6 +150,103 @@ class DomainAndStatisticsTests {
             listOf(machineA, unassigned),
             VariantResolver.adoptableVariants(exId, gymB, all),
         )
+    }
+
+    @Test
+    fun stagnationIsJudgedPerCurrentTrainingDay() {
+        val variant = Variant(exerciseId = UUID.randomUUID(), equipment = "Bar", weightStep = 2.5)
+        val push = UUID.randomUUID()
+        val legs = UUID.randomUUID()
+        fun session(day: UUID?, at: Long, weight: Double, reps: Int) =
+            WorkoutSession(
+                trainingDayId = day,
+                startedAt = Instant.ofEpochSecond(at),
+                exercises =
+                    listOf(
+                        SessionExercise(
+                            variantId = variant.id,
+                            sets = listOf(WorkoutSet(SetType.working, weight, reps)),
+                        )
+                    ),
+            )
+        fun flagged(sessions: List<WorkoutSession>, vararg days: UUID) =
+            StatisticsEngine.stagnatingVariants(listOf(variant), sessions, days.toList()).map {
+                it.trainingDayId to it.workingWeight
+            }
+        // Flat on push days, better every time on leg days in between.
+        val mixed =
+            (0L..2L).flatMap {
+                listOf(
+                    session(push, it * 10, 80.0, 8),
+                    session(legs, it * 10 + 5, 60.0, 8 + it.toInt()),
+                )
+            }
+
+        assertEquals(listOf(push to 80.0), flagged(mixed, push, legs))
+        // Days that are no longer planned do not count, except for the last one trained.
+        assertEquals(emptyList<Any>(), flagged(mixed, legs))
+        assertEquals(emptyList<Any>(), flagged(mixed))
+        assertEquals(listOf(push to 80.0), flagged(mixed.dropLast(1), UUID.randomUUID()))
+        // Three flat sessions spread over two days are no stagnation on either.
+        val spread =
+            listOf(session(push, 1, 80.0, 8), session(legs, 2, 80.0, 8), session(push, 3, 80.0, 8))
+        assertEquals(emptyList<Any>(), flagged(spread, push, legs))
+        val free = (1L..3L).map { session(null, it, 50.0, 8) }
+        assertEquals(listOf(null to 50.0), flagged(free, push))
+    }
+
+    @Test
+    fun theHistoryComesFromTheSameTrainingDayOtherwiseFromAllSessions() {
+        val variant = UUID.randomUUID()
+        val push = UUID.randomUUID()
+        val legs = UUID.randomUUID()
+        fun exercise(vararg sets: Pair<SetType, Int>, id: UUID = variant) =
+            SessionExercise(
+                variantId = id,
+                sets = sets.map { WorkoutSet(it.first, 50.0, it.second) },
+            )
+        fun session(day: UUID?, at: Long, vararg exercises: SessionExercise) =
+            WorkoutSession(
+                trainingDayId = day,
+                startedAt = Instant.ofEpochSecond(at),
+                exercises = exercises.toList(),
+            )
+        fun reps(day: UUID?, sessions: List<WorkoutSession>) =
+            sessions.workingSetHistory(variant, day).map { sets -> sets.map { it.reps } }
+        // Not in the order of their dates.
+        val history =
+            listOf(
+                session(null, 400, exercise(SetType.working to 4)),
+                session(push, 200, exercise(SetType.working to 2)),
+                session(push, 100, exercise(SetType.working to 1)),
+                session(legs, 300, exercise(SetType.working to 3)),
+            )
+
+        assertEquals(listOf(listOf(1), listOf(2)), reps(push, history))
+        assertEquals(listOf(listOf(3)), reps(legs, history))
+        assertEquals(
+            listOf(listOf(1), listOf(2), listOf(3), listOf(4)),
+            reps(UUID.randomUUID(), history),
+        )
+        assertEquals(listOf(listOf(1), listOf(2), listOf(3), listOf(4)), reps(null, history))
+        assertEquals(emptyList<List<Int>>(), reps(push, emptyList()))
+
+        val withoutWorkingSets =
+            listOf(
+                session(push, 500, exercise(SetType.warmUp to 5)),
+                session(push, 600, exercise(SetType.working to 6, id = UUID.randomUUID())),
+            )
+        assertEquals(listOf(listOf(1), listOf(2)), reps(push, history + withoutWorkingSets))
+        assertEquals(emptyList<List<Int>>(), reps(push, withoutWorkingSets))
+
+        val twice =
+            session(
+                push,
+                700,
+                exercise(SetType.warmUp to 9, SetType.working to 7),
+                exercise(SetType.working to 8),
+            )
+        assertEquals(listOf(listOf(1), listOf(2), listOf(7, 8)), reps(push, history + twice))
     }
 
     @Test

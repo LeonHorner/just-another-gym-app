@@ -267,7 +267,9 @@ object AIExporter {
         )
         lines.add("")
         lines.add("## Progression Rules")
-        lines.add("- Double progression per variant (working sets only; warm-ups excluded).")
+        lines.add(
+            "- Double progression per variant and training day (working sets only; warm-ups excluded)."
+        )
         lines.add(
             "- If all working sets reach repMax at the working weight: increase load by one step next session and reset target to repMin."
         )

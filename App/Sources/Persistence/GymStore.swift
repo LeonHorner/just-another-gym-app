@@ -592,9 +592,12 @@ final class GymStore {
         if session.isFreeWorkout {
             return String(appLocalized: "Free workout")
         }
-        let days = snapshot.plans.flatMap(\.versions).flatMap(\.days)
-        return days.first { $0.id == session.trainingDayId }?.name
-            ?? String(appLocalized: "Workout")
+        return trainingDayName(session.trainingDayId) ?? String(appLocalized: "Workout")
+    }
+
+    /// Name of a plan day, looked up in all plan versions. Nil for free workouts and deleted plans.
+    func trainingDayName(_ dayId: UUID?) -> String? {
+        snapshot.plans.flatMap(\.versions).flatMap(\.days).first { $0.id == dayId }?.name
     }
 
     func deleteSession(id: UUID) {
@@ -811,20 +814,12 @@ final class GymStore {
 
     // MARK: - Queries
 
-    /// Returns logged sessions containing `variantId`, ordered oldest first (for `ProgressionEngine`).
-    func history(forVariant variantId: UUID) -> [[WorkoutSet]] {
-        snapshot.sessions
-            .sorted { $0.startedAt < $1.startedAt }
-            .flatMap { session in
-                session.exercises
-                    .filter { $0.variantId == variantId }
-                    .map(\.sets)
-            }
-    }
-
-    /// Returns the most recent logged sets for `variantId` (used for the `PREV` column).
-    func previousSets(forVariant variantId: UUID) -> [WorkoutSet] {
-        history(forVariant: variantId).last ?? []
+    /// Working sets per session of `variantId`, see `workingSetHistory(ofVariant:onTrainingDay:)` in `GymCore`.
+    func history(
+        forVariant variantId: UUID,
+        onTrainingDay trainingDayId: UUID?
+    ) -> [[WorkoutSet]] {
+        snapshot.sessions.workingSetHistory(ofVariant: variantId, onTrainingDay: trainingDayId)
     }
 
     /// Returns a convenient synthetic in-memory store for SwiftUI previews.

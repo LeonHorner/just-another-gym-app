@@ -186,6 +186,52 @@ struct StatisticsTests {
         #expect(flagged[0].resetWeight == 55)
     }
 
+    @Test("stagnation is judged per current training day")
+    func stagnationPerTrainingDay() {
+        let variant = Variant(exerciseId: UUID(), equipment: "Bar", weightStep: 2.5)
+        let push = UUID()
+        let legs = UUID()
+        func session(_ day: UUID?, at seconds: Int, _ weight: Double, _ reps: Int) -> WorkoutSession
+        {
+            WorkoutSession(
+                trainingDayId: day,
+                startedAt: Date(timeIntervalSince1970: Double(seconds)),
+                exercises: [
+                    SessionExercise(
+                        variantId: variant.id,
+                        sets: [WorkoutSet(type: .working, weight: weight, reps: reps)]
+                    )
+                ]
+            )
+        }
+        func flagged(_ sessions: [WorkoutSession], _ days: [UUID]) -> [StagnatingVariant] {
+            StatisticsEngine.stagnatingVariants(
+                variants: [variant],
+                sessions: sessions,
+                currentTrainingDayIds: days
+            )
+        }
+        // Flat on push days, better every time on leg days in between.
+        let mixed = (0...2).flatMap {
+            [session(push, at: $0 * 10, 80, 8), session(legs, at: $0 * 10 + 5, 60, 8 + $0)]
+        }
+
+        let onPush = flagged(mixed, [push, legs])
+        #expect(onPush.map(\.trainingDayId) == [push])
+        #expect(onPush.map(\.workingWeight) == [80])
+        // Days that are no longer planned do not count, except for the last one trained.
+        #expect(flagged(mixed, [legs]).isEmpty)
+        #expect(flagged(mixed, []).isEmpty)
+        #expect(flagged(mixed.dropLast(), [UUID()]).map(\.trainingDayId) == [push])
+        // Three flat sessions spread over two days are no stagnation on either.
+        let spread = [
+            session(push, at: 1, 80, 8), session(legs, at: 2, 80, 8), session(push, at: 3, 80, 8),
+        ]
+        #expect(flagged(spread, [push, legs]).isEmpty)
+        let free = (1...3).map { session(nil, at: $0, 50, 8) }
+        #expect(flagged(free, [push]).map(\.trainingDayId) == [nil])
+    }
+
     @Test("empty history returns empty statistics safely")
     func emptyHistory() {
         let cal = Self.utcCalendar()

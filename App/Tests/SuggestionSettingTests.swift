@@ -111,6 +111,51 @@ struct SuggestionSettingTests {
         )
     }
 
+    @Test("the values and the previous sets come from the same training day")
+    func followsTheTrainingDay() {
+        store.setSuggestsWeights(false)
+        let exercise = store.saveExercise(Exercise(name: "Bench Press"))
+        let variant = store.saveVariant(
+            Variant(exerciseId: exercise.id, equipment: "Barbell", weightStep: 2.5)
+        )
+        let range = RepRange(min: 8, max: 12)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [PlanExercise(exerciseId: exercise.id, sets: 2, repRange: range)]
+        )
+        let onDay = WorkoutSet(type: .working, weight: 70, reps: 9)
+        let elsewhere = WorkoutSet(type: .working, weight: 80, reps: 11)
+        for (dayId, daysAgo, set) in [(day.id, 3.0, onDay), (UUID(), 1.0, elsewhere)] {
+            store.saveSession(
+                WorkoutSession(
+                    planVersionId: UUID(),
+                    trainingDayId: dayId,
+                    startedAt: fixedNow.addingTimeInterval(-daysAgo * 86_400),
+                    exercises: [SessionExercise(variantId: variant.id, sets: [set])]
+                )
+            )
+        }
+
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: nil,
+            store: store
+        )
+        #expect(vm.exercises[0].previousSets.map(\.weight) == [70])
+        #expect(values(vm) == ["70.0 × 9", "70.0 × 9"])
+
+        // Open sets that were not edited are recognized by the values of the same day.
+        store.setSuggestsWeights(true)
+        vm.applySuggestionSetting(store: store)
+        #expect(vm.exercises[0].sets.allSatisfy { $0.weight == $0.suggestedWeight })
+        #expect(vm.exercises[0].previousSets.map(\.weight) == [70])
+
+        let free = ActiveWorkoutViewModel.startFreeWorkout(gymId: nil, store: store)
+        free.addExercise(exerciseId: exercise.id, store: store)
+        #expect(free.exercises[0].previousSets.map(\.weight) == [80])
+    }
+
     @Test("without history a logged weight is carried forward")
     func carriesForwardWithoutHistory() {
         store.setSuggestsWeights(false)

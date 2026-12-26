@@ -17,6 +17,7 @@ import at.leonhorner.justanothergymapp.core.model.movingExercise
 import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import at.leonhorner.justanothergymapp.core.model.unlinkingSeparatedExercises
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
+import at.leonhorner.justanothergymapp.core.model.workingSetHistory
 import at.leonhorner.justanothergymapp.core.model.workoutExercises
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
@@ -225,7 +226,7 @@ class ActiveWorkoutController(
                     ProgressionEngine.repeatLastSession(
                         it,
                         item.sets.count { row -> row.type == SetType.working },
-                        variantHistory(it.id, snapshot.sessions),
+                        snapshot.sessions.workingSetHistory(it.id, _state.value.trainingDayId),
                         weightUnit(store),
                     )
                 }
@@ -283,6 +284,7 @@ class ActiveWorkoutController(
             note = item.note,
             isPlanned = item.isPlanned,
             gymId = _state.value.gymId,
+            trainingDayId = _state.value.trainingDayId,
             store = store,
         )
 
@@ -654,6 +656,7 @@ class ActiveWorkoutController(
                     note = if (logged.isEmpty()) item.note else "",
                     isPlanned = item.isPlanned,
                     gymId = _state.value.gymId,
+                    trainingDayId = _state.value.trainingDayId,
                     store = store,
                 )
                 .copy(planIndex = item.planIndex)
@@ -713,6 +716,7 @@ class ActiveWorkoutController(
                 note = "",
                 isPlanned = false,
                 gymId = current.gymId,
+                trainingDayId = current.trainingDayId,
                 store = store,
             )
         val updated = current.exercises + item
@@ -1153,6 +1157,7 @@ class ActiveWorkoutController(
                             note = ex.note ?: "",
                             isPlanned = true,
                             gymId = gymId,
+                            trainingDayId = day.id,
                             store = store,
                         )
                         .copy(planIndex = index)
@@ -1237,11 +1242,13 @@ class ActiveWorkoutController(
             note: String,
             isPlanned: Boolean,
             gymId: UUID?,
+            trainingDayId: UUID?,
             store: GymStore,
         ): ActiveExerciseItem {
             val snapshot = store.state.value.snapshot
             val unit = snapshot.weightUnitForGym(gymId)
-            val history = variant?.let { variantHistory(it.id, snapshot.sessions) }.orEmpty()
+            val history =
+                variant?.let { snapshot.sessions.workingSetHistory(it.id, trainingDayId) }.orEmpty()
             val suggestsWeights = store.state.value.suggestsWeights
             val count = max(1, setsCount)
             val suggestion =
@@ -1291,20 +1298,5 @@ class ActiveWorkoutController(
                 previousSets = history.lastOrNull().orEmpty(),
             )
         }
-
-        private fun variantHistory(
-            variantId: UUID,
-            sessions: List<WorkoutSession>,
-        ): List<List<WorkoutSet>> =
-            sessions
-                .sortedBy { it.startedAt }
-                .mapNotNull { session ->
-                    val sets =
-                        session.exercises
-                            .filter { it.variantId == variantId }
-                            .flatMap { it.sets }
-                            .filter { it.type == SetType.working }
-                    sets.ifEmpty { null }
-                }
     }
 }

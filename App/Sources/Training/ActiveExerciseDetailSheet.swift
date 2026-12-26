@@ -40,7 +40,7 @@ struct ActiveExerciseDetailSheet: View {
         }
     }
 
-    private var recentSessions: [(date: Date, sets: [WorkoutSet])] {
+    private var recentSessions: [(session: WorkoutSession, sets: [WorkoutSet])] {
         guard let variant = activeVariant else { return [] }
         return store.snapshot.sessions
             .sorted { $0.startedAt > $1.startedAt }
@@ -49,7 +49,7 @@ struct ActiveExerciseDetailSheet: View {
                     .filter { $0.variantId == variant.id }
                     .flatMap(\.sets)
                     .filter { $0.type == .working }
-                return working.isEmpty ? nil : (session.startedAt, working)
+                return working.isEmpty ? nil : (session, working)
             }
             .prefix(3)
             .map { $0 }
@@ -420,11 +420,9 @@ struct ActiveExerciseDetailSheet: View {
             } else {
                 ForEach(Array(recentSessions.enumerated()), id: \.offset) { _, entry in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(
-                            AppFormatting.formatDate(entry.date, date: .abbreviated, time: .omitted)
-                        )
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondaryText)
+                        Text(recentSessionTitle(entry.session))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondaryText)
                         Text(
                             entry.sets
                                 .map {
@@ -438,6 +436,12 @@ struct ActiveExerciseDetailSheet: View {
                 }
             }
         }
+    }
+
+    /// Training day and date, because the exercises done before explain different values.
+    private func recentSessionTitle(_ session: WorkoutSession) -> String {
+        let date = AppFormatting.formatDate(session.startedAt, date: .abbreviated, time: .omitted)
+        return "\(store.workoutTitle(for: session)) · \(date)"
     }
 
     private func availabilitySummary(_ variant: Variant) -> String {

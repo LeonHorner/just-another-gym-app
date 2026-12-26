@@ -117,3 +117,27 @@ public struct GymDataSnapshot: Sendable, Equatable {
         self.bodyWeights = bodyWeights
     }
 }
+
+extension [WorkoutSession] {
+    /// Working sets per session with `variantId`, oldest first, as the previous sets and the basis of suggestions.
+    /// Only sessions of `trainingDayId` count, because the exercises done before make days hard to compare. Without
+    /// one on that day, or without a day, all sessions count.
+    public func workingSetHistory(
+        ofVariant variantId: UUID,
+        onTrainingDay trainingDayId: UUID?
+    ) -> [[WorkoutSet]] {
+        let uses = compactMap { session in
+            let sets = session.exercises
+                .filter { $0.variantId == variantId }
+                .flatMap(\.sets)
+                .filter { $0.type == .working }
+            return sets.isEmpty ? nil : (session: session, sets: sets)
+        }
+        let sameDay = uses.filter {
+            trainingDayId != nil && $0.session.trainingDayId == trainingDayId
+        }
+        return (sameDay.isEmpty ? uses : sameDay)
+            .sorted { $0.session.startedAt < $1.session.startedAt }
+            .map(\.sets)
+    }
+}
