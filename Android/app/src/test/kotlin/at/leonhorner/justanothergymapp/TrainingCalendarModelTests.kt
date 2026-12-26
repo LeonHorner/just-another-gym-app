@@ -63,6 +63,24 @@ class TrainingCalendarModelTests {
     }
 
     @Test
+    fun currentWeekMarksDaysWithABodyWeight() {
+        // Tuesday of a week that starts on Monday, December 21.
+        val bodyWeights =
+            listOf(
+                BodyWeightEntry(measuredAt = noon(2026, 12, 20), weight = 78.4),
+                BodyWeightEntry(measuredAt = noon(2026, 12, 21), weight = 78.2),
+            )
+
+        val week =
+            TrainingCalendarModel.currentWeekDays(now, emptyList(), zone, bodyWeights = bodyWeights)
+
+        assertEquals(
+            listOf(LocalDate.of(2026, 12, 21)),
+            week.filter { it.hasBodyWeight }.map { it.date },
+        )
+    }
+
+    @Test
     fun monthGridLeavesDaysOfOtherMonthsEmptyAndFillsWholeWeeks() {
         // December 2026 starts on a Tuesday and ends on a Thursday.
         val grid = TrainingCalendarModel.monthGrid(YearMonth.of(2026, 12), now, emptyList(), zone)

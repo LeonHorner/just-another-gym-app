@@ -49,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -62,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanDayRestart
@@ -71,6 +73,9 @@ import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
+import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightEditorSheet
+import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightRow
+import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.BarFontScale
 import at.leonhorner.justanothergymapp.ui.components.CycleProgress
 import at.leonhorner.justanothergymapp.ui.components.GymChevron
@@ -103,6 +108,8 @@ fun HomeScreen(
     var newGymName by remember { mutableStateOf("") }
     var showHistorySheet by remember { mutableStateOf(false) }
     var showCalendarSheet by remember { mutableStateOf(false) }
+    val tracksBodyWeight = LocalTracksBodyWeight.current
+    var isLoggingWeight by remember { mutableStateOf(false) }
     var openedSession by remember { mutableStateOf<WorkoutSession?>(null) }
     var dayToRestart by remember { mutableStateOf<TrainingDay?>(null) }
 
@@ -181,8 +188,19 @@ fun HomeScreen(
                 WeekCard(
                     store.now(),
                     state.snapshot.sessions,
+                    if (tracksBodyWeight) state.snapshot.bodyWeights else emptyList(),
                     onClick = { showCalendarSheet = true },
-                )
+                ) {
+                    if (tracksBodyWeight) {
+                        GymSectionDivider(verticalPadding = 12.dp)
+                        BodyWeightRow(
+                            entries = state.snapshot.bodyWeights,
+                            unit = state.weightUnit,
+                            now = store.now(),
+                            onLogWeight = { isLoggingWeight = true },
+                        )
+                    }
+                }
             }
 
             item {
@@ -403,6 +421,10 @@ fun HomeScreen(
         )
     }
 
+    if (isLoggingWeight) {
+        BodyWeightEditorSheet(store, entry = null, onDismiss = { isLoggingWeight = false })
+    }
+
     if (showHistorySheet) {
         WorkoutHistorySheet(store = store, onDismiss = { showHistorySheet = false })
     }
@@ -418,10 +440,22 @@ fun HomeScreen(
 
 private const val RECENT_SESSION_COUNT = 5
 
-/** Days of the current week, filled when trained. Opens the calendar. */
+/**
+ * Days of the current week, filled when trained and with a dot when a body weight was logged. Opens
+ * the calendar. [footer] follows the days.
+ */
 @Composable
-private fun WeekCard(now: Instant, sessions: List<WorkoutSession>, onClick: () -> Unit) {
-    val weekDays = remember(sessions, now) { TrainingCalendarModel.currentWeekDays(now, sessions) }
+private fun WeekCard(
+    now: Instant,
+    sessions: List<WorkoutSession>,
+    bodyWeights: List<BodyWeightEntry>,
+    onClick: () -> Unit,
+    footer: @Composable () -> Unit,
+) {
+    val weekDays =
+        remember(sessions, bodyWeights, now) {
+            TrainingCalendarModel.currentWeekDays(now, sessions, bodyWeights = bodyWeights)
+        }
     val labels = remember { TrainingCalendarModel.weekdayLabels() }
     val count = weekDays.sumOf { it.sessionCount }
     GymSectionCard(onClick = onClick) {
@@ -493,9 +527,14 @@ private fun WeekCard(now: Instant, sessions: List<WorkoutSession>, onClick: () -
                             }
                         }
                     }
+                    if (weekDays.any { it.hasBodyWeight }) {
+                        Spacer(Modifier.height(6.dp))
+                        BodyWeightDot(Modifier.alpha(if (cell.hasBodyWeight) 1f else 0f))
+                    }
                 }
             }
         }
+        footer()
     }
 }
 

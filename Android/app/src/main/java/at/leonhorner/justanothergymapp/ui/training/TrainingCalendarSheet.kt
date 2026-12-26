@@ -616,6 +616,6 @@ private fun TrainingDot(visible: Boolean) {
 }
 
 @Composable
-private fun BodyWeightDot() {
-    Box(Modifier.size(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+internal fun BodyWeightDot(modifier: Modifier = Modifier) {
+    Box(modifier.size(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
 }

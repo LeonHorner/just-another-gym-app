@@ -2237,16 +2237,6 @@
         }
       }
     },
-    "Shown in the statistics, the calendar and while logging sets": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erscheint in der Statistik, im Kalender und beim Eintragen von Sätzen"
-          }
-        }
-      }
-    },
     "Strength training with start, duration and title": {
       "localizations": {
         "de": {
@@ -8164,6 +8154,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trainings, Pläne, Übungen, Gyms und Körpergewichte. Fotos und Videos sind nicht enthalten."
+          }
+        }
+      }
+    },
+    "Shown in the Training tab, the statistics, the calendar and while logging sets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erscheint im Tab „Training“, in der Statistik, im Kalender und beim Eintragen von Sätzen"
+          }
+        }
+      }
+    },
+    "Yesterday": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestern"
+          }
+        }
+      }
+    },
+    "%lld days ago": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor %lld Tagen"
           }
         }
       }

@@ -100,4 +100,30 @@ struct BodyWeightFormTests {
                 .measuredAt == now
         )
     }
+
+    @Test(
+        "The age of a weight counts calendar days",
+        arguments: [
+            ("2026-12-24T08:00:00Z", "Today"),
+            ("2026-12-25T01:00:00Z", "Today"),
+            ("2026-12-23T23:00:00Z", "Yesterday"),
+            ("2026-12-22T23:00:00Z", "2 days ago"),
+        ]
+    )
+    func age(measuredAt: String, expected: String) throws {
+        let language = AppLocalization.shared.current
+        AppLocalization.shared.update(
+            to: ResolvedLanguage(language: .english, preferredLanguages: ["en"])
+        )
+        defer { AppLocalization.shared.update(to: language) }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let age = AppFormatting.formatAge(
+            of: try Date(measuredAt, strategy: .iso8601),
+            now: try Date("2026-12-24T12:00:00Z", strategy: .iso8601),
+            calendar: calendar
+        )
+
+        #expect(age == expected)
+    }
 }
