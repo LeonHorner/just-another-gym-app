@@ -130,6 +130,8 @@ data class ActiveWorkoutDraft(
     val selectedExerciseIndex: Int = 0,
     val exercises: List<ActiveExerciseItem> = emptyList(),
     val restTimerState: RestTimerState = RestTimerState.Idle,
+    /** Missing in drafts of older app versions. */
+    val continuedExerciseId: UUID? = null,
 ) {
     companion object {
         const val CURRENT_VERSION = 1

@@ -126,7 +126,7 @@ struct RestTimerControllerTests {
         let sessionId = UUID()
         var permissionFlag = true
 
-        controller.handleWorkingSetEvent(
+        controller.handleSetRestEvent(
             sessionId: sessionId,
             event: CompletedSetRestEvent(
                 exerciseName: "Row",
@@ -140,7 +140,7 @@ struct RestTimerControllerTests {
         )
         #expect(controller.remainingSeconds == 90)
 
-        controller.handleWorkingSetEvent(
+        controller.handleSetRestEvent(
             sessionId: sessionId,
             event: CompletedSetRestEvent(
                 exerciseName: "Press",
@@ -162,7 +162,7 @@ struct RestTimerControllerTests {
         let controller = RestTimerController(now: { now }, scheduler: scheduler)
         var requested = false
 
-        controller.handleWorkingSetEvent(
+        controller.handleSetRestEvent(
             sessionId: UUID(),
             event: CompletedSetRestEvent(
                 exerciseName: "Squat",
@@ -471,7 +471,7 @@ struct RestTimerControllerTests {
         controller.startTimer(sessionId: sessionId, context: restContext, seconds: 60)
         controller.cancelAndDismiss()
 
-        controller.handleWorkingSetEvent(
+        controller.handleSetRestEvent(
             sessionId: sessionId,
             event: CompletedSetRestEvent(
                 exerciseName: "Chest Press",
