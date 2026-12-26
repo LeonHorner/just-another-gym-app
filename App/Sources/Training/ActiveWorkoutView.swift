@@ -875,26 +875,27 @@ struct ActiveWorkoutView: View {
             showExerciseDetails = true
         } label: {
             VStack(alignment: .leading, spacing: 0) {
-                Text(exercise?.name ?? String(appLocalized: "Exercise"))
-                    .font(.title3.bold())
-                    .foregroundStyle(.primary)
                 HStack(spacing: 6) {
-                    Group {
-                        if let variant {
-                            Text(
-                                String(
-                                    appLocalized:
-                                        "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.formatRepRange(item.repRange)) reps"
-                                )
-                            )
-                        } else {
-                            Text(String(appLocalized: "No equipment chosen"))
-                        }
-                    }
+                    Text(exercise?.name ?? String(appLocalized: "Exercise"))
+                        .font(.title3.bold())
+                        .foregroundStyle(.primary)
                     // Shows that a tap opens something, like the rows of a list.
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondaryText)
                         .accessibilityHidden(true)
+                }
+                Group {
+                    if let variant {
+                        Text(
+                            String(
+                                appLocalized:
+                                    "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.formatRepRange(item.repRange)) reps"
+                            )
+                        )
+                    } else {
+                        Text(String(appLocalized: "No equipment chosen"))
+                    }
                 }
                 .foregroundStyle(.secondaryText)
                 .font(.subheadline)
