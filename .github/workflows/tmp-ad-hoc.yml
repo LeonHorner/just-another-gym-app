@@ -1,0 +1,42 @@
+name: Temporary ad hoc check
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Temporary ad hoc check
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: brew install xcodegen
+      - name: Build with the real XcodeGen and Xcode, without signing
+        run: |
+          mkdir "$RUNNER_TEMP/bin"
+          cat > "$RUNNER_TEMP/bin/xcodebuild" <<'EOF'
+          #!/bin/bash
+          set -e
+          if [ "$1" = -exportArchive ]; then
+            plutil -lint build/ad-hoc/ExportOptions.plist
+            mkdir build/ad-hoc/export && touch build/ad-hoc/export/JustAnotherGymApp.ipa
+            exit
+          fi
+          for t in JustAnotherGymApp RestTimerLiveActivityExtension; do
+            /usr/bin/xcodebuild -project App/JustAnotherGymApp.xcodeproj -target $t -configuration Release -sdk iphoneos -showBuildSettings 2>/dev/null |
+              grep -E "^ +(PRODUCT_BUNDLE_IDENTIFIER|DEVELOPMENT_TEAM|CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|PROVISIONING_PROFILE_SPECIFIER|CODE_SIGN_ENTITLEMENTS|INFOPLIST_KEY_CFBundleDisplayName) ="
+          done
+          /usr/bin/xcodebuild "$@" CODE_SIGNING_ALLOWED=NO | tail -5
+          A=build/ad-hoc/JustAnotherGymApp.xcarchive/Products/Applications/JustAnotherGymApp.app
+          for p in "$A" "$A/PlugIns/RestTimerLiveActivityExtension.appex"; do
+            for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion; do plutil -extract $k raw "$p/Info.plist"; done
+          done
+          plutil -extract AppDisplayVersion raw "$A/Info.plist"
+          EOF
+          chmod +x "$RUNNER_TEMP/bin/xcodebuild"
+          git tag v9.9.9-beta.1
+          export PATH="$RUNNER_TEMP/bin:$PATH" AD_HOC_TEAM_ID=ABCDE12345 AD_HOC_BUNDLE_ID=com.example.gym AD_HOC_APP_PROFILE="Gym ad hoc" AD_HOC_LIVE_ACTIVITY_PROFILE="Gym Live Activity ad hoc" AD_HOC_URL=https://apps.example.com/gym
+          tools/release/build-ad-hoc.sh
+          plutil -lint build/ad-hoc/manifest.plist
+          git status --short
