@@ -82,6 +82,6 @@ struct SpecTests {
         )
 
         let coveredRules = Set(file.cases.map(\.rule))
-        #expect(coveredRules == Set(1...7))
+        #expect(coveredRules == Set(1...8))
     }
 }

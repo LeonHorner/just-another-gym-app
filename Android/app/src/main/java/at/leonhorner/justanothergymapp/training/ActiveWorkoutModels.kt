@@ -75,6 +75,14 @@ data class ActiveExerciseItem(
     val suggestsReset: Boolean
         get() = resetWeight != null || resetReps != null
 
+    /** Weeks since the exercise was last done, if long enough to pause the progression. */
+    val breakWeeks: Int?
+        get() = ((rationaleBeforeReduction ?: rationale) as? ProgressionRationale.AfterBreak)?.weeks
+
+    /** A lighter start after a break that was neither applied nor declined yet. */
+    val hasOpenBreakWeight: Boolean
+        get() = breakWeeks != null && resetWeight != null
+
     val hasLoggedSets: Boolean
         get() = sets.any { it.isCompleted }
 

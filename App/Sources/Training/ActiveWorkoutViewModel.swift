@@ -116,6 +116,17 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
         self.previousSets = previousSets
     }
 
+    /// Weeks since the exercise was last done, if that is long enough to pause the progression.
+    var breakWeeks: Int? {
+        if case .afterBreak(let weeks) = rationale { return weeks }
+        return nil
+    }
+
+    /// A lighter start after a break that was neither applied nor declined yet.
+    var openBreakWeight: Double? {
+        breakWeeks == nil || stagnationHandled ? nil : stagnationResetWeight
+    }
+
     /// Index of the first set that is not logged, or `nil` if all sets are logged.
     var nextUnloggedSetIndex: Int? {
         sets.firstIndex { !$0.isCompleted }
@@ -248,6 +259,9 @@ final class ActiveWorkoutViewModel {
     var undoDeletedSet: DeletedSetUndo?
     private(set) var undoRemovedExercise: RemovedExerciseUndo?
     var lastAnnouncement: String = ""
+    /// Asks once at the start how to continue after a break. Not part of the draft, because every exercise keeps
+    /// its own suggestion.
+    var showsBreakNotice = false
 
     /// Callback fired when a set is checked off (used by Issue #11 rest timer).
     var onSetRestEvent: ((CompletedSetRestEvent) -> Void)?
@@ -339,7 +353,7 @@ final class ActiveWorkoutViewModel {
             addPlannedWarmUps(planEx.warmUpSets, to: &item, gymId: gymId, store: store)
             return item
         }
-        return ActiveWorkoutViewModel(
+        let viewModel = ActiveWorkoutViewModel(
             title: day.name,
             planVersionId: planVersionId,
             trainingDayId: day.id,
@@ -348,6 +362,8 @@ final class ActiveWorkoutViewModel {
             exercises: items,
             now: store.now
         )
+        viewModel.showsBreakNotice = items.contains { $0.openBreakWeight != nil }
+        return viewModel
     }
 
     private static var freeWorkoutTitle: String { String(appLocalized: "Free workout") }
@@ -451,7 +467,13 @@ final class ActiveWorkoutViewModel {
                 repRange: repRange,
                 plannedSets: plannedSets,
                 history: history,
-                unit: unit
+                unit: unit,
+                trainingBreak: store.snapshot.sessions.trainingBreak(
+                    ofExercise: exerciseId,
+                    exercises: store.snapshot.exercises,
+                    variants: store.snapshot.variants,
+                    now: store.now()
+                )
             ) : nil
 
         let rows: [ActiveSetRow]
@@ -501,7 +523,7 @@ final class ActiveWorkoutViewModel {
             isSkipped: false,
             isPlanned: isPlanned,
             rationale: suggestion?.rationale ?? .noHistory,
-            stagnationResetWeight: suggestion?.isStagnating == true ? suggestion?.resetWeight : nil,
+            stagnationResetWeight: suggestion?.resetWeight,
             stagnationResetReps: suggestion?.resetReps,
             stagnationHandled: false,
             sets: rows,
@@ -1154,6 +1176,20 @@ final class ActiveWorkoutViewModel {
         }
         item.stagnationHandled = true
         exercises[exerciseIndex] = item
+    }
+
+    func applyAllBreakWeights() {
+        for index in exercises.indices where exercises[index].openBreakWeight != nil {
+            applyStagnationReset(exerciseIndex: index)
+        }
+        showsBreakNotice = false
+    }
+
+    func keepAllWeightsAfterBreak() {
+        for index in exercises.indices where exercises[index].openBreakWeight != nil {
+            dismissStagnation(exerciseIndex: index)
+        }
+        showsBreakNotice = false
     }
 
     func dismissStagnation(exerciseIndex: Int) {

@@ -313,6 +313,12 @@ object AppFormatting {
                 } else {
                     "No progress for ${rationale.sessionsWithoutProgress} sessions."
                 }
+            is ProgressionRationale.AfterBreak ->
+                if (isGerman) {
+                    "Zuletzt vor ${rationale.weeks} Wochen: gleiche Wiederholungen, noch keine Steigerung."
+                } else {
+                    "Last done ${rationale.weeks} weeks ago: same reps as last time, no increase yet."
+                }
             is ProgressionRationale.InSessionReduction ->
                 if (isGerman) {
                     "Unter ${rationale.repMin} Wdh. — leichteres Gewicht für übrige Sätze empfohlen."

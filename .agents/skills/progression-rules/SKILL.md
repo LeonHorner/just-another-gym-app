@@ -41,6 +41,10 @@ normative. If the description and the cases disagree, stop and ask.
    otherwise a reset to about 90 %, rounded to the nearest step or available
    weight, at least one step lighter; applied only after confirmation.
 7. No history → no suggestion.
+8. More than 14 days since the exercise → repeat the last session, no increase and
+   no stagnation reset. More than 21 days since its primary muscles were trained →
+   also suggest a weight 10 % lower, more than 42 days 20 %; applied only after
+   confirmation.
 
 ## Working on the rules
 

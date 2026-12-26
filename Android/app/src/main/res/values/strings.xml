@@ -364,6 +364,15 @@
     <string name="workout_finish_sets">Completed working sets: %1$d/%2$d</string>
     <string name="workout_finish_title">Finish workout?</string>
     <string name="workout_free_empty">Add your first exercise to start logging.</string>
+    <string name="workout_break_apply_all">Apply to all</string>
+    <string name="workout_break_change">%1$s instead of %2$s</string>
+    <string name="workout_break_decide_each">Decide for each exercise</string>
+    <string name="workout_break_keep_all">Keep all weights</string>
+    <string name="workout_break_last_done">Last done %1$d weeks ago</string>
+    <string name="workout_break_message">Start lighter? The reps stay the same as last time.</string>
+    <string name="workout_break_reset">Last done %1$d weeks ago. Start lighter with %2$s?</string>
+    <string name="workout_break_title">It has been a while</string>
+    <string name="workout_break_unchanged">Weight stays the same</string>
     <string name="workout_keep_weight">Keep current values</string>
     <string name="workout_log_set">Log set</string>
     <string name="workout_minimize">Minimize workout</string>
