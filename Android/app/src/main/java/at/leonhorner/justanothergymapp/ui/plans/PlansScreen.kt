@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -540,6 +541,15 @@ private fun PlanDaySection(
                         listOfNotNull(
                                 "${exercise.sets} × ${AppFormatting.formatRepRange(exercise.repRange)}",
                                 exercise.restSeconds?.let { "$it s" },
+                                exercise.warmUpSets
+                                    .takeIf { it > 0 }
+                                    ?.let {
+                                        pluralStringResource(
+                                            R.plurals.plans_warmup_sets_count,
+                                            it,
+                                            it,
+                                        )
+                                    },
                             )
                             .joinToString(" · "),
                     onClick = if (name != null) ({ onOpenExercise(exercise.exerciseId) }) else null,

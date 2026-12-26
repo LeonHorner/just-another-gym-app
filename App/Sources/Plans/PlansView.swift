@@ -393,6 +393,9 @@ private struct PlanContentView: View {
         if let rest = ex.restSeconds {
             parts.append("\(rest) s")
         }
+        if ex.warmUpSets > 0 {
+            parts.append(String(appLocalized: "Warm-up sets: \(ex.warmUpSets)"))
+        }
         return parts.joined(separator: " · ")
     }
 }

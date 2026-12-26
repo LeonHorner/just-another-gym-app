@@ -95,8 +95,19 @@ enum GymCoreMapper {
             },
             uniquingKeysWith: { first, _ in first }
         )
+        let warmUpSets = Dictionary(
+            try context.fetch(FetchDescriptor<SchemaV8.SDPlannedWarmUp>()).map {
+                ($0.planExerciseId, $0.sets)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
         let plans = planModels.map {
-            mapPlan($0, skippedDays: skipsByPlan[$0.id] ?? [], durationCycles: durations[$0.id])
+            mapPlan(
+                $0,
+                skippedDays: skipsByPlan[$0.id] ?? [],
+                durationCycles: durations[$0.id],
+                warmUpSets: warmUpSets
+            )
         }
 
         let sessionModels = try context.fetch(
@@ -178,7 +189,8 @@ enum GymCoreMapper {
     private static func mapPlan(
         _ model: SchemaV1.SDPlan,
         skippedDays: [SchemaV2.SDSkippedTrainingDay],
-        durationCycles: Int?
+        durationCycles: Int?,
+        warmUpSets: [UUID: Int]
     ) -> Plan {
         let sortedVersions = model.versions.sorted { $0.orderIndex < $1.orderIndex }
         let versions = sortedVersions.map { version -> PlanVersion in
@@ -195,7 +207,8 @@ enum GymCoreMapper {
                         ),
                         restSeconds: ex.restSeconds,
                         supersetGroup: ex.supersetGroup,
-                        note: ex.note
+                        note: ex.note,
+                        warmUpSets: warmUpSets[ex.id] ?? 0
                     )
                 }
                 return TrainingDay(id: day.id, name: day.name, exercises: exercises)
@@ -275,6 +288,75 @@ enum GymCoreMapper {
         }
         if let cycles {
             context.insert(SchemaV4.SDPlanDuration(planId: planId, cycles: cycles))
+        }
+    }
+
+    /// Stores the planned warm-up sets of a new plan version, which `model` was made from. The caller saves.
+    static func insertWarmUps(
+        of version: PlanVersion,
+        storedAs model: SchemaV1.SDPlanVersion,
+        planId: UUID,
+        in context: ModelContext
+    ) {
+        for day in model.days {
+            for exercise in day.exercises {
+                let sets = version.days[day.orderIndex].exercises[exercise.orderIndex].warmUpSets
+                guard sets > 0 else { continue }
+                context.insert(
+                    SchemaV8.SDPlannedWarmUp(
+                        planId: planId,
+                        planExerciseId: exercise.id,
+                        sets: sets
+                    )
+                )
+            }
+        }
+    }
+
+    /// Stores a new plan with everything that belongs to it. The caller saves.
+    static func insertPlan(_ plan: Plan, in context: ModelContext) throws {
+        let model = makePlanModel(plan)
+        context.insert(model)
+        for version in model.versions {
+            insertWarmUps(
+                of: plan.versions[version.orderIndex],
+                storedAs: version,
+                planId: plan.id,
+                in: context
+            )
+        }
+        for skip in plan.skippedDays {
+            context.insert(makeSkippedDayModel(skip, planId: plan.id))
+        }
+        try saveDuration(plan.durationCycles, ofPlan: plan.id, in: context)
+    }
+
+    /// Removes what a deleted plan stored besides its own model. The caller saves.
+    static func deleteDetails(ofPlan planId: UUID, from context: ModelContext) throws {
+        for skip in try context.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>())
+        where skip.planId == planId {
+            context.delete(skip)
+        }
+        try saveDuration(nil, ofPlan: planId, in: context)
+        for warmUp in try context.fetch(FetchDescriptor<SchemaV8.SDPlannedWarmUp>())
+        where warmUp.planId == planId {
+            context.delete(warmUp)
+        }
+    }
+
+    /// Removes all plans with everything that belongs to them. The caller saves.
+    static func deleteAllPlans(from context: ModelContext) throws {
+        for plan in try context.fetch(FetchDescriptor<SchemaV1.SDPlan>()) {
+            context.delete(plan)
+        }
+        for skip in try context.fetch(FetchDescriptor<SchemaV2.SDSkippedTrainingDay>()) {
+            context.delete(skip)
+        }
+        for duration in try context.fetch(FetchDescriptor<SchemaV4.SDPlanDuration>()) {
+            context.delete(duration)
+        }
+        for warmUp in try context.fetch(FetchDescriptor<SchemaV8.SDPlannedWarmUp>()) {
+            context.delete(warmUp)
         }
     }
 
@@ -564,11 +646,7 @@ enum GymCoreMapper {
 
         let existingPlanIds = Set(try context.fetch(FetchDescriptor<SchemaV1.SDPlan>()).map(\.id))
         for plan in snapshot.plans where !existingPlanIds.contains(plan.id) {
-            context.insert(makePlanModel(plan))
-            for skip in plan.skippedDays {
-                context.insert(makeSkippedDayModel(skip, planId: plan.id))
-            }
-            try saveDuration(plan.durationCycles, ofPlan: plan.id, in: context)
+            try insertPlan(plan, in: context)
         }
 
         let existingSessionIds = Set(

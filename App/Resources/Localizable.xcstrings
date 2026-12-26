@@ -8237,6 +8237,22 @@
           }
         }
       }
+    },
+    "Warm-up sets: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufwärmsätze: %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm-up sets: %lld"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

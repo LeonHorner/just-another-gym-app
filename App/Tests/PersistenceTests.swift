@@ -506,6 +506,61 @@ struct PersistenceTests {
         #expect(store.snapshot.bodyWeights == [entry])
     }
 
+    @Test(
+        "A store created with SchemaV7 keeps its plans and accepts warm-up sets after the migration"
+    )
+    func migratesFromSchemaV7() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let plan = Plan(name: "Push", versions: [makeWarmUpVersion(0, 0)])
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV7.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url)]
+            )
+            container.mainContext.insert(GymCoreMapper.makePlanModel(plan))
+            try container.mainContext.save()
+        }
+
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(storeURL: url),
+            now: { fixedNow }
+        )
+        #expect(store.snapshot.plans == [plan])
+
+        let version = makeWarmUpVersion(2, 1)
+        store.appendPlanVersion(version, toPlan: plan.id)
+        #expect(store.lastError == nil)
+        #expect(store.snapshot.plans.first?.versions == plan.versions + [version])
+    }
+
+    @Test("Planned warm-up sets belong to their plan version and are removed with the plan")
+    func warmUpSetsFollowTheirPlan() throws {
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
+        let versions = [makeWarmUpVersion(1, 0), makeWarmUpVersion(0, 3)]
+        let plan = store.createPlan(name: "Push", initialVersion: versions[0])
+        store.appendPlanVersion(versions[1], toPlan: plan.id)
+        #expect(store.snapshot.plans.first?.versions == versions)
+
+        let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
+        let context = store.modelContainer.mainContext
+        store.deleteAllData()
+        #expect(try context.fetch(FetchDescriptor<SchemaV8.SDPlannedWarmUp>()).isEmpty)
+
+        store.mergeImportedSnapshot(backup)
+        #expect(store.snapshot.plans.first?.versions == versions)
+
+        store.deletePlan(id: plan.id)
+        #expect(try context.fetch(FetchDescriptor<SchemaV8.SDPlannedWarmUp>()).isEmpty)
+    }
+
     @Test("Body weights are replaced by id, sorted by date, restored from a backup and deleted")
     func bodyWeights() throws {
         let store = GymStore(
@@ -703,6 +758,21 @@ struct PersistenceTests {
 
         store.mergeImportedSnapshot(GymDataSnapshot(plans: [later]))
         #expect(store.activePlan?.id == new.id)
+    }
+
+    /// One exercise per number of warm-up sets, each on a day of its own and together on another one.
+    private func makeWarmUpVersion(_ first: Int, _ second: Int) -> PlanVersion {
+        let exercises = [first, second].map {
+            PlanExercise(exerciseId: UUID(), sets: 3, repRange: .hypertrophy, warmUpSets: $0)
+        }
+        return PlanVersion(
+            createdAt: fixedNow.addingTimeInterval(Double(first + second)),
+            days: [
+                TrainingDay(name: "A", exercises: [exercises[0]]),
+                TrainingDay(name: "B", exercises: [exercises[1]]),
+                TrainingDay(name: "C", exercises: exercises),
+            ]
+        )
     }
 
     private func makePlan() -> Plan {

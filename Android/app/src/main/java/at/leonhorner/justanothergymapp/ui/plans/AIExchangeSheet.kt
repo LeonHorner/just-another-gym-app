@@ -320,6 +320,7 @@ fun AIExchangeSheet(
                                     val applied =
                                         AIPlanProposalValidator.apply(
                                             proposal = proposal,
+                                            current = plan.latestVersion,
                                             existingExercises = state.snapshot.exercises,
                                             createdAt = store.now(),
                                         )
