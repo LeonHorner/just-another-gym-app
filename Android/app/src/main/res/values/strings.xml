@@ -367,6 +367,8 @@
     <string name="workout_move_earlier">Move earlier</string>
     <string name="workout_move_later">Move later</string>
     <string name="workout_note_button">Note</string>
+    <string name="workout_other_gyms">From other gyms</string>
+    <string name="workout_other_gyms_message">Once you finish a workout with it, the variant is also assigned to “%1$s”. All its gyms share one history.</string>
     <string name="workout_overview_title">Exercise overview</string>
     <string name="workout_prev">Previous</string>
     <string name="workout_previous_set_first">Complete previous set first</string>

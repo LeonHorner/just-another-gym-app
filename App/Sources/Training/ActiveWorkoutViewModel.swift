@@ -1091,12 +1091,42 @@ final class ActiveWorkoutViewModel {
         exercises[exerciseIndex].stagnationHandled = true
     }
 
-    func adoptVariant(_ variant: Variant, forExerciseAt index: Int, store: GymStore) {
-        if let gymId {
-            store.adoptVariant(variant.id, forGym: gymId)
+    /// Switches to `variant`. A variant of another gym is assigned to the gym of this workout by `saveSession`.
+    func useVariant(
+        _ variant: Variant,
+        forExerciseAt index: Int,
+        includesLoggedSets: Bool,
+        store: GymStore
+    ) {
+        if includesLoggedSets {
+            refreshVariant(variant, forExerciseAt: index, store: store)
+        } else {
+            continueWithVariant(variant, forExerciseAt: index, store: store)
         }
-        let refreshed = store.snapshot.variants.first(where: { $0.id == variant.id }) ?? variant
-        refreshVariant(refreshed, forExerciseAt: index, store: store)
+    }
+
+    /// Variants the exercise can switch to in the gym of this workout. Without a gym these are all of them.
+    func variantsInGym(forExerciseAt index: Int, store: GymStore) -> [Variant] {
+        guard exercises.indices.contains(index) else { return [] }
+        let item = exercises[index]
+        return VariantResolver.matchingVariants(
+            for: item.exerciseId,
+            in: gymId,
+            from: store.snapshot.variants
+        )
+        .filter { $0.id != item.variantId }
+    }
+
+    /// Variants the exercise can switch to that are not available in the gym of this workout yet.
+    func variantsFromOtherGyms(forExerciseAt index: Int, store: GymStore) -> [Variant] {
+        guard let gymId, exercises.indices.contains(index) else { return [] }
+        let item = exercises[index]
+        return VariantResolver.adoptableVariants(
+            for: item.exerciseId,
+            forGym: gymId,
+            from: store.snapshot.variants
+        )
+        .filter { $0.id != item.variantId }
     }
 
     func addExercise(exerciseId: UUID, variantId: UUID? = nil, store: GymStore) {
@@ -1389,10 +1419,20 @@ final class ActiveWorkoutViewModel {
     }
 
     /// Returns the stored session, or nil when saving failed and the workout must stay active.
+    /// Only now the variants it was done with become available in its gym, so that one that was only tried out or
+    /// chosen by mistake leaves no trace.
     func saveSession(to store: GymStore) -> WorkoutSession? {
         let session = buildSession()
         store.saveSession(session, layout: workoutLayout())
-        return store.snapshot.sessions.first { $0.id == session.id }
+        guard let saved = store.snapshot.sessions.first(where: { $0.id == session.id }) else {
+            return nil
+        }
+        if let gymId {
+            for exercise in saved.exercises {
+                store.adoptVariant(exercise.variantId, forGym: gymId)
+            }
+        }
+        return saved
     }
 
     func makeDraft(restTimerState: RestTimerState) -> ActiveWorkoutDraft {
