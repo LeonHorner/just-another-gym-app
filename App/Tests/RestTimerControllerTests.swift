@@ -118,6 +118,36 @@ struct RestTimerControllerTests {
         }
     }
 
+    @Test("The notification names the new next exercise when it changes during the rest")
+    func nextExerciseChangesDuringRest() async throws {
+        let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
+        let scheduler = FakeNotificationScheduler()
+        let controller = RestTimerController(now: { clock.now() }, scheduler: scheduler)
+        let context = RestTimerContext(exerciseName: "Row", setLabel: "Set 1/3", targetSummary: "")
+        controller.startTimer(sessionId: UUID(), context: context, seconds: 90)
+        while await scheduler.scheduledEvents.isEmpty { await Task.yield() }
+        clock.advance(by: 30)
+
+        for name in ["Row", "Curl"] {
+            controller.updateNextExercise(
+                LiveActivityWorkoutSnapshot(
+                    exerciseName: name,
+                    setLabel: "Set 1/3",
+                    targetSummary: "20 kg × 10",
+                    completedSets: 3,
+                    totalSets: 9,
+                    canCheckOff: true,
+                    isWorkoutComplete: false
+                )
+            )
+        }
+        while await scheduler.scheduledEvents.count < 2 { await Task.yield() }
+
+        let events = await scheduler.scheduledEvents
+        #expect(events.map(\.name) == ["Row", "Curl"])
+        #expect(events.last?.seconds == 60)
+    }
+
     @Test("superset rest suppression cancels prior timer without starting a new one")
     func suppressRestAfterSupersetA() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
