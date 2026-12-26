@@ -936,7 +936,7 @@ struct ActiveWorkoutView: View {
     @ViewBuilder
     private func stagnationButtons(action: String, index: Int) -> some View {
         Button {
-            viewModel.applyStagnationReset(exerciseIndex: index)
+            viewModel.applyStagnationReset(exerciseIndex: index, store: store)
         } label: {
             Text(action)
                 .font(.caption.weight(.bold))

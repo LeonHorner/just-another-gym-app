@@ -29,6 +29,7 @@ import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.data.AppFormatting
+import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import java.util.UUID
@@ -39,7 +40,11 @@ import java.util.UUID
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BreakNoticeSheet(controller: ActiveWorkoutController, snapshot: GymDataSnapshot) {
+fun BreakNoticeSheet(
+    controller: ActiveWorkoutController,
+    store: GymStore,
+    snapshot: GymDataSnapshot,
+) {
     val workout by controller.state.collectAsState()
     val names = snapshot.exercises.associate { it.id to it.name }
     ModalBottomSheet(
@@ -79,7 +84,7 @@ fun BreakNoticeSheet(controller: ActiveWorkoutController, snapshot: GymDataSnaps
                 }
             }
             Button(
-                onClick = controller::applyAllBreakWeights,
+                onClick = { controller.applyAllBreakWeights(store) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
                 Text(stringResource(R.string.workout_break_apply_all))

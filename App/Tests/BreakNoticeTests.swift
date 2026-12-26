@@ -13,7 +13,7 @@ struct BreakNoticeTests {
     private func startWorkout(
         daysAgo: [Double],
         suggestsWeights: Bool = true
-    ) throws -> ActiveWorkoutViewModel {
+    ) throws -> (ActiveWorkoutViewModel, GymStore) {
         let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
         let store = GymStore(
             modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
@@ -44,12 +44,13 @@ struct BreakNoticeTests {
                 repRange: RepRange(min: 8, max: 12)
             )
         }
-        return ActiveWorkoutViewModel.startPlanDay(
+        let viewModel = ActiveWorkoutViewModel.startPlanDay(
             day: TrainingDay(name: "Upper", exercises: planned),
             planVersionId: UUID(),
             gymId: nil,
             store: store
         )
+        return (viewModel, store)
     }
 
     private func weights(_ viewModel: ActiveWorkoutViewModel) -> [[Double?]] {
@@ -62,11 +63,11 @@ struct BreakNoticeTests {
 
     @Test("applying to all lowers only exercises after a long break")
     func appliesToAll() throws {
-        let viewModel = try startWorkout(daysAgo: [50, 16])
+        let (viewModel, store) = try startWorkout(daysAgo: [50, 16])
         #expect(viewModel.showsBreakNotice)
         #expect(weights(viewModel) == [[100, 100], [100, 100]])
 
-        viewModel.applyAllBreakWeights()
+        viewModel.applyAllBreakWeights(store: store)
 
         #expect(weights(viewModel) == [[80, 80], [100, 100]])
         #expect(reps(viewModel) == [[10, 9], [10, 9]])
@@ -75,11 +76,11 @@ struct BreakNoticeTests {
 
     @Test("each exercise can be decided on its own")
     func decidesForEach() throws {
-        let viewModel = try startWorkout(daysAgo: [30, 30])
+        let (viewModel, store) = try startWorkout(daysAgo: [30, 30])
 
         viewModel.showsBreakNotice = false
         #expect(viewModel.exercises.map(\.openBreakWeight) == [90, 90])
-        viewModel.applyStagnationReset(exerciseIndex: 0)
+        viewModel.applyStagnationReset(exerciseIndex: 0, store: store)
 
         #expect(weights(viewModel) == [[90, 90], [100, 100]])
         #expect(viewModel.exercises.map(\.openBreakWeight) == [nil, 90])
@@ -87,7 +88,7 @@ struct BreakNoticeTests {
 
     @Test("keeping all weights answers every suggestion")
     func keepsAll() throws {
-        let viewModel = try startWorkout(daysAgo: [30, 30])
+        let (viewModel, _) = try startWorkout(daysAgo: [30, 30])
 
         viewModel.keepAllWeightsAfterBreak()
 
@@ -98,7 +99,7 @@ struct BreakNoticeTests {
 
     @Test("a short break is not asked about")
     func shortBreak() throws {
-        let viewModel = try startWorkout(daysAgo: [16, 7])
+        let (viewModel, _) = try startWorkout(daysAgo: [16, 7])
 
         #expect(!viewModel.showsBreakNotice)
         #expect(reps(viewModel) == [[10, 9], [11, 10]])
@@ -106,7 +107,7 @@ struct BreakNoticeTests {
 
     @Test("nothing is asked without suggestions")
     func withoutSuggestions() throws {
-        let viewModel = try startWorkout(daysAgo: [50, 50], suggestsWeights: false)
+        let (viewModel, _) = try startWorkout(daysAgo: [50, 50], suggestsWeights: false)
 
         #expect(!viewModel.showsBreakNotice)
         #expect(weights(viewModel) == [[100, 100], [100, 100]])

@@ -684,7 +684,7 @@ struct ActiveWorkoutViewModelTests {
 
         // Log set 1 at 60 kg, then accept reset: only set 2 should change to 55 kg.
         vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
-        vm.applyStagnationReset(exerciseIndex: 0)
+        vm.applyStagnationReset(exerciseIndex: 0, store: store)
         #expect(vm.exercises[0].stagnationHandled == true)
         #expect(vm.exercises[0].sets[0].weight == 60.0)
         #expect(vm.exercises[0].sets[1].weight == 55.0)

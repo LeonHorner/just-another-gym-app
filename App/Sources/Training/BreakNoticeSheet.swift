@@ -51,7 +51,7 @@ struct BreakNoticeSheet: View {
     private var answers: some View {
         VStack(spacing: 8) {
             Button {
-                viewModel.applyAllBreakWeights()
+                viewModel.applyAllBreakWeights(store: store)
             } label: {
                 Text(String(appLocalized: "Apply to all"))
                     .frame(maxWidth: .infinity, minHeight: 44)

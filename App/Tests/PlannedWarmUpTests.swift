@@ -252,6 +252,57 @@ struct PlannedWarmUpTests {
         #expect(types(vm, at: 1) == [.warmUp, .working, .working])
     }
 
+    /// An exercise that was last done four weeks ago, so that a lighter start is suggested.
+    private func makeExerciseAfterBreak(store: GymStore) -> UUID {
+        let squat = store.saveExercise(Exercise(name: "Squat"))
+        let variant = store.saveVariant(
+            Variant(
+                exerciseId: squat.id,
+                gymAvailability: .allGyms,
+                equipment: "Barbell",
+                weightStep: 2.5
+            )
+        )
+        store.saveSession(
+            WorkoutSession(
+                startedAt: fixedNow.addingTimeInterval(-28 * 86_400),
+                exercises: [
+                    SessionExercise(
+                        variantId: variant.id,
+                        sets: [WorkoutSet(type: .working, weight: 100, reps: 10)]
+                    )
+                ]
+            )
+        )
+        return squat.id
+    }
+
+    @Test("open warm-up sets follow a lighter start")
+    func followsLighterStart() throws {
+        let store = try makeFixture().store
+        let squatId = makeExerciseAfterBreak(store: store)
+        let byHand = start(squatId, warmUpSets: 0, store: store)
+        byHand.applyStagnationReset(exerciseIndex: 0, store: store)
+        byHand.addWarmUpSet(exerciseIndex: 0, store: store)
+        let vm = start(squatId, warmUpSets: 1, store: store)
+
+        vm.applyStagnationReset(exerciseIndex: 0, store: store)
+
+        #expect(vm.exercises[0].sets.last?.weight == 90)
+        #expect(values(vm.exercises[0]) == values(byHand.exercises[0]))
+    }
+
+    @Test("an edited warm-up set keeps its weight at a lighter start")
+    func keepsEditedWarmUp() throws {
+        let store = try makeFixture().store
+        let vm = start(makeExerciseAfterBreak(store: store), warmUpSets: 1, store: store)
+        vm.exercises[0].sets[0].weight = 20
+
+        vm.applyStagnationReset(exerciseIndex: 0, store: store)
+
+        #expect(vm.exercises[0].sets[0].weight == 20)
+    }
+
     @Test("changing only the number makes a new plan version, which keeps it")
     func planEditor() throws {
         let day = TrainingDay(

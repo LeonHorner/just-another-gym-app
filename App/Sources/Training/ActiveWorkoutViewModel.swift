@@ -1068,12 +1068,20 @@ final class ActiveWorkoutViewModel {
         carryLoggedWeightForward(exerciseIndex: index)
     }
 
-    /// Derives the open warm-up sets of the plan again after the variant changed.
-    private func refreshPlannedWarmUps(exerciseIndex: Int, store: GymStore) {
+    /// Derives the open warm-up sets of the plan again after the variant or the weight changed.
+    private func refreshPlannedWarmUps(
+        exerciseIndex: Int,
+        keepsEdited: Bool = false,
+        store: GymStore
+    ) {
         let item = exercises[exerciseIndex]
         let warmUps = item.sets.indices.filter { item.sets[$0].type == .warmUp }
         for (position, index) in warmUps.enumerated()
         where item.sets[index].isPlannedWarmUp == true && !item.sets[index].isCompleted {
+            let current = item.sets[index]
+            let isEdited =
+                current.weight != current.suggestedWeight || current.reps != current.suggestedReps
+            if keepsEdited && isEdited { continue }
             let row = Self.warmUpRow(after: position, of: item, gymId: gymId, store: store)
             exercises[exerciseIndex].sets[index].weight = row.weight
             exercises[exerciseIndex].sets[index].reps = row.reps
@@ -1158,7 +1166,9 @@ final class ActiveWorkoutViewModel {
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
     }
 
-    func applyStagnationReset(exerciseIndex: Int) {
+    /// Applies the suggested reset or lighter start. Open planned warm-up sets follow the new weight, unless they
+    /// were edited.
+    func applyStagnationReset(exerciseIndex: Int, store: GymStore) {
         guard exercises.indices.contains(exerciseIndex) else { return }
         var item = exercises[exerciseIndex]
         let workingIndices = item.sets.indices.filter { item.sets[$0].type == .working }
@@ -1176,11 +1186,14 @@ final class ActiveWorkoutViewModel {
         }
         item.stagnationHandled = true
         exercises[exerciseIndex] = item
+        if item.stagnationResetWeight != nil {
+            refreshPlannedWarmUps(exerciseIndex: exerciseIndex, keepsEdited: true, store: store)
+        }
     }
 
-    func applyAllBreakWeights() {
+    func applyAllBreakWeights(store: GymStore) {
         for index in exercises.indices where exercises[index].openBreakWeight != nil {
-            applyStagnationReset(exerciseIndex: index)
+            applyStagnationReset(exerciseIndex: index, store: store)
         }
         showsBreakNotice = false
     }

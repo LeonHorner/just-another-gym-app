@@ -221,8 +221,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   derived from the working weight (for example 60 % × 8, further sets
   75 % × 5). A plan day starts with the planned warm-up sets before the working
   sets, with the same values as if they were added by tapping. Those that are
-  neither logged nor deleted follow a change of the variant or the exercise. The
-  trash icon below the sets
+  neither logged nor deleted follow a change of the variant or the exercise. If
+  a lower weight is accepted after a break or a standstill, they follow it too,
+  unless they were edited. The trash icon below the sets
   deletes the last open working set, never a logged one. Any set (warm-up or
   working) can be deleted in its input. Both show an undo banner. A deleted set
   does not come back when the variant or the exercise is changed afterwards.

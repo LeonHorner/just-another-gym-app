@@ -473,7 +473,11 @@ class ActiveWorkoutController(
             )
     }
 
-    fun applyManualStagnationReset(exerciseIndex: Int) {
+    /**
+     * Applies the suggested reset or lighter start. Open planned warm-up sets follow the new
+     * weight, unless they were edited.
+     */
+    fun applyManualStagnationReset(exerciseIndex: Int, store: GymStore) {
         val item = _state.value.exercises.getOrNull(exerciseIndex) ?: return
         if (item.resetWeight == null && item.resetReps == null) return
         var workingIndex = 0
@@ -500,10 +504,13 @@ class ActiveWorkoutController(
                     resetWeight = null,
                     resetReps = null,
                 )
-            if (item.resetWeight == null || item.breakWeeks != null) {
-                answered
+            if (item.resetWeight == null) return@mutateExercise answered
+            val withWarmUps =
+                answered.refreshingPlannedWarmUps(_state.value.gymId, store, keepsEdited = true)
+            if (item.breakWeeks != null) {
+                withWarmUps
             } else {
-                answered.copy(
+                withWarmUps.copy(
                     rationale = ProgressionRationale.HoldAndAddRep,
                     rationaleBeforeReduction = null,
                 )
@@ -523,8 +530,8 @@ class ActiveWorkoutController(
         }
     }
 
-    fun applyAllBreakWeights() {
-        openBreakIndices().forEach(::applyManualStagnationReset)
+    fun applyAllBreakWeights(store: GymStore) {
+        openBreakIndices().forEach { applyManualStagnationReset(it, store) }
         dismissBreakNotice()
     }
 
@@ -1265,10 +1272,11 @@ class ActiveWorkoutController(
             return copy(sets = sets.take(insertIndex) + added + sets.drop(insertIndex))
         }
 
-        /** Derives the open warm-up sets of the plan again after the variant changed. */
+        /** Derives the open warm-up sets of the plan again after the variant or weight changed. */
         private fun ActiveExerciseItem.refreshingPlannedWarmUps(
             gymId: UUID?,
             store: GymStore,
+            keepsEdited: Boolean = false,
         ): ActiveExerciseItem {
             var position = -1
             return copy(
@@ -1276,6 +1284,9 @@ class ActiveWorkoutController(
                     sets.map { row ->
                         if (row.type == SetType.warmUp) position += 1
                         if (!row.isPlannedWarmUp || row.isCompleted) return@map row
+                        val isEdited =
+                            row.weight != row.suggestedWeight || row.reps != row.suggestedReps
+                        if (keepsEdited && isEdited) return@map row
                         warmUpRow(position, gymId, store).copy(id = row.id, isPlannedWarmUp = true)
                     }
             )
