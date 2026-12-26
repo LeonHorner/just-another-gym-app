@@ -17,23 +17,40 @@ struct PlannedWarmUpTests {
         )
     }
 
-    @Test("the number survives a backup and is 0 in older ones")
+    @Test("the number survives a backup")
     func backup() throws {
         let exercise = planned(bench, warmUpSets: 2)
-        let encoded = try JSONEncoder().encode(exercise)
-        #expect(try JSONDecoder().decode(PlanExercise.self, from: encoded) == exercise)
 
+        let encoded = try JSONEncoder().encode(exercise)
+
+        #expect(try JSONDecoder().decode(PlanExercise.self, from: encoded) == exercise)
+    }
+
+    @Test("the number is 0 in a backup without it")
+    func olderBackup() throws {
         let legacy = Data(
             #"{"exerciseId":"\#(bench.id.uuidString)","sets":3,"repRange":{"min":8,"max":12}}"#.utf8
         )
-        #expect(
-            try JSONDecoder().decode(PlanExercise.self, from: legacy)
-                == planned(bench, warmUpSets: 0)
-        )
+
+        let decoded = try JSONDecoder().decode(PlanExercise.self, from: legacy)
+
+        #expect(decoded == planned(bench, warmUpSets: 0))
     }
 
-    @Test("an imported proposal keeps the number of every exercise that stays")
-    func proposal() throws {
+    @Test(
+        "an imported proposal keeps the number of every exercise that stays",
+        arguments: [
+            // The same day: names in any case, repeated in their order, new ones get 0.
+            ("push", ["bench press", "Bench Press"], [2, 0]),
+            ("Push", ["Bench Press", "Curl"], [2, 0]),
+            // A renamed day and an exercise moved to another one.
+            ("Upper", ["Row"], [3]),
+            ("Pull", ["Row"], [3]),
+            // More entries than planned before.
+            ("Pull", ["Bench Press", "Bench Press"], [1, 0]),
+        ]
+    )
+    func proposal(day: String, exercises: [String], expected: [Int]) throws {
         let current = PlanVersion(
             createdAt: Date(timeIntervalSince1970: 0),
             days: [
@@ -48,23 +65,24 @@ struct PlannedWarmUpTests {
             ]
         )
 
-        #expect(try warmUpSets(on: "push", ["bench press", "Bench Press"], current) == [2, 0])
-        #expect(try warmUpSets(on: "Push", ["Bench Press", "Curl"], current) == [2, 0])
-        // Renamed days and moved exercises.
-        #expect(try warmUpSets(on: "Upper", ["Row"], current) == [3])
-        #expect(try warmUpSets(on: "Pull", ["Row"], current) == [3])
-        // More entries than planned before, and no plan at all.
-        #expect(try warmUpSets(on: "Pull", ["Bench Press", "Bench Press"], current) == [1, 0])
-        #expect(try warmUpSets(on: "Push", ["Bench Press"], nil) == [0])
+        #expect(try warmUpSets(on: day, exercises, current) == expected)
+    }
 
-        // Days with the same name are matched in their order.
-        let upper = PlanVersion(
-            createdAt: current.createdAt,
+    @Test("an imported proposal has no warm-up sets without a plan before")
+    func proposalWithoutPlan() throws {
+        #expect(try warmUpSets(on: "Push", ["Bench Press"], nil) == [0])
+    }
+
+    @Test("an imported proposal matches days with the same name in their order")
+    func proposalWithRepeatedDays() throws {
+        let current = PlanVersion(
+            createdAt: Date(timeIntervalSince1970: 0),
             days: [1, 2].map {
                 TrainingDay(name: "Upper", exercises: [planned(bench, warmUpSets: $0)])
             }
         )
-        #expect(try warmUpSets(on: "Upper", ["Bench Press"], upper, dayCount: 2) == [1, 2])
+
+        #expect(try warmUpSets(on: "Upper", ["Bench Press"], current, dayCount: 2) == [1, 2])
     }
 
     private func warmUpSets(

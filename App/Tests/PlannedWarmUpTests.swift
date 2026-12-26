@@ -79,92 +79,177 @@ struct PlannedWarmUpTests {
         item.sets.map { "\($0.type) \($0.weight ?? 0) \($0.reps ?? 0) \($0.suggestedWeight ?? 0)" }
     }
 
+    private func types(_ vm: ActiveWorkoutViewModel, at index: Int = 0) -> [SetType] {
+        vm.exercises[index].sets.map(\.type)
+    }
+
     @Test("a workout starts with the same sets as after adding them by hand")
     func startsWithWarmUps() throws {
         let fixture = try makeFixture()
-        let planned = start(fixture.press.exerciseId, warmUpSets: 2, store: fixture.store)
-        let byHand = start(fixture.press.exerciseId, warmUpSets: 0, store: fixture.store)
-        #expect(byHand.exercises[0].sets.map(\.type) == [.working, .working])
+        let store = fixture.store
+        let byHand = start(fixture.press.exerciseId, warmUpSets: 0, store: store)
+        byHand.addWarmUpSet(exerciseIndex: 0, store: store)
+        byHand.addWarmUpSet(exerciseIndex: 0, store: store)
 
-        byHand.addWarmUpSet(exerciseIndex: 0, store: fixture.store)
-        byHand.addWarmUpSet(exerciseIndex: 0, store: fixture.store)
+        let planned = start(fixture.press.exerciseId, warmUpSets: 2, store: store)
 
+        #expect(types(planned) == [.warmUp, .warmUp, .working, .working])
         #expect(values(planned.exercises[0]) == values(byHand.exercises[0]))
-        #expect(planned.exercises[0].sets.map(\.type) == [.warmUp, .warmUp, .working, .working])
-        #expect(planned.exercises[0].plannedSets == 2)
-        #expect(planned.totalWorkingSetCount == 2)
-        #expect(planned.workoutLayout().map(\.workingSets) == [2])
     }
 
-    @Test("without a known weight or a variant the sets are still there")
-    func withoutKnownWeight() throws {
-        let fixture = try makeFixture()
-        let squat = fixture.store.saveExercise(Exercise(name: "Squat"))
-
-        let vm = start(squat.id, warmUpSets: 1, store: fixture.store)
-        #expect(vm.exercises[0].sets.map(\.type) == [.warmUp, .working, .working])
-        #expect(vm.exercises[0].sets[0].weight == nil)
-        #expect(vm.exercises[0].sets[0].reps == 8)
-
-        let variant = fixture.store.saveVariant(
-            Variant(exerciseId: squat.id, gymAvailability: .allGyms, equipment: "Barbell")
-        )
-        vm.assignVariant(variant, toExerciseAt: 0, store: fixture.store)
-        #expect(vm.exercises[0].sets.map(\.type) == [.warmUp, .working, .working])
-    }
-
-    @Test("open warm-up sets follow another variant or exercise, deleted ones stay away")
-    func followsVariantAndExercise() throws {
+    @Test("planned warm-up sets do not count as working sets")
+    func workingSetCount() throws {
         let fixture = try makeFixture()
         let store = fixture.store
         let vm = start(fixture.press.exerciseId, warmUpSets: 2, store: store)
 
-        vm.deleteSet(exerciseIndex: 0, setIndex: 1, store: store)
-        vm.refreshVariant(fixture.dumbbells, forExerciseAt: 0, store: store)
-        #expect(vm.exercises[0].sets.map(\.type) == [.warmUp, .working, .working])
-        #expect(vm.exercises[0].sets[0].weight == nil)
+        #expect(vm.exercises[0].plannedSets == 2)
+        #expect(vm.totalWorkingSetCount == 2)
+        #expect(vm.workoutLayout().map(\.workingSets) == [2])
+    }
 
-        vm.substituteExercise(at: 0, with: fixture.row.exerciseId, store: store)
+    @Test("without a variant the sets are there without a weight")
+    func withoutVariant() throws {
+        let fixture = try makeFixture()
+        let store = fixture.store
+        let squat = store.saveExercise(Exercise(name: "Squat"))
+
+        let vm = start(squat.id, warmUpSets: 1, store: store)
+
+        #expect(types(vm) == [.warmUp, .working, .working])
+        #expect(vm.exercises[0].sets[0].weight == nil)
+        #expect(vm.exercises[0].sets[0].reps == 8)
+    }
+
+    @Test("choosing the first variant keeps the number of warm-up sets")
+    func firstVariant() throws {
+        let fixture = try makeFixture()
+        let store = fixture.store
+        let squat = store.saveExercise(Exercise(name: "Squat"))
+        let vm = start(squat.id, warmUpSets: 1, store: store)
+        let variant = store.saveVariant(
+            Variant(exerciseId: squat.id, gymAvailability: .allGyms, equipment: "Barbell")
+        )
+
+        vm.assignVariant(variant, toExerciseAt: 0, store: store)
+
+        #expect(types(vm) == [.warmUp, .working, .working])
+    }
+
+    @Test("open warm-up sets get the values of another variant")
+    func followsVariant() throws {
+        let fixture = try makeFixture()
+        let store = fixture.store
+        let vm = start(fixture.press.exerciseId, warmUpSets: 1, store: store)
+
+        vm.refreshVariant(fixture.dumbbells, forExerciseAt: 0, store: store)
+
+        #expect(types(vm) == [.warmUp, .working, .working])
+        #expect(vm.exercises[0].sets[0].weight == nil)
+    }
+
+    @Test("open warm-up sets get the values of another exercise")
+    func followsExercise() throws {
+        let fixture = try makeFixture()
+        let store = fixture.store
         let byHand = start(fixture.row.exerciseId, warmUpSets: 0, store: store)
         byHand.addWarmUpSet(exerciseIndex: 0, store: store)
-        #expect(values(vm.exercises[0]) == values(byHand.exercises[0]))
+        let vm = start(fixture.press.exerciseId, warmUpSets: 1, store: store)
 
-        vm.deleteSet(exerciseIndex: 0, setIndex: 0, store: store)
-        vm.continueWithVariant(fixture.row, forExerciseAt: 0, store: store)
-        #expect(vm.exercises[0].sets.map(\.type) == [.working, .working])
+        vm.substituteExercise(at: 0, with: fixture.row.exerciseId, store: store)
+
+        #expect(values(vm.exercises[0]) == values(byHand.exercises[0]))
     }
 
-    @Test("a deleted warm-up set comes back with undo and then follows the exercise again")
+    @Test("a deleted warm-up set stays away when the variant changes")
+    func deletedWithVariant() throws {
+        let fixture = try makeFixture()
+        let store = fixture.store
+        let vm = start(fixture.press.exerciseId, warmUpSets: 2, store: store)
+        vm.deleteSet(exerciseIndex: 0, setIndex: 1, store: store)
+
+        vm.refreshVariant(fixture.dumbbells, forExerciseAt: 0, store: store)
+
+        #expect(types(vm) == [.warmUp, .working, .working])
+    }
+
+    @Test("a deleted warm-up set stays away when the exercise changes")
+    func deletedWithExercise() throws {
+        let fixture = try makeFixture()
+        let store = fixture.store
+        let vm = start(fixture.press.exerciseId, warmUpSets: 2, store: store)
+        vm.deleteSet(exerciseIndex: 0, setIndex: 1, store: store)
+
+        vm.substituteExercise(at: 0, with: fixture.row.exerciseId, store: store)
+
+        #expect(types(vm) == [.warmUp, .working, .working])
+    }
+
+    @Test("a deleted warm-up set stays away when only the next sets use another variant")
+    func deletedWithNextSets() throws {
+        let fixture = try makeFixture()
+        let store = fixture.store
+        let vm = start(fixture.press.exerciseId, warmUpSets: 1, store: store)
+        vm.deleteSet(exerciseIndex: 0, setIndex: 0, store: store)
+
+        vm.continueWithVariant(fixture.dumbbells, forExerciseAt: 0, store: store)
+
+        #expect(types(vm) == [.working, .working])
+    }
+
+    @Test("undo brings a deleted warm-up set back")
     func undo() throws {
         let fixture = try makeFixture()
-        let vm = start(fixture.press.exerciseId, warmUpSets: 1, store: fixture.store)
+        let store = fixture.store
+        let vm = start(fixture.press.exerciseId, warmUpSets: 1, store: store)
         let before = vm.exercises[0].sets
+        vm.deleteSet(exerciseIndex: 0, setIndex: 0, store: store)
 
-        vm.deleteSet(exerciseIndex: 0, setIndex: 0, store: fixture.store)
-        vm.restoreDeletedSet(store: fixture.store)
+        vm.restoreDeletedSet(store: store)
+
         #expect(vm.exercises[0].sets == before)
-
-        vm.substituteExercise(at: 0, with: fixture.row.exerciseId, store: fixture.store)
-        #expect(vm.exercises[0].sets.map(\.type) == [.warmUp, .working, .working])
     }
 
-    @Test("logged warm-up sets are not planned again")
-    func loggedWarmUps() throws {
+    @Test("a restored warm-up set follows the exercise again")
+    func restoredFollows() throws {
+        let fixture = try makeFixture()
+        let store = fixture.store
+        let vm = start(fixture.press.exerciseId, warmUpSets: 1, store: store)
+        vm.deleteSet(exerciseIndex: 0, setIndex: 0, store: store)
+        vm.restoreDeletedSet(store: store)
+
+        vm.substituteExercise(at: 0, with: fixture.row.exerciseId, store: store)
+
+        #expect(types(vm) == [.warmUp, .working, .working])
+    }
+
+    @Test("a logged warm-up set stays as it is when the variant changes")
+    func loggedWithVariant() throws {
         let fixture = try makeFixture()
         let store = fixture.store
         let vm = start(fixture.press.exerciseId, warmUpSets: 2, store: store)
         vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
         let logged = vm.exercises[0].sets[0]
 
-        // Including the logged set: the open one gets the values of the other variant.
         vm.refreshVariant(fixture.dumbbells, forExerciseAt: 0, store: store)
-        #expect(vm.exercises[0].sets.map(\.type) == [.warmUp, .warmUp, .working, .working])
+
+        #expect(types(vm) == [.warmUp, .warmUp, .working, .working])
         #expect(vm.exercises[0].sets[0] == logged)
         #expect(vm.exercises[0].sets[1].weight == nil)
+    }
+
+    @Test("a logged warm-up set is not planned again for another exercise")
+    func loggedWithExercise() throws {
+        let fixture = try makeFixture()
+        let store = fixture.store
+        let vm = start(fixture.press.exerciseId, warmUpSets: 2, store: store)
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+        let logged = vm.exercises[0].sets[0]
 
         vm.substituteExercise(at: 0, with: fixture.row.exerciseId, store: store)
+
         #expect(vm.exercises[0].sets == [logged])
-        #expect(vm.exercises[1].sets.map(\.type) == [.warmUp, .working, .working])
+        #expect(types(vm, at: 1) == [.warmUp, .working, .working])
     }
 
     @Test("changing only the number makes a new plan version, which keeps it")

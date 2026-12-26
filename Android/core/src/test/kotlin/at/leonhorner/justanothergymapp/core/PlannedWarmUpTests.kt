@@ -11,6 +11,8 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
 class PlannedWarmUpTests {
     private val bench = Exercise(name = "Bench Press")
@@ -20,19 +22,39 @@ class PlannedWarmUpTests {
         PlanExercise(exercise.id, 3, RepRange.HYPERTROPHY, warmUpSets = warmUpSets)
 
     @Test
-    fun theNumberSurvivesABackupAndIsZeroInOlderOnes() {
+    fun theNumberSurvivesABackup() {
         val exercise = planned(bench, warmUpSets = 2)
-        assertEquals(
-            exercise,
-            Json.decodeFromString<PlanExercise>(Json.encodeToString(exercise)),
-        )
 
-        val legacy = """{"exerciseId":"${bench.id}","sets":3,"repRange":{"min":8,"max":12}}"""
-        assertEquals(planned(bench, warmUpSets = 0), Json.decodeFromString<PlanExercise>(legacy))
+        val encoded = Json.encodeToString(exercise)
+
+        assertEquals(exercise, Json.decodeFromString<PlanExercise>(encoded))
     }
 
     @Test
-    fun anImportedProposalKeepsTheNumberOfEveryExerciseThatStays() {
+    fun theNumberIsZeroInABackupWithoutIt() {
+        val legacy = """{"exerciseId":"${bench.id}","sets":3,"repRange":{"min":8,"max":12}}"""
+
+        val decoded = Json.decodeFromString<PlanExercise>(legacy)
+
+        assertEquals(planned(bench, warmUpSets = 0), decoded)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        // The same day: names in any case, repeated in their order, new ones get 0.
+        "push, bench press|Bench Press, 2|0",
+        "Push, Bench Press|Curl, 2|0",
+        // A renamed day and an exercise moved to another one.
+        "Upper, Row, 3",
+        "Pull, Row, 3",
+        // More entries than planned before.
+        "Pull, Bench Press|Bench Press, 1|0",
+    )
+    fun anImportedProposalKeepsTheNumberOfEveryExerciseThatStays(
+        day: String,
+        exercises: String,
+        expected: String,
+    ) {
         val current =
             PlanVersion(
                 createdAt = Instant.EPOCH,
@@ -47,33 +69,30 @@ class PlannedWarmUpTests {
                     ),
             )
 
-        assertEquals(
-            listOf(2, 0),
-            warmUpSetsAfter("push", listOf("bench press", "Bench Press"), current),
-        )
-        assertEquals(listOf(2, 0), warmUpSetsAfter("Push", listOf("Bench Press", "Curl"), current))
-        // Renamed days and moved exercises.
-        assertEquals(listOf(3), warmUpSetsAfter("Upper", listOf("Row"), current))
-        assertEquals(listOf(3), warmUpSetsAfter("Pull", listOf("Row"), current))
-        // More entries than planned before, and no plan at all.
-        assertEquals(
-            listOf(1, 0),
-            warmUpSetsAfter("Pull", listOf("Bench Press", "Bench Press"), current),
-        )
-        assertEquals(listOf(0), warmUpSetsAfter("Push", listOf("Bench Press"), null))
+        val actual = warmUpSetsAfter(day, exercises.split("|"), current)
 
-        // Days with the same name are matched in their order.
-        val upper =
-            current.copy(
+        assertEquals(expected.split("|").map { it.toInt() }, actual)
+    }
+
+    @Test
+    fun anImportedProposalHasNoWarmUpSetsWithoutAPlanBefore() {
+        assertEquals(listOf(0), warmUpSetsAfter("Push", listOf("Bench Press"), null))
+    }
+
+    @Test
+    fun anImportedProposalMatchesDaysWithTheSameNameInTheirOrder() {
+        val current =
+            PlanVersion(
+                createdAt = Instant.EPOCH,
                 days =
                     listOf(1, 2).map {
                         TrainingDay(name = "Upper", exercises = listOf(planned(bench, it)))
-                    }
+                    },
             )
-        assertEquals(
-            listOf(1, 2),
-            warmUpSetsAfter("Upper", listOf("Bench Press"), upper, dayCount = 2),
-        )
+
+        val actual = warmUpSetsAfter("Upper", listOf("Bench Press"), current, dayCount = 2)
+
+        assertEquals(listOf(1, 2), actual)
     }
 
     private fun warmUpSetsAfter(

@@ -98,75 +98,137 @@ class PlannedWarmUpTests {
 
     @Test
     fun aWorkoutStartsWithTheSameSetsAsAfterAddingThemByHand() {
-        val planned = start(press.exerciseId, warmUpSets = 2)
         val byHand = start(press.exerciseId, warmUpSets = 0)
-        assertEquals(listOf(working, working), byHand.types())
-
         repeat(2) { byHand.addWarmUpSet(0, store) }
 
-        assertEquals(byHand.values(), planned.values())
+        val planned = start(press.exerciseId, warmUpSets = 2)
+
         assertEquals(listOf(warmUp, warmUp, working, working), planned.types())
+        assertEquals(byHand.values(), planned.values())
+    }
+
+    @Test
+    fun plannedWarmUpSetsDoNotCountAsWorkingSets() {
+        val planned = start(press.exerciseId, warmUpSets = 2)
+
         assertEquals(2, planned.item().plannedSets)
         assertEquals(listOf(2), planned.workoutLayout().map { it.workingSets })
     }
 
     @Test
-    fun withoutAKnownWeightOrAVariantTheSetsAreStillThere() {
+    fun withoutAVariantTheSetsAreThereWithoutAWeight() {
         val squat = store.saveExercise(Exercise(name = "Squat"))
 
         val controller = start(squat.id, warmUpSets = 1)
+
         assertEquals(listOf(warmUp, working, working), controller.types())
         assertNull(controller.item().sets[0].weight)
         assertEquals(8, controller.item().sets[0].reps)
+    }
+
+    @Test
+    fun choosingTheFirstVariantKeepsTheNumberOfWarmUpSets() {
+        val squat = store.saveExercise(Exercise(name = "Squat"))
+        val controller = start(squat.id, warmUpSets = 1)
 
         controller.selectVariant(0, saveVariant(squat.id, "Barbell").id, store)
+
         assertEquals(listOf(warmUp, working, working), controller.types())
     }
 
     @Test
-    fun openWarmUpSetsFollowAnotherVariantOrExerciseAndDeletedOnesStayAway() {
-        val controller = start(press.exerciseId, warmUpSets = 2)
+    fun openWarmUpSetsGetTheValuesOfAnotherVariant() {
+        val controller = start(press.exerciseId, warmUpSets = 1)
 
-        controller.deleteSet(0, 1, store)
         controller.selectVariant(0, dumbbells.id, store)
+
         assertEquals(listOf(warmUp, working, working), controller.types())
         assertNull(controller.item().sets[0].weight)
+    }
+
+    @Test
+    fun openWarmUpSetsGetTheValuesOfAnotherExercise() {
+        val byHand = start(row.exerciseId, warmUpSets = 0).apply { addWarmUpSet(0, store) }
+        val controller = start(press.exerciseId, warmUpSets = 1)
 
         controller.substituteExercise(0, row.exerciseId, store)
-        val byHand = start(row.exerciseId, warmUpSets = 0).apply { addWarmUpSet(0, store) }
-        assertEquals(byHand.values(), controller.values())
 
+        assertEquals(byHand.values(), controller.values())
+    }
+
+    @Test
+    fun aDeletedWarmUpSetStaysAwayWhenTheVariantChanges() {
+        val controller = start(press.exerciseId, warmUpSets = 2)
+        controller.deleteSet(0, 1, store)
+
+        controller.selectVariant(0, dumbbells.id, store)
+
+        assertEquals(listOf(warmUp, working, working), controller.types())
+    }
+
+    @Test
+    fun aDeletedWarmUpSetStaysAwayWhenTheExerciseChanges() {
+        val controller = start(press.exerciseId, warmUpSets = 2)
+        controller.deleteSet(0, 1, store)
+
+        controller.substituteExercise(0, row.exerciseId, store)
+
+        assertEquals(listOf(warmUp, working, working), controller.types())
+    }
+
+    @Test
+    fun aDeletedWarmUpSetStaysAwayWhenOnlyTheNextSetsUseAnotherVariant() {
+        val controller = start(press.exerciseId, warmUpSets = 1)
         controller.deleteSet(0, 0, store)
-        controller.continueWithVariant(0, row.id, store)
+
+        controller.continueWithVariant(0, dumbbells.id, store)
+
         assertEquals(listOf(working, working), controller.types())
     }
 
     @Test
-    fun aDeletedWarmUpSetComesBackWithUndoAndThenFollowsTheExerciseAgain() {
+    fun undoBringsADeletedWarmUpSetBack() {
         val controller = start(press.exerciseId, warmUpSets = 1)
         val before = controller.item().sets
+        controller.deleteSet(0, 0, store)
 
+        controller.restoreDeletedSet(store)
+
+        assertEquals(before, controller.item().sets)
+    }
+
+    @Test
+    fun aRestoredWarmUpSetFollowsTheExerciseAgain() {
+        val controller = start(press.exerciseId, warmUpSets = 1)
         controller.deleteSet(0, 0, store)
         controller.restoreDeletedSet(store)
-        assertEquals(before, controller.item().sets)
 
         controller.substituteExercise(0, row.exerciseId, store)
+
         assertEquals(listOf(warmUp, working, working), controller.types())
     }
 
     @Test
-    fun loggedWarmUpSetsAreNotPlannedAgain() {
+    fun aLoggedWarmUpSetStaysAsItIsWhenTheVariantChanges() {
         val controller = start(press.exerciseId, warmUpSets = 2)
         controller.toggleCheckOff(0, 0, store)
         val logged = controller.item().sets[0]
 
-        // Including the logged set: the open one gets the values of the other variant.
         controller.selectVariant(0, dumbbells.id, store)
+
         assertEquals(listOf(warmUp, warmUp, working, working), controller.types())
         assertEquals(logged, controller.item().sets[0])
         assertNull(controller.item().sets[1].weight)
+    }
+
+    @Test
+    fun aLoggedWarmUpSetIsNotPlannedAgainForAnotherExercise() {
+        val controller = start(press.exerciseId, warmUpSets = 2)
+        controller.toggleCheckOff(0, 0, store)
+        val logged = controller.item().sets[0]
 
         controller.substituteExercise(0, row.exerciseId, store)
+
         assertEquals(listOf(logged), controller.item().sets)
         assertEquals(listOf(warmUp, working, working), controller.types(1))
     }
