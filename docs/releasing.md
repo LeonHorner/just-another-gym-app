@@ -30,8 +30,8 @@ Two switches approve the size of the release, for both channels:
 
 | Switch | Default | Needed for |
 |---|---|---|
-| Authorize a minor release (`allow_minor`) | on | a new minor version, for example `1.1.0`, and the first stable version `1.0.0` |
-| Authorize an intentional major release (`allow_major`) | off | a new major version, for example `2.0.0` |
+| Approve a minor release (`allow_minor`) | on | a new minor version, for example `1.1.0`, and the first stable version `1.0.0` |
+| Approve a major release (`allow_major`) | off | a new major version, for example `2.0.0` |
 
 Patch releases need no approval. Without the approval the workflow stops before
 the builds and names the switch. Check an unexpected major release before you
