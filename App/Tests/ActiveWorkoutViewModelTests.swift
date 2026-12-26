@@ -374,8 +374,8 @@ struct ActiveWorkoutViewModelTests {
         #expect(built.exercises[0].sets.count == 1)
     }
 
-    @Test("adopting an existing variant assigns it to the current gym sharing history")
-    func adoptVariantInWorkout() throws {
+    @Test("a workout done with a variant of another gym assigns it to the current gym")
+    func savingAssignsUsedVariant() throws {
         let (store, _, press, _, pressVar, _) = try makeFixture()
         let gymB = try #require(store.addGym(name: "Travel Gym"))
         let day = TrainingDay(
@@ -390,8 +390,11 @@ struct ActiveWorkoutViewModelTests {
         )
 
         #expect(vm.exercises[0].variantId == nil)
-        vm.adoptVariant(pressVar, forExerciseAt: 0, store: store)
-        #expect(vm.exercises[0].variantId == pressVar.id)
+        vm.useVariant(pressVar, forExerciseAt: 0, includesLoggedSets: true, store: store)
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+
+        _ = try #require(vm.saveSession(to: store))
+
         let refreshed = try #require(store.snapshot.variants.first { $0.id == pressVar.id })
         #expect(refreshed.gymIds.contains(gymB.id))
     }
@@ -449,11 +452,11 @@ struct ActiveWorkoutViewModelTests {
     }
 
     @Test(
-        "a variant of another gym is assigned to the selected gym, also when logged sets stay",
+        "using a variant of another gym leaves its gyms alone and logged sets where they belong",
         arguments: [true, false]
     )
-    func usingOtherGymVariantAssignsIt(includesLoggedSets: Bool) throws {
-        let (store, vm, gym, variants) = try makeWorkoutWithOtherGyms()
+    func usingOtherGymVariant(includesLoggedSets: Bool) throws {
+        let (store, vm, _, variants) = try makeWorkoutWithOtherGyms()
         let loggedVariantId = vm.exercises[0].variantId
         vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
 
@@ -465,10 +468,26 @@ struct ActiveWorkoutViewModelTests {
         )
 
         let used = try #require(store.snapshot.variants.first { $0.id == variants[1].id })
-        #expect(Set(used.gymIds) == Set(variants[1].gymIds + [gym.id]))
+        #expect(used.gymIds == variants[1].gymIds)
         #expect(vm.exercises.last?.variantId == used.id)
         let loggedItem = try #require(vm.exercises.first { $0.sets.contains(where: \.isCompleted) })
         #expect(loggedItem.variantId == (includesLoggedSets ? used.id : loggedVariantId))
+    }
+
+    @Test("a variant of another gym that was only tried out is not assigned to the selected gym")
+    func savingIgnoresVariantWithoutSets() throws {
+        let (store, vm, _, variants) = try makeWorkoutWithOtherGyms()
+        let before = try #require(
+            store.snapshot.variants.first { $0.id == vm.exercises[0].variantId }
+        )
+        vm.useVariant(variants[1], forExerciseAt: 0, includesLoggedSets: true, store: store)
+        vm.useVariant(before, forExerciseAt: 0, includesLoggedSets: true, store: store)
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+
+        _ = try #require(vm.saveSession(to: store))
+
+        let triedOut = try #require(store.snapshot.variants.first { $0.id == variants[1].id })
+        #expect(triedOut.gymIds == variants[1].gymIds)
     }
 
     @Test("assisted dip with baseWeight progresses net assistance and updates machine setting cue")

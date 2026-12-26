@@ -1091,25 +1091,17 @@ final class ActiveWorkoutViewModel {
         exercises[exerciseIndex].stagnationHandled = true
     }
 
-    func adoptVariant(_ variant: Variant, forExerciseAt index: Int, store: GymStore) {
-        useVariant(variant, forExerciseAt: index, includesLoggedSets: true, store: store)
-    }
-
-    /// Switches to `variant` and makes it available in the gym of this workout if it is not yet.
+    /// Switches to `variant`. A variant of another gym is assigned to the gym of this workout by `saveSession`.
     func useVariant(
         _ variant: Variant,
         forExerciseAt index: Int,
         includesLoggedSets: Bool,
         store: GymStore
     ) {
-        if let gymId {
-            store.adoptVariant(variant.id, forGym: gymId)
-        }
-        let current = store.snapshot.variants.first(where: { $0.id == variant.id }) ?? variant
         if includesLoggedSets {
-            refreshVariant(current, forExerciseAt: index, store: store)
+            refreshVariant(variant, forExerciseAt: index, store: store)
         } else {
-            continueWithVariant(current, forExerciseAt: index, store: store)
+            continueWithVariant(variant, forExerciseAt: index, store: store)
         }
     }
 
@@ -1427,10 +1419,20 @@ final class ActiveWorkoutViewModel {
     }
 
     /// Returns the stored session, or nil when saving failed and the workout must stay active.
+    /// Only now the variants it was done with become available in its gym, so that one that was only tried out or
+    /// chosen by mistake leaves no trace.
     func saveSession(to store: GymStore) -> WorkoutSession? {
         let session = buildSession()
         store.saveSession(session, layout: workoutLayout())
-        return store.snapshot.sessions.first { $0.id == session.id }
+        guard let saved = store.snapshot.sessions.first(where: { $0.id == session.id }) else {
+            return nil
+        }
+        if let gymId {
+            for exercise in saved.exercises {
+                store.adoptVariant(exercise.variantId, forGym: gymId)
+            }
+        }
+        return saved
     }
 
     func makeDraft(restTimerState: RestTimerState) -> ActiveWorkoutDraft {

@@ -188,18 +188,7 @@ fun ActiveWorkoutScreen(
         }
     }
 
-    /** Makes the variant available in the current gym if needed before it is used. */
     fun useVariant(exerciseIndex: Int, variantId: UUID, includesLoggedSets: Boolean) {
-        val item = workout.exercises.getOrNull(exerciseIndex) ?: return
-        workout.gymId?.let { gymId ->
-            val adoptable =
-                VariantResolver.adoptableVariants(
-                    item.exerciseId,
-                    gymId,
-                    store.state.value.snapshot.variants,
-                )
-            if (adoptable.any { it.id == variantId }) store.adoptVariant(variantId, gymId)
-        }
         if (includesLoggedSets) {
             controller.selectVariant(exerciseIndex, variantId, store)
         } else {

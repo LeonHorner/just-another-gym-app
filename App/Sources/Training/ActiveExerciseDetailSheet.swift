@@ -120,6 +120,9 @@ struct ActiveExerciseDetailSheet: View {
                                 isPresentedModally: true,
                                 weightUnit: weightUnit
                             ) { saved in
+                                if let gymId = viewModel.gymId {
+                                    store.adoptVariant(saved.id, forGym: gymId)
+                                }
                                 createdVariant = saved
                             }
                         }
@@ -526,7 +529,7 @@ private struct OtherGymVariantsList: View {
                 Text(
                     String(
                         appLocalized:
-                            "The variant you choose is also assigned to “\(gymName)”. All its gyms share one history."
+                            "Once you finish a workout with it, the variant is also assigned to “\(gymName)”. All its gyms share one history."
                     )
                 )
             }

@@ -49,7 +49,6 @@ class OtherGymVariantsUiTests {
 
     private lateinit var store: GymStore
     private lateinit var manager: ActiveWorkoutSessionManager
-    private lateinit var north: Gym
     private lateinit var south: Gym
     private lateinit var cable: Variant
     private lateinit var machine: Variant
@@ -60,7 +59,7 @@ class OtherGymVariantsUiTests {
     private fun startWorkout(machineGym: (north: Gym, south: Gym) -> Gym) {
         val now = Instant.ofEpochSecond(1_800_000_000)
         store = GymStore(GymLocalStorage(folder.root), LocalMediaStorage(folder.root), { now })
-        north = store.addGym("North")!!
+        val north = store.addGym("North")!!
         south = store.addGym("South", selectAsCurrent = false)!!
         val bench = store.saveExercise(Exercise(name = "Bench"))
         cable = store.saveVariant(variant(bench.id, "Cable", north))
@@ -133,13 +132,13 @@ class OtherGymVariantsUiTests {
     }
 
     @Test
-    fun choosingAVariantOfAnotherGymAssignsItToTheSelectedOne() {
+    fun choosingAVariantOfAnotherGymUsesItWithoutAssigningItYet() {
         startWorkout { _, south -> south }
 
         chooseMachineOfSouth()
 
         assertEquals(machine.id, item.variantId)
-        assertEquals(setOf(north.id, south.id), gymsOfMachine())
+        assertEquals(setOf(south.id), gymsOfMachine())
     }
 
     @Test
@@ -151,10 +150,8 @@ class OtherGymVariantsUiTests {
         chooseMachineOfSouth()
 
         assertEquals(cable.id, item.variantId)
-        assertEquals(setOf(south.id), gymsOfMachine())
         compose.onNodeWithText("Only the next sets").performClick()
         compose.waitForIdle()
         assertEquals(machine.id, item.variantId)
-        assertEquals(setOf(north.id, south.id), gymsOfMachine())
     }
 }

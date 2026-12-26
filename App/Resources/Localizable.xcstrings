@@ -8228,12 +8228,12 @@
         }
       }
     },
-    "The variant you choose is also assigned to “%@”. All its gyms share one history.": {
+    "Once you finish a workout with it, the variant is also assigned to “%@”. All its gyms share one history.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die gewählte Variante wird auch „%@“ zugewiesen. Alle ihre Gyms teilen sich einen Verlauf."
+            "value": "Sobald du ein Training damit abschließt, wird die Variante auch „%@“ zugewiesen. Alle ihre Gyms teilen sich einen Verlauf."
           }
         }
       }
