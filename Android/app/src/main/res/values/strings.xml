@@ -328,6 +328,8 @@
     <string name="input_unusual_title">Save %1$s?</string>
 
     <string name="workout_add_set">Set</string>
+    <string name="workout_add_warmup">Add warm-up set</string>
+    <string name="workout_add_working_set">Add set</string>
     <string name="workout_adopt_variant">Use here: %1$s</string>
     <string name="workout_apply_reset">Apply</string>
     <string name="workout_choose_variant">Choose variant</string>
@@ -344,6 +346,7 @@
     <string name="workout_check_off_warmup">Check off warm-up (%1$s)</string>
     <string name="workout_continue_button">Continue workout</string>
     <string name="workout_create_variant_gym">Add variant for %1$s</string>
+    <string name="workout_delete_last_open_set">Delete last open set</string>
     <string name="workout_delete_set">Delete set</string>
     <string name="workout_discard_button">Discard workout</string>
     <string name="workout_dismiss">Dismiss</string>

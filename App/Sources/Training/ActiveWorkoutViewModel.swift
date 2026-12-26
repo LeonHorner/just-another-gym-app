@@ -112,6 +112,11 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
         sets.firstIndex { !$0.isCompleted }
     }
 
+    /// Index of the last working set that is not logged, or `nil` if there is none.
+    var lastOpenWorkingSetIndex: Int? {
+        sets.lastIndex { $0.type == .working && !$0.isCompleted }
+    }
+
     /// Weight to load next. Views read it from the item they show: SwiftUI can draw a page with an older item
     /// than the view model already has, so an index from the view model may not exist in `sets`.
     var nextDisplayWeight: Double? {
@@ -704,6 +709,14 @@ final class ActiveWorkoutViewModel {
             row: removed
         )
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
+    }
+
+    /// Takes the last open working set away. Logged sets and warm-ups stay.
+    func deleteLastOpenWorkingSet(exerciseIndex: Int, store: GymStore) {
+        guard exercises.indices.contains(exerciseIndex),
+            let setIndex = exercises[exerciseIndex].lastOpenWorkingSetIndex
+        else { return }
+        deleteSet(exerciseIndex: exerciseIndex, setIndex: setIndex, store: store)
     }
 
     func restoreDeletedSet(store: GymStore) {

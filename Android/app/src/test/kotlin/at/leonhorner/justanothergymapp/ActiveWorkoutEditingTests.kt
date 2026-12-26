@@ -232,6 +232,36 @@ class ActiveWorkoutEditingTests {
     }
 
     @Test
+    fun removingASetTakesTheLastOpenWorkingSetAndUndoBringsItBack() {
+        val controller = startWorkout(exerciseCount = 1, sets = 3, lastWeight = 60.0)
+        controller.addWarmUpSet(0, store)
+        listOf(0, 1, 2, 3, 2).forEach { controller.toggleCheckOff(0, it, store) }
+        fun ids() = controller.state.value.exercises[0].sets.map { it.id }
+        val before = ids()
+
+        controller.deleteLastOpenWorkingSet(0, store)
+        assertEquals(listOf(before[0], before[1], before[3]), ids())
+
+        controller.restoreDeletedSet(store)
+        assertEquals(before, ids())
+    }
+
+    @Test
+    fun withoutAnOpenWorkingSetNothingIsRemoved() {
+        val controller = startWorkout(exerciseCount = 1, sets = 1, lastWeight = 60.0)
+        controller.toggleCheckOff(0, 0, store)
+        controller.addWarmUpSet(0, store)
+
+        controller.deleteLastOpenWorkingSet(0, store)
+
+        assertEquals(
+            listOf(SetType.warmUp, SetType.working),
+            controller.state.value.exercises[0].sets.map { it.type },
+        )
+        assertNull(controller.state.value.undoDeletedSet)
+    }
+
+    @Test
     fun theReferenceWeightIsTheSuggestionOrTheLastLoggedWeight() {
         assertEquals(60.0, startWorkout(exerciseCount = 1, lastWeight = 60.0).referenceWeight(0, 0))
 
