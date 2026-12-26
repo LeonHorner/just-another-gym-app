@@ -108,6 +108,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   it directly in the active session: adopt an existing variant for this gym
   (sharing its history), create a new variant for this gym, pick a substitute
   or skip the exercise for this session.
+- Switching the variant during a workout offers the variants available in the
+  selected gym. Those of other gyms are behind the separate entry "From other
+  gyms", which names their gyms. Choosing one assigns it to the selected gym and
+  keeps its shared history.
 - Sets are logged for a variant. An exercise without one, also when no gym is
   selected, asks for the equipment before its first set.
 - Weight kinds: absolute weight, added weight on top of body weight, assisted

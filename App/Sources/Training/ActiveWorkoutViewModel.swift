@@ -1092,11 +1092,49 @@ final class ActiveWorkoutViewModel {
     }
 
     func adoptVariant(_ variant: Variant, forExerciseAt index: Int, store: GymStore) {
+        useVariant(variant, forExerciseAt: index, includesLoggedSets: true, store: store)
+    }
+
+    /// Switches to `variant` and makes it available in the gym of this workout if it is not yet.
+    func useVariant(
+        _ variant: Variant,
+        forExerciseAt index: Int,
+        includesLoggedSets: Bool,
+        store: GymStore
+    ) {
         if let gymId {
             store.adoptVariant(variant.id, forGym: gymId)
         }
-        let refreshed = store.snapshot.variants.first(where: { $0.id == variant.id }) ?? variant
-        refreshVariant(refreshed, forExerciseAt: index, store: store)
+        let current = store.snapshot.variants.first(where: { $0.id == variant.id }) ?? variant
+        if includesLoggedSets {
+            refreshVariant(current, forExerciseAt: index, store: store)
+        } else {
+            continueWithVariant(current, forExerciseAt: index, store: store)
+        }
+    }
+
+    /// Variants the exercise can switch to in the gym of this workout. Without a gym these are all of them.
+    func variantsInGym(forExerciseAt index: Int, store: GymStore) -> [Variant] {
+        guard exercises.indices.contains(index) else { return [] }
+        let item = exercises[index]
+        return VariantResolver.matchingVariants(
+            for: item.exerciseId,
+            in: gymId,
+            from: store.snapshot.variants
+        )
+        .filter { $0.id != item.variantId }
+    }
+
+    /// Variants the exercise can switch to that are not available in the gym of this workout yet.
+    func variantsFromOtherGyms(forExerciseAt index: Int, store: GymStore) -> [Variant] {
+        guard let gymId, exercises.indices.contains(index) else { return [] }
+        let item = exercises[index]
+        return VariantResolver.adoptableVariants(
+            for: item.exerciseId,
+            forGym: gymId,
+            from: store.snapshot.variants
+        )
+        .filter { $0.id != item.variantId }
     }
 
     func addExercise(exerciseId: UUID, variantId: UUID? = nil, store: GymStore) {

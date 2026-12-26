@@ -8217,6 +8217,26 @@
           }
         }
       }
+    },
+    "From other gyms": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus anderen Gyms"
+          }
+        }
+      }
+    },
+    "The variant you choose is also assigned to “%@”. All its gyms share one history.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die gewählte Variante wird auch „%@“ zugewiesen. Alle ihre Gyms teilen sich einen Verlauf."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
