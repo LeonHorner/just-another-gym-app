@@ -17,7 +17,7 @@ struct RestTimerLiveActivityBundle: WidgetBundle {
 struct RestTimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestTimerAttributes.self) { context in
-            lockScreenBanner(state: context.state, old: context.attributes.sessionId.hasPrefix("old"))
+            lockScreenBanner(state: context.state)
                 .activityBackgroundTint(backgroundTint(for: context.state.phase))
                 .activitySystemActionForegroundColor(bannerAccent(for: context.state.phase))
         } dynamicIsland: { context in
@@ -85,7 +85,7 @@ struct RestTimerLiveActivity: Widget {
         }
     }
 
-    private func lockScreenBanner(state: RestTimerAttributes.ContentState, old: Bool) -> some View {
+    private func lockScreenBanner(state: RestTimerAttributes.ContentState) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             // Top status row: state badge left, timer/progress right
             HStack(alignment: .center, spacing: 8) {
@@ -143,7 +143,7 @@ struct RestTimerLiveActivity: Widget {
         }
         .padding(14)
         .foregroundStyle(solidBackground(for: state.phase) == nil ? Color.primary : Color.white)
-        .background { if !old { OpaqueBannerBackground(color: solidBackground(for: state.phase)) } }
+        .background { OpaqueBannerBackground(color: solidBackground(for: state.phase)) }
     }
 
     /// Icon and name of the state: inverted on the green of a running rest, filled when the rest is over, and outlined
