@@ -70,12 +70,15 @@ struct MachineSettingsSheet: View {
                     .focused($isFocused)
                     .accessibilityLabel(String(appLocalized: "Machine settings"))
                 } header: {
-                    Text(verbatim: subtitle)
+                    Text(String(appLocalized: "Machine settings"))
                 } footer: {
                     Text(String(appLocalized: "Saved for this and your next workouts."))
                 }
             }
-            .navigationTitle(String(appLocalized: "Machine settings"))
+            // The German word for machine settings does not fit between the buttons.
+            .navigationTitle(
+                exerciseName ?? AppFormatting.localizedEquipment(variant.equipment)
+            )
             .navigationBarTitleDisplayMode(.inline)
             .confirmsDiscardingChanges(settings != variant.settings) { dismiss() }
             .toolbar {
@@ -91,15 +94,10 @@ struct MachineSettingsSheet: View {
             .onAppear { isFocused = true }
         }
         .presentationDetents(
-            dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(height), .large]
+            // With a second size the keyboard would expand the sheet to it.
+            dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(height)]
         )
         // The default of the smaller size is see-through and hard to read over the screen behind it.
         .presentationBackground(Color(.systemGroupedBackground))
-    }
-
-    private var subtitle: String {
-        [exerciseName, AppFormatting.localizedEquipment(variant.equipment)]
-            .compactMap { $0 }
-            .joined(separator: " · ")
     }
 }

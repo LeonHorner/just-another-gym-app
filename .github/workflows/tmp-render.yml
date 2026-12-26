@@ -55,6 +55,8 @@ jobs:
             build-for-testing
       - name: Render
         run: |
+          xcrun simctl bootstatus "$SIM_UDID" -b >/dev/null
+          xcrun simctl spawn "$SIM_UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           (for i in 0 1 2; do
             while [ ! -e /tmp/shot$i.req ]; do sleep 0.3; done
             xcrun simctl io "$SIM_UDID" screenshot --type=png /tmp/shot$i.png; touch /tmp/shot$i.done
