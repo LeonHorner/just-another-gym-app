@@ -67,6 +67,28 @@ struct ExerciseLibraryView: View {
                                 }
                                 .tint(.red)
                             }
+                            // On the row, because the dialog points at the view it is attached to.
+                            .confirmationDialog(
+                                String(appLocalized: "Delete this exercise?"),
+                                isPresented: Binding(
+                                    get: { exerciseToDelete?.id == exercise.id },
+                                    set: { if !$0 { exerciseToDelete = nil } }
+                                ),
+                                titleVisibility: .visible
+                            ) {
+                                Button(String(appLocalized: "Delete exercise"), role: .destructive)
+                                {
+                                    store.deleteExercise(id: exercise.id)
+                                }
+                                Button(String(appLocalized: "Cancel"), role: .cancel) {}
+                            } message: {
+                                Text(
+                                    String(
+                                        appLocalized:
+                                            "The exercise and all its variants will be permanently removed. Logged sets stay in your history without the exercise name."
+                                    )
+                                )
+                            }
                         }
                     }
                     .overlay {
@@ -90,27 +112,6 @@ struct ExerciseLibraryView: View {
                         Label(String(appLocalized: "New exercise"), systemImage: "plus")
                     }
                 }
-            }
-            .confirmationDialog(
-                String(appLocalized: "Delete this exercise?"),
-                isPresented: Binding(
-                    get: { exerciseToDelete != nil },
-                    set: { if !$0 { exerciseToDelete = nil } }
-                ),
-                titleVisibility: .visible,
-                presenting: exerciseToDelete
-            ) { target in
-                Button(String(appLocalized: "Delete exercise"), role: .destructive) {
-                    store.deleteExercise(id: target.id)
-                }
-                Button(String(appLocalized: "Cancel"), role: .cancel) {}
-            } message: { _ in
-                Text(
-                    String(
-                        appLocalized:
-                            "The exercise and all its variants will be permanently removed. Logged sets stay in your history without the exercise name."
-                    )
-                )
             }
             .sheet(isPresented: $showAddExercise) {
                 ExerciseFormView(exercise: nil)

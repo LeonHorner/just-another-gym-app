@@ -179,6 +179,27 @@ struct GymDetailView: View {
                     }
                     .tint(.red)
                 }
+                // On the row, because the dialog points at the view it is attached to.
+                .confirmationDialog(
+                    String(appLocalized: "Delete this plate set?"),
+                    isPresented: Binding(
+                        get: { plateSetToDelete?.id == plateSet.id },
+                        set: { if !$0 { plateSetToDelete = nil } }
+                    ),
+                    titleVisibility: .visible
+                ) {
+                    Button(String(appLocalized: "Delete"), role: .destructive) {
+                        store.updatePlates(ofGym: gym.id) { $0.removePlateSet(id: plateSet.id) }
+                    }
+                    Button(String(appLocalized: "Cancel"), role: .cancel) {}
+                } message: {
+                    Text(
+                        String(
+                            appLocalized:
+                                "Variants that use “\(plateSet.name)” will use the default plate set of the gym."
+                        )
+                    )
+                }
             }
 
             NavigationLink {
@@ -208,27 +229,6 @@ struct GymDetailView: View {
                 String(
                     appLocalized:
                         "Optional. For variants with the plate calculator, the workout shows which of these plates to load."
-                )
-            )
-        }
-        .confirmationDialog(
-            String(appLocalized: "Delete this plate set?"),
-            isPresented: Binding(
-                get: { plateSetToDelete != nil },
-                set: { if !$0 { plateSetToDelete = nil } }
-            ),
-            titleVisibility: .visible,
-            presenting: plateSetToDelete
-        ) { target in
-            Button(String(appLocalized: "Delete"), role: .destructive) {
-                store.updatePlates(ofGym: gym.id) { $0.removePlateSet(id: target.id) }
-            }
-            Button(String(appLocalized: "Cancel"), role: .cancel) {}
-        } message: { target in
-            Text(
-                String(
-                    appLocalized:
-                        "Variants that use “\(target.name)” will use the default plate set of the gym."
                 )
             )
         }

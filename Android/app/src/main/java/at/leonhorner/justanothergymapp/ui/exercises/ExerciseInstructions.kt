@@ -1,36 +1,38 @@
 package at.leonhorner.justanothergymapp.ui.exercises
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.ExerciseInstructions
+import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.data.AppFormatting
+import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.ui.components.GymListRow
+import at.leonhorner.justanothergymapp.ui.components.GymPickerRow
+import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 
 /** Setup and execution of a variant. A part without text is left out. */
 @Composable
@@ -48,39 +50,60 @@ fun ExerciseInstructionsText(instructions: ExerciseInstructions, modifier: Modif
     }
 }
 
-/** Collapsed by default, so that the variants of an exercise stay easy to compare. */
+/**
+ * Instructions of one of [variants], chosen from a menu if there are several, and the way to change
+ * them.
+ */
 @Composable
-fun ExpandableExerciseInstructions(instructions: ExerciseInstructions) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier =
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(
-                    onClickLabel =
-                        stringResource(
-                            if (expanded) R.string.common_collapse else R.string.common_expand
-                        ),
-                    role = Role.Button,
-                ) {
-                    expanded = !expanded
-                },
-            verticalAlignment = Alignment.CenterVertically,
+fun ExerciseInstructionsCard(
+    store: GymStore,
+    variants: List<Variant>,
+    onEdit: (Variant) -> Unit,
+) {
+    val state by store.state.collectAsState()
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val variant =
+        variants.firstOrNull { it.id.toString() == selectedId } ?: variants.firstOrNull() ?: return
+    val instructions = store.instructions(variant)
+    val isOwn = variant.setup != null || variant.execution != null
+
+    GymSectionCard(
+        header = stringResource(R.string.exercises_instructions),
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        if (variants.size > 1) {
+            GymPickerRow(
+                label = stringResource(R.string.exercises_variant),
+                options = variants,
+                selected = variant,
+                name = { state.snapshot.distinctVariantName(it, variants) },
+                onSelect = { selectedId = it.id.toString() },
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                text = stringResource(R.string.exercises_instructions),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f),
+                text =
+                    stringResource(
+                        when {
+                            instructions == null -> R.string.exercises_instructions_none
+                            isOwn -> R.string.exercises_instructions_own
+                            else -> R.string.exercises_instructions_default
+                        }
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Icon(
-                if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            instructions?.let { ExerciseInstructionsText(it) }
         }
-        if (expanded) {
-            ExerciseInstructionsText(instructions)
-        }
+        GymListRow(
+            title = stringResource(R.string.exercises_instructions_edit),
+            titleColor = MaterialTheme.colorScheme.primary,
+            onClick = { onEdit(variant) },
+        )
     }
 }
 
@@ -131,11 +154,30 @@ fun InstructionFields(
 @Composable
 private fun InstructionBlock(title: String, text: String) {
     if (text.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             title,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.semantics { heading() },
         )
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+        val steps = ExerciseInstructions.steps(text)
+        steps.forEachIndexed { index, step ->
+            Row(
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (steps.size > 1) {
+                    Text(
+                        text = "${index + 1}.",
+                        style =
+                            MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Text(step, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }

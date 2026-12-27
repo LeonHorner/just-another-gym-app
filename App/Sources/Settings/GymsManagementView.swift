@@ -53,6 +53,27 @@ struct GymsManagementView: View {
                         }
                         .tint(.red)
                     }
+                    // On the row, because the dialog points at the view it is attached to.
+                    .confirmationDialog(
+                        String(appLocalized: "Delete this gym?"),
+                        isPresented: Binding(
+                            get: { gymToDelete?.id == gym.id },
+                            set: { if !$0 { gymToDelete = nil } }
+                        ),
+                        titleVisibility: .visible
+                    ) {
+                        Button(String(appLocalized: "Delete gym"), role: .destructive) {
+                            store.deleteGym(id: gym.id)
+                        }
+                        Button(String(appLocalized: "Cancel"), role: .cancel) {}
+                    } message: {
+                        Text(
+                            String(
+                                appLocalized:
+                                    "The gym will be permanently removed. Workouts and exercise variants stay intact."
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -66,27 +87,6 @@ struct GymsManagementView: View {
                     Label(String(appLocalized: "New gym"), systemImage: "plus")
                 }
             }
-        }
-        .confirmationDialog(
-            String(appLocalized: "Delete this gym?"),
-            isPresented: Binding(
-                get: { gymToDelete != nil },
-                set: { if !$0 { gymToDelete = nil } }
-            ),
-            titleVisibility: .visible,
-            presenting: gymToDelete
-        ) { target in
-            Button(String(appLocalized: "Delete gym"), role: .destructive) {
-                store.deleteGym(id: target.id)
-            }
-            Button(String(appLocalized: "Cancel"), role: .cancel) {}
-        } message: { _ in
-            Text(
-                String(
-                    appLocalized:
-                        "The gym will be permanently removed. Workouts and exercise variants stay intact."
-                )
-            )
         }
         .alert(String(appLocalized: "New gym"), isPresented: $showAddAlert) {
             TextField(String(appLocalized: "Gym name"), text: $gymName)

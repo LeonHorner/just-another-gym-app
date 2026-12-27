@@ -45,7 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
-import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.ReferenceVideoLink
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.weightUnitForVariant
@@ -82,7 +81,6 @@ fun ExerciseDetailSheet(
 
     val variants = state.snapshot.variants.filter { it.exerciseId == exercise.id }
     val muscles = MuscleCatalog.including(exercise.primaryMuscles + exercise.secondaryMuscles)
-    val gymNameById = state.snapshot.gyms.associate { it.id to it.name }
 
     val hasUnsavedChanges =
         name != exercise.name ||
@@ -125,6 +123,16 @@ fun ExerciseDetailSheet(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (primaryMuscles.isNotEmpty() || secondaryMuscles.isNotEmpty()) {
+                item {
+                    GymSectionCard(header = stringResource(R.string.exercises_muscles)) {
+                        TrainedMuscles(primaryMuscles, secondaryMuscles)
+                    }
+                }
+            }
+
+            item { ExerciseHistoryCard(store, exercise.id, variants) }
+
             item {
                 GymSectionTitle(stringResource(R.string.exercises_variants_header)) {
                     TextButton(onClick = { showCreateVariant = true }) {
@@ -136,19 +144,7 @@ fun ExerciseDetailSheet(
             }
 
             items(variants, key = { it.id }) { variant ->
-                val availabilityLabel =
-                    when {
-                        variant.gymAvailability == GymAvailability.allGyms ->
-                            stringResource(R.string.variants_all_gyms)
-                        variant.gymIds.isEmpty() -> stringResource(R.string.variants_unassigned)
-                        else ->
-                            variant.gymIds
-                                .mapNotNull { gymNameById[it] }
-                                .joinToString(", ")
-                                .ifEmpty {
-                                    stringResource(R.string.variants_unassigned)
-                                }
-                    }
+                val availabilityLabel = state.snapshot.availabilityName(variant)
                 val localMediaCount = state.localMediaByVariant[variant.id]?.size ?: 0
                 GymSectionCard {
                     Row(
@@ -213,9 +209,6 @@ fun ExerciseDetailSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    store.instructions(variant)?.let { instructions ->
-                        ExpandableExerciseInstructions(instructions)
-                    }
                     // Only a web address is opened, and its host shows where the link leads.
                     val videoLink = ReferenceVideoLink.url(variant.externalVideoURL)
                     videoLink?.let(ReferenceVideoLink::host)?.let { host ->
@@ -266,6 +259,12 @@ fun ExerciseDetailSheet(
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.variants_add))
                     }
+                }
+            }
+
+            if (variants.isNotEmpty()) {
+                item {
+                    ExerciseInstructionsCard(store, variants, onEdit = { editingVariant = it })
                 }
             }
 

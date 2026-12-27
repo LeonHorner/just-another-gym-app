@@ -314,6 +314,29 @@ class WorkoutReviewTests {
     }
 
     @Test
+    fun setsInShortFormRepeatTheWeightOnlyWhenItChanges() {
+        fun text(vararg sets: WorkoutSet, kind: WeightKind = WeightKind.absolute) =
+            AppFormatting.formatSets(sets.toList(), kind, WeightUnit.kg, Locale.US)
+        fun set(weight: Double?, reps: Int?) = WorkoutSet(SetType.working, weight, reps)
+
+        assertEquals("", text())
+        assertEquals(
+            "60 kg × 10 · 9, 55 kg × 12, 60 kg × 8",
+            text(set(60.0, 10), set(60.0, 9), set(55.0, 12), set(60.0, 8)),
+        )
+        assertEquals(
+            "BW × 12 · 10",
+            text(set(null, 12), set(5.0, 10), kind = WeightKind.bodyweight),
+        )
+        // Nothing can be added to a set without repetitions or with a distance or time.
+        assertEquals("60 kg × —, 60 kg × 8", text(set(60.0, null), set(60.0, 8)))
+        assertEquals(
+            "60 kg × 8, 60 kg × 8 · 0:30, 60 kg × 8",
+            text(set(60.0, 8), set(60.0, 8).copy(durationSeconds = 30), set(60.0, 8)),
+        )
+    }
+
+    @Test
     fun improvementsAreDescribedInBothLanguages() {
         fun text(
             improvement: WorkoutImprovement,

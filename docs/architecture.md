@@ -386,3 +386,12 @@ Dated entries; newest last. Each states the decision and its rationale.
   weight, so changing the plan or replacing an exercise does not lower it. Weights are
   not converted between exercises, because that would be a guess. `trainingBreak` in
   both cores works out the days, and the engine stays free of dates.
+- **2026-12-27 — The muscle figure is an own drawing shared by both apps.**
+  `spec/muscle-map.json` holds the outlines as SVG paths by muscle group, so iOS and
+  Android show the same figure and no image library or third-party artwork is needed.
+  `tools/muscle-map/draw.py` draws it from a few control points; the apps only read
+  the result.
+- **2026-12-27 — The history of an exercise is calculated, not stored.**
+  `exerciseHistory` in both cores lists the workouts of the chosen variants and marks
+  the best set of each. It covers all training days, unlike `workingSetHistory`, which
+  is the basis of suggestions. Nothing is added to the database or the export format.
