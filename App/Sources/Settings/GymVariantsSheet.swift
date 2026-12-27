@@ -24,14 +24,14 @@ struct GymVariantsSheet: View {
                         rows(known)
                     }
                 }
-                if !unknown.isEmpty {
+                if !others.isEmpty {
                     Section(String(appLocalized: "More from the library")) {
                         rows(others)
                     }
                 }
             }
             .overlay {
-                if known.isEmpty && unknown.isEmpty {
+                if known.isEmpty && others.isEmpty {
                     if searchText.isEmpty {
                         ContentUnavailableView(
                             String(appLocalized: "No exercise variants yet"),
