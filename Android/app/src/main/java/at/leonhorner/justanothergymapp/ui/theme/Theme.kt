@@ -39,11 +39,11 @@ object GymThemeTokens {
 
     /** Colors of the figure with the trained muscles. Primary muscles use the accent color. */
     val MuscleSecondaryLight = Color(0xFF8FBCF7)
-    val MuscleSecondaryDark = Color(0xFF2F5F9C)
+    val MuscleSecondaryDark = Color(0xFF3B7BCB)
     val MuscleIdleLight = Color(0xFFCDD1D9)
-    val MuscleIdleDark = Color(0xFF4A4D54)
+    val MuscleIdleDark = Color(0xFF6B717D)
     val MuscleBodyLight = Color(0xFFE6E8EC)
-    val MuscleBodyDark = Color(0xFF2F3136)
+    val MuscleBodyDark = Color(0xFF474B55)
 }
 
 // Every role is set, because Material 3 fills missing roles with its purple baseline palette.

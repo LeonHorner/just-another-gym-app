@@ -475,17 +475,17 @@ enum AppTheme {
     /// Colors of the figure with the trained muscles. Primary muscles use the accent color.
     static func secondaryMuscle(for scheme: ColorScheme) -> Color {
         scheme == .dark
-            ? Color(red: 0.18, green: 0.37, blue: 0.61) : Color(red: 0.56, green: 0.74, blue: 0.97)
+            ? Color(red: 0.23, green: 0.48, blue: 0.80) : Color(red: 0.56, green: 0.74, blue: 0.97)
     }
 
     static func idleMuscle(for scheme: ColorScheme) -> Color {
         scheme == .dark
-            ? Color(red: 0.29, green: 0.30, blue: 0.33) : Color(red: 0.80, green: 0.82, blue: 0.85)
+            ? Color(red: 0.42, green: 0.44, blue: 0.49) : Color(red: 0.80, green: 0.82, blue: 0.85)
     }
 
     static func figure(for scheme: ColorScheme) -> Color {
         scheme == .dark
-            ? Color(red: 0.18, green: 0.19, blue: 0.21) : Color(red: 0.90, green: 0.91, blue: 0.93)
+            ? Color(red: 0.28, green: 0.29, blue: 0.33) : Color(red: 0.90, green: 0.91, blue: 0.93)
     }
 
     static func completedRowBackground(for scheme: ColorScheme) -> Color {
