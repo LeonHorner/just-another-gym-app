@@ -662,10 +662,11 @@ struct PersistenceTests {
             $0.assignPlateSet(plates.id, toVariant: duplicate.id)
         }
         let sets = [WorkoutSet(type: .working, weight: 80, reps: 10)]
-        for variant in [kept, duplicate] {
+        // Workouts are sorted by their start, so equal times would leave the compared order open.
+        for (day, variant) in [kept, duplicate].enumerated() {
             store.saveSession(
                 WorkoutSession(
-                    startedAt: fixedNow,
+                    startedAt: fixedNow.addingTimeInterval(Double(day) * 86_400),
                     exercises: [SessionExercise(variantId: variant.id, sets: sets)]
                 )
             )

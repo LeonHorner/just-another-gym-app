@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -18,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
@@ -75,14 +75,6 @@ fun MergeVariantsSheet(store: GymStore, exerciseId: UUID, onDismiss: () -> Unit)
         title = stringResource(R.string.merge_title),
         onDismiss = onDismiss,
         closeLabel = stringResource(R.string.common_cancel),
-        actions = {
-            TextButton(
-                enabled = preview != null && !isWorkoutRunning,
-                onClick = { showConfirmation = true },
-            ) {
-                Text(stringResource(R.string.merge_action), fontWeight = FontWeight.SemiBold)
-            }
-        },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -136,6 +128,15 @@ fun MergeVariantsSheet(store: GymStore, exerciseId: UUID, onDismiss: () -> Unit)
                             modifier = Modifier.padding(top = 8.dp),
                         )
                     }
+                }
+            }
+            item {
+                Button(
+                    onClick = { showConfirmation = true },
+                    enabled = preview != null && !isWorkoutRunning,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.merge_action), fontWeight = FontWeight.SemiBold)
                 }
             }
         }

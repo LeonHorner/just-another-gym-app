@@ -100,36 +100,48 @@ struct MergeVariantsSheet: View {
                         )
                     }
                 }
+
+                Section {
+                    Button {
+                        showConfirmation = true
+                    } label: {
+                        Text(String(appLocalized: "Combine"))
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(preview == nil || isWorkoutRunning)
+                    .confirmationDialog(
+                        String(appLocalized: "Combine these machines?"),
+                        isPresented: $showConfirmation,
+                        titleVisibility: .visible
+                    ) {
+                        Button(
+                            String(appLocalized: "Combine \(selected.count) machines"),
+                            role: .destructive
+                        ) {
+                            merge()
+                        }
+                        Button(String(appLocalized: "Cancel"), role: .cancel) {}
+                    } message: {
+                        Text(
+                            String(
+                                appLocalized:
+                                    "All sets are kept. This cannot be undone. Create a backup in the settings first if you want to be able to go back."
+                            )
+                        )
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
             }
             .navigationTitle(String(appLocalized: "Combine machines"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(appLocalized: "Cancel")) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(appLocalized: "Combine")) { showConfirmation = true }
-                        .disabled(preview == nil || isWorkoutRunning)
-                        .confirmationDialog(
-                            String(appLocalized: "Combine these machines?"),
-                            isPresented: $showConfirmation,
-                            titleVisibility: .visible
-                        ) {
-                            Button(
-                                String(appLocalized: "Combine \(selected.count) machines"),
-                                role: .destructive
-                            ) {
-                                merge()
-                            }
-                            Button(String(appLocalized: "Cancel"), role: .cancel) {}
-                        } message: {
-                            Text(
-                                String(
-                                    appLocalized:
-                                        "All sets are kept. This cannot be undone. Create a backup in the settings first if you want to be able to go back."
-                                )
-                            )
-                        }
+                    // A symbol leaves room for the title.
+                    Button(String(appLocalized: "Cancel"), systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
                 }
             }
         }
