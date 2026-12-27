@@ -87,8 +87,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - The page of a gym has a checklist of all `selectedGyms` variants, where several
   machines are assigned or removed at once. Machines with a gym or a name come
   first; each row names the other gyms that have it.
-- After adding a gym in the settings, the checklist opens so that its machines can be
-  chosen right away.
+- After adding a gym, in the settings or when choosing one before a workout, the
+  checklist opens so that its machines can be chosen right away. It can be closed
+  without choosing any, and the new gym stays selected.
 - **Duplicate machines** of an exercise can be combined on request, never
   automatically. The user marks variants with the same weight kind, may enter a
   name and chooses whose weight steps, base weight and plates stay; the one trained

@@ -3389,16 +3389,6 @@
         }
       }
     },
-    "Enter a name. You can assign machines right inside your workout.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gib einen Namen ein. Geräte kannst du direkt im Training zuweisen."
-          }
-        }
-      }
-    },
     "Enter at least 1 rep to check off this set.": {
       "localizations": {
         "de": {

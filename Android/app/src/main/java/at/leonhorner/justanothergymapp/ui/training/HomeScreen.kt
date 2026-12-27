@@ -85,6 +85,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymSectionTitle
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import at.leonhorner.justanothergymapp.ui.components.PlanDayStateLabel
+import at.leonhorner.justanothergymapp.ui.settings.GymVariantsSheet
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.Instant
 import java.util.UUID
@@ -104,6 +105,8 @@ fun HomeScreen(
     var showGymMenu by remember { mutableStateOf(false) }
     var showNewGymDialog by remember { mutableStateOf(false) }
     var newGymName by remember { mutableStateOf("") }
+    // Gym that was just added and whose machines are chosen next.
+    var newGym by remember { mutableStateOf<Gym?>(null) }
     var showHistorySheet by remember { mutableStateOf(false) }
     var showCalendarSheet by remember { mutableStateOf(false) }
     val tracksBodyWeight = LocalTracksBodyWeight.current
@@ -367,6 +370,8 @@ fun HomeScreen(
         )
     }
 
+    newGym?.let { GymVariantsSheet(store, it, onDismiss = { newGym = null }) }
+
     if (showNewGymDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -387,7 +392,7 @@ fun HomeScreen(
                 Button(
                     enabled = newGymName.trim().isNotEmpty(),
                     onClick = {
-                        store.addGym(newGymName.trim(), selectAsCurrent = true)
+                        newGym = store.addGym(newGymName.trim(), selectAsCurrent = true)
                         showNewGymDialog = false
                         newGymName = ""
                     },
