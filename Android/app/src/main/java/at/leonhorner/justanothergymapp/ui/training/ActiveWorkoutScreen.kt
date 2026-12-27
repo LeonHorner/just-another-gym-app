@@ -697,10 +697,10 @@ fun ActiveWorkoutScreen(
                         if (variant == null) {
                             item {
                                 MissingVariantCard(
+                                    snapshot = storeState.snapshot,
                                     hasGym = workout.gymId != null,
                                     // Without a gym every variant matches, for example after the
                                     // chosen one was deleted.
-                                    snapshot = storeState.snapshot,
                                     choices = matchingVariants + adoptableVariants,
                                     onChoose = { chooseVariant(pageIdx, it.id) },
                                     onCreate = {
