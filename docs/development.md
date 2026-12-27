@@ -46,7 +46,8 @@ below:
 | Core tests | `ubuntu-24.04`, Swift container | `swift build` and `swift test` in `Core/`, including the progression cases | `Core/`, `spec/` |
 | Swift format | `ubuntu-24.04`, Swift container | `swift format lint --strict` with `.swift-format` | `Core/`, `App/`, `spec/` |
 | App build | `macos-26` | generates the project with XcodeGen, builds the app and runs `JustAnotherGymAppTests` and `JustAnotherGymAppUITests` | `App/`, `Core/` |
-| Android build & tests | `ubuntu-24.04` | runs `spotlessCheck` (format; `./gradlew spotlessApply` fixes it), `:core:test`, `:app:testDebugUnitTest` (with the Robolectric UI tests), `:app:lintDebug` and `:app:assembleDebug` in `Android/` | `Android/`, `spec/`, `Core/Tests/` |
+| Android build & tests | `ubuntu-24.04` | runs `spotlessCheck` (format; `./gradlew spotlessApply` fixes it), `:core:test` and `:app:testDebugUnitTest` (with the Robolectric UI tests) in `Android/` | `Android/`, `spec/`, `Core/Tests/` |
+| Android lint & APK | `ubuntu-24.04` | runs `:app:lintDebug` and `:app:assembleDebug` in `Android/` | `Android/`, `spec/`, `Core/Tests/` |
 | Spec files | `ubuntu-24.04` | every JSON file in `spec/` parses | all |
 | Agent skill pointers | `ubuntu-24.04` | `.claude/skills` is in sync | all |
 | Release tools | `ubuntu-24.04` | tests of the version of builds without a release | all |
@@ -65,6 +66,11 @@ tested. `ci` succeeds on the `main` commit in both cases, so a release can start
 
 The comparison is the shared action `reuse-checks` of
 [Gantryline](https://github.com/LeonHorner/gantryline).
+
+Both Android jobs cache Gradle and the dependencies. Pull requests can read only the
+caches of `main` and their own. When the cache is missing on `main`, for example after
+a dependency update, `main` therefore runs the Android jobs even if the pull request
+already tested the same files.
 
 A change to `ci.yml` runs every job. The App job builds
 only for the Simulator it tests on. Do not boot the Simulator during the build:
