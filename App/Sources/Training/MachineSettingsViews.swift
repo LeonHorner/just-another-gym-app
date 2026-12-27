@@ -77,7 +77,7 @@ struct MachineSettingsSheet: View {
             }
             // The German word for machine settings does not fit between the buttons.
             .navigationTitle(
-                exerciseName ?? AppFormatting.localizedEquipment(variant.equipment)
+                exerciseName ?? AppFormatting.variantName(variant)
             )
             .navigationBarTitleDisplayMode(.inline)
             .confirmsDiscardingChanges(settings != variant.settings) { dismiss() }

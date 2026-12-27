@@ -247,7 +247,7 @@ private fun ExerciseSummaryCard(
             )
             if (!variant?.equipment.isNullOrBlank()) {
                 Text(
-                    text = AppFormatting.localizedEquipment(variant!!.equipment, isGerman),
+                    text = AppFormatting.variantName(variant!!, isGerman),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

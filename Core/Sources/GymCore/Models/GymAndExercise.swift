@@ -86,6 +86,8 @@ public enum GymAvailability: String, Codable, Sendable, CaseIterable, Equatable 
 public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
     public let id: UUID
     public var exerciseId: UUID
+    /// What the user calls the device, for example "Leg press 45°", or nil to show the equipment.
+    public var name: String?
     public var gymAvailability: GymAvailability
     public var gymIds: [UUID]
     public var equipment: String
@@ -137,7 +139,8 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         externalVideoURL: URL? = nil,
         setup: String? = nil,
         execution: String? = nil,
-        plateLoading: PlateLoading? = nil
+        plateLoading: PlateLoading? = nil,
+        name: String? = nil
     ) {
         self.id = id
         self.exerciseId = exerciseId
@@ -153,11 +156,13 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         self.setup = setup
         self.execution = execution
         self.plateLoading = plateLoading
+        self.name = Self.normalizeName(name)
     }
 
     private enum CodingKeys: String, CodingKey {
         case id
         case exerciseId
+        case name
         case gymAvailability
         case gymIds
         case equipment
@@ -194,6 +199,7 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         setup = try container.decodeIfPresent(String.self, forKey: .setup)
         execution = try container.decodeIfPresent(String.self, forKey: .execution)
         plateLoading = try container.decodeIfPresent(PlateLoading.self, forKey: .plateLoading)
+        name = Self.normalizeName(try container.decodeIfPresent(String.self, forKey: .name))
     }
 
     /// Computes the derived machine/plate setting from a logged net weight when `baseWeight` is configured.
@@ -230,6 +236,11 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         case .bodyweight:
             return nil
         }
+    }
+
+    private static func normalizeName(_ raw: String?) -> String? {
+        let name = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return name.isEmpty ? nil : name
     }
 
     private static func normalizeBaseWeight(_ raw: Double?) -> Double? {

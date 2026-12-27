@@ -372,6 +372,15 @@ object AppFormatting {
         }
     }
 
+    /** The user's name of the variant, or its equipment without one. */
+    fun variantName(variant: Variant, isGerman: Boolean): String =
+        variant.name ?: localizedEquipment(variant.equipment, isGerman)
+
+    /** Like [variantName], but a name is followed by the equipment. */
+    fun variantDescription(variant: Variant, isGerman: Boolean): String =
+        listOfNotNull(variant.name, localizedEquipment(variant.equipment, isGerman))
+            .joinToString(" · ")
+
     fun localizedMuscle(raw: String, isGerman: Boolean): String {
         if (!isGerman) return raw
         return when (raw) {

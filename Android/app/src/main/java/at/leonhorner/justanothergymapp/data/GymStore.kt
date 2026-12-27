@@ -57,15 +57,13 @@ data class GymStoreState(
         get() = snapshot.weightUnit
 
     /**
-     * Localized equipment that tells the variants of an exercise apart, or `null` without a
-     * variant.
+     * Name or equipment that tells the variants of an exercise apart, or `null` without a variant.
      */
     fun variantLabel(id: UUID?, isGerman: Boolean = AppFormatting.isGermanLocale()): String? =
         snapshot.variants
             .firstOrNull { it.id == id }
-            ?.equipment
+            ?.let { AppFormatting.variantName(it, isGerman) }
             ?.takeIf { it.isNotBlank() }
-            ?.let { AppFormatting.localizedEquipment(it, isGerman) }
 
     val isEmptyFirstLaunch: Boolean
         get() = snapshot.plans.isEmpty() && snapshot.sessions.isEmpty()

@@ -76,4 +76,31 @@ struct ExerciseDetailTests {
         )
         #expect(store.distinctName(of: other, among: variants) == "Sled")
     }
+
+    @Test("a name replaces the equipment and tells variants with the same equipment apart")
+    func namedVariants() throws {
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { Date(timeIntervalSince1970: 1_800_000_000) }
+        )
+        let exerciseId = UUID()
+        let named = Variant(exerciseId: exerciseId, equipment: "Hack Squat", name: "Matrix")
+        let unnamed = Variant(exerciseId: exerciseId, equipment: "Hack Squat")
+
+        #expect(store.distinctName(of: named, among: [named, unnamed]) == "Matrix")
+        #expect(store.distinctName(of: unnamed, among: [named, unnamed]) == "Hack Squat")
+        #expect(AppFormatting.variantDescription(named) == "Matrix · Hack Squat")
+        #expect(AppFormatting.variantDescription(unnamed) == "Hack Squat")
+    }
+
+    @Test("the checklist of a gym puts machines with a gym or a name first")
+    func knownMachines() {
+        let library = Variant(exerciseId: UUID(), equipment: "Machine")
+        let named = Variant(exerciseId: UUID(), equipment: "Machine", name: "Matrix")
+        let assigned = Variant(exerciseId: UUID(), gymIds: [UUID()], equipment: "Machine")
+
+        #expect(
+            GymVariantsSheet.knownIds(in: [library, named, assigned]) == [named.id, assigned.id]
+        )
+    }
 }

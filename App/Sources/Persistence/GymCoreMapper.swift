@@ -59,6 +59,12 @@ enum GymCoreMapper {
             },
             uniquingKeysWith: { first, _ in first }
         )
+        let names = Dictionary(
+            try context.fetch(FetchDescriptor<SchemaV9.SDVariantName>()).map {
+                ($0.variantId, $0.name)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
         let variants = try context.fetch(
             FetchDescriptor<SchemaV1.SDVariant>(sortBy: [SortDescriptor(\.equipment)])
         )
@@ -78,7 +84,8 @@ enum GymCoreMapper {
                 externalVideoURL: model.externalVideoURLString.flatMap(URL.init(string:)),
                 setup: instructions[model.id]?.setup,
                 execution: instructions[model.id]?.execution,
-                plateLoading: plateLoadings[model.id].flatMap(PlateLoading.init(rawValue:))
+                plateLoading: plateLoadings[model.id].flatMap(PlateLoading.init(rawValue:)),
+                name: names[model.id]
             )
         }
 
@@ -435,10 +442,27 @@ enum GymCoreMapper {
         }
     }
 
+    /// Stores the name of the variant, or removes it without one. The caller saves.
+    static func saveName(of variant: Variant, in context: ModelContext) throws {
+        try deleteNames(ofVariants: [variant.id], from: context)
+        if let name = variant.name {
+            context.insert(SchemaV9.SDVariantName(variantId: variant.id, name: name))
+        }
+    }
+
+    /// The caller saves.
+    static func deleteNames(ofVariants variantIds: Set<UUID>, from context: ModelContext) throws {
+        for model in try context.fetch(FetchDescriptor<SchemaV9.SDVariantName>())
+        where variantIds.contains(model.variantId) {
+            context.delete(model)
+        }
+    }
+
     /// Removes what deleted variants stored besides their own model. The caller saves.
     static func deleteDetails(ofVariants variantIds: Set<UUID>, from context: ModelContext) throws {
         try deleteInstructions(ofVariants: variantIds, from: context)
         try deletePlateLoadings(ofVariants: variantIds, from: context)
+        try deleteNames(ofVariants: variantIds, from: context)
         for model in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSetAssignment>())
         where variantIds.contains(model.variantId) {
             context.delete(model)
@@ -603,6 +627,7 @@ enum GymCoreMapper {
         }
         try deleteInstructions(ofVariants: variantIds, from: context)
         try deletePlateLoadings(ofVariants: variantIds, from: context)
+        try deleteNames(ofVariants: variantIds, from: context)
     }
 
     /// Merges a `GymDataSnapshot` into the context strictly by UUID (never overwriting existing records by name).
@@ -641,6 +666,9 @@ enum GymCoreMapper {
             }
             if variant.plateLoading != nil {
                 try savePlateLoading(of: variant, in: context)
+            }
+            if variant.name != nil {
+                try saveName(of: variant, in: context)
             }
         }
 

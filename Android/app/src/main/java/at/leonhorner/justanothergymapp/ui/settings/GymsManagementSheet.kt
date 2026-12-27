@@ -16,11 +16,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -256,7 +256,7 @@ private fun GymDetailSheet(
     val state by store.state.collectAsState()
     val exerciseNameById = state.snapshot.exercises.associate { it.id to it.name }
     val available = state.snapshot.variants.filter { it.isAvailable(gym.id) }
-    val adoptable = state.snapshot.variants.filter { !it.isAvailable(gym.id) }
+    var showsMachines by remember { mutableStateOf(false) }
 
     GymFullScreenSheet(
         title = gym.name,
@@ -308,11 +308,7 @@ private fun GymDetailSheet(
                                         fontWeight = FontWeight.Medium,
                                     )
                                     Text(
-                                        text =
-                                            AppFormatting.localizedEquipment(
-                                                variant.equipment,
-                                                isGerman,
-                                            ),
+                                        text = AppFormatting.variantDescription(variant, isGerman),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -329,45 +325,17 @@ private fun GymDetailSheet(
                             }
                         }
                     }
-                }
-            }
-
-            if (adoptable.isNotEmpty()) {
-                item {
-                    GymSectionCard(header = stringResource(R.string.gyms_adoptable_variants)) {
-                        adoptable.forEach { variant ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        exerciseNameById[variant.exerciseId] ?: "—",
-                                        fontWeight = FontWeight.Medium,
-                                    )
-                                    Text(
-                                        text =
-                                            AppFormatting.localizedEquipment(
-                                                variant.equipment,
-                                                isGerman,
-                                            ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                FilledTonalButton(
-                                    onClick = { store.adoptVariant(variant.id, gym.id) }
-                                ) {
-                                    Icon(Icons.Filled.Add, contentDescription = null)
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(stringResource(R.string.gyms_adopt))
-                                }
-                            }
-                        }
+                    TextButton(onClick = { showsMachines = true }) {
+                        Icon(Icons.Filled.Checklist, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.gyms_choose_machines))
                     }
                 }
             }
         }
+    }
+    if (showsMachines) {
+        GymVariantsSheet(store, gym, onDismiss = { showsMachines = false })
     }
 }
 

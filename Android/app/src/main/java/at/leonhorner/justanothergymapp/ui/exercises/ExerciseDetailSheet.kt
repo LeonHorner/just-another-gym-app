@@ -152,7 +152,7 @@ fun ExerciseDetailSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = AppFormatting.localizedEquipment(variant.equipment, isGerman),
+                            text = AppFormatting.variantName(variant, isGerman),
                             style =
                                 MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.SemiBold
@@ -163,7 +163,17 @@ fun ExerciseDetailSheet(
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = AppFormatting.weightKindLabel(variant.weightKind, isGerman),
+                        text =
+                            listOfNotNull(
+                                    variant.name?.let {
+                                        AppFormatting.localizedEquipment(
+                                            variant.equipment,
+                                            isGerman,
+                                        )
+                                    },
+                                    AppFormatting.weightKindLabel(variant.weightKind, isGerman),
+                                )
+                                .joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -377,7 +387,7 @@ fun ExerciseDetailSheet(
             title =
                 stringResource(
                     R.string.variants_delete_title,
-                    AppFormatting.localizedEquipment(variant.equipment, isGerman),
+                    AppFormatting.variantName(variant, isGerman),
                 ),
             message = stringResource(R.string.variants_delete_message),
             confirmLabel = stringResource(R.string.common_delete),

@@ -184,9 +184,17 @@ struct ExerciseDetailView: View {
     private func variantRow(_ variant: Variant) -> some View {
         let unit = store.weightUnit(for: variant)
         return VStack(alignment: .leading, spacing: 4) {
-            Text(AppFormatting.localizedEquipment(variant.equipment))
+            Text(AppFormatting.variantName(variant))
                 .font(.body.weight(.medium))
             HStack(spacing: 8) {
+                if variant.name != nil {
+                    Text(AppFormatting.localizedEquipment(variant.equipment))
+                        .font(.caption)
+                        .foregroundStyle(.secondaryText)
+                    Text("·")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                }
                 Text(AppFormatting.weightKindLabel(variant.weightKind))
                     .font(.caption)
                     .foregroundStyle(.secondaryText)
