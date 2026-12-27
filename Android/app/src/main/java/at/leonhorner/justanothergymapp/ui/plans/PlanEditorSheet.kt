@@ -50,8 +50,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -90,9 +90,9 @@ fun PlanEditorSheet(
     onDismiss: () -> Unit,
 ) {
     val state by store.state.collectAsState()
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val initial = remember {
-        PlanDraft.of(existingPlan, context.getString(R.string.plans_day_header, 1))
+        PlanDraft.of(existingPlan, resources.getString(R.string.plans_day_header, 1))
     }
     var draft by remember { mutableStateOf(initial) }
     var removal by remember { mutableStateOf<PlanRemoval?>(null) }
@@ -108,11 +108,11 @@ fun PlanEditorSheet(
             draft.toVersion(
                 createdAt = store.now(),
                 reasonFallback =
-                    context.getString(
+                    resources.getString(
                         if (existingPlan == null) R.string.plans_reason_initial
                         else R.string.plans_reason_edited
                     ),
-                dayFallback = { context.getString(R.string.plans_day_header, it + 1) },
+                dayFallback = { resources.getString(R.string.plans_day_header, it + 1) },
             )
         if (existingPlan == null) {
             val created = store.createPlan(draft.name.trim(), version, draft.durationCycles)
@@ -279,7 +279,8 @@ fun PlanEditorSheet(
             item {
                 Button(
                     onClick = {
-                        val name = context.getString(R.string.plans_day_header, draft.days.size + 1)
+                        val name =
+                            resources.getString(R.string.plans_day_header, draft.days.size + 1)
                         draft = draft.copy(days = draft.days + PlanDraft.Day(name = name))
                     },
                     modifier = Modifier.fillMaxWidth(),

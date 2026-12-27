@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -99,6 +100,7 @@ fun SettingsScreen(
     val state by store.state.collectAsState()
     val prefState by preferences.state.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -274,9 +276,10 @@ fun SettingsScreen(
                         selected = prefState.appearance,
                         labelFor = {
                             when (it) {
-                                AppAppearance.SYSTEM -> context.getString(R.string.settings_system)
-                                AppAppearance.LIGHT -> context.getString(R.string.settings_light)
-                                AppAppearance.DARK -> context.getString(R.string.settings_dark)
+                                AppAppearance.SYSTEM ->
+                                    resources.getString(R.string.settings_system)
+                                AppAppearance.LIGHT -> resources.getString(R.string.settings_light)
+                                AppAppearance.DARK -> resources.getString(R.string.settings_dark)
                             }
                         },
                         onSelect = { preferences.setAppearance(it) },
@@ -292,7 +295,7 @@ fun SettingsScreen(
                         selected = prefState.language,
                         labelFor = {
                             when (it) {
-                                AppLanguage.SYSTEM -> context.getString(R.string.settings_system)
+                                AppLanguage.SYSTEM -> resources.getString(R.string.settings_system)
                                 AppLanguage.ENGLISH -> "English"
                                 AppLanguage.GERMAN -> "Deutsch"
                             }
@@ -473,7 +476,7 @@ fun SettingsScreen(
                     store.localizeStandardExercises(useGerman = AppFormatting.isGermanLocale())
                     scope.launch {
                         snackbarHostState.showSnackbar(
-                            context.getString(R.string.settings_backup_imported)
+                            resources.getString(R.string.settings_backup_imported)
                         )
                     }
                 }
@@ -511,7 +514,7 @@ fun SettingsScreen(
                 showDeleteWorkoutsDialog = false
                 scope.launch {
                     snackbarHostState.showSnackbar(
-                        context.getString(R.string.settings_deleted_workouts)
+                        resources.getString(R.string.settings_deleted_workouts)
                     )
                 }
             },
@@ -530,7 +533,7 @@ fun SettingsScreen(
                 showDeletePlansDialog = false
                 scope.launch {
                     snackbarHostState.showSnackbar(
-                        context.getString(R.string.settings_deleted_plans)
+                        resources.getString(R.string.settings_deleted_plans)
                     )
                 }
             },
@@ -549,7 +552,9 @@ fun SettingsScreen(
                 store.addStandardExercises(useGerman = AppFormatting.isGermanLocale())
                 showDeleteAllDialog = false
                 scope.launch {
-                    snackbarHostState.showSnackbar(context.getString(R.string.settings_deleted_all))
+                    snackbarHostState.showSnackbar(
+                        resources.getString(R.string.settings_deleted_all)
+                    )
                 }
             },
             onDismiss = { showDeleteAllDialog = false },

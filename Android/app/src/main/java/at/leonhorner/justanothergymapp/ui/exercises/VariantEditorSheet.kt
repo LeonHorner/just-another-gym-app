@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -100,6 +101,7 @@ fun VariantEditorSheet(
 ) {
     val state by store.state.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val isGerman = AppFormatting.isGermanLocale()
 
     var name by remember { mutableStateOf(existingVariant?.name.orEmpty()) }
@@ -374,7 +376,7 @@ fun VariantEditorSheet(
                         options = listOf(GymAvailability.allGyms, GymAvailability.selectedGyms),
                         selected = availability,
                         labelFor = {
-                            context.getString(
+                            resources.getString(
                                 if (it == GymAvailability.allGyms) R.string.variants_all_gyms
                                 else R.string.variants_selected_gyms
                             )

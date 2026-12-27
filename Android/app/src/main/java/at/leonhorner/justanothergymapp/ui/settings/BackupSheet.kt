@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -66,6 +67,7 @@ private enum class BackupContent(val label: Int, val mimeType: String) {
 @Composable
 fun BackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val media = remember { store.storedMediaFiles }
     var content by remember { mutableStateOf(BackupContent.DATA) }
@@ -120,7 +122,7 @@ fun BackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: () -> U
             GymSegmentedSelector(
                 options = BackupContent.entries,
                 selected = content,
-                labelFor = { context.getString(it.label) },
+                labelFor = { resources.getString(it.label) },
                 onSelect = {
                     if (!isCreating && it != content) {
                         content = it

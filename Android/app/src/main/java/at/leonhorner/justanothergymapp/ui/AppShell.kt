@@ -55,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -151,6 +152,7 @@ private fun AppContent(
     val showNotificationRationale by sessionManager.showNotificationRationale.collectAsState()
     val restFinishedCount by sessionManager.restFinishedInAppCount.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     var signaledRestCount by rememberSaveable { mutableIntStateOf(restFinishedCount) }
     LaunchedEffect(restFinishedCount) {
@@ -268,7 +270,7 @@ private fun AppContent(
                             sessionManager.requestStart(
                                 PendingWorkoutStart.Free(
                                     gymId = gymId,
-                                    title = context.getString(R.string.home_free_short),
+                                    title = resources.getString(R.string.home_free_short),
                                 )
                             )
                         },

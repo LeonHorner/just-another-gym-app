@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +66,7 @@ fun AIExchangeSheet(
 ) {
     val state by store.state.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     var mode by remember { mutableStateOf(AIMode.EXPORT) }
     var historyWeeks by remember { mutableIntStateOf(8) }
     var userRequest by remember { mutableStateOf("") }
@@ -100,7 +102,7 @@ fun AIExchangeSheet(
                     options = AIMode.entries,
                     selected = mode,
                     labelFor = {
-                        context.getString(
+                        resources.getString(
                             if (it == AIMode.EXPORT) R.string.ai_tab_export
                             else R.string.ai_tab_import
                         )
@@ -115,7 +117,7 @@ fun AIExchangeSheet(
                         GymSegmentedSelector(
                             options = listOf(6, 7, 8),
                             selected = historyWeeks,
-                            labelFor = { context.getString(R.string.ai_weeks_label, it) },
+                            labelFor = { resources.getString(R.string.ai_weeks_label, it) },
                             onSelect = { historyWeeks = it },
                         )
                         Spacer(Modifier.height(10.dp))

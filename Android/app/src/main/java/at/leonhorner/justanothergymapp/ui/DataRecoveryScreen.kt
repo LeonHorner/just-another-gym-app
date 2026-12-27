@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -42,6 +43,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 @Composable
 fun DataRecoveryScreen(store: GymStore, failure: String) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var showStartEmptyDialog by rememberSaveable { mutableStateOf(false) }
     var problem by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -59,7 +61,7 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
                         output.use { target -> data.inputStream().use { it.copyTo(target) } }
                     }
                         .exceptionOrNull()
-                        ?.let { it.message ?: context.getString(R.string.recovery_copy_failed) }
+                        ?.let { it.message ?: resources.getString(R.string.recovery_copy_failed) }
             }
         }
 
@@ -105,7 +107,9 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
                             )
                         }
                             .exceptionOrNull()
-                            ?.let { it.message ?: context.getString(R.string.recovery_copy_failed) }
+                            ?.let {
+                                it.message ?: resources.getString(R.string.recovery_copy_failed)
+                            }
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -116,7 +120,7 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
                     store.reload()
                     // After a successful load the app replaces this screen.
                     problem =
-                        context.getString(R.string.recovery_still_unreadable).takeIf {
+                        resources.getString(R.string.recovery_still_unreadable).takeIf {
                             store.state.value.loadFailure != null
                         }
                 },
