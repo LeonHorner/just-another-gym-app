@@ -44,9 +44,11 @@ struct RestTimerLiveActivity: Widget {
                             .foregroundStyle(islandAccent(for: context.state.phase))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
+                        // The buttons with a suggestion are higher and leave room for one line; the system cuts off
+                        // everything above 160 pt.
                         Text(context.state.exerciseTitle)
                             .font(.subheadline.weight(.bold))
-                            .lineLimit(2)
+                            .lineLimit(context.state.suggestionSummary == nil ? 2 : 1)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(nextSetDetailLine(state: context.state))
                             .font(.caption.weight(.medium))
@@ -57,7 +59,10 @@ struct RestTimerLiveActivity: Widget {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
+                    // Clear of the round corners at the bottom, which would cut off the buttons.
                     actionButtons(state: context.state)
+                        .padding(.horizontal, 10)
+                        .padding(.bottom, 6)
                 }
             } compactLeading: {
                 Image(systemName: compactIcon(for: context.state.phase))
@@ -302,6 +307,8 @@ struct RestTimerLiveActivity: Widget {
                 Button(intent: SkipRestTimerIntent()) {
                     Text(text("Skip", state))
                         .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
