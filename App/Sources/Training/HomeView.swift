@@ -18,8 +18,6 @@ struct HomeView: View {
 
     @State private var showNewGymAlert = false
     @State private var newGymName = ""
-    /// Gym that was just added and whose machines are chosen next.
-    @State private var newGym: Gym?
     @State private var pendingLaunchNotice: String?
     @State private var showCalendarSheet = false
     @State private var isLoggingWeight = false
@@ -56,16 +54,13 @@ struct HomeView: View {
             .sheet(isPresented: $isLoggingWeight) {
                 BodyWeightEditorSheet(entry: nil, store: store)
             }
-            .sheet(item: $newGym) { gym in
-                GymVariantsSheet(gymId: gym.id)
-            }
             .alert(String(appLocalized: "New gym"), isPresented: $showNewGymAlert) {
                 TextField(String(appLocalized: "Gym name"), text: $newGymName)
                 Button(String(appLocalized: "Cancel"), role: .cancel) {
                     newGymName = ""
                 }
                 Button(String(appLocalized: "Add")) {
-                    newGym = store.addGym(name: newGymName, selectAsCurrent: true)
+                    store.addGym(name: newGymName, selectAsCurrent: true)
                     newGymName = ""
                 }
                 .disabled(newGymName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -73,7 +68,7 @@ struct HomeView: View {
                 Text(
                     String(
                         appLocalized:
-                            "Enter a name. You can choose the machines next or later inside your workout."
+                            "Enter a name. You can assign machines right inside your workout."
                     )
                 )
             }
