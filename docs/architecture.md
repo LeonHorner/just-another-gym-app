@@ -401,3 +401,10 @@ Dated entries; newest last. Each states the decision and its rationale.
   workout to refer to it as well. The export gets the optional field `name` of a
   variant (format version unchanged). `SchemaV9` stores it in one independent model
   per named variant, so existing stores migrate with a lightweight stage.
+- **2026-12-27 — Duplicate variants are combined by rewriting the logged sessions.**
+  Workouts refer to the variant by its id, so a link between two variants would have to
+  be followed by history, suggestions, statistics and export alike. `mergingVariants`
+  in both cores instead returns the data with one variant, and the stores save it in
+  one step. Nobody can tell from the data whether two machines are the same, so the
+  app never combines them on its own. Importing an older backup adds the removed
+  variants again, but without their workouts, because existing workouts stay.

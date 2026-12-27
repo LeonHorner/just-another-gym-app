@@ -113,6 +113,7 @@ struct RootTabView: View {
                 SettingsView(openBackupImportTrigger: $openBackupImportFromEmpty)
             }
         }
+        .environment(\.isWorkoutRunning, activeWorkout != nil)
         .modifier(
             ConditionalTabBottomAccessory(isEnabled: activeWorkout != nil && !showWorkoutCover) {
                 if let vm = activeWorkout {

@@ -631,6 +631,88 @@ struct PersistenceTests {
         #expect(try context.fetch(FetchDescriptor<SchemaV9.SDVariantName>()).isEmpty)
     }
 
+    @Test(
+        "Combined variants leave one with all sets, gyms, media and the plate set, also after a backup"
+    )
+    func combinesVariants() throws {
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
+        let north = try #require(store.addGym(name: "North"))
+        let south = try #require(store.addGym(name: "South"))
+        let exercise = store.saveExercise(Exercise(name: "Leg Press"))
+        let kept = store.saveVariant(
+            Variant(exerciseId: exercise.id, gymIds: [south.id], equipment: "Machine"),
+            localMediaFilenames: ["kept.jpg"]
+        )
+        let duplicate = store.saveVariant(
+            Variant(
+                exerciseId: exercise.id,
+                gymIds: [north.id],
+                equipment: "Machine",
+                settings: "Seat 4",
+                name: "Old"
+            ),
+            localMediaFilenames: ["duplicate.jpg"]
+        )
+        let plates = PlateSet(name: "Rack", plates: [Plate(weight: 20)])
+        store.updatePlates(ofGym: north.id) {
+            $0.savePlateSet(plates)
+            $0.assignPlateSet(plates.id, toVariant: duplicate.id)
+        }
+        let sets = [WorkoutSet(type: .working, weight: 80, reps: 10)]
+        for variant in [kept, duplicate] {
+            store.saveSession(
+                WorkoutSession(
+                    startedAt: fixedNow,
+                    exercises: [SessionExercise(variantId: variant.id, sets: sets)]
+                )
+            )
+        }
+
+        #expect(store.mergeVariants([kept.id, duplicate.id], into: kept.id, name: " Technogym "))
+
+        let result = try #require(store.snapshot.variants.first)
+        #expect(store.snapshot.variants.count == 1)
+        #expect(result.id == kept.id)
+        #expect(result.name == "Technogym")
+        #expect(result.gymIds == [south.id, north.id])
+        #expect(result.settings == "Seat 4")
+        #expect(
+            store.localMediaByVariant[kept.id]?.localFilenames == ["kept.jpg", "duplicate.jpg"]
+        )
+        #expect(
+            store.snapshot.sessions.flatMap(\.exercises)
+                == Array(repeating: SessionExercise(variantId: kept.id, sets: sets), count: 2)
+        )
+        #expect(
+            store.snapshot.gyms.first { $0.id == north.id }?.plateSet(forVariant: kept.id) == plates
+        )
+
+        let merged = store.snapshot
+        let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
+        store.deleteAllData()
+        store.mergeImportedSnapshot(backup)
+        #expect(store.snapshot == merged)
+    }
+
+    @Test("Variants with different weight types are not combined")
+    func rejectsCombiningDifferentVariants() throws {
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
+        let exercise = store.saveExercise(Exercise(name: "Dips"))
+        let first = store.saveVariant(Variant(exerciseId: exercise.id, equipment: "Machine"))
+        let second = store.saveVariant(
+            Variant(exerciseId: exercise.id, equipment: "Machine", weightKind: .assisted)
+        )
+
+        #expect(!store.mergeVariants([first.id, second.id], into: first.id, name: ""))
+        #expect(store.snapshot.variants.count == 2)
+    }
+
     @Test("Planned warm-up sets belong to their plan version and are removed with the plan")
     func warmUpSetsFollowTheirPlan() throws {
         let store = GymStore(

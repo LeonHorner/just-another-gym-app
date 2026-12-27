@@ -6,6 +6,7 @@ struct ExerciseDetailView: View {
     @Environment(GymStore.self) private var store
     let exerciseId: UUID
     @State private var showNewVariant = false
+    @State private var showMerge = false
     @State private var variantToDelete: Variant?
     @State private var showEditExercise = false
     /// Variant whose instructions are shown. Nil or a deleted one stands for the first variant.
@@ -102,6 +103,16 @@ struct ExerciseDetailView: View {
                         } label: {
                             Label(String(appLocalized: "Add variant"), systemImage: "plus.circle")
                         }
+                        if store.snapshot.mergeCandidates(ofExercise: exercise.id).count > 1 {
+                            Button {
+                                showMerge = true
+                            } label: {
+                                Label(
+                                    String(appLocalized: "Combine duplicate machines"),
+                                    systemImage: "arrow.triangle.merge"
+                                )
+                            }
+                        }
                     }
 
                     instructionsSection
@@ -122,6 +133,9 @@ struct ExerciseDetailView: View {
                             isPresentedModally: true
                         )
                     }
+                }
+                .sheet(isPresented: $showMerge) {
+                    MergeVariantsSheet(exerciseId: exercise.id)
                 }
                 .sheet(isPresented: $showEditExercise) {
                     ExerciseFormView(exercise: exercise)

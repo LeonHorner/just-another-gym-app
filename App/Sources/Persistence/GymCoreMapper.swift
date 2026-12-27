@@ -442,6 +442,52 @@ enum GymCoreMapper {
         }
     }
 
+    /// Creates or changes the variant with everything stored besides its own model. Without `localMediaFilenames` its
+    /// photos and videos stay. The caller saves.
+    static func saveVariant(
+        _ variant: Variant,
+        localMediaFilenames: [String]?,
+        in context: ModelContext
+    ) throws {
+        let existing = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+            .first { $0.id == variant.id }
+        if let existing {
+            existing.exerciseId = variant.exerciseId
+            existing.gymAvailabilityRaw = variant.gymAvailability.rawValue
+            existing.gymIds = variant.gymIds
+            existing.equipment = variant.equipment
+            existing.weightKindRaw = variant.weightKind.rawValue
+            existing.weightStep = variant.weightStep
+            existing.baseWeight = variant.baseWeight
+            existing.availableWeights = variant.availableWeights
+            existing.settings = variant.settings
+            existing.externalVideoURLString = variant.externalVideoURL?.absoluteString
+            if let localMediaFilenames {
+                existing.localMediaFilenames = localMediaFilenames
+            }
+        } else {
+            context.insert(
+                SchemaV1.SDVariant(
+                    id: variant.id,
+                    exerciseId: variant.exerciseId,
+                    gymAvailabilityRaw: variant.gymAvailability.rawValue,
+                    gymIds: variant.gymIds,
+                    equipment: variant.equipment,
+                    weightKindRaw: variant.weightKind.rawValue,
+                    weightStep: variant.weightStep,
+                    baseWeight: variant.baseWeight,
+                    availableWeights: variant.availableWeights,
+                    settings: variant.settings,
+                    externalVideoURLString: variant.externalVideoURL?.absoluteString,
+                    localMediaFilenames: localMediaFilenames ?? []
+                )
+            )
+        }
+        try saveInstructions(of: variant, in: context)
+        try savePlateLoading(of: variant, in: context)
+        try saveName(of: variant, in: context)
+    }
+
     /// Stores the name of the variant, or removes it without one. The caller saves.
     static func saveName(of variant: Variant, in context: ModelContext) throws {
         try deleteNames(ofVariants: [variant.id], from: context)

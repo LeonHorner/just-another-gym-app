@@ -1014,7 +1014,7 @@ struct ActiveWorkoutView: View {
                             Text(
                                 String(
                                     appLocalized:
-                                        "Use \(AppFormatting.variantName(variant))"
+                                        "Use \(store.distinctName(of: variant, among: adoptable))"
                                 )
                             )
                             .font(.body.weight(.semibold))

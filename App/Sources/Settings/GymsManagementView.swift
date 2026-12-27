@@ -7,6 +7,8 @@ struct GymsManagementView: View {
     @State private var showAddAlert = false
     @State private var gymName = ""
     @State private var gymToDelete: Gym?
+    /// Gym that was just added and whose machines are chosen next.
+    @State private var newGym: Gym?
 
     var body: some View {
         List {
@@ -88,18 +90,22 @@ struct GymsManagementView: View {
                 }
             }
         }
+        .sheet(item: $newGym) { gym in
+            GymVariantsSheet(gymId: gym.id)
+        }
         .alert(String(appLocalized: "New gym"), isPresented: $showAddAlert) {
             TextField(String(appLocalized: "Gym name"), text: $gymName)
             Button(String(appLocalized: "Cancel"), role: .cancel) { gymName = "" }
             Button(String(appLocalized: "Add")) {
-                store.addGym(name: gymName, selectAsCurrent: true)
+                newGym = store.addGym(name: gymName, selectAsCurrent: true)
                 gymName = ""
             }
             .disabled(gymName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         } message: {
             Text(
                 String(
-                    appLocalized: "Enter a name. You can assign machines right inside your workout."
+                    appLocalized:
+                        "Enter a name. You can choose the machines next or later inside your workout."
                 )
             )
         }

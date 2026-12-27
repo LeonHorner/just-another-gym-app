@@ -19,6 +19,7 @@ import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutLayoutEntry
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.adaptingWeightUnitTo
+import at.leonhorner.justanothergymapp.core.model.mergingVariants
 import at.leonhorner.justanothergymapp.core.model.newest
 import java.io.File
 import java.time.Instant
@@ -349,6 +350,36 @@ class GymStore(
                 }
             current.copy(snapshot = current.snapshot.copy(variants = updated))
         }
+    }
+
+    /**
+     * Combines variants of one machine into [keptId], see [mergingVariants]. A blank [name] keeps
+     * the name that results from them. Returns false when nothing was changed.
+     */
+    fun mergeVariants(ids: Set<UUID>, keptId: UUID, name: String): Boolean {
+        val merged = _state.value.snapshot.mergingVariants(ids, keptId) ?: return false
+        updateState { current ->
+            val media = current.localMediaByVariant
+            val filenames = (listOf(keptId) + (ids - keptId)).flatMap { media[it].orEmpty() }
+            current.copy(
+                snapshot =
+                    merged.copy(
+                        variants =
+                            merged.variants.map {
+                                if (it.id == keptId && name.isNotBlank()) {
+                                    it.copy(name = name.trim())
+                                } else {
+                                    it
+                                }
+                            }
+                    ),
+                localMediaByVariant =
+                    (media - ids).let {
+                        if (filenames.isEmpty()) it else it + (keptId to filenames)
+                    },
+            )
+        }
+        return _state.value.lastError == null
     }
 
     fun deleteVariant(id: UUID) {

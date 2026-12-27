@@ -83,6 +83,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymFullScreen
 import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import at.leonhorner.justanothergymapp.ui.components.gymTopBarColors
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseLibraryScreen
+import at.leonhorner.justanothergymapp.ui.exercises.LocalIsWorkoutRunning
 import at.leonhorner.justanothergymapp.ui.plans.PlansScreen
 import at.leonhorner.justanothergymapp.ui.plans.PlansScreenState
 import at.leonhorner.justanothergymapp.ui.plans.PlansTopBarActions
@@ -124,7 +125,11 @@ fun AppShell(
         DataRecoveryScreen(store = store, failure = loadFailure)
         return
     }
-    CompositionLocalProvider(LocalTracksBodyWeight provides prefState.tracksBodyWeight) {
+    val activeWorkout by sessionManager.activeController.collectAsState()
+    CompositionLocalProvider(
+        LocalTracksBodyWeight provides prefState.tracksBodyWeight,
+        LocalIsWorkoutRunning provides (activeWorkout != null),
+    ) {
         FullScreenHost { AppContent(store, preferences, sessionManager, health) }
     }
 }
