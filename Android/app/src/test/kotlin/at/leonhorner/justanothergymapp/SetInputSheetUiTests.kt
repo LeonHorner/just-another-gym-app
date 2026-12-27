@@ -89,14 +89,22 @@ class SetInputSheetUiTests {
             .getOrNull(SemanticsActions.GetTextLayoutResult)
             ?.action
             ?.invoke(layouts)
-        assertFalse(layouts.single().hasVisualOverflow)
+        val text = layouts.single()
+        assertFalse(text.didOverflowHeight)
+        assertFalse((0 until text.lineCount).any(text::isLineEllipsized))
     }
 
     @Test
     fun `inputs outside the visible part can be reached by scrolling`() {
         openSheet(weight = 60.0)
 
-        compose.onNode(hasText("10") and hasClickAction()).performScrollTo().performClick()
+        // Scrolling to the chip itself only moves its own row sideways.
+        compose.onNodeWithText("RIR").performScrollTo()
+        compose
+            .onNode(hasText("10") and hasClickAction())
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         saveButton.performClick()
 
         assertEquals(10, savedReps)
