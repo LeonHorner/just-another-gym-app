@@ -548,8 +548,8 @@ struct PersistenceTests {
         let exerciseId = UUID()
         let variantId = UUID()
         let session = WorkoutSession(
-            startedAt: fixedNow,
             gymId: gymId,
+            startedAt: fixedNow,
             exercises: [
                 SessionExercise(
                     variantId: variantId,
