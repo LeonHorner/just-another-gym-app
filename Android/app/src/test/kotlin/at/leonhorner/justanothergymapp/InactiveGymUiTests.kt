@@ -8,6 +8,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
@@ -62,6 +63,7 @@ class InactiveGymUiTests {
     fun aWorkoutIsOnlyOfferedAtActiveGyms() {
         val north = store.addGym("North")!!
         store.addGym("South")
+        store.saveSession(WorkoutSession(gymId = north.id, startedAt = store.now()))
         store.setGymInactive(north.id, true)
         show {
             HomeScreen(
