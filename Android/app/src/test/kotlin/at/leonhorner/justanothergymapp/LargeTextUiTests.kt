@@ -7,17 +7,25 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyChild
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.height
 import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
+import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.SessionExercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
@@ -33,6 +41,7 @@ import at.leonhorner.justanothergymapp.training.ActiveWorkoutDraftStore
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutSessionManager
 import at.leonhorner.justanothergymapp.ui.AppShell
 import at.leonhorner.justanothergymapp.ui.theme.JustAnotherGymAppTheme
+import at.leonhorner.justanothergymapp.ui.training.EXERCISE_TITLE_ARROW_TAG
 import java.io.File
 import java.time.Duration
 import java.time.Instant
@@ -105,7 +114,11 @@ class LargeTextUiTests {
                     equipment = "Barbell",
                 )
             )
-        val day = TrainingDay(name = "Brust und Schultern")
+        val day =
+            TrainingDay(
+                name = "Brust und Schultern",
+                exercises = listOf(PlanExercise(exercise.id, 3, RepRange(8, 12))),
+            )
         val version = PlanVersion(createdAt = daysAgo(30), days = listOf(day))
         store.createPlan("Plan", version)
         listOf(8L to 60.0, 1L to 62.5).forEach { (days, weight) ->
@@ -196,5 +209,49 @@ class LargeTextUiTests {
         compose.waitForIdle()
         compose.onNodeWithText("79,6 kg").assertExists()
         assertTextsAreWhole()
+    }
+
+    private fun startWithExercise(name: String) {
+        store.saveExercise(store.state.value.snapshot.exercises.single().copy(name = name))
+        compose.onNodeWithText("Brust und Schultern starten").performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theArrowFollowsTheLastWordOfALongName() {
+        val name = "Einarmiges Seitheben vorgebeugt am Kabelzug"
+        startWithExercise(name)
+
+        val arrow =
+            compose
+                .onNodeWithTag(EXERCISE_TITLE_ARROW_TAG, useUnmergedTree = true)
+                .getUnclippedBoundsInRoot()
+        val title =
+            compose
+                .onNode(hasText(name) and hasAnyChild(hasTestTag(EXERCISE_TITLE_ARROW_TAG)), true)
+                .getUnclippedBoundsInRoot()
+
+        // The name has several lines and the arrow is in the last one.
+        assertTrue(title.height > arrow.height * 3)
+        assertTrue(title.bottom - arrow.bottom < arrow.height)
+    }
+
+    @Test
+    fun theDetailsOfAnExerciseShowItsWholeName() {
+        val name = "Einarmiges Seitheben vorgebeugt am Kabelzug"
+        startWithExercise(name)
+        compose.onNodeWithContentDescription("Übungsaktionen").performClick()
+        compose.onNodeWithText("Details").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("Variante bearbeiten").assertExists()
+        // The pill of the exercise and the title both show the name. Only the pill may shorten it.
+        assertTrue(
+            shownTexts().any { text ->
+                text.layoutInput.text.text == name &&
+                    text.lineCount == 2 &&
+                    (0 until text.lineCount).none(text::isLineEllipsized)
+            }
+        )
     }
 }

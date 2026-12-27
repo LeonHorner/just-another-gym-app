@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -114,10 +115,29 @@ class BreakNoticeTests {
         answer("Decide for each exercise")
         assertEquals(listOf(100.0, 100.0), weights)
         assertTrue(workout.exercises.all { it.hasOpenBreakWeight })
-        answer("Apply")
+        compose.onNodeWithText("4 weeks off. Start lighter today?").assertExists()
+        answer("Use 90 kg")
 
         assertEquals(listOf(90.0, 100.0), weights)
         assertEquals(listOf(false, true), workout.exercises.map { it.hasOpenBreakWeight })
+    }
+
+    @Test
+    fun theWeightOfOneExerciseCanBeKept() {
+        startWorkout(benchDaysAgo = 30, squatDaysAgo = 30)
+
+        answer("Decide for each exercise")
+        answer("Keep 100 kg")
+
+        assertEquals(listOf(100.0, 100.0), weights)
+        assertEquals(listOf(false, true), workout.exercises.map { it.hasOpenBreakWeight })
+    }
+
+    @Test
+    fun aScreenReaderHearsTheWeightChangeInWords() {
+        startWorkout(benchDaysAgo = 30, squatDaysAgo = 16)
+
+        compose.onNode(hasContentDescription("90 kg instead of 100 kg")).assertExists()
     }
 
     @Test

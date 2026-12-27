@@ -140,6 +140,20 @@ class WorkoutScreenUiTests {
     }
 
     @Test
+    fun aScreenReaderHearsWhichSetAValueBelongsTo() {
+        manager.activeController.value!!.addWarmUpSet(0, store)
+        compose.waitForIdle()
+
+        listOf(
+                "Warm-up 1, Log set",
+                "Set 1, Reps: 8",
+                "Set 1, Complete previous set first",
+                "Set 2, Reps: 8",
+            )
+            .forEach { compose.onNodeWithContentDescription(it).assertExists() }
+    }
+
+    @Test
     fun aSetAddedAfterTheLastOneIsNext() {
         val controller = manager.activeController.value!!
         repeat(2) { controller.toggleCheckOff(0, it, store) }
@@ -172,7 +186,7 @@ class WorkoutScreenUiTests {
     @Test
     fun aSingleSetIsDeletedInItsInput() {
         val second = workout.exercises[0].sets[1].id
-        compose.onAllNodesWithContentDescription("Reps: 8")[0].performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Set 1, Reps: 8").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Delete set").performClick()
         compose.waitForIdle()
 
@@ -217,10 +231,10 @@ class WorkoutScreenUiTests {
     }
 
     private fun closeDetails() {
-        compose.onNodeWithText("Edit variant").assertExists()
+        compose.onNodeWithContentDescription("Edit variant").assertExists()
         compose.onNodeWithContentDescription("Close").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Edit variant").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Edit variant").assertDoesNotExist()
     }
 
     @Test
@@ -248,7 +262,7 @@ class WorkoutScreenUiTests {
         val groups = workout.exercises.associate { names[it.exerciseId] to it.supersetGroup }
         assertNotNull(groups["Bench"])
         assertEquals(groups["Bench"], groups["Row"])
-        compose.onNodeWithText("Edit variant").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Edit variant").assertDoesNotExist()
     }
 
     @Test

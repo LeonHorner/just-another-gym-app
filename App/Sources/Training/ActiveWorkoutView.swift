@@ -761,7 +761,25 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(.secondaryText)
             }
 
-            if let reset = resetText(for: item, kind: variant?.weightKind ?? .absolute),
+            if let lighter = item.openBreakWeight {
+                BreakSuggestion(
+                    weeks: item.breakWeeks ?? 0,
+                    lighterWeight: AppFormatting.formatWeight(
+                        lighter,
+                        kind: variant?.weightKind ?? .absolute,
+                        unit: weightUnit
+                    ),
+                    currentWeight: AppFormatting.formatWeight(
+                        item.workingWeight,
+                        kind: variant?.weightKind ?? .absolute,
+                        unit: weightUnit
+                    ),
+                    onApply: {
+                        viewModel.applyStagnationReset(exerciseIndex: index, store: store)
+                    },
+                    onKeep: { viewModel.dismissStagnation(exerciseIndex: index) }
+                )
+            } else if let reset = resetText(for: item, kind: variant?.weightKind ?? .absolute),
                 !item.stagnationHandled
             {
                 VStack(alignment: .leading, spacing: 8) {
@@ -870,16 +888,16 @@ struct ActiveWorkoutView: View {
             showExerciseDetails = true
         } label: {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 6) {
-                    Text(exercise?.name ?? String(appLocalized: "Exercise"))
-                        .font(.title3.bold())
-                        .foregroundStyle(.primary)
-                    // Shows that a tap opens something, like the rows of a list.
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondaryText)
-                        .accessibilityHidden(true)
-                }
+                let name = exercise?.name ?? String(appLocalized: "Exercise")
+                // Shows that a tap opens something, like the rows of a list. It is part of the
+                // text to follow the last word of a long name.
+                let arrow = Text(Image(systemName: "chevron.right"))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondaryText)
+                Text("\(Text(verbatim: name))\u{00A0}\(arrow)")
+                    .font(.title3.bold())
+                    .foregroundStyle(.primary)
+                    .accessibilityLabel(name)
                 Group {
                     if let variant {
                         Text(
@@ -914,21 +932,14 @@ struct ActiveWorkoutView: View {
             let reps = String(appLocalized: "\(list) reps")
             let explanation = String(
                 appLocalized:
-                    "Reset to \(reps) at the same weight is optional and applies only after you confirm."
+                    "Reset to \(reps) at the same weight is optional."
             )
             return (String(appLocalized: "Reset to \(reps)"), explanation)
         }
         guard let resetWeight = item.stagnationResetWeight else { return nil }
         let weight = AppFormatting.formatWeight(resetWeight, kind: kind, unit: weightUnit)
-        if item.breakWeeks != nil {
-            let explanation = String(
-                appLocalized:
-                    "After this break, \(weight) with the same reps is an easier start. It applies only after you confirm."
-            )
-            return (String(appLocalized: "Start with \(weight)"), explanation)
-        }
         let explanation = String(
-            appLocalized: "Reset to \(weight) is optional and applies only after you confirm."
+            appLocalized: "Reset to \(weight) is optional."
         )
         return (String(appLocalized: "Reset to \(weight)"), explanation)
     }
@@ -1647,6 +1658,8 @@ struct ActiveWorkoutView: View {
         .buttonStyle(.plain)
         .disabled(!canCheck)
         .accessibilityLabel(checkAccessibility)
+        // The checkmark symbol adds the trait by itself, also to the next open set.
+        .accessibilityRemoveTraits(row.isCompleted ? [] : .isSelected)
     }
 
     private var emptyWorkoutPrompt: some View {
@@ -1921,6 +1934,9 @@ struct ActiveWorkoutView: View {
                 .buttonStyle(.borderedProminent)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
+        // Twice the usual size. More would cut off the values and hide the sets behind the button.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(Color(.secondarySystemGroupedBackground))

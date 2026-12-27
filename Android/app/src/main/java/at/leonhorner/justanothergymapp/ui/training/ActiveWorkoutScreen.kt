@@ -1,14 +1,17 @@
 package at.leonhorner.justanothergymapp.ui.training
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +24,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
@@ -43,6 +48,7 @@ import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,6 +57,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -70,15 +77,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.BodyWeightLog
 import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.model.Gym
+import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.VariantResolver
@@ -446,24 +465,11 @@ fun ActiveWorkoutScreen(
                         item {
                             GymSectionCard(onClick = { detailExerciseIndex = pageIdx }) {
                                 Row(verticalAlignment = Alignment.Top) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
+                                    ExerciseTitle(
+                                        name = exercise?.name ?: "—",
                                         // The first line is level with the button.
                                         modifier = Modifier.weight(1f).padding(vertical = 10.dp),
-                                    ) {
-                                        Text(
-                                            text = exercise?.name ?: "—",
-                                            style = MaterialTheme.typography.titleLarge,
-                                            modifier = Modifier.weight(1f, fill = false),
-                                        )
-                                        // Shows that a tap opens something, like the rows of a
-                                        // list.
-                                        Icon(
-                                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
+                                    )
                                     ExerciseActionsMenu(
                                         isSkipped = item.isSkipped,
                                         onOpenDetails = { detailExerciseIndex = pageIdx },
@@ -506,11 +512,14 @@ fun ActiveWorkoutScreen(
                                             matchingVariants.forEach { v ->
                                                 DropdownMenuItem(
                                                     text = {
-                                                        Text(
-                                                            AppFormatting.localizedEquipment(
-                                                                v.equipment,
-                                                                isGerman,
-                                                            )
+                                                        VariantMenuText(
+                                                            v,
+                                                            // Without a gym, all machines are
+                                                            // listed.
+                                                            gyms =
+                                                                storeState.snapshot.gyms.takeIf {
+                                                                    workout.gymId == null
+                                                                },
                                                         )
                                                     },
                                                     onClick = {
@@ -644,22 +653,42 @@ fun ActiveWorkoutScreen(
                                             shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
-                                            StagnationHint(
-                                                text =
-                                                    resetText(
-                                                        item,
-                                                        variant?.weightKind ?: WeightKind.absolute,
-                                                        weightUnit,
-                                                    ),
-                                                color = warningFg,
-                                                onApply = {
-                                                    controller.applyManualStagnationReset(
-                                                        pageIdx,
-                                                        store,
-                                                    )
-                                                },
-                                                onKeep = { controller.dismissStagnation(pageIdx) },
-                                            )
+                                            val kind = variant?.weightKind ?: WeightKind.absolute
+                                            val onApply = {
+                                                controller.applyManualStagnationReset(
+                                                    pageIdx,
+                                                    store,
+                                                )
+                                            }
+                                            val onKeep = { controller.dismissStagnation(pageIdx) }
+                                            val breakWeeks = item.breakWeeks
+                                            if (breakWeeks != null) {
+                                                BreakSuggestion(
+                                                    weeks = breakWeeks,
+                                                    lighterWeight =
+                                                        AppFormatting.formatWeight(
+                                                            item.resetWeight,
+                                                            kind,
+                                                            weightUnit,
+                                                        ),
+                                                    currentWeight =
+                                                        AppFormatting.formatWeight(
+                                                            item.workingWeight,
+                                                            kind,
+                                                            weightUnit,
+                                                        ),
+                                                    color = warningFg,
+                                                    onApply = onApply,
+                                                    onKeep = onKeep,
+                                                )
+                                            } else {
+                                                StagnationHint(
+                                                    text = resetText(item, kind, weightUnit),
+                                                    color = warningFg,
+                                                    onApply = onApply,
+                                                    onKeep = onKeep,
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1000,9 +1029,7 @@ private fun PrimaryWorkoutButton(icon: ImageVector, label: String, onClick: () -
 private fun resetText(item: ActiveExerciseItem, kind: WeightKind, unit: WeightUnit): String {
     val reps = item.resetReps
     val weight = AppFormatting.formatWeight(item.resetWeight, kind, unit)
-    val breakWeeks = item.breakWeeks
     return when {
-        breakWeeks != null -> stringResource(R.string.workout_break_reset, breakWeeks, weight)
         reps != null -> stringResource(R.string.workout_repetition_reset, reps.joinToString(", "))
         else -> stringResource(R.string.workout_stagnation_reset, weight)
     }
@@ -1049,6 +1076,68 @@ private fun StagnationHint(text: String, color: Color, onApply: () -> Unit, onKe
         ) {
             hint(Modifier.weight(1f))
             answers()
+        }
+    }
+}
+
+/** Offers a lighter start after a long break. Without an answer the weight stays the same. */
+@Composable
+private fun BreakSuggestion(
+    weeks: Int,
+    lighterWeight: String,
+    currentWeight: String,
+    color: Color,
+    onApply: () -> Unit,
+    onKeep: () -> Unit,
+) {
+    val answers =
+        @Composable { modifier: Modifier ->
+            Button(
+                onClick = onApply,
+                contentPadding = PaddingValues(8.dp),
+                modifier = modifier.heightIn(min = 48.dp),
+            ) {
+                Text(
+                    stringResource(R.string.workout_break_use, lighterWeight),
+                    textAlign = TextAlign.Center,
+                )
+            }
+            OutlinedButton(
+                onClick = onKeep,
+                contentPadding = PaddingValues(8.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
+                border = BorderStroke(1.dp, color),
+                modifier = modifier.heightIn(min = 48.dp),
+            ) {
+                Text(
+                    stringResource(R.string.workout_break_keep, currentWeight),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    Column(
+        modifier = Modifier.padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val weeksOff = stringResource(R.string.workout_break_weeks_off, weeks)
+        val question = stringResource(R.string.workout_break_question)
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(weeksOff) }
+                append(" $question")
+            },
+            color = color,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (LocalDensity.current.fontScale > 1.2f) {
+            answers(Modifier.fillMaxWidth())
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.height(IntrinsicSize.Min),
+            ) {
+                answers(Modifier.weight(1f).fillMaxHeight())
+            }
         }
     }
 }
@@ -1196,6 +1285,58 @@ private fun ExerciseActionsMenu(
                     isOpen = false
                     onRemove()
                 },
+            )
+        }
+    }
+}
+
+/** The arrow shows that a tap opens something. It follows the last word of a long name. */
+@Composable
+private fun ExerciseTitle(name: String, modifier: Modifier = Modifier) {
+    val arrow = "arrow"
+    Text(
+        text =
+            buildAnnotatedString {
+                append("$name\u00A0")
+                appendInlineContent(arrow)
+            },
+        inlineContent =
+            mapOf(
+                arrow to
+                    InlineTextContent(
+                        Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxSize().testTag(EXERCISE_TITLE_ARROW_TAG),
+                        )
+                    }
+            ),
+        style = MaterialTheme.typography.titleLarge,
+        // A screen reader only reads the name.
+        modifier = modifier.semantics { text = AnnotatedString(name) },
+    )
+}
+
+const val EXERCISE_TITLE_ARROW_TAG = "exerciseTitleArrow"
+
+/** The gyms tell machines of the same kind apart. */
+@Composable
+private fun VariantMenuText(variant: Variant, gyms: List<Gym>?) {
+    Column {
+        Text(AppFormatting.localizedEquipment(variant.equipment, AppFormatting.isGermanLocale()))
+        if (gyms != null) {
+            val names = gyms.filter { it.id in variant.gymIds }.joinToString { it.name }
+            Text(
+                when {
+                    variant.gymAvailability == GymAvailability.allGyms ->
+                        stringResource(R.string.variants_all_gyms)
+                    else -> names.ifEmpty { stringResource(R.string.variants_unassigned) }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

@@ -127,6 +127,11 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
         breakWeeks == nil || stagnationHandled ? nil : stagnationResetWeight
     }
 
+    /// The weight of the first working set.
+    var workingWeight: Double? {
+        sets.first { $0.type == .working }?.weight
+    }
+
     /// Index of the first set that is not logged, or `nil` if all sets are logged.
     var nextUnloggedSetIndex: Int? {
         sets.firstIndex { !$0.isCompleted }

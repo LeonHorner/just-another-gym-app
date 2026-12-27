@@ -370,7 +370,10 @@
     <string name="workout_break_keep_all">Keep all weights</string>
     <string name="workout_break_last_done">Last done %1$d weeks ago</string>
     <string name="workout_break_message">Start lighter? The reps stay the same as last time.</string>
-    <string name="workout_break_reset">Last done %1$d weeks ago. Start lighter with %2$s?</string>
+    <string name="workout_break_weeks_off">%1$d weeks off.</string>
+    <string name="workout_break_question">Start lighter today?</string>
+    <string name="workout_break_use">Use %1$s</string>
+    <string name="workout_break_keep">Keep %1$s</string>
     <string name="workout_break_title">It has been a while</string>
     <string name="workout_break_unchanged">Weight stays the same</string>
     <string name="workout_keep_weight">Keep current values</string>
@@ -426,6 +429,8 @@
     <string name="workout_target_title">Target for this workout</string>
     <string name="workout_uncheck_set">Uncheck set</string>
     <string name="workout_undo">Undo</string>
+    <string name="workout_set_number">Set %1$d</string>
+    <string name="workout_warmup_number">Warm-up %1$d</string>
     <string name="workout_warmup">Warm-up</string>
     <string name="workout_weight">Weight</string>
 

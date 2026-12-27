@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
@@ -126,11 +127,16 @@ fun ActiveExerciseDetailSheet(
         onDismiss = onDismiss,
         actions = {
             if (variant != null) {
-                TextButton(onClick = { showVariantEditor = true }) {
-                    Text(stringResource(R.string.variants_edit))
+                // A label would leave hardly any room for the name of the exercise with large text.
+                IconButton(onClick = { showVariantEditor = true }) {
+                    Icon(
+                        Icons.Filled.Edit,
+                        contentDescription = stringResource(R.string.variants_edit),
+                    )
                 }
             }
         },
+        titleMaxLines = 2,
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),

@@ -71,6 +71,8 @@ private val NO_VALUE = "—"
 
 private data class SetRowTexts(
     val label: String,
+    /** Counts the sets of the same type from 1. */
+    val number: Int,
     val previous: String,
     val weight: String,
     val reps: String,
@@ -239,6 +241,12 @@ fun SetTable(
                             )
                     }
                 val openInput = { onEditValues(index) }
+                val setName =
+                    stringResource(
+                        if (row.type == SetType.working) R.string.workout_set_number
+                        else R.string.workout_warmup_number,
+                        texts.number,
+                    )
                 val hasWeight = weightKind != WeightKind.bodyweight
 
                 Column(
@@ -263,6 +271,7 @@ fun SetTable(
                     val action =
                         @Composable {
                             SetActionButton(
+                                setName = setName,
                                 row = row,
                                 canCheckOff = canCheckOff(index),
                                 onCheckOff = { onCheckOff(index) },
@@ -281,6 +290,7 @@ fun SetTable(
                             action()
                         }
                         StackedValue(
+                            setName,
                             weightUnitLabel(weightUnit),
                             texts.weight,
                             valueStyle,
@@ -290,6 +300,7 @@ fun SetTable(
                             cell,
                         )
                         StackedValue(
+                            setName,
                             repsLabel,
                             texts.reps,
                             valueStyle,
@@ -300,6 +311,7 @@ fun SetTable(
                         )
                         if (showRir)
                             StackedValue(
+                                setName,
                                 "RIR",
                                 texts.rir,
                                 valueStyle,
@@ -324,6 +336,7 @@ fun SetTable(
                                 modifier = Modifier.weight(1f),
                             )
                             ValueCell(
+                                setName,
                                 weightUnitLabel(weightUnit),
                                 texts.weight,
                                 valueStyle,
@@ -333,6 +346,7 @@ fun SetTable(
                                 Modifier.width(widths.weight).then(cell),
                             )
                             ValueCell(
+                                setName,
                                 repsLabel,
                                 texts.reps,
                                 valueStyle,
@@ -343,6 +357,7 @@ fun SetTable(
                             )
                             if (showRir) {
                                 ValueCell(
+                                    setName,
                                     "RIR",
                                     texts.rir,
                                     valueStyle,
@@ -455,12 +470,14 @@ private fun setRowTexts(
     unit: WeightUnit,
 ): List<SetRowTexts> {
     var workingCount = 0
+    var warmUpCount = 0
     return item.sets.map { row ->
         val isWorking = row.type == SetType.working
-        if (isWorking) workingCount += 1
+        if (isWorking) workingCount += 1 else warmUpCount += 1
         val previous = if (isWorking) item.previousSets.getOrNull(workingCount - 1) else null
         SetRowTexts(
             label = if (isWorking) "$workingCount" else "W",
+            number = if (isWorking) workingCount else warmUpCount,
             previous =
                 previous?.let { AppFormatting.formatSetCompact(it, weightKind, unit) } ?: NO_VALUE,
             weight =
@@ -477,6 +494,7 @@ private fun setRowTexts(
 
 @Composable
 private fun ValueCell(
+    setName: String,
     label: String,
     value: String,
     style: TextStyle,
@@ -492,7 +510,9 @@ private fun ValueCell(
                 .heightIn(min = MIN_TARGET)
                 .clip(MaterialTheme.shapes.small)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .semantics(mergeDescendants = true) { contentDescription = "$label: $value" },
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "$setName, $label: $value"
+                },
     ) {
         Text(value, style = style, color = color, softWrap = false)
     }
@@ -500,6 +520,7 @@ private fun ValueCell(
 
 @Composable
 private fun StackedValue(
+    setName: String,
     label: String,
     value: String,
     style: TextStyle,
@@ -517,6 +538,7 @@ private fun StackedValue(
                 .then(cell)
                 .clip(MaterialTheme.shapes.small)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .clearAndSetSemantics { contentDescription = "$setName, $label: $value" }
                 .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Text(
@@ -531,6 +553,7 @@ private fun StackedValue(
 
 @Composable
 private fun SetActionButton(
+    setName: String,
     row: ActiveSetRow,
     canCheckOff: Boolean,
     onCheckOff: () -> Unit,
@@ -554,7 +577,7 @@ private fun SetActionButton(
             Modifier.size(MIN_TARGET)
                 .clip(MaterialTheme.shapes.small)
                 .clickable(enabled = canCheckOff, role = Role.Button, onClick = onCheckOff)
-                .semantics { contentDescription = description },
+                .semantics { contentDescription = "$setName, $description" },
     ) {
         Box(
             contentAlignment = Alignment.Center,

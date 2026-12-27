@@ -5,6 +5,7 @@ import SwiftUI
 /// decision to the suggestion of each exercise.
 struct BreakNoticeSheet: View {
     @Environment(GymStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let viewModel: ActiveWorkoutViewModel
 
     private var items: [ActiveExerciseItem] {
@@ -28,10 +29,24 @@ struct BreakNoticeSheet: View {
                     .foregroundStyle(.secondaryText)
                     .textCase(nil)
                 }
+                // Fixed below the list, large buttons would leave hardly any room for the weights.
+                if dynamicTypeSize.isAccessibilitySize {
+                    Section {
+                        answers
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+                }
             }
             .navigationTitle(String(appLocalized: "It has been a while"))
             .navigationBarTitleDisplayMode(.inline)
-            .safeAreaInset(edge: .bottom) { answers }
+            .safeAreaInset(edge: .bottom) {
+                if !dynamicTypeSize.isAccessibilitySize {
+                    answers
+                        .padding()
+                        .background(Color(.systemGroupedBackground))
+                }
+            }
         }
     }
 
@@ -42,7 +57,7 @@ struct BreakNoticeSheet: View {
             Text(String(appLocalized: "Last done \(item.breakWeeks ?? 0) weeks ago"))
                 .font(.footnote)
                 .foregroundStyle(.secondaryText)
-            Text(change(item))
+            change(item)
                 .font(.subheadline)
         }
         .accessibilityElement(children: .combine)
@@ -75,8 +90,6 @@ struct BreakNoticeSheet: View {
             .buttonStyle(.borderless)
         }
         .font(.body.weight(.semibold))
-        .padding()
-        .background(Color(.systemGroupedBackground))
     }
 
     private func exerciseName(_ item: ActiveExerciseItem) -> String {
@@ -84,14 +97,19 @@ struct BreakNoticeSheet: View {
             ?? String(appLocalized: "Exercise")
     }
 
-    private func change(_ item: ActiveExerciseItem) -> String {
-        guard let lighter = item.openBreakWeight,
-            let current = item.sets.first(where: { $0.type == .working })?.weight
-        else { return String(appLocalized: "Weight stays the same") }
-        let kind = store.snapshot.variants.first { $0.id == item.variantId }?.weightKind
-        let unit = store.weightUnit(forGym: viewModel.gymId)
-        let new = AppFormatting.formatWeight(lighter, kind: kind ?? .absolute, unit: unit)
-        let old = AppFormatting.formatWeight(current, kind: kind ?? .absolute, unit: unit)
-        return String(appLocalized: "\(new) instead of \(old)")
+    @ViewBuilder
+    private func change(_ item: ActiveExerciseItem) -> some View {
+        if let lighter = item.openBreakWeight, let current = item.workingWeight {
+            let kind =
+                store.snapshot.variants.first { $0.id == item.variantId }?.weightKind ?? .absolute
+            let unit = store.weightUnit(forGym: viewModel.gymId)
+            let new = AppFormatting.formatWeight(lighter, kind: kind, unit: unit)
+            let old = AppFormatting.formatWeight(current, kind: kind, unit: unit)
+            let oldNumber = AppFormatting.formatSignedWeightCell(current, kind: kind, unit: unit)
+            Text("\(Text(verbatim: oldNumber).strikethrough()) → \(Text(verbatim: new))")
+                .accessibilityLabel(String(appLocalized: "\(new) instead of \(old)"))
+        } else {
+            Text(String(appLocalized: "Weight stays the same"))
+        }
     }
 }

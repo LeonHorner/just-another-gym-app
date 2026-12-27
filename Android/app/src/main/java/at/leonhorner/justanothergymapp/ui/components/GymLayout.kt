@@ -62,6 +62,7 @@ fun GymFullScreenSheet(
     hasUnsavedChanges: Boolean = false,
     closeLabel: String = stringResource(R.string.common_close),
     showClose: Boolean = true,
+    titleMaxLines: Int = 1,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
@@ -74,7 +75,7 @@ fun GymFullScreenSheet(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
-                    title = { BarTitle(title) },
+                    title = { BarTitle(title, titleMaxLines) },
                     navigationIcon = {
                         if (showClose) {
                             IconButton(onClick = close) {
