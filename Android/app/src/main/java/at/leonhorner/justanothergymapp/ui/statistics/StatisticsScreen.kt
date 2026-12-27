@@ -184,7 +184,7 @@ fun StatisticsScreen(
         val exName =
             snapshot.exercises.firstOrNull { it.id == variant.exerciseId }?.name
                 ?: context.getString(R.string.stats_exercise_fallback)
-        return "$exName · ${AppFormatting.localizedEquipment(variant.equipment, isGerman)}"
+        return "$exName · ${AppFormatting.variantName(variant, isGerman)}"
     }
 
     LazyColumn(

@@ -16,6 +16,7 @@ on:
     paths:
       - 'App/**'
       - 'Core/**'
+      - 'spec/muscle-map.json'
       - 'spec/standard-exercises.json'
       - '.github/workflows/build-ipa.yml'
 

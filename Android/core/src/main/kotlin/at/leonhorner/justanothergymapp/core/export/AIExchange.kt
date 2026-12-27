@@ -187,6 +187,7 @@ object AIExporter {
         val equipment: String,
         val exercise: String,
         val gymAvailability: String,
+        val name: String?,
         val sessions: List<HistorySession>,
         val settings: String,
         val weightKind: String,
@@ -246,6 +247,7 @@ object AIExporter {
                         equipment = variant.equipment,
                         exercise = exercise.name,
                         gymAvailability = variant.gymAvailability.rawValue,
+                        name = variant.name,
                         sessions = entries,
                         settings = variant.settings,
                         weightKind = variant.weightKind.rawValue,
@@ -291,7 +293,7 @@ object AIExporter {
             lines.add("- No gyms configured.")
         } else {
             for (gym in snapshot.gyms) {
-                lines.add("- Gym: ${gym.name}")
+                lines.add("- Gym: ${gym.name}${if (gym.isInactive) " (no longer used)" else ""}")
             }
         }
         for (variant in snapshot.variants.sortedBy { it.equipment }) {
@@ -304,10 +306,11 @@ object AIExporter {
                 }
             val baseSuffix =
                 variant.normalizedBaseWeight?.let { ", base ${unit.fromKilograms(it)}" } ?: ""
+            val nameSuffix = variant.name?.let { " “$it”" } ?: ""
             val settingsSuffix =
                 if (variant.settings.isEmpty()) "" else " | settings: ${variant.settings}"
             lines.add(
-                "- $exName — ${variant.equipment} (${variant.weightKind.rawValue}$baseSuffix, $availability)$settingsSuffix"
+                "- $exName — ${variant.equipment}$nameSuffix (${variant.weightKind.rawValue}$baseSuffix, $availability)$settingsSuffix"
             )
         }
         lines.add("")

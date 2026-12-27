@@ -208,6 +208,33 @@ object AppFormatting {
     }
 
     /**
+     * All sets of an exercise in short form: the weight is only repeated when it changes, for
+     * example "60 kg × 10 · 9, 55 kg × 12".
+     */
+    fun formatSets(
+        sets: List<WorkoutSet>,
+        kind: WeightKind,
+        unit: WeightUnit,
+        locale: Locale = Locale.getDefault(),
+    ): String {
+        /** Repetitions of further sets with the same weight are added while [isOpen]. */
+        class Group(val isOpen: Boolean, val weight: Double?, var text: String)
+        val groups = mutableListOf<Group>()
+        for (set in sets) {
+            val isOpen =
+                set.reps != null && set.distanceMeters == null && set.durationSeconds == null
+            val weight = set.weight.takeIf { kind != WeightKind.bodyweight }
+            val last = groups.lastOrNull()
+            if (isOpen && last != null && last.isOpen && last.weight == weight) {
+                last.text += " · ${set.reps}"
+            } else {
+                groups += Group(isOpen, weight, formatLoggedSet(set, kind, unit, locale))
+            }
+        }
+        return groups.joinToString(", ") { it.text }
+    }
+
+    /**
      * Full description of a logged set, including cardio-style sets without weight and repetitions.
      */
     fun formatLoggedSet(
@@ -344,6 +371,15 @@ object AppFormatting {
             else -> raw
         }
     }
+
+    /** The user's name of the variant, or its equipment without one. */
+    fun variantName(variant: Variant, isGerman: Boolean): String =
+        variant.name ?: localizedEquipment(variant.equipment, isGerman)
+
+    /** Like [variantName], but a name is followed by the equipment. */
+    fun variantDescription(variant: Variant, isGerman: Boolean): String =
+        listOfNotNull(variant.name, localizedEquipment(variant.equipment, isGerman))
+            .joinToString(" · ")
 
     fun localizedMuscle(raw: String, isGerman: Boolean): String {
         if (!isGerman) return raw

@@ -364,4 +364,28 @@ struct WorkoutReviewTests {
                 == "400 m · 2:05"
         )
     }
+
+    @Test("Sets in short form repeat the weight only when it changes")
+    func setsInShortForm() {
+        func set(_ weight: Double?, _ reps: Int?, seconds: Int? = nil) -> WorkoutSet {
+            WorkoutSet(type: .working, weight: weight, reps: reps, durationSeconds: seconds)
+        }
+        func text(_ sets: [WorkoutSet], _ kind: WeightKind = .absolute) -> String {
+            AppFormatting.formatSets(sets, kind: kind, unit: .kg)
+        }
+        let bodyWeight = String(appLocalized: "BW")
+
+        #expect(text([]) == "")
+        #expect(
+            text([set(60, 10), set(60, 9), set(55, 12), set(60, 8)])
+                == "60 kg × 10 · 9, 55 kg × 12, 60 kg × 8"
+        )
+        #expect(text([set(nil, 12), set(5, 10)], .bodyweight) == "\(bodyWeight) × 12 · 10")
+        // Nothing can be added to a set without repetitions or with a distance or time.
+        #expect(text([set(60, nil), set(60, 8)]) == "60 kg × —, 60 kg × 8")
+        #expect(
+            text([set(60, 8), set(60, 8, seconds: 30), set(60, 8)])
+                == "60 kg × 8, 60 kg × 8 · 0:30, 60 kg × 8"
+        )
+    }
 }

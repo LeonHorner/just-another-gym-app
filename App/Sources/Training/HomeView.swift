@@ -529,9 +529,9 @@ struct HomeView: View {
                 )
             }
 
-            if !store.snapshot.gyms.isEmpty {
+            if !store.snapshot.activeGyms.isEmpty {
                 Divider()
-                ForEach(store.snapshot.gyms) { gym in
+                ForEach(store.snapshot.activeGyms) { gym in
                     Button {
                         store.setLastSelectedGym(gym.id)
                     } label: {

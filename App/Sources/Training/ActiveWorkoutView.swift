@@ -903,7 +903,7 @@ struct ActiveWorkoutView: View {
                         Text(
                             String(
                                 appLocalized:
-                                    "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.formatRepRange(item.repRange)) reps"
+                                    "\(AppFormatting.variantName(variant)) · \(AppFormatting.formatRepRange(item.repRange)) reps"
                             )
                         )
                     } else {
@@ -1014,7 +1014,7 @@ struct ActiveWorkoutView: View {
                             Text(
                                 String(
                                     appLocalized:
-                                        "Use \(AppFormatting.localizedEquipment(variant.equipment))"
+                                        "Use \(store.distinctName(of: variant, among: adoptable))"
                                 )
                             )
                             .font(.body.weight(.semibold))

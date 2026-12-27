@@ -538,6 +538,257 @@ struct PersistenceTests {
         #expect(store.snapshot.plans.first?.versions == plan.versions + [version])
     }
 
+    @Test("A store created with SchemaV8 keeps its variants and accepts names after the migration")
+    func migratesFromSchemaV8() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let gymId = UUID()
+        let exerciseId = UUID()
+        let variantId = UUID()
+        let session = WorkoutSession(
+            gymId: gymId,
+            startedAt: fixedNow,
+            exercises: [
+                SessionExercise(
+                    variantId: variantId,
+                    sets: [WorkoutSet(type: .working, weight: 80, reps: 10)]
+                )
+            ]
+        )
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV8.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url)]
+            )
+            let context = container.mainContext
+            context.insert(SchemaV1.SDGym(id: gymId, name: "North", createdAt: fixedNow))
+            context.insert(
+                SchemaV1.SDExercise(
+                    id: exerciseId,
+                    name: "Leg Press",
+                    primaryMuscles: [],
+                    secondaryMuscles: [],
+                    exerciseDescription: ""
+                )
+            )
+            context.insert(
+                SchemaV1.SDVariant(
+                    id: variantId,
+                    exerciseId: exerciseId,
+                    gymAvailabilityRaw: GymAvailability.selectedGyms.rawValue,
+                    gymIds: [gymId],
+                    equipment: "Machine",
+                    weightKindRaw: WeightKind.absolute.rawValue
+                )
+            )
+            context.insert(GymCoreMapper.makeSessionModel(session))
+            try context.save()
+        }
+
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(storeURL: url),
+            now: { fixedNow }
+        )
+        var variant = try #require(store.snapshot.variants.first)
+        #expect(store.snapshot.variants.count == 1)
+        #expect(variant.id == variantId)
+        #expect(variant.gymIds == [gymId])
+        #expect(variant.name == nil)
+        #expect(store.snapshot.sessions == [session])
+
+        variant.name = "Technogym"
+        store.saveVariant(variant)
+        #expect(store.lastError == nil)
+        #expect(store.snapshot.variants == [variant])
+    }
+
+    @Test("A store created with SchemaV9 keeps its gyms active and lets them be marked as inactive")
+    func migratesFromSchemaV9() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let gym = Gym(name: "North")
+        let variantId = UUID()
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV9.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url)]
+            )
+            let context = container.mainContext
+            context.insert(SchemaV1.SDGym(id: gym.id, name: gym.name, createdAt: fixedNow))
+            context.insert(
+                SchemaV1.SDVariant(
+                    id: variantId,
+                    exerciseId: UUID(),
+                    gymAvailabilityRaw: GymAvailability.selectedGyms.rawValue,
+                    gymIds: [gym.id],
+                    equipment: "Machine",
+                    weightKindRaw: WeightKind.absolute.rawValue
+                )
+            )
+            context.insert(SchemaV9.SDVariantName(variantId: variantId, name: "Technogym"))
+            try context.save()
+        }
+
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(storeURL: url),
+            now: { fixedNow }
+        )
+        #expect(store.snapshot.gyms == [gym])
+        #expect(store.snapshot.variants.map(\.name) == ["Technogym"])
+
+        store.setInactive(true, ofGym: gym.id)
+        #expect(store.lastError == nil)
+        #expect(store.snapshot.gyms.map(\.isInactive) == [true])
+    }
+
+    @Test("An inactive gym is not selected, keeps its data and comes back from a backup")
+    func inactiveGym() throws {
+        let container = try ModelContainerFactory.makeContainer(inMemory: true)
+        let store = GymStore(modelContainer: container, now: { fixedNow })
+        let gym = try #require(store.addGym(name: "North"))
+        let exercise = store.saveExercise(Exercise(name: "Leg Press"))
+        let variant = store.saveVariant(
+            Variant(exerciseId: exercise.id, gymIds: [gym.id], equipment: "Machine")
+        )
+        #expect(store.lastSelectedGymId == gym.id)
+
+        store.setInactive(true, ofGym: gym.id)
+        #expect(store.lastSelectedGymId == nil)
+        #expect(store.snapshot.activeGyms.isEmpty)
+        #expect(store.snapshot.variants == [variant])
+
+        let inactive = store.snapshot.gyms
+        let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
+        store.deleteAllData()
+        let context = ModelContext(container)
+        #expect(try context.fetch(FetchDescriptor<SchemaV10.SDInactiveGym>()).isEmpty)
+        store.mergeImportedSnapshot(backup)
+        #expect(store.snapshot.gyms == inactive)
+
+        store.setInactive(false, ofGym: gym.id)
+        #expect(store.snapshot.gyms == [gym])
+
+        store.setInactive(true, ofGym: gym.id)
+        store.deleteGym(id: gym.id)
+        #expect(try context.fetch(FetchDescriptor<SchemaV10.SDInactiveGym>()).isEmpty)
+    }
+
+    @Test("The name of a variant is changed, restored from a backup and removed with the variant")
+    func nameFollowsItsVariant() throws {
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
+        let context = store.modelContainer.mainContext
+        let exercise = store.saveExercise(Exercise(name: "Leg Press"))
+        var variant = store.saveVariant(
+            Variant(exerciseId: exercise.id, equipment: "Machine", name: "Technogym")
+        )
+        variant.name = "Matrix"
+        store.saveVariant(variant)
+        #expect(store.snapshot.variants == [variant])
+
+        let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
+        store.deleteAllData()
+        #expect(try context.fetch(FetchDescriptor<SchemaV9.SDVariantName>()).isEmpty)
+        store.mergeImportedSnapshot(backup)
+        #expect(store.snapshot.variants == [variant])
+
+        store.deleteVariant(id: variant.id)
+        #expect(try context.fetch(FetchDescriptor<SchemaV9.SDVariantName>()).isEmpty)
+    }
+
+    @Test(
+        "Combined variants leave one with all sets, gyms, media and the plate set, also after a backup"
+    )
+    func combinesVariants() throws {
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
+        let north = try #require(store.addGym(name: "North"))
+        let south = try #require(store.addGym(name: "South"))
+        let exercise = store.saveExercise(Exercise(name: "Leg Press"))
+        let kept = store.saveVariant(
+            Variant(exerciseId: exercise.id, gymIds: [south.id], equipment: "Machine"),
+            localMediaFilenames: ["kept.jpg"]
+        )
+        let duplicate = store.saveVariant(
+            Variant(
+                exerciseId: exercise.id,
+                gymIds: [north.id],
+                equipment: "Machine",
+                settings: "Seat 4",
+                name: "Old"
+            ),
+            localMediaFilenames: ["duplicate.jpg"]
+        )
+        let plates = PlateSet(name: "Rack", plates: [Plate(weight: 20)])
+        store.updatePlates(ofGym: north.id) {
+            $0.savePlateSet(plates)
+            $0.assignPlateSet(plates.id, toVariant: duplicate.id)
+        }
+        let sets = [WorkoutSet(type: .working, weight: 80, reps: 10)]
+        // Workouts are sorted by their start, so equal times would leave the compared order open.
+        for (day, variant) in [kept, duplicate].enumerated() {
+            store.saveSession(
+                WorkoutSession(
+                    startedAt: fixedNow.addingTimeInterval(Double(day) * 86_400),
+                    exercises: [SessionExercise(variantId: variant.id, sets: sets)]
+                )
+            )
+        }
+
+        #expect(store.mergeVariants([kept.id, duplicate.id], into: kept.id, name: " Technogym "))
+
+        let result = try #require(store.snapshot.variants.first)
+        #expect(store.snapshot.variants.count == 1)
+        #expect(result.id == kept.id)
+        #expect(result.name == "Technogym")
+        #expect(result.gymIds == [south.id, north.id])
+        #expect(result.settings == "Seat 4")
+        #expect(
+            store.localMediaByVariant[kept.id]?.localFilenames == ["kept.jpg", "duplicate.jpg"]
+        )
+        #expect(
+            store.snapshot.sessions.flatMap(\.exercises)
+                == Array(repeating: SessionExercise(variantId: kept.id, sets: sets), count: 2)
+        )
+        #expect(
+            store.snapshot.gyms.first { $0.id == north.id }?.plateSet(forVariant: kept.id) == plates
+        )
+
+        let merged = store.snapshot
+        let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
+        store.deleteAllData()
+        store.mergeImportedSnapshot(backup)
+        #expect(store.snapshot == merged)
+    }
+
+    @Test("Variants with different weight types are not combined")
+    func rejectsCombiningDifferentVariants() throws {
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
+        let exercise = store.saveExercise(Exercise(name: "Dips"))
+        let first = store.saveVariant(Variant(exerciseId: exercise.id, equipment: "Machine"))
+        let second = store.saveVariant(
+            Variant(exerciseId: exercise.id, equipment: "Machine", weightKind: .assisted)
+        )
+
+        #expect(!store.mergeVariants([first.id, second.id], into: first.id, name: ""))
+        #expect(store.snapshot.variants.count == 2)
+    }
+
     @Test("Planned warm-up sets belong to their plan version and are removed with the plan")
     func warmUpSetsFollowTheirPlan() throws {
         let store = GymStore(

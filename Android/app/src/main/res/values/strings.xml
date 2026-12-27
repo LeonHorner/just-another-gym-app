@@ -29,9 +29,7 @@
     <string name="common_close">Close</string>
     <string name="common_copied">Copied</string>
     <string name="common_copy">Copy</string>
-    <string name="common_collapse">Collapse</string>
     <string name="common_decrease">Decrease: %1$s</string>
-    <string name="common_expand">Expand</string>
     <string name="common_delete">Delete</string>
     <string name="common_edit">Edit</string>
     <string name="common_error_title">Something went wrong</string>
@@ -136,6 +134,22 @@
     <string name="exercises_empty_title">No exercises yet</string>
     <string name="exercises_execution">Execution</string>
     <string name="exercises_instructions">Instructions</string>
+    <string name="exercises_muscles">Muscles</string>
+    <string name="muscles_front">Front view</string>
+    <string name="muscles_back">Back view</string>
+    <string name="exercises_trained_muscles">Trained muscles</string>
+    <string name="exercises_variant">Variant</string>
+    <string name="exercises_history">History</string>
+    <string name="exercises_history_empty">No workouts with this exercise yet. After the first one, all your sets appear here.</string>
+    <string name="exercises_history_show_all">Show all %1$d workouts</string>
+    <string name="exercises_history_all_variants">All variants</string>
+    <string name="exercises_history_best">Best</string>
+    <string name="exercises_history_best_date">Best set on %1$s</string>
+    <string name="exercises_history_best_hint">Each variant has its own best set, because weights of different equipment are not comparable.</string>
+    <string name="exercises_instructions_own">Your own instructions</string>
+    <string name="exercises_instructions_default">Default instructions</string>
+    <string name="exercises_instructions_none">No instructions for this variant yet.</string>
+    <string name="exercises_instructions_edit">Change instructions for this variant</string>
     <string name="exercises_name_label">Exercise name</string>
     <string name="exercises_new">New exercise</string>
     <string name="exercises_primary_muscles">Primary muscles</string>
@@ -146,7 +160,24 @@
     <string name="exercise_no_details_subtitle">Add a description, muscles or machine settings under Exercises. Your last sets appear here after the first workout.</string>
     <string name="exercises_variants_header">Exercise variants</string>
 
+    <string name="merge_action">Combine</string>
+    <string name="merge_confirm_message">All sets are kept. This cannot be undone. Create a backup in the settings first if you want to be able to go back.</string>
+    <string name="merge_confirm_title">Combine these machines?</string>
+    <string name="merge_hint">Only combine machines that are really the same, because their weights are compared afterwards.</string>
+    <string name="merge_open">Combine duplicate machines</string>
+    <string name="merge_question">Which ones are the same machine?</string>
+    <string name="merge_result">Afterwards</string>
+    <string name="merge_select_more">Select at least two machines with the same weight type.</string>
+    <string name="merge_title">Combine machines</string>
+    <string name="merge_values_of">Weights and settings of %1$s</string>
+    <string name="merge_workout_running">Finish or discard the running workout before you combine machines.</string>
+
     <string name="variants_add">Add variant</string>
+    <string name="variants_name_label">Name (optional)</string>
+    <string name="variants_name_placeholder">e.g., brand or place</string>
+    <string name="variants_copy_from">Copy values from…</string>
+    <string name="variants_copied_from">Values copied from %1$s</string>
+    <string name="variants_copy_hint">Copies the equipment and the weights. Is it the same machine in another gym? Then add the gym to the existing variant, so that both share one history.</string>
     <string name="variants_all_gyms">All gyms</string>
     <string name="variants_attach_photo">Attach photo</string>
     <string name="variants_availability_header">Gym availability</string>
@@ -156,6 +187,7 @@
     <string name="variants_delete_title">Delete \"%1$s\"?</string>
     <string name="variants_edit">Edit variant</string>
     <string name="variants_equipment_add">Add custom equipment type</string>
+    <string name="variants_equipment_custom">Custom types</string>
     <string name="variants_equipment_header">Equipment</string>
     <string name="variants_equipment_label">e.g., Landmine</string>
     <string name="variants_equipment_new_hint">You can select it for other variants as well.</string>
@@ -255,12 +287,16 @@
     <string name="gyms_weight_unit_hint">Weights in this gym are shown and entered in this unit. Switching converts them; what you logged stays the same.</string>
 
     <string name="gyms_add">Add gym</string>
-    <string name="gyms_adopt">Add</string>
-    <string name="gyms_adoptable_variants">Other variants (adopt into this gym)</string>
     <string name="gyms_assigned_variants">Available here</string>
+    <string name="gyms_choose_machines">Choose machines</string>
+    <string name="gyms_known_machines">Your machines</string>
+    <string name="gyms_library_machines">More from the library</string>
+    <string name="gyms_also_at">Also at %1$s</string>
     <string name="gyms_delete_message">Variants stay intact and only lose this gym assignment.</string>
     <string name="gyms_delete_title">Delete \"%1$s\"?</string>
     <string name="gyms_empty_hint">No gyms yet. You can add gyms now or start training without one.</string>
+    <string name="gyms_inactive">Inactive</string>
+    <string name="gyms_inactive_hint">An inactive gym is not offered before a workout. Its workouts, history and machines stay.</string>
     <string name="gyms_name_label">Gym name</string>
     <string name="gyms_no_assigned">No variants assigned yet.</string>
     <string name="gyms_remove">Remove</string>
@@ -390,7 +426,6 @@
     <string name="workout_overview_title">Exercise overview</string>
     <string name="workout_prev">Previous</string>
     <string name="workout_previous_set_first">Complete previous set first</string>
-    <string name="workout_recent_history">Recent history</string>
     <string name="workout_remove_exercise">Remove exercise</string>
     <string name="workout_replace_message">You already have an active workout (%1$s). Do you want to resume it or discard it and start a new one?</string>
     <string name="workout_replace_title">Workout already active</string>

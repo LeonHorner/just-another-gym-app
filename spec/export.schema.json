@@ -35,6 +35,10 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "name": { "type": "string", "minLength": 1 },
+        "isInactive": {
+          "description": "Whether the gym is no longer offered for new workouts. False if absent.",
+          "type": "boolean"
+        },
         "weightUnit": {
           "description": "Unit shown in this gym. Absent if the gym follows the default unit. Never the unit of numbers in this file.",
           "enum": ["kg", "lb"]
@@ -102,6 +106,11 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "exerciseId": { "$ref": "#/$defs/id" },
+        "name": {
+          "description": "What the user calls the device, for example the brand. Absent if it is only described by its equipment and in older exports.",
+          "type": "string",
+          "minLength": 1
+        },
         "gymAvailability": { "enum": ["allGyms", "selectedGyms"] },
         "gymIds": { "type": "array", "items": { "$ref": "#/$defs/id" } },
         "equipment": { "type": "string" },

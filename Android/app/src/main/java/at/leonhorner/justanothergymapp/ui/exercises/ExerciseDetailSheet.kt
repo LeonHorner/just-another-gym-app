@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallMerge
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -45,9 +46,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
-import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.ReferenceVideoLink
 import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.mergeCandidates
 import at.leonhorner.justanothergymapp.core.model.weightUnitForVariant
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
@@ -77,12 +78,12 @@ fun ExerciseDetailSheet(
 
     var editingVariant by remember { mutableStateOf<Variant?>(null) }
     var showCreateVariant by remember { mutableStateOf(false) }
+    var showMerge by remember { mutableStateOf(false) }
     var showDeleteExerciseDialog by remember { mutableStateOf(false) }
     var variantToDelete by remember { mutableStateOf<Variant?>(null) }
 
     val variants = state.snapshot.variants.filter { it.exerciseId == exercise.id }
     val muscles = MuscleCatalog.including(exercise.primaryMuscles + exercise.secondaryMuscles)
-    val gymNameById = state.snapshot.gyms.associate { it.id to it.name }
 
     val hasUnsavedChanges =
         name != exercise.name ||
@@ -125,6 +126,16 @@ fun ExerciseDetailSheet(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (primaryMuscles.isNotEmpty() || secondaryMuscles.isNotEmpty()) {
+                item {
+                    GymSectionCard(header = stringResource(R.string.exercises_muscles)) {
+                        TrainedMuscles(primaryMuscles, secondaryMuscles)
+                    }
+                }
+            }
+
+            item { ExerciseHistoryCard(store, exercise.id, variants) }
+
             item {
                 GymSectionTitle(stringResource(R.string.exercises_variants_header)) {
                     TextButton(onClick = { showCreateVariant = true }) {
@@ -136,19 +147,7 @@ fun ExerciseDetailSheet(
             }
 
             items(variants, key = { it.id }) { variant ->
-                val availabilityLabel =
-                    when {
-                        variant.gymAvailability == GymAvailability.allGyms ->
-                            stringResource(R.string.variants_all_gyms)
-                        variant.gymIds.isEmpty() -> stringResource(R.string.variants_unassigned)
-                        else ->
-                            variant.gymIds
-                                .mapNotNull { gymNameById[it] }
-                                .joinToString(", ")
-                                .ifEmpty {
-                                    stringResource(R.string.variants_unassigned)
-                                }
-                    }
+                val availabilityLabel = state.snapshot.availabilityName(variant)
                 val localMediaCount = state.localMediaByVariant[variant.id]?.size ?: 0
                 GymSectionCard {
                     Row(
@@ -156,7 +155,7 @@ fun ExerciseDetailSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = AppFormatting.localizedEquipment(variant.equipment, isGerman),
+                            text = AppFormatting.variantName(variant, isGerman),
                             style =
                                 MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.SemiBold
@@ -167,7 +166,17 @@ fun ExerciseDetailSheet(
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = AppFormatting.weightKindLabel(variant.weightKind, isGerman),
+                        text =
+                            listOfNotNull(
+                                    variant.name?.let {
+                                        AppFormatting.localizedEquipment(
+                                            variant.equipment,
+                                            isGerman,
+                                        )
+                                    },
+                                    AppFormatting.weightKindLabel(variant.weightKind, isGerman),
+                                )
+                                .joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -212,9 +221,6 @@ fun ExerciseDetailSheet(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    }
-                    store.instructions(variant)?.let { instructions ->
-                        ExpandableExerciseInstructions(instructions)
                     }
                     // Only a web address is opened, and its host shows where the link leads.
                     val videoLink = ReferenceVideoLink.url(variant.externalVideoURL)
@@ -266,6 +272,22 @@ fun ExerciseDetailSheet(
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.variants_add))
                     }
+                }
+            }
+
+            if (state.snapshot.mergeCandidates(exercise.id).size > 1) {
+                item {
+                    TextButton(onClick = { showMerge = true }) {
+                        Icon(Icons.AutoMirrored.Filled.CallMerge, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.merge_open))
+                    }
+                }
+            }
+
+            if (variants.isNotEmpty()) {
+                item {
+                    ExerciseInstructionsCard(store, variants, onEdit = { editingVariant = it })
                 }
             }
 
@@ -340,6 +362,10 @@ fun ExerciseDetailSheet(
         }
     }
 
+    if (showMerge) {
+        MergeVariantsSheet(store, exercise.id, onDismiss = { showMerge = false })
+    }
+
     if (showCreateVariant) {
         VariantEditorSheet(
             store = store,
@@ -378,7 +404,7 @@ fun ExerciseDetailSheet(
             title =
                 stringResource(
                     R.string.variants_delete_title,
-                    AppFormatting.localizedEquipment(variant.equipment, isGerman),
+                    AppFormatting.variantName(variant, isGerman),
                 ),
             message = stringResource(R.string.variants_delete_message),
             confirmLabel = stringResource(R.string.common_delete),

@@ -181,6 +181,19 @@ final class GymStore {
         }
     }
 
+    /// Marks the gym as inactive, so that it is not offered for new workouts, or as active again. An inactive gym
+    /// cannot stay selected for the next workout.
+    func setInactive(_ isInactive: Bool, ofGym gymId: UUID) {
+        perform { context in
+            try GymCoreMapper.saveInactive(isInactive, ofGym: gymId, in: context)
+            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+            if isInactive, settings.lastSelectedGymId == gymId {
+                settings.lastSelectedGymId = nil
+            }
+            try context.save()
+        }
+    }
+
     /// Changes the plate sets of the gym or which variant uses them.
     func updatePlates(ofGym gymId: UUID, _ change: (inout Gym) -> Void) {
         guard var gym = snapshot.gyms.first(where: { $0.id == gymId }) else { return }
@@ -198,6 +211,7 @@ final class GymStore {
                 context.delete(gym)
             }
             try GymCoreMapper.saveWeightUnit(nil, ofGym: id, in: context)
+            try GymCoreMapper.saveInactive(false, ofGym: id, in: context)
             try GymCoreMapper.deletePlates(ofGym: id, from: context)
             let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
             for variant in variants where variant.gymIds.contains(id) {
@@ -255,58 +269,83 @@ final class GymStore {
         }
     }
 
-    /// Localized equipment that tells the variants of an exercise apart, or nil without a variant.
-    func variantLabel(id: UUID?) -> String? {
-        guard let equipment = snapshot.variants.first(where: { $0.id == id })?.equipment,
-            !equipment.isEmpty
-        else {
-            return nil
+    /// Names of the gyms with `variant`.
+    func availabilitySummary(of variant: Variant) -> String {
+        if variant.gymAvailability == .allGyms {
+            return String(appLocalized: "All gyms")
         }
-        return AppFormatting.localizedEquipment(equipment)
+        let names = snapshot.gyms.filter { variant.gymIds.contains($0.id) }.map(\.name)
+        return names.isEmpty
+            ? String(appLocalized: "No gym assigned") : names.joined(separator: ", ")
+    }
+
+    /// Name or equipment of `variant`, with its gyms if another one of `variants` is called the same.
+    func distinctName(of variant: Variant, among variants: [Variant]) -> String {
+        let name = AppFormatting.variantName(variant)
+        let isAmbiguous = variants.contains {
+            $0.id != variant.id && AppFormatting.variantName($0) == name
+        }
+        return isAmbiguous ? "\(name) (\(availabilitySummary(of: variant)))" : name
+    }
+
+    /// Name or equipment that tells the variants of an exercise apart, or nil without a variant.
+    func variantLabel(id: UUID?) -> String? {
+        guard let variant = snapshot.variants.first(where: { $0.id == id }) else { return nil }
+        let name = AppFormatting.variantName(variant)
+        return name.isEmpty ? nil : name
     }
 
     @discardableResult
     func saveVariant(_ variant: Variant, localMediaFilenames: [String]? = nil) -> Variant {
         perform { context in
-            let existing = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
-                .first { $0.id == variant.id }
-            if let existing {
-                existing.exerciseId = variant.exerciseId
-                existing.gymAvailabilityRaw = variant.gymAvailability.rawValue
-                existing.gymIds = variant.gymIds
-                existing.equipment = variant.equipment
-                existing.weightKindRaw = variant.weightKind.rawValue
-                existing.weightStep = variant.weightStep
-                existing.baseWeight = variant.baseWeight
-                existing.availableWeights = variant.availableWeights
-                existing.settings = variant.settings
-                existing.externalVideoURLString = variant.externalVideoURL?.absoluteString
-                if let localMediaFilenames {
-                    existing.localMediaFilenames = localMediaFilenames
-                }
-            } else {
-                context.insert(
-                    SchemaV1.SDVariant(
-                        id: variant.id,
-                        exerciseId: variant.exerciseId,
-                        gymAvailabilityRaw: variant.gymAvailability.rawValue,
-                        gymIds: variant.gymIds,
-                        equipment: variant.equipment,
-                        weightKindRaw: variant.weightKind.rawValue,
-                        weightStep: variant.weightStep,
-                        baseWeight: variant.baseWeight,
-                        availableWeights: variant.availableWeights,
-                        settings: variant.settings,
-                        externalVideoURLString: variant.externalVideoURL?.absoluteString,
-                        localMediaFilenames: localMediaFilenames ?? []
-                    )
-                )
-            }
-            try GymCoreMapper.saveInstructions(of: variant, in: context)
-            try GymCoreMapper.savePlateLoading(of: variant, in: context)
+            try GymCoreMapper.saveVariant(
+                variant,
+                localMediaFilenames: localMediaFilenames,
+                in: context
+            )
             try context.save()
         }
         return variant
+    }
+
+    /// Combines variants of one machine into `keptId`, see `GymDataSnapshot.mergingVariants(_:into:)`. A blank `name`
+    /// keeps the name that results from them. Returns false when nothing was changed.
+    func mergeVariants(_ ids: Set<UUID>, into keptId: UUID, name: String) -> Bool {
+        guard let merged = snapshot.mergingVariants(ids, into: keptId),
+            var kept = merged.variants.first(where: { $0.id == keptId })
+        else { return false }
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty { kept.name = name }
+        let removedIds = ids.subtracting([keptId])
+        let filenames = snapshot.variants
+            .filter { ids.contains($0.id) }
+            .sorted { $0.id == keptId && $1.id != keptId }
+            .flatMap { localMediaByVariant[$0.id]?.localFilenames ?? [] }
+        lastError = nil
+        perform { context in
+            do {
+                for model in try context.fetch(FetchDescriptor<SchemaV1.SDSessionExercise>())
+                where removedIds.contains(model.variantId) {
+                    model.variantId = keptId
+                }
+                for model in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+                where removedIds.contains(model.id) {
+                    context.delete(model)
+                }
+                try GymCoreMapper.deleteDetails(ofVariants: removedIds, from: context)
+                try GymCoreMapper.saveVariant(kept, localMediaFilenames: filenames, in: context)
+                for (gym, former) in zip(merged.gyms, snapshot.gyms)
+                where gym.plateSetAssignments != former.plateSetAssignments {
+                    try GymCoreMapper.savePlates(of: gym, in: context)
+                }
+                try context.save()
+            } catch {
+                // Otherwise a later save would store a part of the change.
+                context.rollback()
+                throw error
+            }
+        }
+        return lastError == nil
     }
 
     /// Changes only the machine settings of a variant, for example during a workout.
@@ -680,11 +719,17 @@ final class GymStore {
             for unit in try context.fetch(FetchDescriptor<SchemaV5.SDGymWeightUnit>()) {
                 context.delete(unit)
             }
+            for gym in try context.fetch(FetchDescriptor<SchemaV10.SDInactiveGym>()) {
+                context.delete(gym)
+            }
             for plateSet in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSet>()) {
                 context.delete(plateSet)
             }
             for assignment in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSetAssignment>()) {
                 context.delete(assignment)
+            }
+            for name in try context.fetch(FetchDescriptor<SchemaV9.SDVariantName>()) {
+                context.delete(name)
             }
             for loading in try context.fetch(FetchDescriptor<SchemaV6.SDVariantPlateLoading>()) {
                 context.delete(loading)

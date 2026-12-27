@@ -16,10 +16,10 @@ kotlin {
     }
 }
 
-// The catalog in spec/ is shared with iOS and packaged as a resource.
+// The catalog and the muscle map in spec/ are shared with iOS and packaged as resources.
 sourceSets.main {
     resources.srcDir("../../spec")
-    resources.include("standard-exercises.json")
+    resources.include("standard-exercises.json", "muscle-map.json")
 }
 
 dependencies {
