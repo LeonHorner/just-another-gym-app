@@ -98,6 +98,7 @@ import at.leonhorner.justanothergymapp.core.model.BodyWeightLog
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.VariantResolver
@@ -124,6 +125,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 import at.leonhorner.justanothergymapp.ui.components.UndoBanner
 import at.leonhorner.justanothergymapp.ui.components.gymTopBarColors
 import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
+import at.leonhorner.justanothergymapp.ui.exercises.distinctVariantName
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.Duration
 import java.util.UUID
@@ -698,6 +700,7 @@ fun ActiveWorkoutScreen(
                                     hasGym = workout.gymId != null,
                                     // Without a gym every variant matches, for example after the
                                     // chosen one was deleted.
+                                    snapshot = storeState.snapshot,
                                     choices = matchingVariants + adoptableVariants,
                                     onChoose = { chooseVariant(pageIdx, it.id) },
                                     onCreate = {
@@ -1137,12 +1140,12 @@ private fun BreakSuggestion(
 /** Takes the place of the sets until it is clear which equipment they belong to. */
 @Composable
 private fun MissingVariantCard(
+    snapshot: GymDataSnapshot,
     hasGym: Boolean,
     choices: List<Variant>,
     onChoose: (Variant) -> Unit,
     onCreate: () -> Unit,
 ) {
-    val isGerman = AppFormatting.isGermanLocale()
     GymSectionCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -1165,7 +1168,7 @@ private fun MissingVariantCard(
                     Text(
                         stringResource(
                             R.string.workout_adopt_variant,
-                            AppFormatting.variantName(variant, isGerman),
+                            snapshot.distinctVariantName(variant, choices),
                         )
                     )
                 }
