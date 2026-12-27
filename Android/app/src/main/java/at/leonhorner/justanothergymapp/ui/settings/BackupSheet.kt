@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +46,7 @@ import at.leonhorner.justanothergymapp.data.MediaBackupArchive
 import at.leonhorner.justanothergymapp.data.MediaBackupOptions
 import at.leonhorner.justanothergymapp.data.MediaConverter
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import java.io.File
@@ -237,7 +237,7 @@ fun BackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: () -> U
                 ) {
                     Text(stringResource(R.string.media_backup_save))
                 }
-                OutlinedButton(
+                GymOutlinedButton(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         runCatching {

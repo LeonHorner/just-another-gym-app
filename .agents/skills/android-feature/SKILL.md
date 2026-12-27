@@ -19,6 +19,7 @@ description: Structure and conventions for Android app and Kotlin core code in J
 - Build full-screen content with `GymFullScreenSheet` (or `GymFullScreen`), never with a full-screen `Dialog`: dialog windows are cut off at the bottom on some devices. Use the shared rows, cards and icon badges in `ui/components/` before adding new ones.
 - Every list and dialog needs an empty state that says why it is empty and what to do next.
 - Set every color role in `Theme.kt`; Material 3 fills missing roles with purple.
+- Use `GymOutlinedButton` and `GymFilterChip` instead of the Material 3 originals, whose default borders have too little contrast.
 - Replace iOS Live Activity with an ongoing Foreground Service notification containing countdown/status and direct action buttons. On Android 16 and later it is a Live Update: never give it a custom view or a colorized background while it requests promotion.
 
 ## Conventions

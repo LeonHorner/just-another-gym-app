@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +44,7 @@ import at.leonhorner.justanothergymapp.data.ExerciseSearch
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.MuscleCatalog
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
+import at.leonhorner.justanothergymapp.ui.components.GymFilterChip
 import at.leonhorner.justanothergymapp.ui.components.GymIconBadge
 import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSearchField
@@ -99,13 +99,13 @@ fun ExerciseLibraryScreen(store: GymStore) {
                         .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FilterChip(
+                GymFilterChip(
                     selected = selectedMuscle == null,
                     onClick = { selectedMuscle = null },
                     label = { Text(stringResource(R.string.common_all)) },
                 )
                 MuscleCatalog.all.forEach { muscle ->
-                    FilterChip(
+                    GymFilterChip(
                         selected = selectedMuscle == muscle,
                         onClick = {
                             selectedMuscle = if (selectedMuscle == muscle) null else muscle

@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +34,7 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.BackupSharing
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 
 /**
  * Shown instead of the app while the stored data cannot be read. The data stays untouched: the user
@@ -96,7 +96,7 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
             ) {
                 Text(stringResource(R.string.recovery_save_copy))
             }
-            OutlinedButton(
+            GymOutlinedButton(
                 onClick = {
                     problem =
                         runCatching {
@@ -115,7 +115,7 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
             ) {
                 Text(stringResource(R.string.recovery_share_copy))
             }
-            OutlinedButton(
+            GymOutlinedButton(
                 onClick = {
                     store.reload()
                     // After a successful load the app replaces this screen.

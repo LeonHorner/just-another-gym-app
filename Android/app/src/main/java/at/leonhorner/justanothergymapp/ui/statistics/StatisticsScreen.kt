@@ -24,10 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,6 +65,8 @@ import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightCard
 import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.ChartDateAxis
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
+import at.leonhorner.justanothergymapp.ui.components.GymFilterChip
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
@@ -369,7 +369,7 @@ fun StatisticsScreen(
                                 fontWeight = FontWeight.SemiBold
                             ),
                     )
-                    FilterChip(
+                    GymFilterChip(
                         selected = showDataTable,
                         onClick = { showDataTable = !showDataTable },
                         label = { Text(stringResource(R.string.stats_table_toggle)) },
@@ -378,7 +378,7 @@ fun StatisticsScreen(
 
                 if (activeVariant != null) {
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
+                    GymOutlinedButton(
                         onClick = { showVariantPicker = true },
                         modifier = Modifier.fillMaxWidth(),
                         // Less than the default, so that long exercise names fit with large fonts.

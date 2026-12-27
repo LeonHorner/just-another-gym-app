@@ -11,7 +11,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -37,6 +36,7 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import java.util.UUID
 
 /**
@@ -95,7 +95,7 @@ fun BreakNoticeSheet(
             ) {
                 Text(stringResource(R.string.workout_break_apply_all))
             }
-            OutlinedButton(
+            GymOutlinedButton(
                 onClick = controller::dismissBreakNotice,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {

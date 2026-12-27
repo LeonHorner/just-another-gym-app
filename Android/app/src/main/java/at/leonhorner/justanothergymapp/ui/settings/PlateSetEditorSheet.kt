@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +42,7 @@ import at.leonhorner.justanothergymapp.core.model.savingPlateSet
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.PlateSetForm
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import java.util.UUID
 
@@ -119,7 +119,7 @@ fun PlateSetEditorSheet(
                             )
                         }
                     }
-                    OutlinedButton(
+                    GymOutlinedButton(
                         onClick = {
                             form = form.addEntry()
                             focusedEntryId = form.emptyEntryId

@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import at.leonhorner.justanothergymapp.core.export.AIPlanProposalValidator
 import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
@@ -151,7 +151,7 @@ fun AIExchangeSheet(
                                     )
                                 )
                             }
-                            OutlinedButton(
+                            GymOutlinedButton(
                                 onClick = {
                                     val intent =
                                         Intent(Intent.ACTION_SEND).apply {
@@ -185,7 +185,7 @@ fun AIExchangeSheet(
             } else {
                 item {
                     GymSectionCard(header = stringResource(R.string.ai_paste_header)) {
-                        OutlinedButton(
+                        GymOutlinedButton(
                             onClick = {
                                 val cm =
                                     context.getSystemService(Context.CLIPBOARD_SERVICE)
