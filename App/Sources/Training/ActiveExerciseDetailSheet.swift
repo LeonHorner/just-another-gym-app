@@ -35,21 +35,6 @@ struct ActiveExerciseDetailSheet: View {
         return store.snapshot.variants.first { $0.id == vid }
     }
 
-    private var recentSessions: [(session: WorkoutSession, sets: [WorkoutSet])] {
-        guard let variant = activeVariant else { return [] }
-        return store.snapshot.sessions
-            .sorted { $0.startedAt > $1.startedAt }
-            .compactMap { session in
-                let working = session.exercises
-                    .filter { $0.variantId == variant.id }
-                    .flatMap(\.sets)
-                    .filter { $0.type == .working }
-                return working.isEmpty ? nil : (session, working)
-            }
-            .prefix(3)
-            .map { $0 }
-    }
-
     /// Unit of the gym of this workout.
     private var weightUnit: WeightUnit {
         store.weightUnit(forGym: viewModel.gymId)
@@ -71,12 +56,12 @@ struct ActiveExerciseDetailSheet: View {
 
                         targetSection(item: item)
                         switchVariantSection(item: item, exercise: exercise)
-                        exerciseInfoSection(exercise: exercise)
                         sessionNoteSection(exerciseIndex: exerciseIndex)
 
-                        if activeVariant != nil {
-                            recentHistorySection(kind: activeVariant?.weightKind ?? .absolute)
+                        if let variant = activeVariant {
+                            ExerciseHistorySection(exerciseId: exercise.id, variants: [variant])
                         }
+                        exerciseInfoSection(exercise: exercise)
                     }
                     .dismissibleKeyboard()
                     .navigationTitle(exercise.name)
@@ -200,6 +185,20 @@ struct ActiveExerciseDetailSheet: View {
     private func activeVariantSection(variant: Variant) -> some View {
         let localFiles = store.localMediaByVariant[variant.id]?.localFilenames ?? []
         return Section(String(appLocalized: "Active variant")) {
+            // What has to be set at the machine comes first.
+            if !variant.settings.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(
+                        String(appLocalized: "Machine settings"),
+                        systemImage: "slider.horizontal.3"
+                    )
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondaryText)
+                    Text(variant.settings)
+                        .font(.title3.weight(.semibold))
+                }
+                .padding(.vertical, 2)
+            }
             LabeledContent(
                 String(appLocalized: "Equipment"),
                 value: AppFormatting.localizedEquipment(variant.equipment)
@@ -230,22 +229,8 @@ struct ActiveExerciseDetailSheet: View {
             }
             LabeledContent(
                 String(appLocalized: "Gyms"),
-                value: availabilitySummary(variant)
+                value: store.availabilitySummary(of: variant)
             )
-            if !variant.settings.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Label(
-                        String(appLocalized: "Machine settings"),
-                        systemImage: "slider.horizontal.3"
-                    )
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondaryText)
-                    Text(variant.settings)
-                        .font(.body)
-                }
-                .padding(.vertical, 2)
-            }
-
             if !localFiles.isEmpty {
                 mediaStrip(filenames: localFiles)
             }
@@ -343,7 +328,7 @@ struct ActiveExerciseDetailSheet: View {
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(.primary)
                             Text(
-                                "\(AppFormatting.weightKindLabel(variant.weightKind)) · \(availabilitySummary(variant))"
+                                "\(AppFormatting.weightKindLabel(variant.weightKind)) · \(store.availabilitySummary(of: variant))"
                             )
                             .font(.caption)
                             .foregroundStyle(.secondaryText)
@@ -382,7 +367,7 @@ struct ActiveExerciseDetailSheet: View {
         return OtherGymVariantsList(
             variants: variants,
             gymName: gymName,
-            availabilitySummary: availabilitySummary
+            availabilitySummary: store.availabilitySummary(of:)
         ) {
             otherGymVariant = $0
         }
@@ -394,23 +379,7 @@ struct ActiveExerciseDetailSheet: View {
 
     private func exerciseInfoSection(exercise: Exercise) -> some View {
         Section(String(appLocalized: "Exercise details")) {
-            if !exercise.primaryMuscles.isEmpty {
-                LabeledContent(
-                    String(appLocalized: "Primary muscles"),
-                    value: AppFormatting.localizedMusclesJoined(exercise.primaryMuscles)
-                )
-            }
-            if !exercise.secondaryMuscles.isEmpty {
-                LabeledContent(
-                    String(appLocalized: "Secondary muscles"),
-                    value: AppFormatting.localizedMusclesJoined(exercise.secondaryMuscles)
-                )
-            }
-            if !exercise.description.isEmpty {
-                Text(exercise.description)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondaryText)
-            }
+            TrainedMusclesView(exercise: exercise)
             if exercise.primaryMuscles.isEmpty && exercise.secondaryMuscles.isEmpty
                 && exercise.description.isEmpty
             {
@@ -441,52 +410,6 @@ struct ActiveExerciseDetailSheet: View {
                 lineLimit: 2...5
             )
         }
-    }
-
-    private func recentHistorySection(kind: WeightKind) -> some View {
-        Section(String(appLocalized: "Recent history")) {
-            if recentSessions.isEmpty {
-                Text(String(appLocalized: "No previous sessions logged for this variant yet."))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondaryText)
-            } else {
-                ForEach(Array(recentSessions.enumerated()), id: \.offset) { _, entry in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(recentSessionTitle(entry.session))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondaryText)
-                        Text(
-                            entry.sets
-                                .map {
-                                    AppFormatting.formatSetCompact($0, unit: weightUnit, kind: kind)
-                                }
-                                .joined(separator: "  ·  ")
-                        )
-                        .font(.subheadline.monospacedDigit())
-                    }
-                    .padding(.vertical, 2)
-                }
-            }
-        }
-    }
-
-    /// Training day and date, because the exercises done before explain different values.
-    private func recentSessionTitle(_ session: WorkoutSession) -> String {
-        let date = AppFormatting.formatDate(session.startedAt, date: .abbreviated, time: .omitted)
-        return "\(store.workoutTitle(for: session)) · \(date)"
-    }
-
-    private func availabilitySummary(_ variant: Variant) -> String {
-        if variant.gymAvailability == .allGyms {
-            return String(appLocalized: "All gyms")
-        }
-        let names = store.snapshot.gyms
-            .filter { variant.gymIds.contains($0.id) }
-            .map(\.name)
-        if names.isEmpty {
-            return String(appLocalized: "No gym assigned")
-        }
-        return names.joined(separator: ", ")
     }
 }
 

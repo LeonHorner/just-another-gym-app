@@ -1,7 +1,7 @@
 import GymCore
 import SwiftUI
 
-/// Setup and execution of a variant. A part without text is left out.
+/// Setup and execution of a variant in numbered steps. A part without text is left out.
 struct ExerciseInstructionsView: View {
     let instructions: ExerciseInstructions
 
@@ -22,13 +22,24 @@ struct ExerciseInstructionsView: View {
 
     @ViewBuilder
     private func block(title: String, text: String) -> some View {
-        if !text.isEmpty {
-            VStack(alignment: .leading, spacing: 2) {
+        let steps = ExerciseInstructions.steps(in: text)
+        if !steps.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                Text(text)
-                    .font(.subheadline)
+                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        if steps.count > 1 {
+                            Text(verbatim: "\(index + 1).")
+                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(.tint)
+                        }
+                        Text(step)
+                            .font(.subheadline)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -39,7 +50,10 @@ struct ExerciseInstructionsView: View {
     List {
         ExerciseInstructionsView(
             instructions: ExerciseInstructions(
-                setup: LocalizedCopy(en: "Set the seat.", de: "Stell den Sitz ein."),
+                setup: LocalizedCopy(
+                    en: "Set the seat. Sit down.",
+                    de: "Stell den Sitz ein. Setz dich hin."
+                ),
                 execution: LocalizedCopy(
                     en: "Press the handles forward.",
                     de: "Drück die Griffe nach vorne."

@@ -195,8 +195,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   top plus one exercise at a time: name, target repetitions, suggested weight
   with a short rationale, machine settings (sliders icon) and the values of the
   last session of this variant on the same training day (see
-  [weight suggestions](#weight-suggestions)) in a tabular set list. The recent
-  history in the exercise details names the training day of each session.
+  [weight suggestions](#weight-suggestions)) in a tabular set list.
+- The exercise details of the workout start with what is needed at the machine:
+  machine settings and instructions. The history of the variant and the trained
+  muscles follow.
 - Tapping the machine settings edits them without leaving the workout; they are
   saved in the variant. While a variant has none, a row offers to add them,
   except for equipment with nothing to adjust: barbell, dumbbell, kettlebell,
@@ -393,10 +395,23 @@ them:
 - Once added, they are user data like own exercises: they can be edited and
   deleted, and a deleted one does not come back. An exercise that already exists
   under the same or another common name is not added again.
+- The exercise details show the trained muscles on a figure from the front and
+  the back. Primary and secondary muscles have different colors, and their names
+  are listed below.
+- The exercise details and the active workout list the last three workouts with
+  the exercise or variant and open all of them, grouped by month. Each entry
+  names the training day, date, all working sets, variant and gym and opens the
+  workout. The history can be limited to one variant.
+- The best set of each variant is marked in the workout that reached it first:
+  most load, then most repetitions. Less assistance is more load. Variants are
+  not compared with each other, because their weights are not comparable.
 - Every standard variant has instructions with **Setup** (machine settings,
   stance, grip) and **Execution**. The exercise details and the active workout
-  show them. Own exercises with the same name and equipment show them too, also
-  when the equipment has an addition in parentheses such as "Machine (Hall 2)".
+  show them as numbered steps: one per sentence, or one per line if the user
+  wrote several lines. With several variants, the exercise details show the
+  instructions of a chosen one. Own exercises with the same name and equipment
+  show them too, also when the equipment has an addition in parentheses such as
+  "Machine (Hall 2)".
 - Setup and execution can be changed per variant, also for own exercises without
   a standard text. "Reset to default" returns to the standard text. Own texts
   are part of the backup.

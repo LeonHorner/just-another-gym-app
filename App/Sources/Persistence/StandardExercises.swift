@@ -15,6 +15,16 @@ extension StandardExerciseCatalog {
     }()
 }
 
+extension MuscleMap {
+    /// The figure that ships with the app (`spec/muscle-map.json`). Nil only if the build is broken.
+    static let bundled: MuscleMap? = {
+        let map = Bundle.main.url(forResource: "muscle-map", withExtension: "json")
+            .flatMap { try? MuscleMap(jsonData: Data(contentsOf: $0)) }
+        assert(map != nil, "muscle-map.json is missing from the app bundle or invalid")
+        return map
+    }()
+}
+
 /// Remembers which standard exercises were offered, so that deleted ones do not come back.
 struct OfferedStandardExercises {
     static let key = "library.offeredStandardExerciseIds"

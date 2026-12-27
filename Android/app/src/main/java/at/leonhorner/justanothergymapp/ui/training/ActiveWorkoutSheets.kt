@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -68,8 +67,8 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
-import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.exerciseHistory
 import at.leonhorner.justanothergymapp.core.model.stepTarget
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
@@ -80,12 +79,11 @@ import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 import at.leonhorner.justanothergymapp.ui.components.UndoBanner
+import at.leonhorner.justanothergymapp.ui.exercises.ExerciseHistoryCard
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseInstructionsText
+import at.leonhorner.justanothergymapp.ui.exercises.TrainedMuscles
 import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
 import java.time.Duration
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -98,27 +96,10 @@ fun ActiveExerciseDetailSheet(
     onDismiss: () -> Unit,
 ) {
     val state by store.state.collectAsState()
-    val isGerman = AppFormatting.isGermanLocale()
-    val recentSessions =
-        remember(variant?.id, state.snapshot.sessions) {
-            if (variant == null) emptyList()
-            else
-                state.snapshot.sessions
-                    .sortedByDescending { it.startedAt }
-                    .mapNotNull { s ->
-                        val sets =
-                            s.exercises
-                                .filter { it.variantId == variant.id }
-                                .flatMap { it.sets }
-                                .filter { it.type == SetType.working }
-                        if (sets.isEmpty()) null else s to sets
-                    }
-                    .take(5)
+    val hasHistory =
+        remember(variant, state.snapshot.sessions) {
+            variant != null && state.snapshot.sessions.exerciseHistory(listOf(variant)).isNotEmpty()
         }
-
-    val dateFormatter = remember {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
-    }
 
     var showVariantEditor by remember { mutableStateOf(false) }
 
@@ -146,7 +127,7 @@ fun ActiveExerciseDetailSheet(
             val instructions = variant?.let(store::instructions)
             val hasDetails =
                 instructions != null ||
-                    recentSessions.isNotEmpty() ||
+                    hasHistory ||
                     exercise.description.isNotBlank() ||
                     exercise.primaryMuscles.isNotEmpty() ||
                     exercise.secondaryMuscles.isNotEmpty() ||
@@ -161,41 +142,7 @@ fun ActiveExerciseDetailSheet(
                     )
                 }
             }
-            instructions?.let { instructions ->
-                item {
-                    GymSectionCard(header = stringResource(R.string.exercises_instructions)) {
-                        ExerciseInstructionsText(instructions)
-                    }
-                }
-            }
-            if (exercise.primaryMuscles.isNotEmpty() || exercise.secondaryMuscles.isNotEmpty()) {
-                item {
-                    GymSectionCard(header = stringResource(R.string.exercises_primary_muscles)) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            exercise.primaryMuscles.forEach {
-                                GymTagPill(text = AppFormatting.localizedMuscle(it, isGerman))
-                            }
-                            exercise.secondaryMuscles.forEach {
-                                GymTagPill(
-                                    text = AppFormatting.localizedMuscle(it, isGerman),
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            if (exercise.description.isNotBlank()) {
-                item {
-                    GymSectionCard(header = stringResource(R.string.exercises_description_label)) {
-                        Text(exercise.description, style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-            }
+            // What is needed at the machine comes first.
             if (variant != null && variant.settings.isNotBlank()) {
                 item {
                     GymSectionCard(header = stringResource(R.string.variants_settings_label)) {
@@ -206,35 +153,15 @@ fun ActiveExerciseDetailSheet(
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(variant.settings, style = MaterialTheme.typography.bodyMedium)
+                            Text(variant.settings, style = MaterialTheme.typography.titleMedium)
                         }
                     }
                 }
             }
-            if (recentSessions.isNotEmpty()) {
+            instructions?.let { instructions ->
                 item {
-                    GymSectionCard(header = stringResource(R.string.workout_recent_history)) {
-                        recentSessions.forEach { (session, sets) ->
-                            val summary =
-                                sets.joinToString("  ·  ") {
-                                    AppFormatting.formatSetCompact(
-                                        it,
-                                        variant?.weightKind ?: WeightKind.absolute,
-                                        weightUnit,
-                                    )
-                                }
-                            // The exercises done before explain different values.
-                            val title = workoutTitle(session, state.snapshot)
-                            val date = dateFormatter.format(session.startedAt)
-                            Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                                Text(
-                                    text = "$title · $date",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Text(text = summary, style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
+                    GymSectionCard(header = stringResource(R.string.exercises_instructions)) {
+                        ExerciseInstructionsText(instructions)
                     }
                 }
             }
@@ -242,6 +169,23 @@ fun ActiveExerciseDetailSheet(
                 item {
                     GymSectionCard(header = stringResource(R.string.plans_note)) {
                         Text(item.note, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            if (variant != null && hasHistory) {
+                item { ExerciseHistoryCard(store, exercise.id, listOf(variant)) }
+            }
+            if (exercise.primaryMuscles.isNotEmpty() || exercise.secondaryMuscles.isNotEmpty()) {
+                item {
+                    GymSectionCard(header = stringResource(R.string.exercises_muscles)) {
+                        TrainedMuscles(exercise.primaryMuscles, exercise.secondaryMuscles)
+                    }
+                }
+            }
+            if (exercise.description.isNotBlank()) {
+                item {
+                    GymSectionCard(header = stringResource(R.string.exercises_description_label)) {
+                        Text(exercise.description, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }

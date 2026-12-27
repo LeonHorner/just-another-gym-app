@@ -1,13 +1,15 @@
 import GymCore
 import SwiftUI
 
-/// Displays muscle groups, description, and gym/equipment variants for one exercise.
+/// Displays the trained muscles, history, variants and instructions of one exercise.
 struct ExerciseDetailView: View {
     @Environment(GymStore.self) private var store
     let exerciseId: UUID
     @State private var showNewVariant = false
     @State private var variantToDelete: Variant?
     @State private var showEditExercise = false
+    /// Variant whose instructions are shown. Nil or a deleted one stands for the first variant.
+    @State private var instructionsVariantId: UUID?
 
     private var exercise: Exercise? {
         store.snapshot.exercises.first { $0.id == exerciseId }
@@ -21,27 +23,15 @@ struct ExerciseDetailView: View {
         Group {
             if let exercise {
                 List {
-                    Section(String(appLocalized: "Overview")) {
-                        if !exercise.primaryMuscles.isEmpty {
-                            LabeledContent(
-                                String(appLocalized: "Primary muscles"),
-                                value: AppFormatting.localizedMusclesJoined(exercise.primaryMuscles)
-                            )
-                        }
-                        if !exercise.secondaryMuscles.isEmpty {
-                            LabeledContent(
-                                String(appLocalized: "Secondary muscles"),
-                                value: AppFormatting.localizedMusclesJoined(
-                                    exercise.secondaryMuscles
-                                )
-                            )
-                        }
-                        if !exercise.description.isEmpty {
-                            Text(exercise.description)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondaryText)
+                    if !exercise.primaryMuscles.isEmpty || !exercise.secondaryMuscles.isEmpty
+                        || !exercise.description.isEmpty
+                    {
+                        Section(String(appLocalized: "Muscles")) {
+                            TrainedMusclesView(exercise: exercise)
                         }
                     }
+
+                    ExerciseHistorySection(exerciseId: exercise.id, variants: variants)
 
                     Section(String(appLocalized: "Exercise variants")) {
                         if variants.isEmpty {
@@ -72,16 +62,6 @@ struct ExerciseDetailView: View {
                                     }
                                     .tint(.red)
                                 }
-                                if let instructions = store.instructions(for: variant) {
-                                    DisclosureGroup {
-                                        ExerciseInstructionsView(instructions: instructions)
-                                    } label: {
-                                        Text(String(appLocalized: "Instructions"))
-                                            .accessibilityLabel(
-                                                "\(String(appLocalized: "Instructions")), \(AppFormatting.localizedEquipment(variant.equipment))"
-                                            )
-                                    }
-                                }
                             }
                         }
                         Button {
@@ -90,6 +70,8 @@ struct ExerciseDetailView: View {
                             Label(String(appLocalized: "Add variant"), systemImage: "plus.circle")
                         }
                     }
+
+                    instructionsSection
                 }
                 .navigationTitle(exercise.name)
                 .toolbar {
@@ -141,6 +123,52 @@ struct ExerciseDetailView: View {
         }
     }
 
+    @ViewBuilder
+    private var instructionsSection: some View {
+        if let variant = variants.first(where: { $0.id == instructionsVariantId }) ?? variants.first
+        {
+            let instructions = store.instructions(for: variant)
+            Section(String(appLocalized: "Instructions")) {
+                if variants.count > 1 {
+                    Picker(
+                        String(appLocalized: "Variant"),
+                        selection: Binding(
+                            get: { variant.id },
+                            set: { instructionsVariantId = $0 }
+                        )
+                    ) {
+                        ForEach(variants) { option in
+                            Text(store.distinctName(of: option, among: variants)).tag(option.id)
+                        }
+                    }
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(instructionsOrigin(of: variant, hasInstructions: instructions != nil))
+                        .font(.caption)
+                        .foregroundStyle(.secondaryText)
+                    if let instructions {
+                        ExerciseInstructionsView(instructions: instructions)
+                    }
+                }
+                NavigationLink {
+                    VariantEditorView(exerciseId: exerciseId, existingVariant: variant)
+                } label: {
+                    Text(String(appLocalized: "Change instructions for this variant"))
+                        .foregroundStyle(.tint)
+                }
+            }
+        }
+    }
+
+    private func instructionsOrigin(of variant: Variant, hasInstructions: Bool) -> String {
+        guard hasInstructions else {
+            return String(appLocalized: "No instructions for this variant yet.")
+        }
+        return variant.setup != nil || variant.execution != nil
+            ? String(appLocalized: "Your own instructions")
+            : String(appLocalized: "Default instructions")
+    }
+
     private func variantRow(_ variant: Variant) -> some View {
         let unit = store.weightUnit(for: variant)
         return VStack(alignment: .leading, spacing: 4) {
@@ -153,7 +181,7 @@ struct ExerciseDetailView: View {
                 Text("·")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
-                Text(availabilitySummary(variant))
+                Text(store.availabilitySummary(of: variant))
                     .font(.caption)
                     .foregroundStyle(.secondaryText)
             }
@@ -175,18 +203,5 @@ struct ExerciseDetailView: View {
             }
         }
         .padding(.vertical, 2)
-    }
-
-    private func availabilitySummary(_ variant: Variant) -> String {
-        if variant.gymAvailability == .allGyms {
-            return String(appLocalized: "All gyms")
-        }
-        let names = store.snapshot.gyms
-            .filter { variant.gymIds.contains($0.id) }
-            .map(\.name)
-        if names.isEmpty {
-            return String(appLocalized: "No gym assigned")
-        }
-        return names.joined(separator: ", ")
     }
 }

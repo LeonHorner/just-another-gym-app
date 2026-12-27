@@ -255,6 +255,25 @@ final class GymStore {
         }
     }
 
+    /// Names of the gyms with `variant`.
+    func availabilitySummary(of variant: Variant) -> String {
+        if variant.gymAvailability == .allGyms {
+            return String(appLocalized: "All gyms")
+        }
+        let names = snapshot.gyms.filter { variant.gymIds.contains($0.id) }.map(\.name)
+        return names.isEmpty
+            ? String(appLocalized: "No gym assigned") : names.joined(separator: ", ")
+    }
+
+    /// Localized equipment of `variant`, with its gyms if another one of `variants` has the same.
+    func distinctName(of variant: Variant, among variants: [Variant]) -> String {
+        let equipment = AppFormatting.localizedEquipment(variant.equipment)
+        let isAmbiguous = variants.contains {
+            $0.id != variant.id && $0.equipment == variant.equipment
+        }
+        return isAmbiguous ? "\(equipment) (\(availabilitySummary(of: variant)))" : equipment
+    }
+
     /// Localized equipment that tells the variants of an exercise apart, or nil without a variant.
     func variantLabel(id: UUID?) -> String? {
         guard let equipment = snapshot.variants.first(where: { $0.id == id })?.equipment,

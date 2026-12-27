@@ -9,6 +9,7 @@ possibly others later) must satisfy them.
 | [`media-backup.schema.json`](media-backup.schema.json) | Backup with photos and videos: layout of the ZIP archive and its list of media (JSON Schema 2020-12) | Yes; version 1 is a draft until the first release |
 | [`media-backup/`](media-backup) | Example archives that every implementation can read | Yes |
 | [`standard-exercises.json`](standard-exercises.json) | Exercises, variants and instructions that ship with the app. Ids never change; a removed id is never reused | Yes |
+| [`muscle-map.json`](muscle-map.json) | Figure with the muscle groups, drawn by [`tools/muscle-map/draw.py`](../tools/muscle-map/draw.py) | Yes |
 | [`progression/cases.json`](progression/cases.json) | Weight suggestion test cases | Yes |
 | [`plates/cases.json`](plates/cases.json) | Plate calculator test cases | Yes |
 
