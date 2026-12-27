@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +53,7 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.MuscleCatalog
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
+import at.leonhorner.justanothergymapp.ui.components.GymFilterChip
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionTitle
@@ -319,7 +319,7 @@ fun ExerciseDetailSheet(
                     ) {
                         muscles.forEach { muscle ->
                             val selected = muscle in primaryMuscles
-                            FilterChip(
+                            GymFilterChip(
                                 selected = selected,
                                 onClick = {
                                     primaryMuscles =
@@ -344,7 +344,7 @@ fun ExerciseDetailSheet(
                             .filter { it !in primaryMuscles }
                             .forEach { muscle ->
                                 val selected = muscle in secondaryMuscles
-                                FilterChip(
+                                GymFilterChip(
                                     selected = selected,
                                     onClick = {
                                         secondaryMuscles =

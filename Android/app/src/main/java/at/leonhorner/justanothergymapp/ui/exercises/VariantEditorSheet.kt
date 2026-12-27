@@ -31,11 +31,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -53,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -80,7 +79,9 @@ import at.leonhorner.justanothergymapp.data.AttachmentDraft
 import at.leonhorner.justanothergymapp.data.EquipmentCatalog
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.WeightIncrementForm
+import at.leonhorner.justanothergymapp.ui.components.GymFilterChip
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import java.util.UUID
@@ -100,6 +101,7 @@ fun VariantEditorSheet(
 ) {
     val state by store.state.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val isGerman = AppFormatting.isGermanLocale()
 
     var name by remember { mutableStateOf(existingVariant?.name.orEmpty()) }
@@ -374,7 +376,7 @@ fun VariantEditorSheet(
                         options = listOf(GymAvailability.allGyms, GymAvailability.selectedGyms),
                         selected = availability,
                         labelFor = {
-                            context.getString(
+                            resources.getString(
                                 if (it == GymAvailability.allGyms) R.string.variants_all_gyms
                                 else R.string.variants_selected_gyms
                             )
@@ -431,7 +433,7 @@ fun VariantEditorSheet(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         WeightKind.entries.forEach { kind ->
-                            FilterChip(
+                            GymFilterChip(
                                 selected = weightKind == kind,
                                 onClick = { weightKind = kind },
                                 label = { Text(AppFormatting.weightKindLabel(kind, isGerman)) },
@@ -522,7 +524,7 @@ fun VariantEditorSheet(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(10.dp))
-                    OutlinedButton(
+                    GymOutlinedButton(
                         onClick = {
                             mediaPicker.launch(
                                 PickVisualMediaRequest(
@@ -585,7 +587,7 @@ private fun TemplateCard(
     val chosen = templates.firstOrNull { it.id == chosenId }
     GymSectionCard(footer = stringResource(R.string.variants_copy_hint)) {
         Box {
-            OutlinedButton(onClick = { isOpen = true }, modifier = Modifier.fillMaxWidth()) {
+            GymOutlinedButton(onClick = { isOpen = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     chosen?.let {
                         stringResource(
@@ -754,7 +756,7 @@ private fun WeightIncrementFields(
                 }
             }
         }
-        OutlinedButton(
+        GymOutlinedButton(
             onClick = {
                 val changed = form.addEntry()
                 onChange(changed)
@@ -778,7 +780,7 @@ private fun EquipmentChips(types: List<String>, selected: String, onSelect: (Str
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         types.forEach { type ->
-            FilterChip(
+            GymFilterChip(
                 selected = selected == type,
                 onClick = { onSelect(type) },
                 leadingIcon =

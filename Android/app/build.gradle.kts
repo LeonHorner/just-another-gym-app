@@ -14,7 +14,7 @@ val releaseKeystore = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orN
 
 android {
     namespace = "at.leonhorner.justanothergymapp"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         applicationId = "at.leonhorner.justanothergymapp"
@@ -115,7 +115,7 @@ dependencies {
 
     implementation(project(":core"))
 
-    implementation(platform("androidx.compose:compose-bom:2025.08.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
@@ -142,7 +142,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testRuntimeOnly("org.junit.vintage:junit-vintage-engine:6.1.3")
     testImplementation("org.robolectric:robolectric:4.18.1")
-    testImplementation(platform("androidx.compose:compose-bom:2025.08.00"))
+    testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

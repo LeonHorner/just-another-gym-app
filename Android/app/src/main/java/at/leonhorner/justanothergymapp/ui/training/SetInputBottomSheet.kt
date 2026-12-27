@@ -16,12 +16,10 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +56,8 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.training.ActiveSetRow
 import at.leonhorner.justanothergymapp.training.SetInputProblem
 import at.leonhorner.justanothergymapp.training.SetInputRules
+import at.leonhorner.justanothergymapp.ui.components.GymFilterChip
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 
 /**
@@ -195,7 +195,7 @@ fun SetInputBottomSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedButton(
+                    GymOutlinedButton(
                         onClick = { moveWeight(isUp = false) },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.height(52.dp),
@@ -219,7 +219,7 @@ fun SetInputBottomSheet(
                         modifier = Modifier.weight(1f),
                     )
 
-                    OutlinedButton(
+                    GymOutlinedButton(
                         onClick = { moveWeight(isUp = true) },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.height(52.dp),
@@ -245,7 +245,7 @@ fun SetInputBottomSheet(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         quickWeights.forEach { w ->
-                            FilterChip(
+                            GymFilterChip(
                                 selected =
                                     parsedWeight != null && WeightMath.areEqual(parsedWeight, w),
                                 onClick = {
@@ -287,7 +287,7 @@ fun SetInputBottomSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedButton(
+                GymOutlinedButton(
                     onClick = {
                         val current = repsText.toIntOrNull() ?: 1
                         repsText = (current - 1).coerceAtLeast(0).toString()
@@ -313,7 +313,7 @@ fun SetInputBottomSheet(
                     modifier = Modifier.weight(1f),
                 )
 
-                OutlinedButton(
+                GymOutlinedButton(
                     onClick = {
                         val current = repsText.toIntOrNull() ?: 0
                         repsText = (current + 1).toString()
@@ -331,7 +331,7 @@ fun SetInputBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 SetInputRules.quickReps(row.type, repRange).forEach { reps ->
-                    FilterChip(
+                    GymFilterChip(
                         selected = repsText.toIntOrNull() == reps,
                         onClick = {
                             repsText = reps.toString()

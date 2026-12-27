@@ -25,7 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -114,7 +114,7 @@ fun BodyWeightScreen(store: GymStore, onDismiss: () -> Unit) {
 
 @Composable
 private fun DevelopmentCard(store: GymStore, entries: List<BodyWeightEntry>, unit: WeightUnit) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     var period by remember { mutableStateOf(BodyWeightPeriod.TWELVE_WEEKS) }
     val now = store.now()
     val shown = remember(entries, period, now) { BodyWeightLog.entries(entries, period, now) }
@@ -144,7 +144,7 @@ private fun DevelopmentCard(store: GymStore, entries: List<BodyWeightEntry>, uni
             options = BodyWeightPeriod.entries,
             selected = period,
             labelFor = {
-                context.getString(
+                resources.getString(
                     when (it) {
                         BodyWeightPeriod.FOUR_WEEKS -> R.string.stats_period_4_weeks
                         BodyWeightPeriod.TWELVE_WEEKS -> R.string.stats_period_12_weeks

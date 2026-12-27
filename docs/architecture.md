@@ -414,3 +414,7 @@ Dated entries; newest last. Each states the decision and its rationale.
   optional field `isInactive` of a gym (format version unchanged). `SchemaV10` stores it
   in one independent model per inactive gym, so existing stores migrate with a
   lightweight stage.
+- **2026-12-27 — The app compiles against Android API 37.1.** Compose 1.13 requires
+  it. This only makes newer interfaces available to the code; `targetSdk` stays 35
+  and `minSdk` 29, so the behavior of Android and the supported devices are
+  unchanged.

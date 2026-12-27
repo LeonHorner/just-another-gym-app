@@ -24,10 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,7 +43,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +65,8 @@ import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightCard
 import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.ChartDateAxis
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
+import at.leonhorner.justanothergymapp.ui.components.GymFilterChip
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
@@ -92,7 +92,7 @@ fun StatisticsScreen(
 ) {
     val state by store.state.collectAsState()
     val tracksBodyWeight = LocalTracksBodyWeight.current
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val isGerman = AppFormatting.isGermanLocale()
     val zoneId = remember { ZoneId.systemDefault() }
     val shortDateFormatter = remember {
@@ -183,7 +183,7 @@ fun StatisticsScreen(
     fun variantDisplayName(variant: Variant): String {
         val exName =
             snapshot.exercises.firstOrNull { it.id == variant.exerciseId }?.name
-                ?: context.getString(R.string.stats_exercise_fallback)
+                ?: resources.getString(R.string.stats_exercise_fallback)
         return "$exName · ${AppFormatting.variantName(variant, isGerman)}"
     }
 
@@ -285,11 +285,11 @@ fun StatisticsScreen(
                     selected = period,
                     labelFor = { option ->
                         when (option) {
-                            StatisticsPeriod.week -> context.getString(R.string.stats_period_week)
+                            StatisticsPeriod.week -> resources.getString(R.string.stats_period_week)
                             StatisticsPeriod.fourWeeks ->
-                                context.getString(R.string.stats_period_4_weeks)
+                                resources.getString(R.string.stats_period_4_weeks)
                             StatisticsPeriod.twelveWeeks ->
-                                context.getString(R.string.stats_period_12_weeks)
+                                resources.getString(R.string.stats_period_12_weeks)
                         }
                     },
                     onSelect = { period = it },
@@ -369,7 +369,7 @@ fun StatisticsScreen(
                                 fontWeight = FontWeight.SemiBold
                             ),
                     )
-                    FilterChip(
+                    GymFilterChip(
                         selected = showDataTable,
                         onClick = { showDataTable = !showDataTable },
                         label = { Text(stringResource(R.string.stats_table_toggle)) },
@@ -378,7 +378,7 @@ fun StatisticsScreen(
 
                 if (activeVariant != null) {
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
+                    GymOutlinedButton(
                         onClick = { showVariantPicker = true },
                         modifier = Modifier.fillMaxWidth(),
                         // Less than the default, so that long exercise names fit with large fonts.
@@ -398,9 +398,9 @@ fun StatisticsScreen(
                         labelFor = { m ->
                             when (m) {
                                 ProgressMetric.ESTIMATED_1RM ->
-                                    context.getString(R.string.stats_metric_1rm)
+                                    resources.getString(R.string.stats_metric_1rm)
                                 ProgressMetric.TOP_SET_WEIGHT ->
-                                    context.getString(R.string.stats_metric_top_set)
+                                    resources.getString(R.string.stats_metric_top_set)
                             }
                         },
                         onSelect = {

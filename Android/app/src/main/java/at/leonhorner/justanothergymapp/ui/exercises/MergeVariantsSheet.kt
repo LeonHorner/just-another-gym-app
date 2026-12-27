@@ -16,7 +16,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +43,7 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import java.util.UUID
 
@@ -209,7 +209,7 @@ private fun KeptVariantMenu(
 ) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { isOpen = true }, modifier = Modifier.fillMaxWidth()) {
+        GymOutlinedButton(onClick = { isOpen = true }, modifier = Modifier.fillMaxWidth()) {
             Text(
                 stringResource(
                     R.string.merge_values_of,

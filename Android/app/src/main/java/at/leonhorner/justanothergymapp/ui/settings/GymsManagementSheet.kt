@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +52,7 @@ import at.leonhorner.justanothergymapp.core.model.removingPlateSet
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
+import at.leonhorner.justanothergymapp.ui.components.GymFilterChip
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
@@ -417,7 +417,7 @@ private fun PlateSetsCard(store: GymStore, gym: Gym, unit: WeightUnit) {
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     gym.plateSets.forEach { plateSet ->
-                        FilterChip(
+                        GymFilterChip(
                             selected = gym.defaultPlateSet?.id == plateSet.id,
                             onClick = {
                                 store.updateGym(gym.id) { it.copy(defaultPlateSetId = plateSet.id) }

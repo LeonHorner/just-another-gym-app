@@ -33,12 +33,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,8 +48,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -68,7 +66,9 @@ import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.PlanDraft
 import at.leonhorner.justanothergymapp.ui.components.ExercisePickerSheet
+import at.leonhorner.justanothergymapp.ui.components.GymFilterChip
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.UndoBanner
@@ -90,9 +90,9 @@ fun PlanEditorSheet(
     onDismiss: () -> Unit,
 ) {
     val state by store.state.collectAsState()
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val initial = remember {
-        PlanDraft.of(existingPlan, context.getString(R.string.plans_day_header, 1))
+        PlanDraft.of(existingPlan, resources.getString(R.string.plans_day_header, 1))
     }
     var draft by remember { mutableStateOf(initial) }
     var removal by remember { mutableStateOf<PlanRemoval?>(null) }
@@ -108,11 +108,11 @@ fun PlanEditorSheet(
             draft.toVersion(
                 createdAt = store.now(),
                 reasonFallback =
-                    context.getString(
+                    resources.getString(
                         if (existingPlan == null) R.string.plans_reason_initial
                         else R.string.plans_reason_edited
                     ),
-                dayFallback = { context.getString(R.string.plans_day_header, it + 1) },
+                dayFallback = { resources.getString(R.string.plans_day_header, it + 1) },
             )
         if (existingPlan == null) {
             val created = store.createPlan(draft.name.trim(), version, draft.durationCycles)
@@ -265,7 +265,7 @@ fun PlanEditorSheet(
                     }
 
                     Spacer(Modifier.height(10.dp))
-                    OutlinedButton(
+                    GymOutlinedButton(
                         onClick = { pickExerciseForDayIndex = dayIndex },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -279,7 +279,8 @@ fun PlanEditorSheet(
             item {
                 Button(
                     onClick = {
-                        val name = context.getString(R.string.plans_day_header, draft.days.size + 1)
+                        val name =
+                            resources.getString(R.string.plans_day_header, draft.days.size + 1)
                         draft = draft.copy(days = draft.days + PlanDraft.Day(name = name))
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -333,7 +334,7 @@ private fun DurationSelector(cycles: Int?, onSelect: (Int?) -> Unit) {
         }
         Spacer(Modifier.width(8.dp))
         Box {
-            OutlinedButton(onClick = { expanded = true }) { Text(label(cycles)) }
+            GymOutlinedButton(onClick = { expanded = true }) { Text(label(cycles)) }
             // Opens with the current duration in view, one row below the top edge.
             val rowHeight = with(LocalDensity.current) { 48.dp.roundToPx() }
             val scrollState =
@@ -420,7 +421,7 @@ private fun PlanExerciseFields(
 
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         RepRange.presets.forEach { preset ->
-            FilterChip(
+            GymFilterChip(
                 selected = exercise.repRange == preset,
                 onClick = {
                     onChange(

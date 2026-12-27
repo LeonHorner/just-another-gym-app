@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -34,6 +34,7 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.BackupSharing
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 
 /**
  * Shown instead of the app while the stored data cannot be read. The data stays untouched: the user
@@ -42,6 +43,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
 @Composable
 fun DataRecoveryScreen(store: GymStore, failure: String) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var showStartEmptyDialog by rememberSaveable { mutableStateOf(false) }
     var problem by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -59,7 +61,7 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
                         output.use { target -> data.inputStream().use { it.copyTo(target) } }
                     }
                         .exceptionOrNull()
-                        ?.let { it.message ?: context.getString(R.string.recovery_copy_failed) }
+                        ?.let { it.message ?: resources.getString(R.string.recovery_copy_failed) }
             }
         }
 
@@ -94,7 +96,7 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
             ) {
                 Text(stringResource(R.string.recovery_save_copy))
             }
-            OutlinedButton(
+            GymOutlinedButton(
                 onClick = {
                     problem =
                         runCatching {
@@ -105,18 +107,20 @@ fun DataRecoveryScreen(store: GymStore, failure: String) {
                             )
                         }
                             .exceptionOrNull()
-                            ?.let { it.message ?: context.getString(R.string.recovery_copy_failed) }
+                            ?.let {
+                                it.message ?: resources.getString(R.string.recovery_copy_failed)
+                            }
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.recovery_share_copy))
             }
-            OutlinedButton(
+            GymOutlinedButton(
                 onClick = {
                     store.reload()
                     // After a successful load the app replaces this screen.
                     problem =
-                        context.getString(R.string.recovery_still_unreadable).takeIf {
+                        resources.getString(R.string.recovery_still_unreadable).takeIf {
                             store.state.value.loadFailure != null
                         }
                 },

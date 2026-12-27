@@ -17,11 +17,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,7 +54,9 @@ import at.leonhorner.justanothergymapp.training.SessionEditing
 import at.leonhorner.justanothergymapp.training.trainingDayName
 import at.leonhorner.justanothergymapp.ui.components.DiscardChangesDialog
 import at.leonhorner.justanothergymapp.ui.components.GymConfirmDialog
+import at.leonhorner.justanothergymapp.ui.components.GymFilterChip
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.VariantPickerSheet
 import java.time.ZoneId
@@ -322,7 +322,7 @@ private fun EditableExercise(
                 ) {
                     val isWarmUp = set.type == SetType.warmUp
                     val shownWeight = remember { set.weight }
-                    FilterChip(
+                    GymFilterChip(
                         selected = isWarmUp,
                         onClick = {
                             changeSet(
@@ -373,7 +373,7 @@ private fun EditableExercise(
                 }
             }
         }
-        OutlinedButton(
+        GymOutlinedButton(
             onClick = {
                 val last = entry.sets.lastOrNull()
                 onChange(

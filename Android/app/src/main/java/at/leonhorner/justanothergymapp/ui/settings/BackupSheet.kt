@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -46,6 +46,7 @@ import at.leonhorner.justanothergymapp.data.MediaBackupArchive
 import at.leonhorner.justanothergymapp.data.MediaBackupOptions
 import at.leonhorner.justanothergymapp.data.MediaConverter
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
+import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import java.io.File
@@ -66,6 +67,7 @@ private enum class BackupContent(val label: Int, val mimeType: String) {
 @Composable
 fun BackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val media = remember { store.storedMediaFiles }
     var content by remember { mutableStateOf(BackupContent.DATA) }
@@ -120,7 +122,7 @@ fun BackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: () -> U
             GymSegmentedSelector(
                 options = BackupContent.entries,
                 selected = content,
-                labelFor = { context.getString(it.label) },
+                labelFor = { resources.getString(it.label) },
                 onSelect = {
                     if (!isCreating && it != content) {
                         content = it
@@ -235,7 +237,7 @@ fun BackupSheet(store: GymStore, preferences: AppPreferences, onDismiss: () -> U
                 ) {
                     Text(stringResource(R.string.media_backup_save))
                 }
-                OutlinedButton(
+                GymOutlinedButton(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         runCatching {
