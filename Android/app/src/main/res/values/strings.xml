@@ -137,6 +137,7 @@
     <string name="exercises_muscles">Muscles</string>
     <string name="muscles_front">Front view</string>
     <string name="muscles_back">Back view</string>
+    <string name="exercises_trained_muscles">Trained muscles</string>
     <string name="exercises_variant">Variant</string>
     <string name="exercises_history">History</string>
     <string name="exercises_history_empty">No workouts with this exercise yet. After the first one, all your sets appear here.</string>

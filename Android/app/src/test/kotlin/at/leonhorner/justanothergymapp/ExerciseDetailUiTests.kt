@@ -13,20 +13,24 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.MuscleMap
+import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.SessionExercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
 import at.leonhorner.justanothergymapp.data.MuscleCatalog
+import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
 import at.leonhorner.justanothergymapp.ui.components.FullScreenHost
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseDetailSheet
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseHistorySheet
 import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
 import at.leonhorner.justanothergymapp.ui.theme.JustAnotherGymAppTheme
+import at.leonhorner.justanothergymapp.ui.training.ActiveExerciseDetailSheet
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -140,6 +144,26 @@ class ExerciseDetailUiTests {
 
         add.performClick()
         compose.onNodeWithText("New equipment type").assertExists()
+    }
+
+    @Test
+    fun theWorkoutShowsTheTrainedMusclesBetweenInstructionsAndHistory() {
+        val machine = variant("Machine", setup = "Seat 4")
+        workout(machine, 1, 80.0, 10)
+        val item =
+            ActiveExerciseItem(
+                exerciseId = exercise.id,
+                variantId = machine.id,
+                repRange = RepRange(8, 12),
+                plannedSets = 1,
+                restSeconds = 90,
+                sets = emptyList(),
+            )
+        show { ActiveExerciseDetailSheet(exercise, machine, item, WeightUnit.kg, store) {} }
+
+        val muscles = compose.onNodeWithText("Trained muscles").getBoundsInRoot().top
+        assertTrue(compose.onNodeWithText("Seat 4").getBoundsInRoot().top < muscles)
+        assertTrue(compose.onNodeWithText("80 kg × 10").getBoundsInRoot().top > muscles)
     }
 
     @Test

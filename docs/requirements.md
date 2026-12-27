@@ -198,8 +198,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   last session of this variant on the same training day (see
   [weight suggestions](#weight-suggestions)) in a tabular set list.
 - The exercise details of the workout start with what is needed at the machine:
-  machine settings and instructions. The history of the variant and the trained
-  muscles follow.
+  machine settings and instructions. The trained muscles come next, with the
+  names beside the figure, and the history of the variant follows.
 - Tapping the machine settings edits them without leaving the workout; they are
   saved in the variant. While a variant has none, a row offers to add them,
   except for equipment with nothing to adjust: barbell, dumbbell, kettlebell,
@@ -398,7 +398,7 @@ them:
   under the same or another common name is not added again.
 - The exercise details show the trained muscles on a figure from the front and
   the back. Primary and secondary muscles have different colors, and their names
-  are listed below.
+  are listed with it.
 - The exercise details and the active workout list the last three workouts with
   the exercise or variant and open all of them, grouped by month. Each entry
   names the training day, date, all working sets, variant and gym and opens the

@@ -27,7 +27,16 @@ struct ExerciseDetailView: View {
                         || !exercise.description.isEmpty
                     {
                         Section(String(appLocalized: "Muscles")) {
-                            TrainedMusclesView(exercise: exercise)
+                            if !exercise.primaryMuscles.isEmpty
+                                || !exercise.secondaryMuscles.isEmpty
+                            {
+                                TrainedMusclesView(exercise: exercise)
+                            }
+                            if !exercise.description.isEmpty {
+                                Text(exercise.description)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondaryText)
+                            }
                         }
                     }
 

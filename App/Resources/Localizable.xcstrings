@@ -3299,22 +3299,6 @@
         }
       }
     },
-    "Exercise details": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Übungsdetails"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exercise details"
-          }
-        }
-      }
-    },
     "Exercise name": {
       "localizations": {
         "de": {
@@ -4456,22 +4440,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch keine Übungen"
-          }
-        }
-      }
-    },
-    "No extra notes recorded for this exercise.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine weiteren Hinweise zu dieser Übung hinterlegt."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No extra notes recorded for this exercise."
           }
         }
       }
@@ -6506,6 +6474,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Training"
+          }
+        }
+      }
+    },
+    "Trained muscles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beanspruchte Muskeln"
           }
         }
       }

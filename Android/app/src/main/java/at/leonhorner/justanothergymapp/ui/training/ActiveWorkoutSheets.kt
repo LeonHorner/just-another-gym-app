@@ -165,6 +165,17 @@ fun ActiveExerciseDetailSheet(
                     }
                 }
             }
+            if (exercise.primaryMuscles.isNotEmpty() || exercise.secondaryMuscles.isNotEmpty()) {
+                item {
+                    GymSectionCard(header = stringResource(R.string.exercises_trained_muscles)) {
+                        TrainedMuscles(
+                            exercise.primaryMuscles,
+                            exercise.secondaryMuscles,
+                            isCompact = true,
+                        )
+                    }
+                }
+            }
             if (item.note.isNotBlank()) {
                 item {
                     GymSectionCard(header = stringResource(R.string.plans_note)) {
@@ -174,13 +185,6 @@ fun ActiveExerciseDetailSheet(
             }
             if (variant != null && hasHistory) {
                 item { ExerciseHistoryCard(store, exercise.id, listOf(variant)) }
-            }
-            if (exercise.primaryMuscles.isNotEmpty() || exercise.secondaryMuscles.isNotEmpty()) {
-                item {
-                    GymSectionCard(header = stringResource(R.string.exercises_muscles)) {
-                        TrainedMuscles(exercise.primaryMuscles, exercise.secondaryMuscles)
-                    }
-                }
             }
             if (exercise.description.isNotBlank()) {
                 item {

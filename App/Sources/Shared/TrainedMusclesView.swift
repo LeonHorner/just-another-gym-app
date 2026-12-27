@@ -1,23 +1,31 @@
 import GymCore
 import SwiftUI
 
-/// The trained muscles on a figure from both sides, with their names and the description below.
+/// The trained muscles on a figure from both sides, with their names below or, if compact, beside it.
 struct TrainedMusclesView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let exercise: Exercise
+    var isCompact = false
 
     var body: some View {
-        if !exercise.primaryMuscles.isEmpty || !exercise.secondaryMuscles.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                if let map = MuscleMap.bundled {
-                    HStack(spacing: 8) {
-                        figure(.front, title: String(appLocalized: "Front view"), map: map)
-                        figure(.back, title: String(appLocalized: "Back view"), map: map)
-                    }
-                    .frame(maxWidth: .infinity)
-                    // The names below say the same.
-                    .accessibilityHidden(true)
+        // Large text needs the whole width.
+        let isBeside = isCompact && !dynamicTypeSize.isAccessibilitySize
+        let layout =
+            isBeside
+            ? AnyLayout(HStackLayout(spacing: 16))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+        layout {
+            if let map = MuscleMap.bundled {
+                HStack(spacing: 8) {
+                    figure(.front, title: String(appLocalized: "Front view"), map: map)
+                    figure(.back, title: String(appLocalized: "Back view"), map: map)
                 }
+                .frame(maxWidth: isBeside ? 180 : .infinity)
+                // The names below say the same.
+                .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 10) {
                 names(
                     String(appLocalized: "Primary muscles"),
                     muscles: exercise.primaryMuscles,
@@ -29,13 +37,8 @@ struct TrainedMusclesView: View {
                     color: AppTheme.secondaryMuscle(for: colorScheme)
                 )
             }
-            .padding(.vertical, 4)
         }
-        if !exercise.description.isEmpty {
-            Text(exercise.description)
-                .font(.subheadline)
-                .foregroundStyle(.secondaryText)
-        }
+        .padding(.vertical, 4)
     }
 
     private func figure(_ side: MuscleOutlines.Side, title: String, map: MuscleMap) -> some View {

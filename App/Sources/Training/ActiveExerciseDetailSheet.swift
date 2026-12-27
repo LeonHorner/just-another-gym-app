@@ -54,6 +54,11 @@ struct ActiveExerciseDetailSheet: View {
                             }
                         }
 
+                        if !exercise.primaryMuscles.isEmpty || !exercise.secondaryMuscles.isEmpty {
+                            Section(String(appLocalized: "Trained muscles")) {
+                                TrainedMusclesView(exercise: exercise, isCompact: true)
+                            }
+                        }
                         targetSection(item: item)
                         switchVariantSection(item: item, exercise: exercise)
                         sessionNoteSection(exerciseIndex: exerciseIndex)
@@ -61,7 +66,13 @@ struct ActiveExerciseDetailSheet: View {
                         if let variant = activeVariant {
                             ExerciseHistorySection(exerciseId: exercise.id, variants: [variant])
                         }
-                        exerciseInfoSection(exercise: exercise)
+                        if !exercise.description.isEmpty {
+                            Section(String(appLocalized: "Description")) {
+                                Text(exercise.description)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondaryText)
+                            }
+                        }
                     }
                     .dismissibleKeyboard()
                     .navigationTitle(exercise.name)
@@ -374,19 +385,6 @@ struct ActiveExerciseDetailSheet: View {
         .onDisappear {
             otherGymVariant.map(switchVariant(to:))
             otherGymVariant = nil
-        }
-    }
-
-    private func exerciseInfoSection(exercise: Exercise) -> some View {
-        Section(String(appLocalized: "Exercise details")) {
-            TrainedMusclesView(exercise: exercise)
-            if exercise.primaryMuscles.isEmpty && exercise.secondaryMuscles.isEmpty
-                && exercise.description.isEmpty
-            {
-                Text(String(appLocalized: "No extra notes recorded for this exercise."))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondaryText)
-            }
         }
     }
 

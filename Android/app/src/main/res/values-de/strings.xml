@@ -137,6 +137,7 @@
     <string name="exercises_muscles">Muskeln</string>
     <string name="muscles_front">Vorne</string>
     <string name="muscles_back">Hinten</string>
+    <string name="exercises_trained_muscles">Beanspruchte Muskeln</string>
     <string name="exercises_variant">Variante</string>
     <string name="exercises_history">Verlauf</string>
     <string name="exercises_history_empty">Noch kein Training mit dieser Übung. Nach dem ersten siehst du hier alle deine Sätze.</string>
