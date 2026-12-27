@@ -3,7 +3,7 @@ buildscript {
     // Remove an entry once the plugin itself requires at least this version.
     dependencies {
         constraints {
-            classpath("com.google.guava:guava:33.8.0-android")
+            classpath("com.google.guava:guava:33.8.0-jre")
             classpath("org.apache.commons:commons-lang3:3.22.0")
             classpath("org.bitbucket.b_c:jose4j:0.9.7")
             classpath("org.bouncycastle:bcpkix-jdk18on:1.87")
