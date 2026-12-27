@@ -173,7 +173,7 @@ class GymVariantsUiTests {
 
         compose.onNode(isToggleable() and hasText("North", substring = true)).performClick()
         compose.onNode(isToggleable() and hasText("South", substring = true)).performClick()
-        compose.onNodeWithText("South, North · 2 workouts").assertExists()
+        compose.onNodeWithText("North, South · 2 workouts").assertExists()
         compose.onNodeWithText("Combine").performClick()
         compose.onNode(hasText("Combine") and hasAnyAncestor(isDialog())).performClick()
 
