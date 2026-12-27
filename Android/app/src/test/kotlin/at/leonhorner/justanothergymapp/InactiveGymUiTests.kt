@@ -79,7 +79,7 @@ class InactiveGymUiTests {
 
         compose.onNodeWithText("South").performClick()
 
-        compose.onNodeWithText("No gym").assertExists()
+        compose.onNodeWithText("No gym selected").assertExists()
         compose.onNodeWithText("North").assertDoesNotExist()
     }
 }
