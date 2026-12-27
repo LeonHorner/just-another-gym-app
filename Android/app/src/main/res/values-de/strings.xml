@@ -29,9 +29,7 @@
     <string name="common_close">Schließen</string>
     <string name="common_copied">Kopiert</string>
     <string name="common_copy">Kopieren</string>
-    <string name="common_collapse">Einklappen</string>
     <string name="common_decrease">Verringern: %1$s</string>
-    <string name="common_expand">Ausklappen</string>
     <string name="common_delete">Löschen</string>
     <string name="common_edit">Bearbeiten</string>
     <string name="common_error_title">Etwas ist schiefgelaufen</string>
@@ -136,6 +134,22 @@
     <string name="exercises_empty_title">Noch keine Übungen</string>
     <string name="exercises_execution">Ausführung</string>
     <string name="exercises_instructions">Anleitung</string>
+    <string name="exercises_muscles">Muskeln</string>
+    <string name="muscles_front">Vorne</string>
+    <string name="muscles_back">Hinten</string>
+    <string name="exercises_trained_muscles">Beanspruchte Muskeln</string>
+    <string name="exercises_variant">Variante</string>
+    <string name="exercises_history">Verlauf</string>
+    <string name="exercises_history_empty">Noch kein Training mit dieser Übung. Nach dem ersten siehst du hier alle deine Sätze.</string>
+    <string name="exercises_history_show_all">Alle %1$d Trainings anzeigen</string>
+    <string name="exercises_history_all_variants">Alle Varianten</string>
+    <string name="exercises_history_best">Bestwert</string>
+    <string name="exercises_history_best_date">Bestwert am %1$s</string>
+    <string name="exercises_history_best_hint">Jede Variante hat ihren eigenen Bestwert, weil Gewichte verschiedener Geräte nicht vergleichbar sind.</string>
+    <string name="exercises_instructions_own">Deine eigene Anleitung</string>
+    <string name="exercises_instructions_default">Standardanleitung</string>
+    <string name="exercises_instructions_none">Für diese Variante gibt es noch keine Anleitung.</string>
+    <string name="exercises_instructions_edit">Anleitung für diese Variante ändern</string>
     <string name="exercises_name_label">Übungsname</string>
     <string name="exercises_new">Neue Übung</string>
     <string name="exercises_primary_muscles">Hauptmuskeln</string>
@@ -146,7 +160,24 @@
     <string name="exercise_no_details_subtitle">Ergänze unter Übungen eine Beschreibung, Muskeln oder Geräteeinstellungen. Deine letzten Sätze erscheinen hier nach dem ersten Training.</string>
     <string name="exercises_variants_header">Übungsvarianten</string>
 
+    <string name="merge_action">Zusammenlegen</string>
+    <string name="merge_confirm_message">Alle Sätze bleiben erhalten. Das lässt sich nicht rückgängig machen. Erstell vorher in den Einstellungen ein Backup, wenn du zurück können willst.</string>
+    <string name="merge_confirm_title">Diese Geräte zusammenlegen?</string>
+    <string name="merge_hint">Leg nur wirklich gleiche Maschinen zusammen, denn ihre Gewichte werden danach verglichen.</string>
+    <string name="merge_open">Doppelte Geräte zusammenlegen</string>
+    <string name="merge_question">Welche sind dasselbe Gerät?</string>
+    <string name="merge_result">Danach</string>
+    <string name="merge_select_more">Wähle mindestens zwei Geräte mit derselben Gewichtsart.</string>
+    <string name="merge_title">Geräte zusammenlegen</string>
+    <string name="merge_values_of">Gewichte und Einstellungen von %1$s</string>
+    <string name="merge_workout_running">Beende oder verwirf das laufende Training, bevor du Geräte zusammenlegst.</string>
+
     <string name="variants_add">Variante hinzufügen</string>
+    <string name="variants_name_label">Name (optional)</string>
+    <string name="variants_name_placeholder">z. B. Marke oder Standort</string>
+    <string name="variants_copy_from">Werte übernehmen von …</string>
+    <string name="variants_copied_from">Werte übernommen von %1$s</string>
+    <string name="variants_copy_hint">Übernimmt Gerätetyp und Gewichte. Steht dieselbe Maschine in einem anderen Gym? Dann ergänze das Gym bei der vorhandenen Variante, damit beide einen Verlauf haben.</string>
     <string name="variants_all_gyms">Alle Gyms</string>
     <string name="variants_attach_photo">Foto anhängen</string>
     <string name="variants_availability_header">Gym-Verfügbarkeit</string>
@@ -156,6 +187,7 @@
     <string name="variants_delete_title">„%1$s“ löschen?</string>
     <string name="variants_edit">Variante bearbeiten</string>
     <string name="variants_equipment_add">Eigenen Gerätetyp hinzufügen</string>
+    <string name="variants_equipment_custom">Eigene Typen</string>
     <string name="variants_equipment_header">Gerät</string>
     <string name="variants_equipment_label">z. B. Landmine</string>
     <string name="variants_equipment_new_hint">Du kannst ihn auch für andere Varianten auswählen.</string>
@@ -255,12 +287,16 @@
     <string name="gyms_weight_unit_hint">In diesem Gym werden Gewichte in dieser Einheit angezeigt und eingegeben. Beim Wechsel wird umgerechnet, deine Einträge bleiben gleich.</string>
 
     <string name="gyms_add">Gym hinzufügen</string>
-    <string name="gyms_adopt">Hinzufügen</string>
-    <string name="gyms_adoptable_variants">Weitere Varianten (für dieses Gym übernehmen)</string>
     <string name="gyms_assigned_variants">Hier verfügbar</string>
+    <string name="gyms_choose_machines">Geräte auswählen</string>
+    <string name="gyms_known_machines">Deine Geräte</string>
+    <string name="gyms_library_machines">Weitere aus der Bibliothek</string>
+    <string name="gyms_also_at">Auch in: %1$s</string>
     <string name="gyms_delete_message">Varianten bleiben erhalten und verlieren nur diese Gym-Zuordnung.</string>
     <string name="gyms_delete_title">„%1$s“ löschen?</string>
     <string name="gyms_empty_hint">Noch keine Gyms. Du kannst jetzt eines anlegen oder ohne Gym trainieren.</string>
+    <string name="gyms_inactive">Inaktiv</string>
+    <string name="gyms_inactive_hint">Ein inaktives Gym wird vor dem Training nicht angeboten. Seine Trainings, der Verlauf und die Geräte bleiben.</string>
     <string name="gyms_name_label">Gym-Name</string>
     <string name="gyms_no_assigned">Noch keine Varianten zugeordnet.</string>
     <string name="gyms_remove">Entfernen</string>
@@ -390,7 +426,6 @@
     <string name="workout_overview_title">Übungsübersicht</string>
     <string name="workout_prev">Vorher</string>
     <string name="workout_previous_set_first">Vorherigen Satz zuerst abhaken</string>
-    <string name="workout_recent_history">Letzte Trainings</string>
     <string name="workout_remove_exercise">Übung entfernen</string>
     <string name="workout_replace_message">Es läuft bereits ein Training (%1$s). Möchtest du es fortsetzen oder verwerfen und ein neues starten?</string>
     <string name="workout_replace_title">Training bereits aktiv</string>

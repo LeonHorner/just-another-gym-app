@@ -209,7 +209,7 @@ fun HomeScreen(
                             nextDay != null
                     GymPicker(
                         selectedName = selectedGym?.name,
-                        gyms = state.snapshot.gyms,
+                        gyms = state.snapshot.activeGyms,
                         onSelect = { store.setLastSelectedGym(it) },
                         onAdd = { showNewGymDialog = true },
                     )

@@ -14,18 +14,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
@@ -68,6 +71,8 @@ fun GymsManagementSheet(
     var renameText by remember { mutableStateOf("") }
     var deletingGym by remember { mutableStateOf<Gym?>(null) }
     var detailGym by remember { mutableStateOf<Gym?>(null) }
+    // Gym that was just added and whose machines are chosen next.
+    var newGym by remember { mutableStateOf<Gym?>(null) }
 
     GymFullScreenSheet(
         title = stringResource(R.string.settings_gyms),
@@ -125,6 +130,9 @@ fun GymsManagementSheet(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        if (gym.isInactive) {
+                            GymTagPill(text = stringResource(R.string.gyms_inactive))
+                        }
                         IconButton(
                             onClick = {
                                 renamingGym = gym
@@ -169,7 +177,7 @@ fun GymsManagementSheet(
                 Button(
                     enabled = newGymName.trim().isNotEmpty(),
                     onClick = {
-                        store.addGym(newGymName.trim())
+                        newGym = store.addGym(newGymName.trim())
                         showAddDialog = false
                         newGymName = ""
                     },
@@ -236,6 +244,8 @@ fun GymsManagementSheet(
         )
     }
 
+    newGym?.let { GymVariantsSheet(store, it, onDismiss = { newGym = null }) }
+
     detailGym?.let { gym ->
         val freshGym = state.snapshot.gyms.firstOrNull { it.id == gym.id }
         if (freshGym != null) {
@@ -256,7 +266,7 @@ private fun GymDetailSheet(
     val state by store.state.collectAsState()
     val exerciseNameById = state.snapshot.exercises.associate { it.id to it.name }
     val available = state.snapshot.variants.filter { it.isAvailable(gym.id) }
-    val adoptable = state.snapshot.variants.filter { !it.isAvailable(gym.id) }
+    var showsMachines by remember { mutableStateOf(false) }
 
     GymFullScreenSheet(
         title = gym.name,
@@ -267,6 +277,24 @@ private fun GymDetailSheet(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item {
+                GymSectionCard(footer = stringResource(R.string.gyms_inactive_hint)) {
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .toggleable(
+                                    value = gym.isInactive,
+                                    role = Role.Switch,
+                                    onValueChange = { store.setGymInactive(gym.id, it) },
+                                ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.gyms_inactive), modifier = Modifier.weight(1f))
+                        Switch(checked = gym.isInactive, onCheckedChange = null)
+                    }
+                }
+            }
+
             item {
                 val defaultLabel =
                     stringResource(R.string.gyms_weight_unit_default, state.weightUnit.rawValue)
@@ -308,11 +336,7 @@ private fun GymDetailSheet(
                                         fontWeight = FontWeight.Medium,
                                     )
                                     Text(
-                                        text =
-                                            AppFormatting.localizedEquipment(
-                                                variant.equipment,
-                                                isGerman,
-                                            ),
+                                        text = AppFormatting.variantDescription(variant, isGerman),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -329,45 +353,17 @@ private fun GymDetailSheet(
                             }
                         }
                     }
-                }
-            }
-
-            if (adoptable.isNotEmpty()) {
-                item {
-                    GymSectionCard(header = stringResource(R.string.gyms_adoptable_variants)) {
-                        adoptable.forEach { variant ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        exerciseNameById[variant.exerciseId] ?: "—",
-                                        fontWeight = FontWeight.Medium,
-                                    )
-                                    Text(
-                                        text =
-                                            AppFormatting.localizedEquipment(
-                                                variant.equipment,
-                                                isGerman,
-                                            ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                FilledTonalButton(
-                                    onClick = { store.adoptVariant(variant.id, gym.id) }
-                                ) {
-                                    Icon(Icons.Filled.Add, contentDescription = null)
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(stringResource(R.string.gyms_adopt))
-                                }
-                            }
-                        }
+                    TextButton(onClick = { showsMachines = true }) {
+                        Icon(Icons.Filled.Checklist, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.gyms_choose_machines))
                     }
                 }
             }
         }
+    }
+    if (showsMachines) {
+        GymVariantsSheet(store, gym, onDismiss = { showsMachines = false })
     }
 }
 

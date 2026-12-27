@@ -22,6 +22,43 @@ data class ExerciseInstructions(val setup: LocalizedCopy, val execution: Localiz
          */
         fun ownText(text: String?, standard: LocalizedCopy?): String? =
             text?.trim()?.takeIf { it.isNotEmpty() && it != standard?.en && it != standard?.de }
+
+        /**
+         * The steps of a setup or execution [text]: its lines, or its sentences if it is one
+         * paragraph. Markers such as "1." or "-" are left out, because the steps are numbered when
+         * shown.
+         */
+        fun steps(text: String): List<String> {
+            val trimmed = text.trim()
+            if ('\n' !in trimmed) return sentences(trimmed)
+            return trimmed
+                .lines()
+                .map { it.trim().replace(LIST_MARKER, "") }
+                .filter { it.isNotEmpty() }
+        }
+
+        private val LIST_MARKER = Regex("""^(\d+[.)]|[-•*])\s+""")
+
+        /**
+         * Splits before a capital letter. A single letter before the period is an abbreviation such
+         * as "z. B.".
+         */
+        private fun sentences(text: String): List<String> {
+            val sentences = mutableListOf<MutableList<String>>()
+            for (word in text.split(Regex("""\s+""")).filter { it.isNotEmpty() }) {
+                val previous = sentences.lastOrNull()?.last()
+                val endsSentence =
+                    previous == null ||
+                        previous.last() in ".!?" &&
+                            !(previous.length == 2 && previous.first().isLetter())
+                if (previous == null || endsSentence && word.first().isUpperCase()) {
+                    sentences += mutableListOf(word)
+                } else {
+                    sentences.last() += word
+                }
+            }
+            return sentences.map { it.joinToString(" ") }
+        }
     }
 }
 

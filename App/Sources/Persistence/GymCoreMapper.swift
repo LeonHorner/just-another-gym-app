@@ -22,6 +22,9 @@ enum GymCoreMapper {
             },
             uniquingKeysWith: { first, _ in first }
         )
+        let inactiveGymIds = Set(
+            try context.fetch(FetchDescriptor<SchemaV10.SDInactiveGym>()).map(\.gymId)
+        )
         let gyms = try context.fetch(
             FetchDescriptor<SchemaV1.SDGym>(sortBy: [SortDescriptor(\.createdAt)])
         )
@@ -29,7 +32,8 @@ enum GymCoreMapper {
             Gym(
                 id: $0.id,
                 name: $0.name,
-                weightUnit: gymUnits[$0.id].flatMap(WeightUnit.init(rawValue:))
+                weightUnit: gymUnits[$0.id].flatMap(WeightUnit.init(rawValue:)),
+                isInactive: inactiveGymIds.contains($0.id)
             )
         }
         let gymsWithPlates = try addPlates(to: gyms, from: context)
@@ -59,6 +63,12 @@ enum GymCoreMapper {
             },
             uniquingKeysWith: { first, _ in first }
         )
+        let names = Dictionary(
+            try context.fetch(FetchDescriptor<SchemaV9.SDVariantName>()).map {
+                ($0.variantId, $0.name)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
         let variants = try context.fetch(
             FetchDescriptor<SchemaV1.SDVariant>(sortBy: [SortDescriptor(\.equipment)])
         )
@@ -78,7 +88,8 @@ enum GymCoreMapper {
                 externalVideoURL: model.externalVideoURLString.flatMap(URL.init(string:)),
                 setup: instructions[model.id]?.setup,
                 execution: instructions[model.id]?.execution,
-                plateLoading: plateLoadings[model.id].flatMap(PlateLoading.init(rawValue:))
+                plateLoading: plateLoadings[model.id].flatMap(PlateLoading.init(rawValue:)),
+                name: names[model.id]
             )
         }
 
@@ -373,6 +384,18 @@ enum GymCoreMapper {
         }
     }
 
+    /// Stores whether the gym is inactive. The caller saves.
+    static func saveInactive(_ isInactive: Bool, ofGym gymId: UUID, in context: ModelContext) throws
+    {
+        for model in try context.fetch(FetchDescriptor<SchemaV10.SDInactiveGym>())
+        where model.gymId == gymId {
+            context.delete(model)
+        }
+        if isInactive {
+            context.insert(SchemaV10.SDInactiveGym(gymId: gymId))
+        }
+    }
+
     /// Stores the plate sets of the gym and their assignments in place of the former ones. The caller saves.
     static func savePlates(of gym: Gym, in context: ModelContext) throws {
         try deletePlates(ofGym: gym.id, from: context)
@@ -435,10 +458,73 @@ enum GymCoreMapper {
         }
     }
 
+    /// Creates or changes the variant with everything stored besides its own model. Without `localMediaFilenames` its
+    /// photos and videos stay. The caller saves.
+    static func saveVariant(
+        _ variant: Variant,
+        localMediaFilenames: [String]?,
+        in context: ModelContext
+    ) throws {
+        let existing = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+            .first { $0.id == variant.id }
+        if let existing {
+            existing.exerciseId = variant.exerciseId
+            existing.gymAvailabilityRaw = variant.gymAvailability.rawValue
+            existing.gymIds = variant.gymIds
+            existing.equipment = variant.equipment
+            existing.weightKindRaw = variant.weightKind.rawValue
+            existing.weightStep = variant.weightStep
+            existing.baseWeight = variant.baseWeight
+            existing.availableWeights = variant.availableWeights
+            existing.settings = variant.settings
+            existing.externalVideoURLString = variant.externalVideoURL?.absoluteString
+            if let localMediaFilenames {
+                existing.localMediaFilenames = localMediaFilenames
+            }
+        } else {
+            context.insert(
+                SchemaV1.SDVariant(
+                    id: variant.id,
+                    exerciseId: variant.exerciseId,
+                    gymAvailabilityRaw: variant.gymAvailability.rawValue,
+                    gymIds: variant.gymIds,
+                    equipment: variant.equipment,
+                    weightKindRaw: variant.weightKind.rawValue,
+                    weightStep: variant.weightStep,
+                    baseWeight: variant.baseWeight,
+                    availableWeights: variant.availableWeights,
+                    settings: variant.settings,
+                    externalVideoURLString: variant.externalVideoURL?.absoluteString,
+                    localMediaFilenames: localMediaFilenames ?? []
+                )
+            )
+        }
+        try saveInstructions(of: variant, in: context)
+        try savePlateLoading(of: variant, in: context)
+        try saveName(of: variant, in: context)
+    }
+
+    /// Stores the name of the variant, or removes it without one. The caller saves.
+    static func saveName(of variant: Variant, in context: ModelContext) throws {
+        try deleteNames(ofVariants: [variant.id], from: context)
+        if let name = variant.name {
+            context.insert(SchemaV9.SDVariantName(variantId: variant.id, name: name))
+        }
+    }
+
+    /// The caller saves.
+    static func deleteNames(ofVariants variantIds: Set<UUID>, from context: ModelContext) throws {
+        for model in try context.fetch(FetchDescriptor<SchemaV9.SDVariantName>())
+        where variantIds.contains(model.variantId) {
+            context.delete(model)
+        }
+    }
+
     /// Removes what deleted variants stored besides their own model. The caller saves.
     static func deleteDetails(ofVariants variantIds: Set<UUID>, from context: ModelContext) throws {
         try deleteInstructions(ofVariants: variantIds, from: context)
         try deletePlateLoadings(ofVariants: variantIds, from: context)
+        try deleteNames(ofVariants: variantIds, from: context)
         for model in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSetAssignment>())
         where variantIds.contains(model.variantId) {
             context.delete(model)
@@ -603,6 +689,7 @@ enum GymCoreMapper {
         }
         try deleteInstructions(ofVariants: variantIds, from: context)
         try deletePlateLoadings(ofVariants: variantIds, from: context)
+        try deleteNames(ofVariants: variantIds, from: context)
     }
 
     /// Merges a `GymDataSnapshot` into the context strictly by UUID (never overwriting existing records by name).
@@ -621,6 +708,7 @@ enum GymCoreMapper {
                 )
             )
             try saveWeightUnit(gym.weightUnit, ofGym: gym.id, in: context)
+            try saveInactive(gym.isInactive, ofGym: gym.id, in: context)
             try savePlates(of: gym, in: context)
         }
 
@@ -641,6 +729,9 @@ enum GymCoreMapper {
             }
             if variant.plateLoading != nil {
                 try savePlateLoading(of: variant, in: context)
+            }
+            if variant.name != nil {
+                try saveName(of: variant, in: context)
             }
         }
 

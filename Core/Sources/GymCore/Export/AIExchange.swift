@@ -210,6 +210,7 @@ public enum AIExporter {
     private struct VariantHistoryPayload: Encodable {
         let exercise: String
         let equipment: String
+        let name: String?
         let weightKind: String
         let gymAvailability: String
         let settings: String
@@ -279,6 +280,7 @@ public enum AIExporter {
                 return VariantHistoryPayload(
                     exercise: exercise.name,
                     equipment: variant.equipment,
+                    name: variant.name,
                     weightKind: variant.weightKind.rawValue,
                     gymAvailability: variant.gymAvailability.rawValue,
                     settings: variant.settings,
@@ -336,7 +338,7 @@ public enum AIExporter {
             lines.append("- No gyms configured.")
         } else {
             for gym in snapshot.gyms {
-                lines.append("- Gym: \(gym.name)")
+                lines.append("- Gym: \(gym.name)\(gym.isInactive ? " (no longer used)" : "")")
             }
         }
         for variant in snapshot.variants.sorted(by: { $0.equipment < $1.equipment }) {
@@ -346,9 +348,10 @@ public enum AIExporter {
                 ? "all gyms" : "\(variant.gymIds.count) selected gym(s)"
             let baseSuffix =
                 variant.baseWeight.map { ", base \(unit.value(fromKilograms: $0))" } ?? ""
+            let nameSuffix = variant.name.map { " “\($0)”" } ?? ""
             let settingsSuffix = variant.settings.isEmpty ? "" : " | settings: \(variant.settings)"
             lines.append(
-                "- \(exName) — \(variant.equipment) (\(variant.weightKind.rawValue)\(baseSuffix), \(availability))\(settingsSuffix)"
+                "- \(exName) — \(variant.equipment)\(nameSuffix) (\(variant.weightKind.rawValue)\(baseSuffix), \(availability))\(settingsSuffix)"
             )
         }
         lines.append("")

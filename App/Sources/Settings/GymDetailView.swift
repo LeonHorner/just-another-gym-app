@@ -33,16 +33,6 @@ struct GymDetailView: View {
             }
     }
 
-    private var assignableVariants: [Variant] {
-        store.snapshot.variants
-            .filter { $0.gymAvailability == .selectedGyms && !$0.gymIds.contains(gymId) }
-            .sorted {
-                exerciseName(for: $0.exerciseId).localizedCaseInsensitiveCompare(
-                    exerciseName(for: $1.exerciseId)
-                ) == .orderedAscending
-            }
-    }
-
     private var allGymsVariants: [Variant] {
         store.snapshot.variants
             .filter { $0.gymAvailability == .allGyms }
@@ -72,7 +62,7 @@ struct GymDetailView: View {
                     didLoad = true
                 }
                 .sheet(isPresented: $showAssignSheet) {
-                    assignVariantSheet(gym: gym)
+                    GymVariantsSheet(gymId: gym.id)
                 }
                 .confirmationDialog(
                     String(appLocalized: "Delete this gym?"),
@@ -103,7 +93,7 @@ struct GymDetailView: View {
 
     private func detailsSection(gym: Gym) -> some View {
         let trimmed = editedName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return Section(String(appLocalized: "Gym details")) {
+        return Section {
             LabeledTextField(
                 title: String(appLocalized: "Gym name"),
                 placeholder: String(appLocalized: "Gym name"),
@@ -124,6 +114,24 @@ struct GymDetailView: View {
                     set: { isDefault in
                         store.setLastSelectedGym(isDefault ? gym.id : nil)
                     }
+                )
+            )
+            .disabled(gym.isInactive)
+
+            Toggle(
+                String(appLocalized: "Inactive"),
+                isOn: Binding(
+                    get: { gym.isInactive },
+                    set: { store.setInactive($0, ofGym: gym.id) }
+                )
+            )
+        } header: {
+            Text(String(appLocalized: "Gym details"))
+        } footer: {
+            Text(
+                String(
+                    appLocalized:
+                        "An inactive gym is not offered before a workout. Its workouts, history and machines stay."
                 )
             )
         }
@@ -179,6 +187,27 @@ struct GymDetailView: View {
                     }
                     .tint(.red)
                 }
+                // On the row, because the dialog points at the view it is attached to.
+                .confirmationDialog(
+                    String(appLocalized: "Delete this plate set?"),
+                    isPresented: Binding(
+                        get: { plateSetToDelete?.id == plateSet.id },
+                        set: { if !$0 { plateSetToDelete = nil } }
+                    ),
+                    titleVisibility: .visible
+                ) {
+                    Button(String(appLocalized: "Delete"), role: .destructive) {
+                        store.updatePlates(ofGym: gym.id) { $0.removePlateSet(id: plateSet.id) }
+                    }
+                    Button(String(appLocalized: "Cancel"), role: .cancel) {}
+                } message: {
+                    Text(
+                        String(
+                            appLocalized:
+                                "Variants that use “\(plateSet.name)” will use the default plate set of the gym."
+                        )
+                    )
+                }
             }
 
             NavigationLink {
@@ -208,27 +237,6 @@ struct GymDetailView: View {
                 String(
                     appLocalized:
                         "Optional. For variants with the plate calculator, the workout shows which of these plates to load."
-                )
-            )
-        }
-        .confirmationDialog(
-            String(appLocalized: "Delete this plate set?"),
-            isPresented: Binding(
-                get: { plateSetToDelete != nil },
-                set: { if !$0 { plateSetToDelete = nil } }
-            ),
-            titleVisibility: .visible,
-            presenting: plateSetToDelete
-        ) { target in
-            Button(String(appLocalized: "Delete"), role: .destructive) {
-                store.updatePlates(ofGym: gym.id) { $0.removePlateSet(id: target.id) }
-            }
-            Button(String(appLocalized: "Cancel"), role: .cancel) {}
-        } message: { target in
-            Text(
-                String(
-                    appLocalized:
-                        "Variants that use “\(target.name)” will use the default plate set of the gym."
                 )
             )
         }
@@ -272,7 +280,7 @@ struct GymDetailView: View {
             Button {
                 showAssignSheet = true
             } label: {
-                Label(String(appLocalized: "Assign existing variant"), systemImage: "plus.circle")
+                Label(String(appLocalized: "Choose machines"), systemImage: "checklist")
             }
         }
     }
@@ -313,57 +321,13 @@ struct GymDetailView: View {
         }
     }
 
-    private func assignVariantSheet(gym: Gym) -> some View {
-        NavigationStack {
-            List {
-                if assignableVariants.isEmpty {
-                    ContentUnavailableView(
-                        String(appLocalized: "No unassigned variants"),
-                        systemImage: "dumbbell",
-                        description: Text(
-                            String(
-                                appLocalized:
-                                    "All gym-specific variants are already assigned to this gym."
-                            )
-                        )
-                    )
-                } else {
-                    ForEach(assignableVariants) { variant in
-                        Button {
-                            store.adoptVariant(variant.id, forGym: gym.id)
-                            showAssignSheet = false
-                        } label: {
-                            HStack {
-                                variantRow(variant)
-                                Spacer()
-                                Image(systemName: "plus.circle.fill")
-                                    .foregroundStyle(.tint)
-                            }
-                            .frame(minHeight: 44)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-            .navigationTitle(String(appLocalized: "Assign existing variant"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(appLocalized: "Done")) {
-                        showAssignSheet = false
-                    }
-                }
-            }
-        }
-    }
-
     private func variantRow(_ variant: Variant) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(exerciseName(for: variant.exerciseId))
                 .font(.body.weight(.medium))
                 .foregroundStyle(.primary)
             HStack(spacing: 6) {
-                Text(AppFormatting.localizedEquipment(variant.equipment))
+                Text(AppFormatting.variantDescription(variant))
                     .font(.caption)
                     .foregroundStyle(.secondaryText)
                 if let base = variant.baseWeight {

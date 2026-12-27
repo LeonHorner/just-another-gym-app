@@ -7,6 +7,8 @@ struct GymsManagementView: View {
     @State private var showAddAlert = false
     @State private var gymName = ""
     @State private var gymToDelete: Gym?
+    /// Gym that was just added and whose machines are chosen next.
+    @State private var newGym: Gym?
 
     var body: some View {
         List {
@@ -40,6 +42,10 @@ struct GymsManagementView: View {
                                 Text(String(appLocalized: "Default"))
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.tint)
+                            } else if gym.isInactive {
+                                Text(String(appLocalized: "Inactive"))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondaryText)
                             }
                         }
                         .frame(minHeight: 44)
@@ -52,6 +58,27 @@ struct GymsManagementView: View {
                             Label(String(appLocalized: "Delete"), systemImage: "trash")
                         }
                         .tint(.red)
+                    }
+                    // On the row, because the dialog points at the view it is attached to.
+                    .confirmationDialog(
+                        String(appLocalized: "Delete this gym?"),
+                        isPresented: Binding(
+                            get: { gymToDelete?.id == gym.id },
+                            set: { if !$0 { gymToDelete = nil } }
+                        ),
+                        titleVisibility: .visible
+                    ) {
+                        Button(String(appLocalized: "Delete gym"), role: .destructive) {
+                            store.deleteGym(id: gym.id)
+                        }
+                        Button(String(appLocalized: "Cancel"), role: .cancel) {}
+                    } message: {
+                        Text(
+                            String(
+                                appLocalized:
+                                    "The gym will be permanently removed. Workouts and exercise variants stay intact."
+                            )
+                        )
                     }
                 }
             }
@@ -67,39 +94,22 @@ struct GymsManagementView: View {
                 }
             }
         }
-        .confirmationDialog(
-            String(appLocalized: "Delete this gym?"),
-            isPresented: Binding(
-                get: { gymToDelete != nil },
-                set: { if !$0 { gymToDelete = nil } }
-            ),
-            titleVisibility: .visible,
-            presenting: gymToDelete
-        ) { target in
-            Button(String(appLocalized: "Delete gym"), role: .destructive) {
-                store.deleteGym(id: target.id)
-            }
-            Button(String(appLocalized: "Cancel"), role: .cancel) {}
-        } message: { _ in
-            Text(
-                String(
-                    appLocalized:
-                        "The gym will be permanently removed. Workouts and exercise variants stay intact."
-                )
-            )
+        .sheet(item: $newGym) { gym in
+            GymVariantsSheet(gymId: gym.id)
         }
         .alert(String(appLocalized: "New gym"), isPresented: $showAddAlert) {
             TextField(String(appLocalized: "Gym name"), text: $gymName)
             Button(String(appLocalized: "Cancel"), role: .cancel) { gymName = "" }
             Button(String(appLocalized: "Add")) {
-                store.addGym(name: gymName, selectAsCurrent: true)
+                newGym = store.addGym(name: gymName, selectAsCurrent: true)
                 gymName = ""
             }
             .disabled(gymName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         } message: {
             Text(
                 String(
-                    appLocalized: "Enter a name. You can assign machines right inside your workout."
+                    appLocalized:
+                        "Enter a name. You can choose the machines next or later inside your workout."
                 )
             )
         }

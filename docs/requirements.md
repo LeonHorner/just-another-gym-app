@@ -71,14 +71,35 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 
 | Object | Content |
 |---|---|
-| Gym | Name, optional weight unit, optional plate sets |
+| Gym | Name, optional weight unit, optional plate sets, active or inactive |
 | Exercise | Name, primary and secondary muscle groups, description (movement, focus, common mistakes) |
-| Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, weight kind, either a weight step or a list of fixed weights, machine settings (free text), optional own setup and execution text, optional plate calculator, optional photo, video and external link |
+| Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, optional name, weight kind, either a weight step or a list of fixed weights, machine settings (free text), optional own setup and execution text, optional plate calculator, optional photo, video and external link |
 
 - A plan refers to exercises; a session uses a variant of each exercise.
 - History and progression belong to the variant, not to the gym.
+- A variant can have a **name**, for example the brand of the machine. The app then
+  shows the name instead of the equipment, and the equipment next to it where
+  variants are chosen or described. Variants that are called the same are told
+  apart by their gyms. Standard instructions follow the equipment, not the name.
+- A new variant can take over the equipment and the weights of another variant of
+  the exercise. Name, gyms, machine settings and media are not copied, because
+  they belong to the single machine.
+- The page of a gym has a checklist of all `selectedGyms` variants, where several
+  machines are assigned or removed at once. Machines with a gym or a name come
+  first; each row names the other gyms that have it.
+- After adding a gym in the settings, the checklist opens so that its machines can be
+  chosen right away.
+- **Duplicate machines** of an exercise can be combined on request, never
+  automatically. The user marks variants with the same weight kind, may enter a
+  name and chooses whose weight steps, base weight and plates stay; the one trained
+  last is suggested. The remaining variant gets all logged sets, gyms, plate set
+  choices and media. Different machine settings are kept line by line, other texts
+  only where the remaining variant has none. This cannot be undone and asks for
+  confirmation first. It is not offered during a workout, whose exercises refer to
+  the variants.
 - Equipment is selected from common types (including none / body weight) or from
-  custom types, which become selectable for all variants once added.
+  custom types, which become selectable for all variants once added. Adding a
+  type is offered among the custom types.
 - The active workout, its overview, the mini-bar and the Live Activity show the
   used variant next to the exercise name.
 - Deleting a plan, exercise, variant or gym asks for confirmation.
@@ -101,6 +122,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - Weights are stored in kilograms, so switching a unit or a gym only changes the
   shown number. Suggestions use weights that can be loaded in the unit of the
   gym: a step of 2.5 kg counts as 5 lb.
+- A gym can be marked as **inactive** in the settings, for example after moving to
+  another one. It is then not offered or preselected before a workout. Its
+  workouts, history and machines stay, and it can be made active again.
 - Starting a session optionally selects a gym (preselected: the last one).
   "No gym" offers all variants.
 - The preselected variant of an exercise is the one last trained on the same
@@ -195,8 +219,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   top plus one exercise at a time: name, target repetitions, suggested weight
   with a short rationale, machine settings (sliders icon) and the values of the
   last session of this variant on the same training day (see
-  [weight suggestions](#weight-suggestions)) in a tabular set list. The recent
-  history in the exercise details names the training day of each session.
+  [weight suggestions](#weight-suggestions)) in a tabular set list.
+- The exercise details of the workout start with what is needed at the machine:
+  machine settings and instructions. The trained muscles come next, with the
+  names beside the figure, and the history of the variant follows.
 - Tapping the machine settings edits them without leaving the workout; they are
   saved in the variant. While a variant has none, a row offers to add them,
   except for equipment with nothing to adjust: barbell, dumbbell, kettlebell,
@@ -393,10 +419,23 @@ them:
 - Once added, they are user data like own exercises: they can be edited and
   deleted, and a deleted one does not come back. An exercise that already exists
   under the same or another common name is not added again.
+- The exercise details show the trained muscles on a figure from the front and
+  the back. Primary and secondary muscles have different colors, and their names
+  are listed with it.
+- The exercise details and the active workout list the last three workouts with
+  the exercise or variant and open all of them, grouped by month. Each entry
+  names the training day, date, all working sets, variant and gym and opens the
+  workout. The history can be limited to one variant.
+- The best set of each variant is marked in the workout that reached it first:
+  most load, then most repetitions. Less assistance is more load. Variants are
+  not compared with each other, because their weights are not comparable.
 - Every standard variant has instructions with **Setup** (machine settings,
   stance, grip) and **Execution**. The exercise details and the active workout
-  show them. Own exercises with the same name and equipment show them too, also
-  when the equipment has an addition in parentheses such as "Machine (Hall 2)".
+  show them as numbered steps: one per sentence, or one per line if the user
+  wrote several lines. With several variants, the exercise details show the
+  instructions of a chosen one. Own exercises with the same name and equipment
+  show them too, also when the equipment has an addition in parentheses such as
+  "Machine (Hall 2)".
 - Setup and execution can be changed per variant, also for own exercises without
   a standard text. "Reset to default" returns to the standard text. Own texts
   are part of the backup.

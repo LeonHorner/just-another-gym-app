@@ -386,3 +386,31 @@ Dated entries; newest last. Each states the decision and its rationale.
   weight, so changing the plan or replacing an exercise does not lower it. Weights are
   not converted between exercises, because that would be a guess. `trainingBreak` in
   both cores works out the days, and the engine stays free of dates.
+- **2026-12-27 — The muscle figure is an own drawing shared by both apps.**
+  `spec/muscle-map.json` holds the outlines as SVG paths by muscle group, so iOS and
+  Android show the same figure and no image library or third-party artwork is needed.
+  `tools/muscle-map/draw.py` draws it from a few control points; the apps only read
+  the result.
+- **2026-12-27 — The history of an exercise is calculated, not stored.**
+  `exerciseHistory` in both cores lists the workouts of the chosen variants and marks
+  the best set of each. It covers all training days, unlike `workingSetHistory`, which
+  is the basis of suggestions. Nothing is added to the database or the export format.
+- **2026-12-27 — A machine is a named variant, not an object of its own.** Variants
+  already belong to several gyms and carry the history, so a name is all that is
+  missing to recognize one machine in two gyms. A separate object would need every
+  workout to refer to it as well. The export gets the optional field `name` of a
+  variant (format version unchanged). `SchemaV9` stores it in one independent model
+  per named variant, so existing stores migrate with a lightweight stage.
+- **2026-12-27 — Duplicate variants are combined by rewriting the logged sessions.**
+  Workouts refer to the variant by its id, so a link between two variants would have to
+  be followed by history, suggestions, statistics and export alike. `mergingVariants`
+  in both cores instead returns the data with one variant, and the stores save it in
+  one step. Nobody can tell from the data whether two machines are the same, so the
+  app never combines them on its own. Importing an older backup adds the removed
+  variants again, but without their workouts, because existing workouts stay.
+- **2026-12-27 — Gyms are marked inactive instead of being archived or removed.**
+  Deleting a gym removes it from its machines and leaves its workouts without a name.
+  A flag keeps both and only hides the gym before a workout. The export gets the
+  optional field `isInactive` of a gym (format version unchanged). `SchemaV10` stores it
+  in one independent model per inactive gym, so existing stores migrate with a
+  lightweight stage.

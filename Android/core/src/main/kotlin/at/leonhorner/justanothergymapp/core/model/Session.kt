@@ -65,6 +65,10 @@ data class GymDataSnapshot(
     val sessions: List<WorkoutSession> = emptyList(),
     val bodyWeights: List<BodyWeightEntry> = emptyList(),
 ) {
+    /** Gyms that are offered for a new workout. */
+    val activeGyms: List<Gym>
+        get() = gyms.filterNot { it.isInactive }
+
     /**
      * The same data with the first entry of every id. Only a damaged or handmade file repeats an
      * id, and a second object under the same id would break lookups by id.

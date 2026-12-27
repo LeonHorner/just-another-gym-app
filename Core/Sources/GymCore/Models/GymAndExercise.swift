@@ -4,6 +4,8 @@ import Foundation
 public struct Gym: Codable, Sendable, Equatable, Identifiable, Hashable {
     public let id: UUID
     public var name: String
+    /// Whether the user no longer trains here. It is not offered for new workouts, its data stays.
+    public var isInactive: Bool
     /// Unit of the equipment in this gym, or nil to follow the default unit.
     public var weightUnit: WeightUnit?
     public var plateSets: [PlateSet]
@@ -17,10 +19,12 @@ public struct Gym: Codable, Sendable, Equatable, Identifiable, Hashable {
         weightUnit: WeightUnit? = nil,
         plateSets: [PlateSet] = [],
         defaultPlateSetId: UUID? = nil,
-        plateSetAssignments: [PlateSetAssignment] = []
+        plateSetAssignments: [PlateSetAssignment] = [],
+        isInactive: Bool = false
     ) {
         self.id = id
         self.name = name
+        self.isInactive = isInactive
         self.weightUnit = weightUnit
         self.plateSets = plateSets
         self.defaultPlateSetId = defaultPlateSetId
@@ -31,6 +35,7 @@ public struct Gym: Codable, Sendable, Equatable, Identifiable, Hashable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
+        isInactive = try container.decodeIfPresent(Bool.self, forKey: .isInactive) ?? false
         weightUnit = try container.decodeIfPresent(WeightUnit.self, forKey: .weightUnit)
         plateSets = try container.decodeIfPresent([PlateSet].self, forKey: .plateSets) ?? []
         defaultPlateSetId = try container.decodeIfPresent(UUID.self, forKey: .defaultPlateSetId)
@@ -86,6 +91,8 @@ public enum GymAvailability: String, Codable, Sendable, CaseIterable, Equatable 
 public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
     public let id: UUID
     public var exerciseId: UUID
+    /// What the user calls the device, for example "Leg press 45°", or nil to show the equipment.
+    public var name: String?
     public var gymAvailability: GymAvailability
     public var gymIds: [UUID]
     public var equipment: String
@@ -137,7 +144,8 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         externalVideoURL: URL? = nil,
         setup: String? = nil,
         execution: String? = nil,
-        plateLoading: PlateLoading? = nil
+        plateLoading: PlateLoading? = nil,
+        name: String? = nil
     ) {
         self.id = id
         self.exerciseId = exerciseId
@@ -153,11 +161,13 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         self.setup = setup
         self.execution = execution
         self.plateLoading = plateLoading
+        self.name = Self.normalizeName(name)
     }
 
     private enum CodingKeys: String, CodingKey {
         case id
         case exerciseId
+        case name
         case gymAvailability
         case gymIds
         case equipment
@@ -194,6 +204,7 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         setup = try container.decodeIfPresent(String.self, forKey: .setup)
         execution = try container.decodeIfPresent(String.self, forKey: .execution)
         plateLoading = try container.decodeIfPresent(PlateLoading.self, forKey: .plateLoading)
+        name = Self.normalizeName(try container.decodeIfPresent(String.self, forKey: .name))
     }
 
     /// Computes the derived machine/plate setting from a logged net weight when `baseWeight` is configured.
@@ -230,6 +241,11 @@ public struct Variant: Codable, Sendable, Equatable, Identifiable, Hashable {
         case .bodyweight:
             return nil
         }
+    }
+
+    private static func normalizeName(_ raw: String?) -> String? {
+        let name = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return name.isEmpty ? nil : name
     }
 
     private static func normalizeBaseWeight(_ raw: Double?) -> Double? {

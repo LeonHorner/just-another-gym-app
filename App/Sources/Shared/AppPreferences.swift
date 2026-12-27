@@ -153,4 +153,6 @@ final class AppPreferences {
 extension EnvironmentValues {
     /// Whether the user wants to see body weights at all. Turned off in the settings.
     @Entry var tracksBodyWeight = true
+    /// Whether a workout is running. Its exercises refer to variants, which must not disappear.
+    @Entry var isWorkoutRunning = false
 }

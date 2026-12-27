@@ -39,11 +39,13 @@ struct WorkoutHistoryView: View {
                         }
                         .buttonStyle(.plain)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
+                            // Without the destructive role the row stays in place until the deletion is confirmed.
+                            Button {
                                 sessionToDelete = session
                             } label: {
                                 Label(String(appLocalized: "Delete"), systemImage: "trash")
                             }
+                            .tint(.red)
                         }
                         .contextMenu {
                             Button(role: .destructive) {
@@ -51,6 +53,22 @@ struct WorkoutHistoryView: View {
                             } label: {
                                 Label(String(appLocalized: "Delete workout"), systemImage: "trash")
                             }
+                        }
+                        // On the row, because the dialog points at the view it is attached to.
+                        .confirmationDialog(
+                            String(appLocalized: "Delete this workout?"),
+                            isPresented: Binding(
+                                get: { sessionToDelete?.id == session.id },
+                                set: { if !$0 { sessionToDelete = nil } }
+                            ),
+                            titleVisibility: .visible
+                        ) {
+                            Button(String(appLocalized: "Delete workout"), role: .destructive) {
+                                store.deleteSession(id: session.id)
+                            }
+                            Button(String(appLocalized: "Cancel"), role: .cancel) {}
+                        } message: {
+                            Text(String(appLocalized: "This workout will be permanently removed."))
                         }
                     }
                 }
@@ -61,26 +79,6 @@ struct WorkoutHistoryView: View {
             NavigationStack {
                 SessionEditorView(session: session)
             }
-        }
-        .confirmationDialog(
-            String(appLocalized: "Delete this workout?"),
-            isPresented: Binding(
-                get: { sessionToDelete != nil },
-                set: { if !$0 { sessionToDelete = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button(String(appLocalized: "Delete workout"), role: .destructive) {
-                if let target = sessionToDelete {
-                    store.deleteSession(id: target.id)
-                }
-                sessionToDelete = nil
-            }
-            Button(String(appLocalized: "Cancel"), role: .cancel) {
-                sessionToDelete = nil
-            }
-        } message: {
-            Text(String(appLocalized: "This workout will be permanently removed."))
         }
     }
 

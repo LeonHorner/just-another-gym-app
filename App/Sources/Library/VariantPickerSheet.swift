@@ -20,7 +20,7 @@ struct VariantOption: Identifiable, Equatable {
                 VariantOption(
                     id: variant.id,
                     exerciseName: names[variant.exerciseId] ?? String(appLocalized: "Exercise"),
-                    equipment: AppFormatting.localizedEquipment(variant.equipment)
+                    equipment: AppFormatting.variantDescription(variant)
                 )
             }
             .sorted {

@@ -98,6 +98,7 @@ import at.leonhorner.justanothergymapp.core.model.BodyWeightLog
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.VariantResolver
@@ -124,6 +125,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 import at.leonhorner.justanothergymapp.ui.components.UndoBanner
 import at.leonhorner.justanothergymapp.ui.components.gymTopBarColors
 import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
+import at.leonhorner.justanothergymapp.ui.exercises.distinctVariantName
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.Duration
 import java.util.UUID
@@ -491,11 +493,8 @@ fun ActiveWorkoutScreen(
                                                 PaddingValues(start = 16.dp, end = 10.dp),
                                         ) {
                                             Text(
-                                                variant?.equipment?.let {
-                                                    AppFormatting.localizedEquipment(
-                                                        it,
-                                                        isGerman,
-                                                    )
+                                                variant?.let {
+                                                    AppFormatting.variantName(it, isGerman)
                                                 } ?: stringResource(R.string.workout_choose_variant)
                                             )
                                             Icon(
@@ -698,6 +697,7 @@ fun ActiveWorkoutScreen(
                         if (variant == null) {
                             item {
                                 MissingVariantCard(
+                                    snapshot = storeState.snapshot,
                                     hasGym = workout.gymId != null,
                                     // Without a gym every variant matches, for example after the
                                     // chosen one was deleted.
@@ -973,13 +973,8 @@ fun ActiveWorkoutScreen(
 
     pendingVariantSwitch?.let { (exIdx, variantId) ->
         val currentVariantId = workout.exercises.getOrNull(exIdx)?.variantId
-        val equipment =
-            storeState.snapshot.variants
-                .firstOrNull { it.id == currentVariantId }
-                ?.equipment
-                .orEmpty()
         SwitchVariantDialog(
-            currentEquipment = AppFormatting.localizedEquipment(equipment, isGerman),
+            currentEquipment = storeState.variantLabel(currentVariantId, isGerman).orEmpty(),
             onSwitch = { includesLoggedSets ->
                 pendingVariantSwitch = null
                 useVariant(exIdx, variantId, includesLoggedSets)
@@ -1145,12 +1140,12 @@ private fun BreakSuggestion(
 /** Takes the place of the sets until it is clear which equipment they belong to. */
 @Composable
 private fun MissingVariantCard(
+    snapshot: GymDataSnapshot,
     hasGym: Boolean,
     choices: List<Variant>,
     onChoose: (Variant) -> Unit,
     onCreate: () -> Unit,
 ) {
-    val isGerman = AppFormatting.isGermanLocale()
     GymSectionCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -1173,7 +1168,7 @@ private fun MissingVariantCard(
                     Text(
                         stringResource(
                             R.string.workout_adopt_variant,
-                            AppFormatting.localizedEquipment(variant.equipment, isGerman),
+                            snapshot.distinctVariantName(variant, choices),
                         )
                     )
                 }
@@ -1326,7 +1321,7 @@ const val EXERCISE_TITLE_ARROW_TAG = "exerciseTitleArrow"
 @Composable
 private fun VariantMenuText(variant: Variant, gyms: List<Gym>?) {
     Column {
-        Text(AppFormatting.localizedEquipment(variant.equipment, AppFormatting.isGermanLocale()))
+        Text(AppFormatting.variantName(variant, AppFormatting.isGermanLocale()))
         if (gyms != null) {
             val names = gyms.filter { it.id in variant.gymIds }.joinToString { it.name }
             Text(

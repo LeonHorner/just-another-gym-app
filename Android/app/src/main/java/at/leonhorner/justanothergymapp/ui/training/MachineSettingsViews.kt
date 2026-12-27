@@ -108,7 +108,7 @@ fun MachineSettingsDialog(
                 Text(
                     listOfNotNull(
                             exerciseName,
-                            AppFormatting.localizedEquipment(variant.equipment, isGerman),
+                            AppFormatting.variantName(variant, isGerman),
                         )
                         .joinToString(" · ")
                 )

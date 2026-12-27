@@ -19,6 +19,7 @@ import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutLayoutEntry
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.adaptingWeightUnitTo
+import at.leonhorner.justanothergymapp.core.model.mergingVariants
 import at.leonhorner.justanothergymapp.core.model.newest
 import java.io.File
 import java.time.Instant
@@ -57,15 +58,13 @@ data class GymStoreState(
         get() = snapshot.weightUnit
 
     /**
-     * Localized equipment that tells the variants of an exercise apart, or `null` without a
-     * variant.
+     * Name or equipment that tells the variants of an exercise apart, or `null` without a variant.
      */
     fun variantLabel(id: UUID?, isGerman: Boolean = AppFormatting.isGermanLocale()): String? =
         snapshot.variants
             .firstOrNull { it.id == id }
-            ?.equipment
+            ?.let { AppFormatting.variantName(it, isGerman) }
             ?.takeIf { it.isNotBlank() }
-            ?.let { AppFormatting.localizedEquipment(it, isGerman) }
 
     val isEmptyFirstLaunch: Boolean
         get() = snapshot.plans.isEmpty() && snapshot.sessions.isEmpty()
@@ -230,6 +229,23 @@ class GymStore(
         }
     }
 
+    /**
+     * Marks the gym as inactive, so that it is not offered for new workouts, or as active again. An
+     * inactive gym cannot stay selected for the next workout.
+     */
+    fun setGymInactive(id: UUID, isInactive: Boolean) {
+        updateState { current ->
+            val updatedGyms =
+                current.snapshot.gyms.map {
+                    if (it.id == id) it.copy(isInactive = isInactive) else it
+                }
+            current.copy(
+                snapshot = current.snapshot.copy(gyms = updatedGyms),
+                lastSelectedGymId = current.lastSelectedGymId.takeUnless { isInactive && it == id },
+            )
+        }
+    }
+
     /** Changes the plate sets of the gym or which variant uses them. */
     fun updateGym(id: UUID, change: (Gym) -> Gym) {
         updateState { current ->
@@ -351,6 +367,36 @@ class GymStore(
                 }
             current.copy(snapshot = current.snapshot.copy(variants = updated))
         }
+    }
+
+    /**
+     * Combines variants of one machine into [keptId], see [mergingVariants]. A blank [name] keeps
+     * the name that results from them. Returns false when nothing was changed.
+     */
+    fun mergeVariants(ids: Set<UUID>, keptId: UUID, name: String): Boolean {
+        val merged = _state.value.snapshot.mergingVariants(ids, keptId) ?: return false
+        updateState { current ->
+            val media = current.localMediaByVariant
+            val filenames = (listOf(keptId) + (ids - keptId)).flatMap { media[it].orEmpty() }
+            current.copy(
+                snapshot =
+                    merged.copy(
+                        variants =
+                            merged.variants.map {
+                                if (it.id == keptId && name.isNotBlank()) {
+                                    it.copy(name = name.trim())
+                                } else {
+                                    it
+                                }
+                            }
+                    ),
+                localMediaByVariant =
+                    (media - ids).let {
+                        if (filenames.isEmpty()) it else it + (keptId to filenames)
+                    },
+            )
+        }
+        return _state.value.lastError == null
     }
 
     fun deleteVariant(id: UUID) {

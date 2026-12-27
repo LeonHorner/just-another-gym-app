@@ -32,6 +32,38 @@ public struct ExerciseInstructions: Sendable, Equatable {
         guard !trimmed.isEmpty, trimmed != standard?.en, trimmed != standard?.de else { return nil }
         return trimmed
     }
+
+    /// The steps of a setup or execution text: its lines, or its sentences if it is one paragraph.
+    /// Markers such as "1." or "-" are left out, because the steps are numbered when shown.
+    public static func steps(in text: String) -> [String] {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.contains(where: \.isNewline) else { return sentences(in: trimmed) }
+        return trimmed.split(whereSeparator: \.isNewline)
+            .map { line in
+                line.trimmingCharacters(in: .whitespaces)
+                    .replacing(#/^(\d+[.)]|[-•*])\s+/#, with: "")
+            }
+            .filter { !$0.isEmpty }
+    }
+
+    /// Splits before a capital letter. A single letter before the period is an abbreviation such as "z. B.".
+    private static func sentences(in text: String) -> [String] {
+        var sentences: [String] = []
+        var current = ""
+        for word in text.split(whereSeparator: \.isWhitespace) {
+            let previous = current.split(separator: " ").last ?? ""
+            let endsSentence =
+                previous.last.map { ".!?".contains($0) } == true
+                && !(previous.count == 2 && previous.first?.isLetter == true)
+            if endsSentence, word.first?.isUppercase == true {
+                sentences.append(current)
+                current = String(word)
+            } else {
+                current += current.isEmpty ? word : " \(word)"
+            }
+        }
+        return current.isEmpty ? sentences : sentences + [current]
+    }
 }
 
 /// Built-in exercises defined by `spec/standard-exercises.json`.

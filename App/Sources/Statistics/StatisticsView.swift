@@ -495,7 +495,7 @@ struct StatisticsView: View {
         let exName =
             store.snapshot.exercises.first { $0.id == variant.exerciseId }?.name
             ?? String(appLocalized: "Exercise")
-        return "\(exName) · \(AppFormatting.localizedEquipment(variant.equipment))"
+        return "\(exName) · \(AppFormatting.variantName(variant))"
     }
 }
 

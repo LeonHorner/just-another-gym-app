@@ -20,7 +20,7 @@ fun GymDataSnapshot.variantOptions(
             VariantOption(
                 it.id,
                 names[it.exerciseId] ?: "—",
-                AppFormatting.localizedEquipment(it.equipment, isGerman),
+                AppFormatting.variantDescription(it, isGerman),
             )
         }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.displayName })

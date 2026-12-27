@@ -212,6 +212,24 @@ enum AppFormatting {
         }
     }
 
+    /// All sets of an exercise in short form: the weight is only repeated when it changes, for example
+    /// "60 kg × 10 · 9, 55 kg × 12".
+    static func formatSets(_ sets: [WorkoutSet], kind: WeightKind, unit: WeightUnit) -> String {
+        /// Repetitions of further sets with the same weight are added while `isOpen`.
+        var groups: [(isOpen: Bool, weight: Double?, text: String)] = []
+        for set in sets {
+            let isOpen =
+                set.reps != nil && set.distanceMeters == nil && set.durationSeconds == nil
+            let weight = kind == .bodyweight ? nil : set.weight
+            if isOpen, let last = groups.last, last.isOpen, last.weight == weight {
+                groups[groups.count - 1].text += " · \(set.reps ?? 0)"
+            } else {
+                groups.append((isOpen, weight, formatLoggedSet(set, kind: kind, unit: unit)))
+            }
+        }
+        return groups.map(\.text).joined(separator: ", ")
+    }
+
     /// Full description of a logged set, including cardio-style sets without weight and repetitions.
     static func formatLoggedSet(_ set: WorkoutSet, kind: WeightKind, unit: WeightUnit) -> String {
         var parts: [String] = []
@@ -403,6 +421,17 @@ enum AppFormatting {
         }
     }
 
+    /// The user's name of the variant, or its equipment without one.
+    static func variantName(_ variant: Variant) -> String {
+        variant.name ?? localizedEquipment(variant.equipment)
+    }
+
+    /// Like `variantName`, but a name is followed by the equipment.
+    static func variantDescription(_ variant: Variant) -> String {
+        let equipment = localizedEquipment(variant.equipment)
+        return variant.name.map { "\($0) · \(equipment)" } ?? equipment
+    }
+
     /// Maps the stored English muscle group names to localized names while preserving custom labels.
     static func localizedMuscle(_ raw: String) -> String {
         switch raw {
@@ -453,6 +482,22 @@ enum AppTheme {
 
     /// Solid green behind white text (≥ 6:1) for a running rest and a finished workout.
     static let solidGreen = Color(red: 0.07, green: 0.42, blue: 0.18)
+
+    /// Colors of the figure with the trained muscles. Primary muscles use the accent color.
+    static func secondaryMuscle(for scheme: ColorScheme) -> Color {
+        scheme == .dark
+            ? Color(red: 0.23, green: 0.48, blue: 0.80) : Color(red: 0.56, green: 0.74, blue: 0.97)
+    }
+
+    static func idleMuscle(for scheme: ColorScheme) -> Color {
+        scheme == .dark
+            ? Color(red: 0.42, green: 0.44, blue: 0.49) : Color(red: 0.80, green: 0.82, blue: 0.85)
+    }
+
+    static func figure(for scheme: ColorScheme) -> Color {
+        scheme == .dark
+            ? Color(red: 0.28, green: 0.29, blue: 0.33) : Color(red: 0.90, green: 0.91, blue: 0.93)
+    }
 
     static func completedRowBackground(for scheme: ColorScheme) -> Color {
         scheme == .dark ? completedRowDark : completedRowLight
