@@ -363,6 +363,8 @@ struct VariantEditorView: View {
                         .tag(UUID?.some(variant.id))
                 }
             }
+            // A menu cuts long names in the middle, so that machines look the same.
+            .pickerStyle(.navigationLink)
         } footer: {
             Text(
                 String(
