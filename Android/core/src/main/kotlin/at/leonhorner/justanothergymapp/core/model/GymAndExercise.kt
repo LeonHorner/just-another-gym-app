@@ -18,6 +18,10 @@ data class Gym(
     /** The plate set for variants without their own one. See [defaultPlateSet]. */
     val defaultPlateSetId: UUID? = null,
     val plateSetAssignments: List<PlateSetAssignment> = emptyList(),
+    /**
+     * Whether the user no longer trains here. It is not offered for new workouts, its data stays.
+     */
+    val isInactive: Boolean = false,
 )
 
 /** Abstract movement referenced by training plans, independent of a gym or machine. */

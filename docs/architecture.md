@@ -408,3 +408,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   one step. Nobody can tell from the data whether two machines are the same, so the
   app never combines them on its own. Importing an older backup adds the removed
   variants again, but without their workouts, because existing workouts stay.
+- **2026-12-27 — Gyms are marked inactive instead of being archived or removed.**
+  Deleting a gym removes it from its machines and leaves its workouts without a name.
+  A flag keeps both and only hides the gym before a workout. The export gets the
+  optional field `isInactive` of a gym (format version unchanged). `SchemaV10` stores it
+  in one independent model per inactive gym, so existing stores migrate with a
+  lightweight stage.

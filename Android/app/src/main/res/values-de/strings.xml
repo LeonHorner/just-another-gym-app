@@ -295,6 +295,8 @@
     <string name="gyms_delete_message">Varianten bleiben erhalten und verlieren nur diese Gym-Zuordnung.</string>
     <string name="gyms_delete_title">„%1$s“ löschen?</string>
     <string name="gyms_empty_hint">Noch keine Gyms. Du kannst jetzt eines anlegen oder ohne Gym trainieren.</string>
+    <string name="gyms_inactive">Inaktiv</string>
+    <string name="gyms_inactive_hint">Ein inaktives Gym wird vor dem Training nicht angeboten. Seine Trainings, der Verlauf und die Geräte bleiben.</string>
     <string name="gyms_name_label">Gym-Name</string>
     <string name="gyms_no_assigned">Noch keine Varianten zugeordnet.</string>
     <string name="gyms_remove">Entfernen</string>

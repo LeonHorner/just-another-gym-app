@@ -4,6 +4,8 @@ import Foundation
 public struct Gym: Codable, Sendable, Equatable, Identifiable, Hashable {
     public let id: UUID
     public var name: String
+    /// Whether the user no longer trains here. It is not offered for new workouts, its data stays.
+    public var isInactive: Bool
     /// Unit of the equipment in this gym, or nil to follow the default unit.
     public var weightUnit: WeightUnit?
     public var plateSets: [PlateSet]
@@ -17,10 +19,12 @@ public struct Gym: Codable, Sendable, Equatable, Identifiable, Hashable {
         weightUnit: WeightUnit? = nil,
         plateSets: [PlateSet] = [],
         defaultPlateSetId: UUID? = nil,
-        plateSetAssignments: [PlateSetAssignment] = []
+        plateSetAssignments: [PlateSetAssignment] = [],
+        isInactive: Bool = false
     ) {
         self.id = id
         self.name = name
+        self.isInactive = isInactive
         self.weightUnit = weightUnit
         self.plateSets = plateSets
         self.defaultPlateSetId = defaultPlateSetId
@@ -31,6 +35,7 @@ public struct Gym: Codable, Sendable, Equatable, Identifiable, Hashable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
+        isInactive = try container.decodeIfPresent(Bool.self, forKey: .isInactive) ?? false
         weightUnit = try container.decodeIfPresent(WeightUnit.self, forKey: .weightUnit)
         plateSets = try container.decodeIfPresent([PlateSet].self, forKey: .plateSets) ?? []
         defaultPlateSetId = try container.decodeIfPresent(UUID.self, forKey: .defaultPlateSetId)

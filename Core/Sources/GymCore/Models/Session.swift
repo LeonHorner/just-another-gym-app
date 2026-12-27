@@ -116,6 +116,11 @@ public struct GymDataSnapshot: Sendable, Equatable {
         self.sessions = sessions
         self.bodyWeights = bodyWeights
     }
+
+    /// Gyms that are offered for a new workout.
+    public var activeGyms: [Gym] {
+        gyms.filter { !$0.isInactive }
+    }
 }
 
 extension [WorkoutSession] {

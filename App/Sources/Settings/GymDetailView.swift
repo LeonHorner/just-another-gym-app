@@ -93,7 +93,7 @@ struct GymDetailView: View {
 
     private func detailsSection(gym: Gym) -> some View {
         let trimmed = editedName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return Section(String(appLocalized: "Gym details")) {
+        return Section {
             LabeledTextField(
                 title: String(appLocalized: "Gym name"),
                 placeholder: String(appLocalized: "Gym name"),
@@ -114,6 +114,24 @@ struct GymDetailView: View {
                     set: { isDefault in
                         store.setLastSelectedGym(isDefault ? gym.id : nil)
                     }
+                )
+            )
+            .disabled(gym.isInactive)
+
+            Toggle(
+                String(appLocalized: "Inactive"),
+                isOn: Binding(
+                    get: { gym.isInactive },
+                    set: { store.setInactive($0, ofGym: gym.id) }
+                )
+            )
+        } header: {
+            Text(String(appLocalized: "Gym details"))
+        } footer: {
+            Text(
+                String(
+                    appLocalized:
+                        "An inactive gym is not offered before a workout. Its workouts, history and machines stay."
                 )
             )
         }

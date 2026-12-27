@@ -606,6 +606,81 @@ struct PersistenceTests {
         #expect(store.snapshot.variants == [variant])
     }
 
+    @Test("A store created with SchemaV9 keeps its gyms active and lets them be marked as inactive")
+    func migratesFromSchemaV9() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let gym = Gym(name: "North")
+        let variantId = UUID()
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV9.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url)]
+            )
+            let context = container.mainContext
+            context.insert(SchemaV1.SDGym(id: gym.id, name: gym.name, createdAt: fixedNow))
+            context.insert(
+                SchemaV1.SDVariant(
+                    id: variantId,
+                    exerciseId: UUID(),
+                    gymAvailabilityRaw: GymAvailability.selectedGyms.rawValue,
+                    gymIds: [gym.id],
+                    equipment: "Machine",
+                    weightKindRaw: WeightKind.absolute.rawValue
+                )
+            )
+            context.insert(SchemaV9.SDVariantName(variantId: variantId, name: "Technogym"))
+            try context.save()
+        }
+
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(storeURL: url),
+            now: { fixedNow }
+        )
+        #expect(store.snapshot.gyms == [gym])
+        #expect(store.snapshot.variants.map(\.name) == ["Technogym"])
+
+        store.setInactive(true, ofGym: gym.id)
+        #expect(store.lastError == nil)
+        #expect(store.snapshot.gyms.map(\.isInactive) == [true])
+    }
+
+    @Test("An inactive gym is not selected, keeps its data and comes back from a backup")
+    func inactiveGym() throws {
+        let container = try ModelContainerFactory.makeContainer(inMemory: true)
+        let store = GymStore(modelContainer: container, now: { fixedNow })
+        let gym = try #require(store.addGym(name: "North"))
+        let exercise = store.saveExercise(Exercise(name: "Leg Press"))
+        let variant = store.saveVariant(
+            Variant(exerciseId: exercise.id, gymIds: [gym.id], equipment: "Machine")
+        )
+        #expect(store.lastSelectedGymId == gym.id)
+
+        store.setInactive(true, ofGym: gym.id)
+        #expect(store.lastSelectedGymId == nil)
+        #expect(store.snapshot.activeGyms.isEmpty)
+        #expect(store.snapshot.variants == [variant])
+
+        let inactive = store.snapshot.gyms
+        let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
+        store.deleteAllData()
+        let context = ModelContext(container)
+        #expect(try context.fetch(FetchDescriptor<SchemaV10.SDInactiveGym>()).isEmpty)
+        store.mergeImportedSnapshot(backup)
+        #expect(store.snapshot.gyms == inactive)
+
+        store.setInactive(false, ofGym: gym.id)
+        #expect(store.snapshot.gyms == [gym])
+
+        store.setInactive(true, ofGym: gym.id)
+        store.deleteGym(id: gym.id)
+        #expect(try context.fetch(FetchDescriptor<SchemaV10.SDInactiveGym>()).isEmpty)
+    }
+
     @Test("The name of a variant is changed, restored from a backup and removed with the variant")
     func nameFollowsItsVariant() throws {
         let store = GymStore(

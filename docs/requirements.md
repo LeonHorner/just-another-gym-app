@@ -71,7 +71,7 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 
 | Object | Content |
 |---|---|
-| Gym | Name, optional weight unit, optional plate sets |
+| Gym | Name, optional weight unit, optional plate sets, active or inactive |
 | Exercise | Name, primary and secondary muscle groups, description (movement, focus, common mistakes) |
 | Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, optional name, weight kind, either a weight step or a list of fixed weights, machine settings (free text), optional own setup and execution text, optional plate calculator, optional photo, video and external link |
 
@@ -122,6 +122,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - Weights are stored in kilograms, so switching a unit or a gym only changes the
   shown number. Suggestions use weights that can be loaded in the unit of the
   gym: a step of 2.5 kg counts as 5 lb.
+- A gym can be marked as **inactive** in the settings, for example after moving to
+  another one. It is then not offered or preselected before a workout. Its
+  workouts, history and machines stay, and it can be made active again.
 - Starting a session optionally selects a gym (preselected: the last one).
   "No gym" offers all variants.
 - The preselected variant of an exercise is the one last trained on the same
