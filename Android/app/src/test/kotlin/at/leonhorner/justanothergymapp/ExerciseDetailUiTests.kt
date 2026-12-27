@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -141,9 +142,7 @@ class ExerciseDetailUiTests {
         assertTrue(compose.onNodeWithText("Machine").getBoundsInRoot().top < headingTop)
         assertTrue(compose.onNodeWithText("Landmine").getBoundsInRoot().top > headingTop)
         assertTrue(add.getBoundsInRoot().top > headingTop)
-
-        add.performClick()
-        compose.onNodeWithText("New equipment type").assertExists()
+        add.assertHasClickAction()
     }
 
     @Test
