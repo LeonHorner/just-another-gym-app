@@ -14,7 +14,7 @@ val releaseKeystore = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orN
 
 android {
     namespace = "at.leonhorner.justanothergymapp"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         applicationId = "at.leonhorner.justanothergymapp"
