@@ -569,6 +569,16 @@
         }
       }
     },
+    "Afterwards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danach"
+          }
+        }
+      }
+    },
     "AI-assisted plan": {
       "localizations": {
         "de": {
@@ -883,6 +893,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "All plans have been deleted."
+          }
+        }
+      }
+    },
+    "All sets are kept. This cannot be undone. Create a backup in the settings first if you want to be able to go back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Sätze bleiben erhalten. Das lässt sich nicht rückgängig machen. Erstell vorher in den Einstellungen ein Backup, wenn du zurück können willst."
           }
         }
       }
@@ -1649,6 +1669,56 @@
         }
       }
     },
+    "Combine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusammenlegen"
+          }
+        }
+      }
+    },
+    "Combine %lld machines": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Geräte zusammenlegen"
+          }
+        }
+      }
+    },
+    "Combine duplicate machines": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doppelte Geräte zusammenlegen"
+          }
+        }
+      }
+    },
+    "Combine machines": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geräte zusammenlegen"
+          }
+        }
+      }
+    },
+    "Combine these machines?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Geräte zusammenlegen?"
+          }
+        }
+      }
+    },
     "Complete a workout or import your history to see volume, progress, and records.": {
       "localizations": {
         "de": {
@@ -1835,6 +1905,16 @@
         }
       }
     },
+    "Enter a name. You can choose the machines next or later inside your workout.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib einen Namen ein. Die Geräte wählst du danach oder später im Training aus."
+          }
+        }
+      }
+    },
     "Enter a web address, for example https://example.com/video. Other links cannot be opened.": {
       "localizations": {
         "de": {
@@ -1851,6 +1931,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geschätzt mit %1$@ vom %2$@"
+          }
+        }
+      }
+    },
+    "Finish or discard the running workout before you combine machines.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beende oder verwirf das laufende Training, bevor du Geräte zusammenlegst."
           }
         }
       }
@@ -2165,12 +2255,42 @@
         }
       }
     },
+    "One history": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Verlauf"
+          }
+        }
+      }
+    },
+    "Only combine machines that are really the same, because their weights are compared afterwards.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leg nur wirklich gleiche Maschinen zusammen, denn ihre Gewichte werden danach verglichen."
+          }
+        }
+      }
+    },
     "Plan updated": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Plan aktualisiert"
+          }
+        }
+      }
+    },
+    "Select at least two machines with the same weight type.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle mindestens zwei Geräte mit derselben Gewichtsart."
           }
         }
       }
@@ -2475,6 +2595,16 @@
         }
       }
     },
+    "Weights and settings of": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewichte und Einstellungen von"
+          }
+        }
+      }
+    },
     "What should happen to the calories this app wrote to Apple Health? The workouts stay there.": {
       "localizations": {
         "de": {
@@ -2511,6 +2641,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Was soll mit deinen eingetragenen Gewichten passieren? Behältst du sie, sind sie wieder da, sobald du es einschaltest."
+          }
+        }
+      }
+    },
+    "Which ones are the same machine?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche sind dasselbe Gerät?"
           }
         }
       }

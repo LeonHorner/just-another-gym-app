@@ -2,20 +2,30 @@ package at.leonhorner.justanothergymapp
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.model.SessionExercise
+import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
 import at.leonhorner.justanothergymapp.ui.components.FullScreenHost
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseDetailSheet
+import at.leonhorner.justanothergymapp.ui.exercises.LocalIsWorkoutRunning
+import at.leonhorner.justanothergymapp.ui.exercises.MergeVariantsSheet
 import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
 import at.leonhorner.justanothergymapp.ui.settings.GymVariantsSheet
 import at.leonhorner.justanothergymapp.ui.theme.JustAnotherGymAppTheme
@@ -124,5 +134,76 @@ class GymVariantsUiTests {
         assertEquals("", saved?.settings)
         assertNull(saved?.name)
         assertEquals(template, variant(template.id))
+    }
+
+    private fun duplicates(): Pair<Variant, Variant> {
+        val variants =
+            listOf("North", "South").mapIndexed { index, name ->
+                val variant =
+                    store.saveVariant(
+                        Variant(
+                            exerciseId = exercise.id,
+                            gymIds = listOf(store.addGym(name)!!.id),
+                            equipment = "Machine",
+                        ),
+                        localMediaFilenames = listOf("$name.jpg"),
+                    )
+                store.saveSession(
+                    WorkoutSession(
+                        startedAt = Instant.ofEpochSecond(index * 86_400L),
+                        exercises =
+                            listOf(
+                                SessionExercise(
+                                    variantId = variant.id,
+                                    sets = listOf(WorkoutSet(SetType.working, 80.0, 10)),
+                                )
+                            ),
+                    )
+                )
+                variant
+            }
+        return variants[0] to variants[1]
+    }
+
+    @Test
+    fun duplicateMachinesAreCombinedIntoTheOneTrainedLast() {
+        val (north, south) = duplicates()
+        show { MergeVariantsSheet(store, exercise.id) {} }
+        compose.onNodeWithText("Combine").assertIsNotEnabled()
+
+        compose.onNode(isToggleable() and hasText("North", substring = true)).performClick()
+        compose.onNode(isToggleable() and hasText("South", substring = true)).performClick()
+        compose.onNodeWithText("South, North · 2 workouts").assertExists()
+        compose.onNodeWithText("Combine").performClick()
+        compose.onNode(hasText("Combine") and hasAnyAncestor(isDialog())).performClick()
+
+        val state = store.state.value
+        assertEquals(
+            listOf(south.copy(gymIds = south.gymIds + north.gymIds)),
+            state.snapshot.variants,
+        )
+        assertEquals(
+            listOf(south.id, south.id),
+            state.snapshot.sessions.flatMap { it.exercises }.map { it.variantId },
+        )
+        assertEquals(
+            mapOf(south.id to listOf("South.jpg", "North.jpg")),
+            state.localMediaByVariant,
+        )
+    }
+
+    @Test
+    fun machinesAreNotCombinedDuringAWorkout() {
+        duplicates()
+        show {
+            CompositionLocalProvider(LocalIsWorkoutRunning provides true) {
+                MergeVariantsSheet(store, exercise.id) {}
+            }
+        }
+        compose.onNode(isToggleable() and hasText("North", substring = true)).performClick()
+        compose.onNode(isToggleable() and hasText("South", substring = true)).performClick()
+
+        compose.onNodeWithText("Combine").assertIsNotEnabled()
+        compose.onNodeWithText("running workout", substring = true).assertExists()
     }
 }

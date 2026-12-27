@@ -160,6 +160,18 @@
     <string name="exercise_no_details_subtitle">Add a description, muscles or machine settings under Exercises. Your last sets appear here after the first workout.</string>
     <string name="exercises_variants_header">Exercise variants</string>
 
+    <string name="merge_action">Combine</string>
+    <string name="merge_confirm_message">All sets are kept. This cannot be undone. Create a backup in the settings first if you want to be able to go back.</string>
+    <string name="merge_confirm_title">Combine these machines?</string>
+    <string name="merge_hint">Only combine machines that are really the same, because their weights are compared afterwards.</string>
+    <string name="merge_open">Combine duplicate machines</string>
+    <string name="merge_question">Which ones are the same machine?</string>
+    <string name="merge_result">Afterwards</string>
+    <string name="merge_select_more">Select at least two machines with the same weight type.</string>
+    <string name="merge_title">Combine machines</string>
+    <string name="merge_values_of">Weights and settings of %1$s</string>
+    <string name="merge_workout_running">Finish or discard the running workout before you combine machines.</string>
+
     <string name="variants_add">Add variant</string>
     <string name="variants_name_label">Name (optional)</string>
     <string name="variants_name_placeholder">e.g., brand or place</string>

@@ -284,46 +284,54 @@ final class GymStore {
     @discardableResult
     func saveVariant(_ variant: Variant, localMediaFilenames: [String]? = nil) -> Variant {
         perform { context in
-            let existing = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
-                .first { $0.id == variant.id }
-            if let existing {
-                existing.exerciseId = variant.exerciseId
-                existing.gymAvailabilityRaw = variant.gymAvailability.rawValue
-                existing.gymIds = variant.gymIds
-                existing.equipment = variant.equipment
-                existing.weightKindRaw = variant.weightKind.rawValue
-                existing.weightStep = variant.weightStep
-                existing.baseWeight = variant.baseWeight
-                existing.availableWeights = variant.availableWeights
-                existing.settings = variant.settings
-                existing.externalVideoURLString = variant.externalVideoURL?.absoluteString
-                if let localMediaFilenames {
-                    existing.localMediaFilenames = localMediaFilenames
-                }
-            } else {
-                context.insert(
-                    SchemaV1.SDVariant(
-                        id: variant.id,
-                        exerciseId: variant.exerciseId,
-                        gymAvailabilityRaw: variant.gymAvailability.rawValue,
-                        gymIds: variant.gymIds,
-                        equipment: variant.equipment,
-                        weightKindRaw: variant.weightKind.rawValue,
-                        weightStep: variant.weightStep,
-                        baseWeight: variant.baseWeight,
-                        availableWeights: variant.availableWeights,
-                        settings: variant.settings,
-                        externalVideoURLString: variant.externalVideoURL?.absoluteString,
-                        localMediaFilenames: localMediaFilenames ?? []
-                    )
-                )
-            }
-            try GymCoreMapper.saveInstructions(of: variant, in: context)
-            try GymCoreMapper.savePlateLoading(of: variant, in: context)
-            try GymCoreMapper.saveName(of: variant, in: context)
+            try GymCoreMapper.saveVariant(
+                variant,
+                localMediaFilenames: localMediaFilenames,
+                in: context
+            )
             try context.save()
         }
         return variant
+    }
+
+    /// Combines variants of one machine into `keptId`, see `GymDataSnapshot.mergingVariants(_:into:)`. A blank `name`
+    /// keeps the name that results from them. Returns false when nothing was changed.
+    func mergeVariants(_ ids: Set<UUID>, into keptId: UUID, name: String) -> Bool {
+        guard let merged = snapshot.mergingVariants(ids, into: keptId),
+            var kept = merged.variants.first(where: { $0.id == keptId })
+        else { return false }
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty { kept.name = name }
+        let removedIds = ids.subtracting([keptId])
+        let filenames = snapshot.variants
+            .filter { ids.contains($0.id) }
+            .sorted { $0.id == keptId && $1.id != keptId }
+            .flatMap { localMediaByVariant[$0.id]?.localFilenames ?? [] }
+        lastError = nil
+        perform { context in
+            do {
+                for model in try context.fetch(FetchDescriptor<SchemaV1.SDSessionExercise>())
+                where removedIds.contains(model.variantId) {
+                    model.variantId = keptId
+                }
+                for model in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+                where removedIds.contains(model.id) {
+                    context.delete(model)
+                }
+                try GymCoreMapper.deleteDetails(ofVariants: removedIds, from: context)
+                try GymCoreMapper.saveVariant(kept, localMediaFilenames: filenames, in: context)
+                for (gym, former) in zip(merged.gyms, snapshot.gyms)
+                where gym.plateSetAssignments != former.plateSetAssignments {
+                    try GymCoreMapper.savePlates(of: gym, in: context)
+                }
+                try context.save()
+            } catch {
+                // Otherwise a later save would store a part of the change.
+                context.rollback()
+                throw error
+            }
+        }
+        return lastError == nil
     }
 
     /// Changes only the machine settings of a variant, for example during a workout.

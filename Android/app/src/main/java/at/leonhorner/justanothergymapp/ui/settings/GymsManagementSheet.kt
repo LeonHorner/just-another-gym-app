@@ -68,6 +68,8 @@ fun GymsManagementSheet(
     var renameText by remember { mutableStateOf("") }
     var deletingGym by remember { mutableStateOf<Gym?>(null) }
     var detailGym by remember { mutableStateOf<Gym?>(null) }
+    // Gym that was just added and whose machines are chosen next.
+    var newGym by remember { mutableStateOf<Gym?>(null) }
 
     GymFullScreenSheet(
         title = stringResource(R.string.settings_gyms),
@@ -169,7 +171,7 @@ fun GymsManagementSheet(
                 Button(
                     enabled = newGymName.trim().isNotEmpty(),
                     onClick = {
-                        store.addGym(newGymName.trim())
+                        newGym = store.addGym(newGymName.trim())
                         showAddDialog = false
                         newGymName = ""
                     },
@@ -235,6 +237,8 @@ fun GymsManagementSheet(
             onDismiss = { deletingGym = null },
         )
     }
+
+    newGym?.let { GymVariantsSheet(store, it, onDismiss = { newGym = null }) }
 
     detailGym?.let { gym ->
         val freshGym = state.snapshot.gyms.firstOrNull { it.id == gym.id }

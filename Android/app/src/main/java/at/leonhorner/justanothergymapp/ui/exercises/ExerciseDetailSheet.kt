@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallMerge
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -47,6 +48,7 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.ReferenceVideoLink
 import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.mergeCandidates
 import at.leonhorner.justanothergymapp.core.model.weightUnitForVariant
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
@@ -76,6 +78,7 @@ fun ExerciseDetailSheet(
 
     var editingVariant by remember { mutableStateOf<Variant?>(null) }
     var showCreateVariant by remember { mutableStateOf(false) }
+    var showMerge by remember { mutableStateOf(false) }
     var showDeleteExerciseDialog by remember { mutableStateOf(false) }
     var variantToDelete by remember { mutableStateOf<Variant?>(null) }
 
@@ -272,6 +275,16 @@ fun ExerciseDetailSheet(
                 }
             }
 
+            if (state.snapshot.mergeCandidates(exercise.id).size > 1) {
+                item {
+                    TextButton(onClick = { showMerge = true }) {
+                        Icon(Icons.AutoMirrored.Filled.CallMerge, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.merge_open))
+                    }
+                }
+            }
+
             if (variants.isNotEmpty()) {
                 item {
                     ExerciseInstructionsCard(store, variants, onEdit = { editingVariant = it })
@@ -347,6 +360,10 @@ fun ExerciseDetailSheet(
                 }
             }
         }
+    }
+
+    if (showMerge) {
+        MergeVariantsSheet(store, exercise.id, onDismiss = { showMerge = false })
     }
 
     if (showCreateVariant) {

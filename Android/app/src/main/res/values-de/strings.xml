@@ -160,6 +160,18 @@
     <string name="exercise_no_details_subtitle">Ergänze unter Übungen eine Beschreibung, Muskeln oder Geräteeinstellungen. Deine letzten Sätze erscheinen hier nach dem ersten Training.</string>
     <string name="exercises_variants_header">Übungsvarianten</string>
 
+    <string name="merge_action">Zusammenlegen</string>
+    <string name="merge_confirm_message">Alle Sätze bleiben erhalten. Das lässt sich nicht rückgängig machen. Erstell vorher in den Einstellungen ein Backup, wenn du zurück können willst.</string>
+    <string name="merge_confirm_title">Diese Geräte zusammenlegen?</string>
+    <string name="merge_hint">Leg nur wirklich gleiche Maschinen zusammen, denn ihre Gewichte werden danach verglichen.</string>
+    <string name="merge_open">Doppelte Geräte zusammenlegen</string>
+    <string name="merge_question">Welche sind dasselbe Gerät?</string>
+    <string name="merge_result">Danach</string>
+    <string name="merge_select_more">Wähle mindestens zwei Geräte mit derselben Gewichtsart.</string>
+    <string name="merge_title">Geräte zusammenlegen</string>
+    <string name="merge_values_of">Gewichte und Einstellungen von %1$s</string>
+    <string name="merge_workout_running">Beende oder verwirf das laufende Training, bevor du Geräte zusammenlegst.</string>
+
     <string name="variants_add">Variante hinzufügen</string>
     <string name="variants_name_label">Name (optional)</string>
     <string name="variants_name_placeholder">z. B. Marke oder Standort</string>
