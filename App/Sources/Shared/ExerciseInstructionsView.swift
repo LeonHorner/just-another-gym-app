@@ -37,6 +37,8 @@ struct ExerciseInstructionsView: View {
                         }
                         Text(step)
                             .font(.subheadline)
+                            // Otherwise a list row can cut off the second line of a step.
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityElement(children: .combine)
                 }
