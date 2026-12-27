@@ -42,11 +42,28 @@ final class ExerciseCardUITests: XCTestCase {
         )
         XCTAssertTrue(either.firstMatch.waitForExistence(timeout: 20))
         if !actions.exists {
-            tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start free workout'")))
-            tap(app.buttons.matching(identifier: "Add exercise"))
+            let addExercise = app.buttons.matching(identifier: "Add exercise")
+            tapAfterLaunch(
+                app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start free workout'")),
+                opens: addExercise
+            )
+            tap(addExercise)
             tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bench Press'")))
         }
         return app
+    }
+
+    /// The first launch on a fresh simulator is busy for many seconds and can lose a tap. Such a tap is repeated
+    /// once, and only while the button is still there because nothing opened.
+    private func tapAfterLaunch(
+        _ query: XCUIElementQuery,
+        opens next: XCUIElementQuery,
+        line: UInt = #line
+    ) {
+        tap(query, line: line)
+        if !next.firstMatch.waitForExistence(timeout: 10), query.firstMatch.exists {
+            query.firstMatch.tap()
+        }
     }
 
     private func tap(_ query: XCUIElementQuery, line: UInt = #line) {
