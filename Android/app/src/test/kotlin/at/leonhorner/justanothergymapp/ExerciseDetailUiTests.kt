@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -24,9 +25,11 @@ import at.leonhorner.justanothergymapp.data.MuscleCatalog
 import at.leonhorner.justanothergymapp.ui.components.FullScreenHost
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseDetailSheet
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseHistorySheet
+import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
 import at.leonhorner.justanothergymapp.ui.theme.JustAnotherGymAppTheme
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -122,6 +125,21 @@ class ExerciseDetailUiTests {
 
         compose.onNodeWithText("Rope").assertExists()
         compose.onNodeWithText("Pad 2").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCustomEquipmentTypeIsAddedAmongTheCustomTypes() {
+        val landmine = variant("Landmine")
+        show { VariantEditorSheet(store, exercise.id, landmine) {} }
+        val headingTop = compose.onNodeWithText("Custom types").getBoundsInRoot().top
+        val add = compose.onNodeWithText("Add custom equipment type")
+
+        assertTrue(compose.onNodeWithText("Machine").getBoundsInRoot().top < headingTop)
+        assertTrue(compose.onNodeWithText("Landmine").getBoundsInRoot().top > headingTop)
+        assertTrue(add.getBoundsInRoot().top > headingTop)
+
+        add.performClick()
+        compose.onNodeWithText("New equipment type").assertExists()
     }
 
     @Test

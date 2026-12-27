@@ -169,6 +169,7 @@
     <string name="variants_delete_title">Delete \"%1$s\"?</string>
     <string name="variants_edit">Edit variant</string>
     <string name="variants_equipment_add">Add custom equipment type</string>
+    <string name="variants_equipment_custom">Custom types</string>
     <string name="variants_equipment_header">Equipment</string>
     <string name="variants_equipment_label">e.g., Landmine</string>
     <string name="variants_equipment_new_hint">You can select it for other variants as well.</string>

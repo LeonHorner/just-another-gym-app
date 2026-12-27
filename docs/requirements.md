@@ -78,7 +78,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - A plan refers to exercises; a session uses a variant of each exercise.
 - History and progression belong to the variant, not to the gym.
 - Equipment is selected from common types (including none / body weight) or from
-  custom types, which become selectable for all variants once added.
+  custom types, which become selectable for all variants once added. Adding a
+  type is offered among the custom types.
 - The active workout, its overview, the mini-bar and the Live Activity show the
   used variant next to the exercise name.
 - Deleting a plan, exercise, variant or gym asks for confirmation.

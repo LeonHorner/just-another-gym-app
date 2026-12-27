@@ -81,15 +81,6 @@ struct VariantEditorView: View {
         Form {
             Section {
                 equipmentPicker
-                Button {
-                    newEquipmentType = ""
-                    showNewEquipmentType = true
-                } label: {
-                    Label(
-                        String(appLocalized: "Add custom equipment type"),
-                        systemImage: "plus.circle"
-                    )
-                }
                 Picker(String(appLocalized: "Weight type"), selection: $weightKind) {
                     ForEach(WeightKind.allCases, id: \.self) { kind in
                         Text(AppFormatting.weightKindLabel(kind)).tag(kind)
@@ -342,10 +333,31 @@ struct VariantEditorView: View {
         )
     }
 
+    /// Options of the equipment menu. Adding a type is one of them, so it stands with the custom types.
+    private enum EquipmentOption: Hashable {
+        case type(String)
+        case addType
+    }
+
+    private var equipmentOption: Binding<EquipmentOption> {
+        Binding(
+            get: { .type(equipment) },
+            set: { option in
+                switch option {
+                case .type(let type):
+                    equipment = type
+                case .addType:
+                    newEquipmentType = ""
+                    showNewEquipmentType = true
+                }
+            }
+        )
+    }
+
     private var equipmentPicker: some View {
-        Picker(String(appLocalized: "Equipment"), selection: $equipment) {
+        Picker(String(appLocalized: "Equipment"), selection: equipmentOption) {
             if equipment.isEmpty {
-                Text(String(appLocalized: "Select")).tag("")
+                Text(String(appLocalized: "Select")).tag(EquipmentOption.type(""))
             }
             ForEach(EquipmentCatalog.presets, id: \.self) { preset in
                 Text(
@@ -353,14 +365,17 @@ struct VariantEditorView: View {
                         ? String(appLocalized: "None / bodyweight")
                         : AppFormatting.localizedEquipment(preset)
                 )
-                .tag(preset)
+                .tag(EquipmentOption.type(preset))
             }
-            if !customEquipmentTypes.isEmpty {
-                Section(String(appLocalized: "Custom types")) {
-                    ForEach(customEquipmentTypes, id: \.self) { type in
-                        Text(type).tag(type)
-                    }
+            Section(String(appLocalized: "Custom types")) {
+                ForEach(customEquipmentTypes, id: \.self) { type in
+                    Text(type).tag(EquipmentOption.type(type))
                 }
+                Label(
+                    String(appLocalized: "Add custom equipment type"),
+                    systemImage: "plus.circle"
+                )
+                .tag(EquipmentOption.addType)
             }
         }
     }

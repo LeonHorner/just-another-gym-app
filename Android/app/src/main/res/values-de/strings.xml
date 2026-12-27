@@ -169,6 +169,7 @@
     <string name="variants_delete_title">„%1$s“ löschen?</string>
     <string name="variants_edit">Variante bearbeiten</string>
     <string name="variants_equipment_add">Eigenen Gerätetyp hinzufügen</string>
+    <string name="variants_equipment_custom">Eigene Typen</string>
     <string name="variants_equipment_header">Gerät</string>
     <string name="variants_equipment_label">z. B. Landmine</string>
     <string name="variants_equipment_new_hint">Du kannst ihn auch für andere Varianten auswählen.</string>

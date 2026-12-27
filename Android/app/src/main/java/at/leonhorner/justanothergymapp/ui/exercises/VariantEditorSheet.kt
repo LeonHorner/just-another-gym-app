@@ -52,6 +52,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -314,38 +316,13 @@ fun VariantEditorSheet(
         ) {
             item {
                 GymSectionCard(header = stringResource(R.string.variants_equipment_header)) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        (EquipmentCatalog.presets + customEquipmentTypes).forEach { type ->
-                            FilterChip(
-                                selected = equipment == type,
-                                onClick = { selectEquipment(type) },
-                                leadingIcon =
-                                    if (equipment == type) {
-                                        {
-                                            Icon(
-                                                Icons.Filled.Check,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp),
-                                            )
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                label = {
-                                    Text(
-                                        if (type == EquipmentCatalog.BODYWEIGHT) {
-                                            stringResource(R.string.variants_equipment_none)
-                                        } else {
-                                            AppFormatting.localizedEquipment(type, isGerman)
-                                        }
-                                    )
-                                },
-                            )
-                        }
-                    }
+                    EquipmentChips(EquipmentCatalog.presets, equipment, ::selectEquipment)
+                    Text(
+                        text = stringResource(R.string.variants_equipment_custom),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(top = 12.dp).semantics { heading() },
+                    )
+                    EquipmentChips(customEquipmentTypes, equipment, ::selectEquipment)
                     TextButton(onClick = { showNewEquipmentDialog = true }) {
                         Icon(Icons.Filled.Add, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
@@ -714,6 +691,44 @@ private fun WeightIncrementFields(
             Icon(Icons.Filled.Add, contentDescription = null)
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.variants_list_add))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EquipmentChips(types: List<String>, selected: String, onSelect: (String) -> Unit) {
+    val isGerman = AppFormatting.isGermanLocale()
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        types.forEach { type ->
+            FilterChip(
+                selected = selected == type,
+                onClick = { onSelect(type) },
+                leadingIcon =
+                    if (selected == type) {
+                        {
+                            Icon(
+                                Icons.Filled.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                label = {
+                    Text(
+                        if (type == EquipmentCatalog.BODYWEIGHT) {
+                            stringResource(R.string.variants_equipment_none)
+                        } else {
+                            AppFormatting.localizedEquipment(type, isGerman)
+                        }
+                    )
+                },
+            )
         }
     }
 }

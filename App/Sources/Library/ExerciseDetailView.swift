@@ -62,6 +62,30 @@ struct ExerciseDetailView: View {
                                     }
                                     .tint(.red)
                                 }
+                                // On the row, because the dialog points at the view it is attached to.
+                                .confirmationDialog(
+                                    String(appLocalized: "Delete this variant?"),
+                                    isPresented: Binding(
+                                        get: { variantToDelete?.id == variant.id },
+                                        set: { if !$0 { variantToDelete = nil } }
+                                    ),
+                                    titleVisibility: .visible
+                                ) {
+                                    Button(
+                                        String(appLocalized: "Delete variant"),
+                                        role: .destructive
+                                    ) {
+                                        store.deleteVariant(id: variant.id)
+                                    }
+                                    Button(String(appLocalized: "Cancel"), role: .cancel) {}
+                                } message: {
+                                    Text(
+                                        String(
+                                            appLocalized:
+                                                "The variant will be permanently removed. Its logged sets stay in your history without the exercise name."
+                                        )
+                                    )
+                                }
                             }
                         }
                         Button {
@@ -80,27 +104,6 @@ struct ExerciseDetailView: View {
                             showEditExercise = true
                         }
                     }
-                }
-                .confirmationDialog(
-                    String(appLocalized: "Delete this variant?"),
-                    isPresented: Binding(
-                        get: { variantToDelete != nil },
-                        set: { if !$0 { variantToDelete = nil } }
-                    ),
-                    titleVisibility: .visible,
-                    presenting: variantToDelete
-                ) { target in
-                    Button(String(appLocalized: "Delete variant"), role: .destructive) {
-                        store.deleteVariant(id: target.id)
-                    }
-                    Button(String(appLocalized: "Cancel"), role: .cancel) {}
-                } message: { _ in
-                    Text(
-                        String(
-                            appLocalized:
-                                "The variant will be permanently removed. Its logged sets stay in your history without the exercise name."
-                        )
-                    )
                 }
                 .sheet(isPresented: $showNewVariant) {
                     NavigationStack {
