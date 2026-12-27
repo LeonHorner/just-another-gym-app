@@ -102,6 +102,11 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "exerciseId": { "$ref": "#/$defs/id" },
+        "name": {
+          "description": "What the user calls the device, for example the brand. Absent if it is only described by its equipment and in older exports.",
+          "type": "string",
+          "minLength": 1
+        },
         "gymAvailability": { "enum": ["allGyms", "selectedGyms"] },
         "gymIds": { "type": "array", "items": { "$ref": "#/$defs/id" } },
         "equipment": { "type": "string" },

@@ -161,6 +161,11 @@
     <string name="exercises_variants_header">Übungsvarianten</string>
 
     <string name="variants_add">Variante hinzufügen</string>
+    <string name="variants_name_label">Name (optional)</string>
+    <string name="variants_name_placeholder">z. B. Marke oder Standort</string>
+    <string name="variants_copy_from">Werte übernehmen von …</string>
+    <string name="variants_copied_from">Werte übernommen von %1$s</string>
+    <string name="variants_copy_hint">Übernimmt Gerätetyp und Gewichte. Steht dieselbe Maschine in einem anderen Gym? Dann ergänze das Gym bei der vorhandenen Variante, damit beide einen Verlauf haben.</string>
     <string name="variants_all_gyms">Alle Gyms</string>
     <string name="variants_attach_photo">Foto anhängen</string>
     <string name="variants_availability_header">Gym-Verfügbarkeit</string>
@@ -270,9 +275,11 @@
     <string name="gyms_weight_unit_hint">In diesem Gym werden Gewichte in dieser Einheit angezeigt und eingegeben. Beim Wechsel wird umgerechnet, deine Einträge bleiben gleich.</string>
 
     <string name="gyms_add">Gym hinzufügen</string>
-    <string name="gyms_adopt">Hinzufügen</string>
-    <string name="gyms_adoptable_variants">Weitere Varianten (für dieses Gym übernehmen)</string>
     <string name="gyms_assigned_variants">Hier verfügbar</string>
+    <string name="gyms_choose_machines">Geräte auswählen</string>
+    <string name="gyms_known_machines">Deine Geräte</string>
+    <string name="gyms_library_machines">Weitere aus der Bibliothek</string>
+    <string name="gyms_also_at">Auch in: %1$s</string>
     <string name="gyms_delete_message">Varianten bleiben erhalten und verlieren nur diese Gym-Zuordnung.</string>
     <string name="gyms_delete_title">„%1$s“ löschen?</string>
     <string name="gyms_empty_hint">Noch keine Gyms. Du kannst jetzt eines anlegen oder ohne Gym trainieren.</string>

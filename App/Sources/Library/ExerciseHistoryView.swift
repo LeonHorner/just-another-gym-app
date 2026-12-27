@@ -223,7 +223,7 @@ private struct ExerciseHistoryRow: View {
     private var place: String {
         let equipment =
             variants.count > 1
-            ? variant.map { AppFormatting.localizedEquipment($0.equipment) } : nil
+            ? variant.map(AppFormatting.variantName) : nil
         let gym = store.snapshot.gyms.first { $0.id == entry.session.gymId }?.name
         return [equipment, gym].compactMap { $0 }.joined(separator: " · ")
     }

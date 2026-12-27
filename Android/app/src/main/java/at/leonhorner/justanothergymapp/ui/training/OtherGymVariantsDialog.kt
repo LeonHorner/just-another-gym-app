@@ -44,7 +44,7 @@ fun OtherGymVariantsDialog(
                 Text(stringResource(R.string.workout_other_gyms_message, workoutGymName))
                 variants.forEach { variant ->
                     val gymNames = gyms.filter { it.id in variant.gymIds }.joinToString { it.name }
-                    val equipment = AppFormatting.localizedEquipment(variant.equipment, isGerman)
+                    val name = AppFormatting.variantDescription(variant, isGerman)
                     val weightKind = AppFormatting.weightKindLabel(variant.weightKind, isGerman)
                     FilledTonalButton(
                         onClick = { onChoose(variant) },
@@ -56,7 +56,7 @@ fun OtherGymVariantsDialog(
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
-                                "$equipment · $weightKind",
+                                "$name · $weightKind",
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }

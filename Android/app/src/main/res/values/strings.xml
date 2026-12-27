@@ -161,6 +161,11 @@
     <string name="exercises_variants_header">Exercise variants</string>
 
     <string name="variants_add">Add variant</string>
+    <string name="variants_name_label">Name (optional)</string>
+    <string name="variants_name_placeholder">e.g., brand or place</string>
+    <string name="variants_copy_from">Copy values from…</string>
+    <string name="variants_copied_from">Values copied from %1$s</string>
+    <string name="variants_copy_hint">Copies the equipment and the weights. Is it the same machine in another gym? Then add the gym to the existing variant, so that both share one history.</string>
     <string name="variants_all_gyms">All gyms</string>
     <string name="variants_attach_photo">Attach photo</string>
     <string name="variants_availability_header">Gym availability</string>
@@ -270,9 +275,11 @@
     <string name="gyms_weight_unit_hint">Weights in this gym are shown and entered in this unit. Switching converts them; what you logged stays the same.</string>
 
     <string name="gyms_add">Add gym</string>
-    <string name="gyms_adopt">Add</string>
-    <string name="gyms_adoptable_variants">Other variants (adopt into this gym)</string>
     <string name="gyms_assigned_variants">Available here</string>
+    <string name="gyms_choose_machines">Choose machines</string>
+    <string name="gyms_known_machines">Your machines</string>
+    <string name="gyms_library_machines">More from the library</string>
+    <string name="gyms_also_at">Also at %1$s</string>
     <string name="gyms_delete_message">Variants stay intact and only lose this gym assignment.</string>
     <string name="gyms_delete_title">Delete \"%1$s\"?</string>
     <string name="gyms_empty_hint">No gyms yet. You can add gyms now or start training without one.</string>

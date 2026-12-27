@@ -265,23 +265,20 @@ final class GymStore {
             ? String(appLocalized: "No gym assigned") : names.joined(separator: ", ")
     }
 
-    /// Localized equipment of `variant`, with its gyms if another one of `variants` has the same.
+    /// Name or equipment of `variant`, with its gyms if another one of `variants` is called the same.
     func distinctName(of variant: Variant, among variants: [Variant]) -> String {
-        let equipment = AppFormatting.localizedEquipment(variant.equipment)
+        let name = AppFormatting.variantName(variant)
         let isAmbiguous = variants.contains {
-            $0.id != variant.id && $0.equipment == variant.equipment
+            $0.id != variant.id && AppFormatting.variantName($0) == name
         }
-        return isAmbiguous ? "\(equipment) (\(availabilitySummary(of: variant)))" : equipment
+        return isAmbiguous ? "\(name) (\(availabilitySummary(of: variant)))" : name
     }
 
-    /// Localized equipment that tells the variants of an exercise apart, or nil without a variant.
+    /// Name or equipment that tells the variants of an exercise apart, or nil without a variant.
     func variantLabel(id: UUID?) -> String? {
-        guard let equipment = snapshot.variants.first(where: { $0.id == id })?.equipment,
-            !equipment.isEmpty
-        else {
-            return nil
-        }
-        return AppFormatting.localizedEquipment(equipment)
+        guard let variant = snapshot.variants.first(where: { $0.id == id }) else { return nil }
+        let name = AppFormatting.variantName(variant)
+        return name.isEmpty ? nil : name
     }
 
     @discardableResult
@@ -323,6 +320,7 @@ final class GymStore {
             }
             try GymCoreMapper.saveInstructions(of: variant, in: context)
             try GymCoreMapper.savePlateLoading(of: variant, in: context)
+            try GymCoreMapper.saveName(of: variant, in: context)
             try context.save()
         }
         return variant
@@ -704,6 +702,9 @@ final class GymStore {
             }
             for assignment in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSetAssignment>()) {
                 context.delete(assignment)
+            }
+            for name in try context.fetch(FetchDescriptor<SchemaV9.SDVariantName>()) {
+                context.delete(name)
             }
             for loading in try context.fetch(FetchDescriptor<SchemaV6.SDVariantPlateLoading>()) {
                 context.delete(loading)

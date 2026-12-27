@@ -33,16 +33,6 @@ struct GymDetailView: View {
             }
     }
 
-    private var assignableVariants: [Variant] {
-        store.snapshot.variants
-            .filter { $0.gymAvailability == .selectedGyms && !$0.gymIds.contains(gymId) }
-            .sorted {
-                exerciseName(for: $0.exerciseId).localizedCaseInsensitiveCompare(
-                    exerciseName(for: $1.exerciseId)
-                ) == .orderedAscending
-            }
-    }
-
     private var allGymsVariants: [Variant] {
         store.snapshot.variants
             .filter { $0.gymAvailability == .allGyms }
@@ -72,7 +62,7 @@ struct GymDetailView: View {
                     didLoad = true
                 }
                 .sheet(isPresented: $showAssignSheet) {
-                    assignVariantSheet(gym: gym)
+                    GymVariantsSheet(gymId: gym.id)
                 }
                 .confirmationDialog(
                     String(appLocalized: "Delete this gym?"),
@@ -272,7 +262,7 @@ struct GymDetailView: View {
             Button {
                 showAssignSheet = true
             } label: {
-                Label(String(appLocalized: "Assign existing variant"), systemImage: "plus.circle")
+                Label(String(appLocalized: "Choose machines"), systemImage: "checklist")
             }
         }
     }
@@ -313,57 +303,13 @@ struct GymDetailView: View {
         }
     }
 
-    private func assignVariantSheet(gym: Gym) -> some View {
-        NavigationStack {
-            List {
-                if assignableVariants.isEmpty {
-                    ContentUnavailableView(
-                        String(appLocalized: "No unassigned variants"),
-                        systemImage: "dumbbell",
-                        description: Text(
-                            String(
-                                appLocalized:
-                                    "All gym-specific variants are already assigned to this gym."
-                            )
-                        )
-                    )
-                } else {
-                    ForEach(assignableVariants) { variant in
-                        Button {
-                            store.adoptVariant(variant.id, forGym: gym.id)
-                            showAssignSheet = false
-                        } label: {
-                            HStack {
-                                variantRow(variant)
-                                Spacer()
-                                Image(systemName: "plus.circle.fill")
-                                    .foregroundStyle(.tint)
-                            }
-                            .frame(minHeight: 44)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-            .navigationTitle(String(appLocalized: "Assign existing variant"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(appLocalized: "Done")) {
-                        showAssignSheet = false
-                    }
-                }
-            }
-        }
-    }
-
     private func variantRow(_ variant: Variant) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(exerciseName(for: variant.exerciseId))
                 .font(.body.weight(.medium))
                 .foregroundStyle(.primary)
             HStack(spacing: 6) {
-                Text(AppFormatting.localizedEquipment(variant.equipment))
+                Text(AppFormatting.variantDescription(variant))
                     .font(.caption)
                     .foregroundStyle(.secondaryText)
                 if let base = variant.baseWeight {

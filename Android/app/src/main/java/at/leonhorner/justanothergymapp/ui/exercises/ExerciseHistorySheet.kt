@@ -224,9 +224,7 @@ private fun ExerciseHistoryRow(
     val gymName = snapshot.gyms.firstOrNull { it.id == entry.session.gymId }?.name
     val place =
         listOfNotNull(
-            variant
-                ?.takeIf { variants.size > 1 }
-                ?.let { AppFormatting.localizedEquipment(it.equipment, isGerman) },
+            variant?.takeIf { variants.size > 1 }?.let { AppFormatting.variantName(it, isGerman) },
             gymName,
         )
     Row(

@@ -20,14 +20,18 @@ fun GymDataSnapshot.availabilityName(variant: Variant): String =
             .ifEmpty { stringResource(R.string.variants_unassigned) }
     }
 
-/** The equipment of [variant], with its gyms if another one of [variants] has the same. */
+/**
+ * Name or equipment of [variant], with its gyms if another one of [variants] is called the same.
+ */
 @Composable
 fun GymDataSnapshot.distinctVariantName(
     variant: Variant,
     variants: List<Variant>,
     isGerman: Boolean = AppFormatting.isGermanLocale(),
 ): String {
-    val equipment = AppFormatting.localizedEquipment(variant.equipment, isGerman)
-    val isAmbiguous = variants.any { it.id != variant.id && it.equipment == variant.equipment }
-    return if (isAmbiguous) "$equipment (${availabilityName(variant)})" else equipment
+    val name = AppFormatting.variantName(variant, isGerman)
+    val isAmbiguous = variants.any {
+        it.id != variant.id && AppFormatting.variantName(it, isGerman) == name
+    }
+    return if (isAmbiguous) "$name (${availabilityName(variant)})" else name
 }

@@ -6,6 +6,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,6 +29,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.ExerciseInstructions
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.PlateLoading
 import at.leonhorner.justanothergymapp.core.model.ReferenceVideoLink
 import at.leonhorner.justanothergymapp.core.model.Variant
@@ -98,6 +102,7 @@ fun VariantEditorSheet(
     val context = LocalContext.current
     val isGerman = AppFormatting.isGermanLocale()
 
+    var name by remember { mutableStateOf(existingVariant?.name.orEmpty()) }
     var equipment by remember {
         mutableStateOf(EquipmentCatalog.resolve(existingVariant?.equipment ?: ""))
     }
@@ -236,8 +241,25 @@ fun VariantEditorSheet(
             }
         }
 
+    val templates = state.snapshot.variants.filter { it.exerciseId == exerciseId }
+    var templateId by remember { mutableStateOf<UUID?>(null) }
+
+    /** Settings, name and gyms belong to the single machine and are not copied. */
+    fun copyValues(template: Variant) {
+        val shown = template.expressedIn(unit)
+        templateId = template.id
+        equipment = EquipmentCatalog.resolve(template.equipment)
+        weightKind = template.weightKind
+        increment = WeightIncrementForm(shown.weightStep, shown.normalizedAvailableWeights)
+        baseWeightText =
+            shown.normalizedBaseWeight?.let { AppFormatting.formatNumber(it) }.orEmpty()
+        usesPlates = template.plateLoading != null
+        plateLoading = template.plateLoading ?: PlateLoading.perSide
+    }
+
     val input =
         listOf(
+            name,
             equipment,
             availability,
             selectedGymIds,
@@ -296,6 +318,7 @@ fun VariantEditorSheet(
                                         standardInstructions?.execution,
                                     ),
                                 plateLoading = selectedPlateLoading,
+                                name = name,
                             )
                             .storedFrom(unit, original = existingVariant)
                     val saved =
@@ -314,8 +337,22 @@ fun VariantEditorSheet(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (existingVariant == null && templates.isNotEmpty()) {
+                item {
+                    TemplateCard(state.snapshot, templates, templateId, onChoose = ::copyValues)
+                }
+            }
+
             item {
                 GymSectionCard(header = stringResource(R.string.variants_equipment_header)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(stringResource(R.string.variants_name_label)) },
+                        placeholder = { Text(stringResource(R.string.variants_name_placeholder)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    )
                     EquipmentChips(EquipmentCatalog.presets, equipment, ::selectEquipment)
                     Text(
                         text = stringResource(R.string.variants_equipment_custom),
@@ -525,14 +562,51 @@ fun VariantEditorSheet(
     }
     if (showNewEquipmentDialog) {
         NewEquipmentDialog(
-            onAdd = { name ->
-                val type = EquipmentCatalog.resolve(name, customEquipmentTypes)
+            onAdd = { newType ->
+                val type = EquipmentCatalog.resolve(newType, customEquipmentTypes)
                 addedEquipmentTypes = addedEquipmentTypes + type
                 selectEquipment(type)
                 showNewEquipmentDialog = false
             },
             onDismiss = { showNewEquipmentDialog = false },
         )
+    }
+}
+
+/** Fills the editor of a new variant with the values of another one of the exercise. */
+@Composable
+private fun TemplateCard(
+    snapshot: GymDataSnapshot,
+    templates: List<Variant>,
+    chosenId: UUID?,
+    onChoose: (Variant) -> Unit,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    val chosen = templates.firstOrNull { it.id == chosenId }
+    GymSectionCard(footer = stringResource(R.string.variants_copy_hint)) {
+        Box {
+            OutlinedButton(onClick = { isOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    chosen?.let {
+                        stringResource(
+                            R.string.variants_copied_from,
+                            snapshot.distinctVariantName(it, templates),
+                        )
+                    } ?: stringResource(R.string.variants_copy_from)
+                )
+            }
+            DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+                templates.forEach { template ->
+                    DropdownMenuItem(
+                        text = { Text(snapshot.distinctVariantName(template, templates)) },
+                        onClick = {
+                            isOpen = false
+                            onChoose(template)
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 

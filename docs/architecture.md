@@ -395,3 +395,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   `exerciseHistory` in both cores lists the workouts of the chosen variants and marks
   the best set of each. It covers all training days, unlike `workingSetHistory`, which
   is the basis of suggestions. Nothing is added to the database or the export format.
+- **2026-12-27 — A machine is a named variant, not an object of its own.** Variants
+  already belong to several gyms and carry the history, so a name is all that is
+  missing to recognize one machine in two gyms. A separate object would need every
+  workout to refer to it as well. The export gets the optional field `name` of a
+  variant (format version unchanged). `SchemaV9` stores it in one independent model
+  per named variant, so existing stores migrate with a lightweight stage.

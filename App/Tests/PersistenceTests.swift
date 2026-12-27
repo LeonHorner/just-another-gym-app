@@ -538,6 +538,99 @@ struct PersistenceTests {
         #expect(store.snapshot.plans.first?.versions == plan.versions + [version])
     }
 
+    @Test("A store created with SchemaV8 keeps its variants and accepts names after the migration")
+    func migratesFromSchemaV8() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let gymId = UUID()
+        let exerciseId = UUID()
+        let variantId = UUID()
+        let session = WorkoutSession(
+            gymId: gymId,
+            startedAt: fixedNow,
+            exercises: [
+                SessionExercise(
+                    variantId: variantId,
+                    sets: [WorkoutSet(type: .working, weight: 80, reps: 10)]
+                )
+            ]
+        )
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV8.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url)]
+            )
+            let context = container.mainContext
+            context.insert(SchemaV1.SDGym(id: gymId, name: "North", createdAt: fixedNow))
+            context.insert(
+                SchemaV1.SDExercise(
+                    id: exerciseId,
+                    name: "Leg Press",
+                    primaryMuscles: [],
+                    secondaryMuscles: [],
+                    exerciseDescription: ""
+                )
+            )
+            context.insert(
+                SchemaV1.SDVariant(
+                    id: variantId,
+                    exerciseId: exerciseId,
+                    gymAvailabilityRaw: GymAvailability.selectedGyms.rawValue,
+                    gymIds: [gymId],
+                    equipment: "Machine",
+                    weightKindRaw: WeightKind.absolute.rawValue
+                )
+            )
+            context.insert(GymCoreMapper.makeSessionModel(session))
+            try context.save()
+        }
+
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(storeURL: url),
+            now: { fixedNow }
+        )
+        var variant = try #require(store.snapshot.variants.first)
+        #expect(store.snapshot.variants.count == 1)
+        #expect(variant.id == variantId)
+        #expect(variant.gymIds == [gymId])
+        #expect(variant.name == nil)
+        #expect(store.snapshot.sessions == [session])
+
+        variant.name = "Technogym"
+        store.saveVariant(variant)
+        #expect(store.lastError == nil)
+        #expect(store.snapshot.variants == [variant])
+    }
+
+    @Test("The name of a variant is changed, restored from a backup and removed with the variant")
+    func nameFollowsItsVariant() throws {
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
+        let context = store.modelContainer.mainContext
+        let exercise = store.saveExercise(Exercise(name: "Leg Press"))
+        var variant = store.saveVariant(
+            Variant(exerciseId: exercise.id, equipment: "Machine", name: "Technogym")
+        )
+        variant.name = "Matrix"
+        store.saveVariant(variant)
+        #expect(store.snapshot.variants == [variant])
+
+        let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
+        store.deleteAllData()
+        #expect(try context.fetch(FetchDescriptor<SchemaV9.SDVariantName>()).isEmpty)
+        store.mergeImportedSnapshot(backup)
+        #expect(store.snapshot.variants == [variant])
+
+        store.deleteVariant(id: variant.id)
+        #expect(try context.fetch(FetchDescriptor<SchemaV9.SDVariantName>()).isEmpty)
+    }
+
     @Test("Planned warm-up sets belong to their plan version and are removed with the plan")
     func warmUpSetsFollowTheirPlan() throws {
         let store = GymStore(

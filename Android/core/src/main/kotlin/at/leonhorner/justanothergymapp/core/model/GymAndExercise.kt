@@ -64,6 +64,8 @@ data class Variant(
     val execution: String? = null,
     /** Where plates are loaded, or `null` without the plate calculator. */
     val plateLoading: PlateLoading? = null,
+    /** What the user calls the device, or `null` to show the equipment. */
+    val name: String? = null,
 ) {
     data class MachineLoadBreakdown(
         val kind: Kind,
@@ -136,14 +138,15 @@ data class Variant(
     }
 
     /**
-     * Returns a copy with normalized `baseWeight`, sorted unique `availableWeights` and a reference
-     * video link that is a web address or `null`.
+     * Returns a copy with normalized name and `baseWeight`, sorted unique `availableWeights` and a
+     * reference video link that is a web address or `null`.
      */
     fun normalized(): Variant =
         copy(
             baseWeight = normalizeBaseWeight(baseWeight),
             availableWeights = WeightMath.sortedUnique(availableWeights),
             externalVideoURL = ReferenceVideoLink.url(externalVideoURL),
+            name = name?.trim()?.ifEmpty { null },
         )
 
     companion object {

@@ -73,10 +73,20 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 |---|---|
 | Gym | Name, optional weight unit, optional plate sets |
 | Exercise | Name, primary and secondary muscle groups, description (movement, focus, common mistakes) |
-| Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, weight kind, either a weight step or a list of fixed weights, machine settings (free text), optional own setup and execution text, optional plate calculator, optional photo, video and external link |
+| Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, optional name, weight kind, either a weight step or a list of fixed weights, machine settings (free text), optional own setup and execution text, optional plate calculator, optional photo, video and external link |
 
 - A plan refers to exercises; a session uses a variant of each exercise.
 - History and progression belong to the variant, not to the gym.
+- A variant can have a **name**, for example the brand of the machine. The app then
+  shows the name instead of the equipment, and the equipment next to it where
+  variants are chosen or described. Variants that are called the same are told
+  apart by their gyms. Standard instructions follow the equipment, not the name.
+- A new variant can take over the equipment and the weights of another variant of
+  the exercise. Name, gyms, machine settings and media are not copied, because
+  they belong to the single machine.
+- The page of a gym has a checklist of all `selectedGyms` variants, where several
+  machines are assigned or removed at once. Machines with a gym or a name come
+  first; each row names the other gyms that have it.
 - Equipment is selected from common types (including none / body weight) or from
   custom types, which become selectable for all variants once added. Adding a
   type is offered among the custom types.

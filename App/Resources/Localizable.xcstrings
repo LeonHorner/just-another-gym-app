@@ -845,22 +845,6 @@
         }
       }
     },
-    "All gym-specific variants are already assigned to this gym.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle gym-spezifischen Varianten sind diesem Gym bereits zugewiesen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All gym-specific variants are already assigned to this gym."
-          }
-        }
-      }
-    },
     "All gyms": {
       "localizations": {
         "de": {
@@ -1001,6 +985,16 @@
         }
       }
     },
+    "Also at %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch in: %@"
+          }
+        }
+      }
+    },
     "An empty field shows the default text.": {
       "localizations": {
         "de": {
@@ -1109,22 +1103,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Als neue Planversion übernehmen"
-          }
-        }
-      }
-    },
-    "Assign existing variant": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bestehende Variante zuweisen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Assign existing variant"
           }
         }
       }
@@ -1651,6 +1629,16 @@
         }
       }
     },
+    "Choose machines": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geräte auswählen"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "de": {
@@ -1703,6 +1691,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continue to %@"
+          }
+        }
+      }
+    },
+    "Copies the equipment and the weights. Is it the same machine in another gym? Then add the gym to the existing variant, so that both share one history.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernimmt Gerätetyp und Gewichte. Steht dieselbe Maschine in einem anderen Gym? Dann ergänze das Gym bei der vorhandenen Variante, damit beide einen Verlauf haben."
+          }
+        }
+      }
+    },
+    "Copy values from": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werte übernehmen von"
           }
         }
       }
@@ -1803,6 +1811,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aus Apple Health löschen"
+          }
+        }
+      }
+    },
+    "e.g., brand or place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "z. B. Marke oder Standort"
           }
         }
       }
@@ -2057,6 +2075,16 @@
         }
       }
     },
+    "More from the library": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere aus der Bibliothek"
+          }
+        }
+      }
+    },
     "Muscles": {
       "localizations": {
         "de": {
@@ -2067,12 +2095,32 @@
         }
       }
     },
+    "Name (optional)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name (optional)"
+          }
+        }
+      }
+    },
     "New order: %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Neue Reihenfolge: %@"
+          }
+        }
+      }
+    },
+    "No exercise variants yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Übungsvarianten"
           }
         }
       }
@@ -2093,6 +2141,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch kein Training mit dieser Übung. Nach dem ersten siehst du hier alle deine Sätze."
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine"
           }
         }
       }
@@ -4660,22 +4718,6 @@
         }
       }
     },
-    "No unassigned variants": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine unzugewiesenen Varianten"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No unassigned variants"
-          }
-        }
-      }
-    },
     "No universal variants yet.": {
       "localizations": {
         "de": {
@@ -7038,6 +7080,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Daten konnten nicht gelesen werden"
+          }
+        }
+      }
+    },
+    "Your machines": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Geräte"
           }
         }
       }

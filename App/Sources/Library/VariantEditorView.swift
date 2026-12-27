@@ -18,6 +18,9 @@ struct VariantEditorView: View {
 
     /// Fixed while the editor is open, because the entered numbers would otherwise change their meaning.
     @State private var unit: WeightUnit = .kg
+    @State private var name = ""
+    /// Variant whose values were taken over into a new one.
+    @State private var templateId: UUID?
     @State private var equipment = ""
     @State private var addedEquipmentTypes: [String] = []
     @State private var showNewEquipmentType = false
@@ -42,6 +45,7 @@ struct VariantEditorView: View {
     @State private var originalInput: Input?
 
     private struct Input: Equatable {
+        let name: String
         let equipment: String
         let weightKind: WeightKind
         let weightIncrement: WeightIncrementForm
@@ -58,6 +62,7 @@ struct VariantEditorView: View {
 
     private var input: Input {
         Input(
+            name: name,
             equipment: equipment,
             weightKind: weightKind,
             weightIncrement: weightIncrement,
@@ -79,7 +84,15 @@ struct VariantEditorView: View {
 
     var body: some View {
         Form {
+            if existingVariant == nil, !templates.isEmpty {
+                templateSection
+            }
             Section {
+                LabeledTextField(
+                    title: String(appLocalized: "Name (optional)"),
+                    placeholder: String(appLocalized: "e.g., brand or place"),
+                    text: $name
+                )
                 equipmentPicker
                 Picker(String(appLocalized: "Weight type"), selection: $weightKind) {
                     ForEach(WeightKind.allCases, id: \.self) { kind in
@@ -275,7 +288,9 @@ struct VariantEditorView: View {
         }
         .onChange(of: equipment) { oldValue, newValue in
             // Suggests the matching weight type for new variants only; existing history keeps its type.
-            guard existingVariant == nil else { return }
+            guard existingVariant == nil,
+                newValue != template.map({ EquipmentCatalog.resolve($0.equipment) })
+            else { return }
             if newValue == EquipmentCatalog.bodyweight, weightKind == .absolute {
                 weightKind = .bodyweight
             } else if oldValue == EquipmentCatalog.bodyweight, weightKind == .bodyweight {
@@ -290,6 +305,7 @@ struct VariantEditorView: View {
                 ?? store.weightUnit(forGym: store.lastSelectedGymId)
             if let existing = existingVariant {
                 let shown = existing.expressed(in: unit)
+                name = existing.name ?? ""
                 equipment = EquipmentCatalog.resolve(existing.equipment)
                 weightKind = existing.weightKind
                 weightIncrement = WeightIncrementForm(
@@ -323,6 +339,56 @@ struct VariantEditorView: View {
                 await importSelectedMedia(item)
             }
         }
+    }
+
+    // MARK: - Template
+
+    private var templates: [Variant] {
+        store.snapshot.variants.filter { $0.exerciseId == exerciseId }
+    }
+
+    private var template: Variant? {
+        templates.first { $0.id == templateId }
+    }
+
+    private var templateSection: some View {
+        Section {
+            Picker(
+                String(appLocalized: "Copy values from"),
+                selection: Binding(get: { templateId }, set: { copyValues(from: $0) })
+            ) {
+                Text(String(appLocalized: "None")).tag(UUID?.none)
+                ForEach(templates) { variant in
+                    Text(store.distinctName(of: variant, among: templates))
+                        .tag(UUID?.some(variant.id))
+                }
+            }
+            // A menu cuts long names in the middle, so that machines look the same.
+            .pickerStyle(.navigationLink)
+        } footer: {
+            Text(
+                String(
+                    appLocalized:
+                        "Copies the equipment and the weights. Is it the same machine in another gym? Then add the gym to the existing variant, so that both share one history."
+                )
+            )
+        }
+    }
+
+    /// Settings, name and gyms belong to the single machine and are not copied.
+    private func copyValues(from id: UUID?) {
+        templateId = id
+        guard let template else { return }
+        let shown = template.expressed(in: unit)
+        equipment = EquipmentCatalog.resolve(template.equipment)
+        weightKind = template.weightKind
+        weightIncrement = WeightIncrementForm(
+            weightStep: shown.weightStep,
+            availableWeights: shown.availableWeights
+        )
+        baseWeightText = shown.baseWeight.map { AppFormatting.formatNumber($0) } ?? ""
+        usesPlates = template.plateLoading != nil
+        plateLoading = template.plateLoading ?? .perSide
     }
 
     // MARK: - Equipment
@@ -624,7 +690,8 @@ struct VariantEditorView: View {
             externalVideoURL: externalURL,
             setup: ExerciseInstructions.ownText(ownSetup, standard: standard?.setup),
             execution: ExerciseInstructions.ownText(ownExecution, standard: standard?.execution),
-            plateLoading: selectedPlateLoading
+            plateLoading: selectedPlateLoading,
+            name: name
         )
         .stored(from: unit, original: existingVariant)
         store.saveVariant(variant, localMediaFilenames: attachments.current)

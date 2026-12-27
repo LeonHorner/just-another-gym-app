@@ -94,7 +94,7 @@ struct ActiveExerciseDetailSheet: View {
                         Button(String(appLocalized: "Cancel"), role: .cancel) {}
                     } message: { _ in
                         let equipment =
-                            activeVariant.map { AppFormatting.localizedEquipment($0.equipment) }
+                            activeVariant.map(AppFormatting.variantName)
                             ?? ""
                         Text(
                             String(
@@ -209,6 +209,9 @@ struct ActiveExerciseDetailSheet: View {
                         .font(.title3.weight(.semibold))
                 }
                 .padding(.vertical, 2)
+            }
+            if let name = variant.name {
+                LabeledContent(String(appLocalized: "Name"), value: name)
             }
             LabeledContent(
                 String(appLocalized: "Equipment"),
@@ -335,7 +338,7 @@ struct ActiveExerciseDetailSheet: View {
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(AppFormatting.localizedEquipment(variant.equipment))
+                            Text(AppFormatting.variantName(variant))
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(.primary)
                             Text(
@@ -434,7 +437,7 @@ private struct OtherGymVariantsList: View {
                                     .font(.body.weight(.medium))
                                     .foregroundStyle(.primary)
                                 Text(
-                                    "\(AppFormatting.localizedEquipment(variant.equipment)) · \(AppFormatting.weightKindLabel(variant.weightKind))"
+                                    "\(AppFormatting.variantDescription(variant)) · \(AppFormatting.weightKindLabel(variant.weightKind))"
                                 )
                                 .font(.caption)
                                 .foregroundStyle(.secondaryText)

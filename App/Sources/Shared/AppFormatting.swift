@@ -421,6 +421,17 @@ enum AppFormatting {
         }
     }
 
+    /// The user's name of the variant, or its equipment without one.
+    static func variantName(_ variant: Variant) -> String {
+        variant.name ?? localizedEquipment(variant.equipment)
+    }
+
+    /// Like `variantName`, but a name is followed by the equipment.
+    static func variantDescription(_ variant: Variant) -> String {
+        let equipment = localizedEquipment(variant.equipment)
+        return variant.name.map { "\($0) · \(equipment)" } ?? equipment
+    }
+
     /// Maps the stored English muscle group names to localized names while preserving custom labels.
     static func localizedMuscle(_ raw: String) -> String {
         switch raw {
