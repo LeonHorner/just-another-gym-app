@@ -293,7 +293,7 @@ object AIExporter {
             lines.add("- No gyms configured.")
         } else {
             for (gym in snapshot.gyms) {
-                lines.add("- Gym: ${gym.name}")
+                lines.add("- Gym: ${gym.name}${if (gym.isInactive) " (no longer used)" else ""}")
             }
         }
         for (variant in snapshot.variants.sortedBy { it.equipment }) {

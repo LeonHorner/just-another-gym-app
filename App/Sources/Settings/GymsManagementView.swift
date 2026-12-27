@@ -42,6 +42,10 @@ struct GymsManagementView: View {
                                 Text(String(appLocalized: "Default"))
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.tint)
+                            } else if gym.isInactive {
+                                Text(String(appLocalized: "Inactive"))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondaryText)
                             }
                         }
                         .frame(minHeight: 44)

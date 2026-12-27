@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Checklist
@@ -26,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
@@ -126,6 +129,9 @@ fun GymsManagementSheet(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
+                        if (gym.isInactive) {
+                            GymTagPill(text = stringResource(R.string.gyms_inactive))
                         }
                         IconButton(
                             onClick = {
@@ -271,6 +277,24 @@ private fun GymDetailSheet(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item {
+                GymSectionCard(footer = stringResource(R.string.gyms_inactive_hint)) {
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .toggleable(
+                                    value = gym.isInactive,
+                                    role = Role.Switch,
+                                    onValueChange = { store.setGymInactive(gym.id, it) },
+                                ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.gyms_inactive), modifier = Modifier.weight(1f))
+                        Switch(checked = gym.isInactive, onCheckedChange = null)
+                    }
+                }
+            }
+
             item {
                 val defaultLabel =
                     stringResource(R.string.gyms_weight_unit_default, state.weightUnit.rawValue)

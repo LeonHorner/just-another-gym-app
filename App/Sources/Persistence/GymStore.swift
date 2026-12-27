@@ -181,6 +181,19 @@ final class GymStore {
         }
     }
 
+    /// Marks the gym as inactive, so that it is not offered for new workouts, or as active again. An inactive gym
+    /// cannot stay selected for the next workout.
+    func setInactive(_ isInactive: Bool, ofGym gymId: UUID) {
+        perform { context in
+            try GymCoreMapper.saveInactive(isInactive, ofGym: gymId, in: context)
+            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
+            if isInactive, settings.lastSelectedGymId == gymId {
+                settings.lastSelectedGymId = nil
+            }
+            try context.save()
+        }
+    }
+
     /// Changes the plate sets of the gym or which variant uses them.
     func updatePlates(ofGym gymId: UUID, _ change: (inout Gym) -> Void) {
         guard var gym = snapshot.gyms.first(where: { $0.id == gymId }) else { return }
@@ -198,6 +211,7 @@ final class GymStore {
                 context.delete(gym)
             }
             try GymCoreMapper.saveWeightUnit(nil, ofGym: id, in: context)
+            try GymCoreMapper.saveInactive(false, ofGym: id, in: context)
             try GymCoreMapper.deletePlates(ofGym: id, from: context)
             let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
             for variant in variants where variant.gymIds.contains(id) {
@@ -704,6 +718,9 @@ final class GymStore {
             }
             for unit in try context.fetch(FetchDescriptor<SchemaV5.SDGymWeightUnit>()) {
                 context.delete(unit)
+            }
+            for gym in try context.fetch(FetchDescriptor<SchemaV10.SDInactiveGym>()) {
+                context.delete(gym)
             }
             for plateSet in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSet>()) {
                 context.delete(plateSet)

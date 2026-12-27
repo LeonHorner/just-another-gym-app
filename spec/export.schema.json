@@ -35,6 +35,10 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "name": { "type": "string", "minLength": 1 },
+        "isInactive": {
+          "description": "Whether the gym is no longer offered for new workouts. False if absent.",
+          "type": "boolean"
+        },
         "weightUnit": {
           "description": "Unit shown in this gym. Absent if the gym follows the default unit. Never the unit of numbers in this file.",
           "enum": ["kg", "lb"]

@@ -338,7 +338,7 @@ public enum AIExporter {
             lines.append("- No gyms configured.")
         } else {
             for gym in snapshot.gyms {
-                lines.append("- Gym: \(gym.name)")
+                lines.append("- Gym: \(gym.name)\(gym.isInactive ? " (no longer used)" : "")")
             }
         }
         for variant in snapshot.variants.sorted(by: { $0.equipment < $1.equipment }) {

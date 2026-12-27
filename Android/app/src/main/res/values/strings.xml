@@ -295,6 +295,8 @@
     <string name="gyms_delete_message">Variants stay intact and only lose this gym assignment.</string>
     <string name="gyms_delete_title">Delete \"%1$s\"?</string>
     <string name="gyms_empty_hint">No gyms yet. You can add gyms now or start training without one.</string>
+    <string name="gyms_inactive">Inactive</string>
+    <string name="gyms_inactive_hint">An inactive gym is not offered before a workout. Its workouts, history and machines stay.</string>
     <string name="gyms_name_label">Gym name</string>
     <string name="gyms_no_assigned">No variants assigned yet.</string>
     <string name="gyms_remove">Remove</string>

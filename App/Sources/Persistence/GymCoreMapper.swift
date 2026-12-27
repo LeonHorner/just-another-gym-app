@@ -22,6 +22,9 @@ enum GymCoreMapper {
             },
             uniquingKeysWith: { first, _ in first }
         )
+        let inactiveGymIds = Set(
+            try context.fetch(FetchDescriptor<SchemaV10.SDInactiveGym>()).map(\.gymId)
+        )
         let gyms = try context.fetch(
             FetchDescriptor<SchemaV1.SDGym>(sortBy: [SortDescriptor(\.createdAt)])
         )
@@ -29,7 +32,8 @@ enum GymCoreMapper {
             Gym(
                 id: $0.id,
                 name: $0.name,
-                weightUnit: gymUnits[$0.id].flatMap(WeightUnit.init(rawValue:))
+                weightUnit: gymUnits[$0.id].flatMap(WeightUnit.init(rawValue:)),
+                isInactive: inactiveGymIds.contains($0.id)
             )
         }
         let gymsWithPlates = try addPlates(to: gyms, from: context)
@@ -380,6 +384,18 @@ enum GymCoreMapper {
         }
     }
 
+    /// Stores whether the gym is inactive. The caller saves.
+    static func saveInactive(_ isInactive: Bool, ofGym gymId: UUID, in context: ModelContext) throws
+    {
+        for model in try context.fetch(FetchDescriptor<SchemaV10.SDInactiveGym>())
+        where model.gymId == gymId {
+            context.delete(model)
+        }
+        if isInactive {
+            context.insert(SchemaV10.SDInactiveGym(gymId: gymId))
+        }
+    }
+
     /// Stores the plate sets of the gym and their assignments in place of the former ones. The caller saves.
     static func savePlates(of gym: Gym, in context: ModelContext) throws {
         try deletePlates(ofGym: gym.id, from: context)
@@ -692,6 +708,7 @@ enum GymCoreMapper {
                 )
             )
             try saveWeightUnit(gym.weightUnit, ofGym: gym.id, in: context)
+            try saveInactive(gym.isInactive, ofGym: gym.id, in: context)
             try savePlates(of: gym, in: context)
         }
 

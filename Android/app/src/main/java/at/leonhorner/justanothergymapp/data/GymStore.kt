@@ -229,6 +229,23 @@ class GymStore(
         }
     }
 
+    /**
+     * Marks the gym as inactive, so that it is not offered for new workouts, or as active again. An
+     * inactive gym cannot stay selected for the next workout.
+     */
+    fun setGymInactive(id: UUID, isInactive: Boolean) {
+        updateState { current ->
+            val updatedGyms =
+                current.snapshot.gyms.map {
+                    if (it.id == id) it.copy(isInactive = isInactive) else it
+                }
+            current.copy(
+                snapshot = current.snapshot.copy(gyms = updatedGyms),
+                lastSelectedGymId = current.lastSelectedGymId.takeUnless { isInactive && it == id },
+            )
+        }
+    }
+
     /** Changes the plate sets of the gym or which variant uses them. */
     fun updateGym(id: UUID, change: (Gym) -> Gym) {
         updateState { current ->
