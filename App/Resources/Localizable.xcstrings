@@ -1003,12 +1003,12 @@
         }
       }
     },
-    "All working sets hit the top of the range — move up next.": {
+    "All working sets hit the top of the range — move up now.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Arbeitssätze haben das obere Ende erreicht — nächstes Mal erhöhen."
+            "value": "Alle Arbeitssätze am oberen Ende — jetzt steigern."
           }
         }
       }
@@ -3840,7 +3840,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erster Arbeitssatz unter Zielbereich — nächstes Mal einen Schritt runter."
+            "value": "Erster Arbeitssatz unter Ziel — eine Stufe leichter."
           }
         }
       }

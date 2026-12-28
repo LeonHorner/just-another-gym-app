@@ -363,7 +363,7 @@ object AppFormatting {
                 else "No previous session yet — log your starting weight."
             is ProgressionRationale.AllWorkingSetsReachedMax ->
                 if (isGerman) "Alle Arbeitssätze am oberen Ende — jetzt steigern."
-                else "All working sets hit the top of the range — move up next."
+                else "All working sets hit the top of the range — move up now."
             is ProgressionRationale.LaterSetWasBetter ->
                 if (isGerman) {
                     "Letztes Mal war ein schwererer Satz besser als der erste — starte gleich mit diesem Gewicht."

@@ -339,7 +339,7 @@ enum AppFormatting {
         case .noHistory:
             return String(appLocalized: "No previous session yet — log your starting weight.")
         case .allWorkingSetsReachedMax:
-            return String(appLocalized: "All working sets hit the top of the range — move up next.")
+            return String(appLocalized: "All working sets hit the top of the range — move up now.")
         case .laterSetWasBetter:
             return String(
                 appLocalized:
