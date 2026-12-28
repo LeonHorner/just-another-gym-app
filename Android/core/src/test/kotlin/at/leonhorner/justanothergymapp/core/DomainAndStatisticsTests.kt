@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp.core
 
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
+import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
@@ -382,7 +383,10 @@ class DomainAndStatisticsTests {
                     startedAt = now.minusSeconds(86_400),
                 ),
             )
-        assertEquals(d2, PlanCycle.nextTrainingDay(version, sessions))
+        assertEquals(
+            d2,
+            PlanCycle.status(Plan(name = "", versions = listOf(version)), sessions)?.nextDay,
+        )
     }
 
     @Test

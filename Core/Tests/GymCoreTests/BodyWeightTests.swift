@@ -156,7 +156,7 @@ struct BodyWeightTests {
         )
     }
 
-    @Test("a backup keeps body weights and merges them by id")
+    @Test("a backup keeps body weights and adds only those with a new id")
     func backup() throws {
         let own = entry(daysAgo: 1, 78.2)
         var fromHealth = entry(daysAgo: 2, 78.5)
@@ -174,11 +174,6 @@ struct BodyWeightTests {
         #expect(preview.addedBodyWeights == [fromHealth])
         #expect(preview.totalAdditions == 1)
         #expect(preview.totalSkipped == 1)
-        #expect(
-            BackupCodec.applyImport(preview: preview, to: existing).bodyWeights.map(\.weight) == [
-                70, 78.5,
-            ]
-        )
     }
 
     @Test("converts body weights of a backup in pounds")

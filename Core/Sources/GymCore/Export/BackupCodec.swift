@@ -133,7 +133,6 @@ public struct BackupMergePreview: Sendable, Equatable {
     public var skippedSessionCount: Int
     public var addedBodyWeights: [BodyWeightEntry]
     public var skippedBodyWeightCount: Int
-    public var warnings: [String]
 
     public var totalAdditions: Int {
         addedGyms.count + addedExercises.count + addedVariants.count + addedPlans.count
@@ -275,29 +274,8 @@ public enum BackupCodec {
             addedSessions: addedSessions,
             skippedSessionCount: document.sessions.count - addedSessions.count,
             addedBodyWeights: addedBodyWeights,
-            skippedBodyWeightCount: document.bodyWeights.count - addedBodyWeights.count,
-            warnings: []
+            skippedBodyWeightCount: document.bodyWeights.count - addedBodyWeights.count
         )
-    }
-
-    /// Applies a confirmed `BackupMergePreview` to `existing`, returning a new pure snapshot.
-    public static func applyImport(
-        preview: BackupMergePreview,
-        to existing: GymDataSnapshot
-    ) -> GymDataSnapshot {
-        var incoming = preview.document.snapshot
-        incoming.gyms = preview.addedGyms
-        incoming = incoming.adaptingWeightUnit(to: existing)
-
-        var result = existing
-        result.weightUnit = incoming.weightUnit
-        result.gyms.append(contentsOf: incoming.gyms)
-        result.exercises.append(contentsOf: preview.addedExercises)
-        result.variants.append(contentsOf: preview.addedVariants)
-        result.plans.append(contentsOf: preview.addedPlans)
-        result.sessions.append(contentsOf: preview.addedSessions)
-        result.bodyWeights.append(contentsOf: preview.addedBodyWeights)
-        return result
     }
 
     /// Formats a `Date` as a UTC ISO 8601 string.

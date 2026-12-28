@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/LeonHorner/just-another-gym-app/blob/main/spec/export.schema.json",
   "title": "Just Another Gym App export",
-  "description": "Backup and exchange format. Draft until the first release: version 1 may still change. Importers ignore unknown properties.",
+  "description": "Backup and exchange format. Importers ignore unknown properties.",
   "type": "object",
   "required": ["formatVersion", "exportedAt", "weightUnit"],
   "properties": {

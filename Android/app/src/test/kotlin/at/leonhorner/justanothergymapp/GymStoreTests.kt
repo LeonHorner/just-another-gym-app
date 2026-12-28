@@ -1,6 +1,7 @@
 package at.leonhorner.justanothergymapp
 
 import at.leonhorner.justanothergymapp.core.export.BackupCodec
+import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
@@ -64,6 +65,33 @@ class GymStoreTests {
         val merged = store.state.value.snapshot
         assertEquals(listOf("First exercise"), merged.exercises.map { it.name })
         assertEquals(listOf<Int?>(null), merged.sessions.map { it.durationSeconds })
+    }
+
+    @Test
+    fun anImportAddsEntriesWithANewIdAndKeepsTheExistingOnesUnchanged(@TempDir tempDir: File) {
+        val store = makeStore(tempDir)
+        val gym = store.addGym("Renamed")!!
+        val exercise = Exercise(name = "Chest Press")
+        store.saveExercise(exercise)
+        val weight = BodyWeightEntry(measuredAt = fixedNow, weight = 70.0)
+        store.saveBodyWeight(weight)
+        val newExercise = Exercise(name = "Chest Press")
+        val newWeight = BodyWeightEntry(measuredAt = fixedNow.minusSeconds(86_400), weight = 78.5)
+
+        store.mergeImportedSnapshot(
+            GymDataSnapshot(
+                weightUnit = WeightUnit.lb,
+                gyms = listOf(gym.copy(name = "Old name")),
+                exercises = listOf(newExercise),
+                bodyWeights = listOf(weight.copy(weight = 78.0), newWeight),
+            )
+        )
+
+        val merged = store.state.value.snapshot
+        assertEquals(listOf("Renamed"), merged.gyms.map { it.name })
+        assertEquals(setOf(exercise.id, newExercise.id), merged.exercises.map { it.id }.toSet())
+        assertEquals(listOf(newWeight, weight), merged.bodyWeights)
+        assertEquals(WeightUnit.lb, merged.weightUnit)
     }
 
     @Test

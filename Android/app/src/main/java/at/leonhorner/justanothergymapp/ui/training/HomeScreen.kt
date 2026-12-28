@@ -101,7 +101,6 @@ fun HomeScreen(
     onStartFreeWorkout: (UUID?) -> Unit,
 ) {
     val state by store.state.collectAsState()
-    var showGymMenu by remember { mutableStateOf(false) }
     var showNewGymDialog by remember { mutableStateOf(false) }
     var newGymName by remember { mutableStateOf("") }
     var showHistorySheet by remember { mutableStateOf(false) }

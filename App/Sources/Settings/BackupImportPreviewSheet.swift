@@ -51,16 +51,6 @@ struct BackupImportPreviewSheet: View {
                         value: "\(preview.totalSkipped + (media?.skippedCount ?? 0))"
                     )
                 }
-
-                if !preview.warnings.isEmpty {
-                    Section(String(appLocalized: "Warnings")) {
-                        ForEach(preview.warnings, id: \.self) { warning in
-                            Text(warning)
-                                .font(.caption)
-                                .foregroundStyle(.secondaryText)
-                        }
-                    }
-                }
             }
             .navigationTitle(String(appLocalized: "Import preview"))
             .toolbar {

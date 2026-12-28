@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/LeonHorner/just-another-gym-app/blob/main/spec/media-backup.schema.json",
   "title": "Just Another Gym App backup with photos and videos",
-  "description": "Describes media.json in a backup with photos and videos. Such a backup is a ZIP archive with backup.json (see export.schema.json), media.json and one entry per media file, named media/<id>.<fileExtension> with the id in lower case. All entries are stored without compression (method 0), without encryption and without ZIP64, so an archive is smaller than 4 GB. Other entries are ignored. Draft until the first release: version 1 may still change. Importers ignore unknown properties.",
+  "description": "Describes media.json in a backup with photos and videos. Such a backup is a ZIP archive with backup.json (see export.schema.json), media.json and one entry per media file, named media/<id>.<fileExtension> with the id in lower case. All entries are stored without compression (method 0), without encryption and without ZIP64, so an archive is smaller than 4 GB. Other entries are ignored. Importers ignore unknown properties.",
   "type": "object",
   "required": [
     "formatVersion",
