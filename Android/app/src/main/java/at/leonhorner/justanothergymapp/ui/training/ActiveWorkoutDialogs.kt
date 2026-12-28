@@ -22,7 +22,6 @@ import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.GymStoreState
-import at.leonhorner.justanothergymapp.data.WorkoutColumn
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutState
 import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
@@ -87,7 +86,6 @@ fun ActiveWorkoutDialogs(
                 plateSet = variant?.let { gym?.plateSetFor(it.id) },
                 darkTheme = darkTheme,
                 weightUnit = weightUnit,
-                showRIR = storeState.workoutColumn != WorkoutColumn.None,
                 isNextUnlogged = isNextUnlogged,
                 referenceWeight = controller.referenceWeight(exIdx, setIdx),
                 bodyWeight =

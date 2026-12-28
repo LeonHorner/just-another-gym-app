@@ -293,9 +293,9 @@
     <string name="workout_column_none">Off</string>
     <string name="workout_column_rir">RIR</string>
     <string name="workout_column_10rm">10RM</string>
-    <string name="workout_column_none_hint">The workout shows only weight and reps.</string>
-    <string name="workout_column_rir_hint">You enter how many more reps would have been possible.</string>
-    <string name="workout_column_10rm_hint">Estimated weight you can lift ten times, compared with the same set of last time. You can still enter RIR with the reps.</string>
+    <string name="workout_column_none_hint">The set list shows only weight and reps. Tap a set to enter RIR.</string>
+    <string name="workout_column_rir_hint">Shows how many more reps would have been possible, if you enter it.</string>
+    <string name="workout_column_10rm_hint">Estimated weight you can lift ten times, compared with the same set of last time. Tap a set to enter RIR.</string>
     <string name="workout_estimated_10rm">Estimated 10RM</string>
     <string name="workout_comparison_equal">≈ equal</string>
     <string name="workout_comparison_better_spoken">better than last time</string>

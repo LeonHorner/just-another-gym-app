@@ -20,13 +20,17 @@ enum WorkoutColumn: String, CaseIterable, Identifiable, Sendable {
     var localizedExplanation: String {
         switch self {
         case .none:
-            return String(appLocalized: "The workout shows only weight and reps.")
+            return String(
+                appLocalized: "The set list shows only weight and reps. Tap a set to enter RIR."
+            )
         case .rir:
-            return String(appLocalized: "You enter how many more reps would have been possible.")
+            return String(
+                appLocalized: "Shows how many more reps would have been possible, if you enter it."
+            )
         case .tenRM:
             return String(
                 appLocalized:
-                    "Estimated weight you can lift ten times, compared with the same set of last time. You can still enter RIR with the reps."
+                    "Estimated weight you can lift ten times, compared with the same set of last time. Tap a set to enter RIR."
             )
         }
     }

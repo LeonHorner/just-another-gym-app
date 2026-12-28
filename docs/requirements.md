@@ -243,7 +243,7 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   workout. A rest of 0 seconds starts no timer.
 - Extra working sets and notes per exercise are supported.
 - Settings offer one additional column in the set list: **Off** (default), **RIR**
-  or **10RM**. With RIR or 10RM, RIR can be entered in the input overlay.
+  or **10RM**. RIR can always be entered in the input overlay and may stay empty.
 - The 10RM column shows the estimated 10RM of each working set (from the same formula
   as the estimated 1RM, one decimal, in the unit of the user). Below it stands the
   comparison with the same set of the previous session: better (▲), about equal (≈) or

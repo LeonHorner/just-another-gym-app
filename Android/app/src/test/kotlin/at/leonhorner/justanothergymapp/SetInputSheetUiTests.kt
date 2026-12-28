@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.core.model.RepRange
@@ -53,6 +54,7 @@ class SetInputSheetUiTests {
     @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
 
     private var savedReps: Int? = null
+    private var savedRir: Int? = null
 
     private fun openSheet(weight: Double?) {
         compose.setContent {
@@ -64,11 +66,13 @@ class SetInputSheetUiTests {
                     plateSet = null,
                     darkTheme = false,
                     weightUnit = WeightUnit.kg,
-                    showRIR = true,
                     isNextUnlogged = true,
                     referenceWeight = weight,
                     bodyWeight = null,
-                    onSave = { _, reps, _, _ -> savedReps = reps },
+                    onSave = { _, reps, rir, _ ->
+                        savedReps = reps
+                        savedRir = rir
+                    },
                     onDelete = {},
                     onDismiss = {},
                 )
@@ -96,6 +100,19 @@ class SetInputSheetUiTests {
         val text = layouts.single()
         assertFalse(text.didOverflowHeight)
         assertFalse((0 until text.lineCount).any(text::isLineEllipsized))
+    }
+
+    @Test
+    fun `reps in reserve can be entered without a column for them`() {
+        openSheet(weight = 60.0)
+
+        compose
+            .onNode(hasText("RIR") and hasSetTextAction())
+            .performScrollTo()
+            .performTextInput("2")
+        saveButton.performClick()
+
+        assertEquals(2, savedRir)
     }
 
     private fun assertIsWhole(text: String) {

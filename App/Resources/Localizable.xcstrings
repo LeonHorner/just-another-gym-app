@@ -2011,12 +2011,12 @@
         }
       }
     },
-    "Estimated weight you can lift ten times, compared with the same set of last time. You can still enter RIR with the reps.": {
+    "Estimated weight you can lift ten times, compared with the same set of last time. Tap a set to enter RIR.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geschätztes Gewicht, das du zehnmal schaffst, verglichen mit demselben Satz vom letzten Mal. RIR kannst du weiter bei den Wdh. eintragen."
+            "value": "Geschätztes Gewicht, das du zehnmal schaffst, verglichen mit demselben Satz vom letzten Mal. RIR kannst du eintragen, wenn du einen Satz antippst."
           }
         }
       }
@@ -2457,6 +2457,16 @@
         }
       }
     },
+    "Shows how many more reps would have been possible, if you enter it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt, wie viele Wdh. noch möglich gewesen wären, wenn du es einträgst."
+          }
+        }
+      }
+    },
     "Start empty": {
       "localizations": {
         "de": {
@@ -2607,12 +2617,12 @@
         }
       }
     },
-    "The workout shows only weight and reps.": {
+    "The set list shows only weight and reps. Tap a set to enter RIR.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Training zeigt nur Gewicht und Wiederholungen."
+            "value": "Die Satzliste zeigt nur Gewicht und Wdh. RIR kannst du eintragen, wenn du einen Satz antippst."
           }
         }
       }
@@ -2883,16 +2893,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trainings schreiben"
-          }
-        }
-      }
-    },
-    "You enter how many more reps would have been possible.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du trägst ein, wie viele Wiederholungen noch möglich gewesen wären."
           }
         }
       }

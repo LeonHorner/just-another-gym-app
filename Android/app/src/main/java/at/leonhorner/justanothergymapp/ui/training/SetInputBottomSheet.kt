@@ -86,7 +86,6 @@ fun SetInputBottomSheet(
     plateSet: PlateSet?,
     darkTheme: Boolean,
     weightUnit: WeightUnit,
-    showRIR: Boolean,
     isNextUnlogged: Boolean,
     /** Usual weight of this set in kilograms, to ask before a probably mistyped one is stored. */
     referenceWeight: Double?,
@@ -371,16 +370,14 @@ fun SetInputBottomSheet(
                         }
                     }
 
-                    if (showRIR) {
-                        NumberField(
-                            value = rirText,
-                            onValueChange = { rirText = it.filter { ch -> ch.isDigit() }.take(2) },
-                            label = "RIR",
-                            keyboardType = KeyboardType.Number,
-                            error = null,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    NumberField(
+                        value = rirText,
+                        onValueChange = { rirText = it.filter { ch -> ch.isDigit() }.take(2) },
+                        label = "RIR",
+                        keyboardType = KeyboardType.Number,
+                        error = null,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
 
