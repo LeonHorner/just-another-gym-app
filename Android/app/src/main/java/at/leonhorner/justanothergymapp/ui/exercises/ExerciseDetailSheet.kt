@@ -39,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -148,7 +147,7 @@ fun ExerciseDetailSheet(
 
             items(variants, key = { it.id }) { variant ->
                 val availabilityLabel = state.snapshot.availabilityName(variant)
-                val localMediaCount = state.localMediaByVariant[variant.id]?.size ?: 0
+                val mediaFiles = remember(state, variant.id) { store.mediaFilesOf(variant.id) }
                 GymSectionCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -210,17 +209,9 @@ fun ExerciseDetailSheet(
                             )
                         }
                     }
-                    if (localMediaCount > 0) {
-                        Text(
-                            text =
-                                pluralStringResource(
-                                    R.plurals.variants_media_count,
-                                    localMediaCount,
-                                    localMediaCount,
-                                ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    if (mediaFiles.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        VariantMediaStrip(store.mediaStorage, mediaFiles)
                     }
                     // Only a web address is opened, and its host shows where the link leads.
                     val videoLink = ReferenceVideoLink.url(variant.externalVideoURL)

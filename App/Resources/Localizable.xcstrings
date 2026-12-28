@@ -295,6 +295,16 @@
         }
       }
     },
+    "%lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld"
+          }
+        }
+      }
+    },
     "%lld of %lld days done": {
       "localizations": {
         "de": {
@@ -569,6 +579,26 @@
         }
       }
     },
+    "Add photo or video": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto oder Video hinzufügen"
+          }
+        }
+      }
+    },
+    "Adding…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird hinzugefügt …"
+          }
+        }
+      }
+    },
     "Afterwards": {
       "localizations": {
         "de": {
@@ -739,16 +769,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Übung hinzufügen"
-          }
-        }
-      }
-    },
-    "Add photo or short video": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Foto oder kurzes Video hinzufügen"
           }
         }
       }
@@ -1655,6 +1675,16 @@
         }
       }
     },
+    "Choose from photo library": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Fotos wählen"
+          }
+        }
+      }
+    },
     "Choose how you would like to start. Everything stays on your device.": {
       "localizations": {
         "de": {
@@ -2307,6 +2337,16 @@
         }
       }
     },
+    "Photo %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto %1$lld von %2$lld"
+          }
+        }
+      }
+    },
     "Plan updated": {
       "localizations": {
         "de": {
@@ -2427,6 +2467,16 @@
         }
       }
     },
+    "Take photo or video": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnehmen"
+          }
+        }
+      }
+    },
     "The app could not start with empty data.": {
       "localizations": {
         "de": {
@@ -2443,6 +2493,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die App hat deine gespeicherten Daten gefunden, kann sie aber nicht lesen. Es wurde nichts geändert oder gelöscht. Bewahre eine Kopie der Datendateien außerhalb der App auf, denn wenn du die App löschst, werden auch sie gelöscht. Ein Update der App kann die Daten vielleicht wieder lesen."
+          }
+        }
+      }
+    },
+    "The app may not use the camera. You can allow it in the Settings app of your iPhone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App darf die Kamera nicht verwenden. Du kannst es in der Einstellungen-App deines iPhones erlauben."
           }
         }
       }
@@ -2473,6 +2533,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Daten können weiterhin nicht gelesen werden."
+          }
+        }
+      }
+    },
+    "This file cannot be shown.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei lässt sich nicht anzeigen."
           }
         }
       }
@@ -2623,6 +2693,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Körpergewicht ausschalten?"
+          }
+        }
+      }
+    },
+    "Video %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video %1$lld von %2$lld"
           }
         }
       }

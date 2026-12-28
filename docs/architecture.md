@@ -418,3 +418,8 @@ Dated entries; newest last. Each states the decision and its rationale.
   it. This only makes newer interfaces available to the code; `targetSdk` stays 35
   and `minSdk` 29, so the behavior of Android and the supported devices are
   unchanged.
+- **2026-12-28 — Photos and videos are shown with the players of the systems.** iOS
+  uses the player of AVKit and Android the `VideoView` of the platform with controls
+  of its own, so neither needs a dependency. On Android the camera app records and
+  hands over a file, which needs no camera permission but separate entries for a
+  photo and a video.

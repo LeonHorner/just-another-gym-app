@@ -18,11 +18,23 @@ enum LocalMediaStorage {
     }
 
     static func save(data: Data, fileExtension: String) throws -> String {
-        let ext = fileExtension.trimmingCharacters(in: CharacterSet(charactersIn: "."))
-        let filename = "\(UUID().uuidString).\(ext.isEmpty ? "jpg" : ext)"
+        let filename = newFilename(fileExtension: fileExtension)
         let url = try mediaDirectory().appendingPathComponent(filename)
         try data.write(to: url, options: .atomic)
         return filename
+    }
+
+    /// Copies a file without loading it into memory, because a video can be large.
+    static func save(contentsOf source: URL) throws -> String {
+        let filename = newFilename(fileExtension: source.pathExtension)
+        let target = try mediaDirectory().appendingPathComponent(filename)
+        try FileManager.default.copyItem(at: source, to: target)
+        return filename
+    }
+
+    private static func newFilename(fileExtension: String) -> String {
+        let ext = fileExtension.trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased()
+        return "\(UUID().uuidString).\(ext.isEmpty ? "jpg" : ext)"
     }
 
     /// Name of an imported file. It keeps the id, so that another import recognizes the file.

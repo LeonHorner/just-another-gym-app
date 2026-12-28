@@ -96,6 +96,12 @@ struct ExerciseDetailView: View {
                                         )
                                     )
                                 }
+                                // In a row of its own, because the row above opens the editor.
+                                let mediaFiles = store.mediaFiles(of: variant.id)
+                                if !mediaFiles.isEmpty {
+                                    VariantMediaStrip(files: mediaFiles)
+                                        .listRowSeparator(.hidden, edges: .top)
+                                }
                             }
                         }
                         Button {
