@@ -174,45 +174,153 @@ fun SetInputBottomSheet(
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 28.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.input_sheet_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(
-                    onClick = {
-                        onDelete()
-                        onDismiss()
-                    }
-                ) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = stringResource(R.string.workout_delete_set),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-
-            // Only the inputs scroll, so the button stays whole above the keyboard with a large
-            // font.
+            // Everything but the button scrolls. With a large font and the keyboard open, the
+            // button
+            // stays whole and the entered field has room for its label.
             Column(
-                modifier =
-                    Modifier.weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState())
-                        // A label of two lines rises above its field. Its space grows with the
-                        // font.
-                        .padding(top = with(LocalDensity.current) { 12.sp.toDp() }),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier.weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 16.dp)
             ) {
-                if (!isBodyweight) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.input_sheet_title),
+                        style =
+                            MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        onClick = {
+                            onDelete()
+                            onDismiss()
+                        }
+                    ) {
+                        Icon(
+                            Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.workout_delete_set),
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+
+                Column(
+                    // A label of two lines rises above its field. Its space grows with the font.
+                    modifier = Modifier.padding(top = with(LocalDensity.current) { 12.sp.toDp() }),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (!isBodyweight) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            GymOutlinedButton(
+                                onClick = { moveWeight(isUp = false) },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.height(52.dp),
+                            ) {
+                                Text("−", style = MaterialTheme.typography.titleLarge)
+                            }
+
+                            NumberField(
+                                value = weightText,
+                                onValueChange = {
+                                    weightText = it.filter { ch ->
+                                        ch.isDigit() || ch == ',' || ch == '.'
+                                    }
+                                    problem = null
+                                },
+                                label =
+                                    "${AppFormatting.weightKindLabel(kind, isGerman)} (${weightUnit.rawValue})",
+                                keyboardType = KeyboardType.Decimal,
+                                error =
+                                    stringResource(R.string.input_missing_weight).takeIf {
+                                        problem == SetInputProblem.MissingWeight
+                                    },
+                                modifier = Modifier.weight(1f),
+                            )
+
+                            GymOutlinedButton(
+                                onClick = { moveWeight(isUp = true) },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.height(52.dp),
+                            ) {
+                                Text("+", style = MaterialTheme.typography.titleLarge)
+                            }
+                        }
+
+                        if (plateBreakdown != null) {
+                            PlateBreakdownText(plateBreakdown, kind, weightUnit, darkTheme)
+                        } else
+                            breakdown?.let {
+                                Text(
+                                    text =
+                                        AppFormatting.formatMachineLoadCue(
+                                            it,
+                                            weightUnit,
+                                            isGerman,
+                                        ),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+
+                        if (quickWeights.isNotEmpty()) {
+                            Row(
+                                modifier =
+                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                quickWeights.forEach { w ->
+                                    GymFilterChip(
+                                        selected =
+                                            parsedWeight != null &&
+                                                WeightMath.areEqual(parsedWeight, w),
+                                        onClick = {
+                                            weightText = AppFormatting.formatNumber(w)
+                                            problem = null
+                                        },
+                                        label = {
+                                            Text(
+                                                AppFormatting.formatSignedWeightCell(
+                                                    weightUnit.toKilograms(w),
+                                                    kind,
+                                                    weightUnit,
+                                                )
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    bodyWeight?.let { body ->
+                        val total =
+                            BodyWeightLog.totalLoad(kind, parsedKilograms, body) ?: return@let
+                        Text(
+                            text =
+                                stringResource(
+                                    if (isBodyweight) R.string.body_weight_own
+                                    else R.string.body_weight_total,
+                                    AppFormatting.formatTotalLoad(total, weightUnit),
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    // Reps stepper
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         GymOutlinedButton(
-                            onClick = { moveWeight(isUp = false) },
+                            onClick = {
+                                val current = repsText.toIntOrNull() ?: 1
+                                repsText = (current - 1).coerceAtLeast(0).toString()
+                            },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.height(52.dp),
                         ) {
@@ -220,25 +328,26 @@ fun SetInputBottomSheet(
                         }
 
                         NumberField(
-                            value = weightText,
+                            value = repsText,
                             onValueChange = {
-                                weightText = it.filter { ch ->
-                                    ch.isDigit() || ch == ',' || ch == '.'
-                                }
+                                repsText = it.filter { ch -> ch.isDigit() }.take(3)
                                 problem = null
                             },
-                            label =
-                                "${AppFormatting.weightKindLabel(kind, isGerman)} (${weightUnit.rawValue})",
-                            keyboardType = KeyboardType.Decimal,
+                            label = stringResource(R.string.workout_reps),
+                            keyboardType = KeyboardType.Number,
                             error =
-                                stringResource(R.string.input_missing_weight).takeIf {
-                                    problem == SetInputProblem.MissingWeight
+                                stringResource(R.string.input_missing_reps).takeIf {
+                                    problem == SetInputProblem.MissingReps
                                 },
                             modifier = Modifier.weight(1f),
                         )
 
                         GymOutlinedButton(
-                            onClick = { moveWeight(isUp = true) },
+                            onClick = {
+                                val current = repsText.toIntOrNull() ?: 0
+                                repsText = (current + 1).toString()
+                                problem = null
+                            },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.height(52.dp),
                         ) {
@@ -246,135 +355,36 @@ fun SetInputBottomSheet(
                         }
                     }
 
-                    if (plateBreakdown != null) {
-                        PlateBreakdownText(plateBreakdown, kind, weightUnit, darkTheme)
-                    } else
-                        breakdown?.let {
-                            Text(
-                                text = AppFormatting.formatMachineLoadCue(it, weightUnit, isGerman),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        SetInputRules.quickReps(row.type, repRange).forEach { reps ->
+                            GymFilterChip(
+                                selected = repsText.toIntOrNull() == reps,
+                                onClick = {
+                                    repsText = reps.toString()
+                                    problem = null
+                                },
+                                label = { Text(reps.toString()) },
                             )
                         }
-
-                    if (quickWeights.isNotEmpty()) {
-                        Row(
-                            modifier =
-                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            quickWeights.forEach { w ->
-                                GymFilterChip(
-                                    selected =
-                                        parsedWeight != null &&
-                                            WeightMath.areEqual(parsedWeight, w),
-                                    onClick = {
-                                        weightText = AppFormatting.formatNumber(w)
-                                        problem = null
-                                    },
-                                    label = {
-                                        Text(
-                                            AppFormatting.formatSignedWeightCell(
-                                                weightUnit.toKilograms(w),
-                                                kind,
-                                                weightUnit,
-                                            )
-                                        )
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-
-                bodyWeight?.let { body ->
-                    val total = BodyWeightLog.totalLoad(kind, parsedKilograms, body) ?: return@let
-                    Text(
-                        text =
-                            stringResource(
-                                if (isBodyweight) R.string.body_weight_own
-                                else R.string.body_weight_total,
-                                AppFormatting.formatTotalLoad(total, weightUnit),
-                            ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                // Reps stepper
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    GymOutlinedButton(
-                        onClick = {
-                            val current = repsText.toIntOrNull() ?: 1
-                            repsText = (current - 1).coerceAtLeast(0).toString()
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(52.dp),
-                    ) {
-                        Text("−", style = MaterialTheme.typography.titleLarge)
                     }
 
-                    NumberField(
-                        value = repsText,
-                        onValueChange = {
-                            repsText = it.filter { ch -> ch.isDigit() }.take(3)
-                            problem = null
-                        },
-                        label = stringResource(R.string.workout_reps),
-                        keyboardType = KeyboardType.Number,
-                        error =
-                            stringResource(R.string.input_missing_reps).takeIf {
-                                problem == SetInputProblem.MissingReps
-                            },
-                        modifier = Modifier.weight(1f),
-                    )
-
-                    GymOutlinedButton(
-                        onClick = {
-                            val current = repsText.toIntOrNull() ?: 0
-                            repsText = (current + 1).toString()
-                            problem = null
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(52.dp),
-                    ) {
-                        Text("+", style = MaterialTheme.typography.titleLarge)
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    SetInputRules.quickReps(row.type, repRange).forEach { reps ->
-                        GymFilterChip(
-                            selected = repsText.toIntOrNull() == reps,
-                            onClick = {
-                                repsText = reps.toString()
-                                problem = null
-                            },
-                            label = { Text(reps.toString()) },
+                    if (showRIR) {
+                        NumberField(
+                            value = rirText,
+                            onValueChange = { rirText = it.filter { ch -> ch.isDigit() }.take(2) },
+                            label = "RIR",
+                            keyboardType = KeyboardType.Number,
+                            error = null,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
-
-                if (showRIR) {
-                    NumberField(
-                        value = rirText,
-                        onValueChange = { rirText = it.filter { ch -> ch.isDigit() }.take(2) },
-                        label = "RIR",
-                        keyboardType = KeyboardType.Number,
-                        error = null,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(12.dp))
             Button(
                 onClick = {
                     // Values of a later set may stay incomplete, those of a logged one may not.

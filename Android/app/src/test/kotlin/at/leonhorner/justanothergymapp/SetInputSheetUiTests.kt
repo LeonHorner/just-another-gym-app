@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -94,16 +95,32 @@ class SetInputSheetUiTests {
         assertFalse((0 until text.lineCount).any(text::isLineEllipsized))
     }
 
-    @Test
-    fun `the label of the weight is not cut off`() {
-        openSheet(weight = 60.0)
-
+    private fun assertWeightLabelIsWhole() {
         val label =
             compose
                 .onNodeWithText("Gesamtgewicht (kg)", useUnmergedTree = true)
                 .fetchSemanticsNode()
-
         assertEquals(label.size.height.toFloat(), label.boundsInRoot.height, 1f)
+    }
+
+    @Test
+    fun `the label of the weight is not cut off`() {
+        openSheet(weight = 60.0)
+
+        assertWeightLabelIsWhole()
+    }
+
+    /** A small phone leaves even less height above the keyboard. */
+    @Test
+    @Config(qualifiers = "de-rDE-w360dp-h290dp-xhdpi")
+    fun `the label of the weight is not cut off while entering it on a small phone`() {
+        openSheet(weight = 60.0)
+
+        compose.onNode(hasSetTextAction() and hasText("60")).performClick()
+        compose.waitForIdle()
+
+        assertWeightLabelIsWhole()
+        saveButton.assertIsDisplayed().assertHeightIsAtLeast(48.dp)
     }
 
     @Test
