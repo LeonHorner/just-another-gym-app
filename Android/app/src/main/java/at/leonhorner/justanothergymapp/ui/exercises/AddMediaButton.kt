@@ -124,10 +124,10 @@ fun AddMediaButton(
     fun openCamera(fileExtension: String, launch: (Uri) -> Unit) {
         error = null
         runCatching {
-                val file = newCameraFile(context, fileExtension)
-                captured = file
-                launch(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
-            }
+            val file = newCameraFile(context, fileExtension)
+            captured = file
+            launch(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
+        }
             .onFailure {
                 captured = null
                 error = R.string.media_no_camera

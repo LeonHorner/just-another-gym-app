@@ -195,8 +195,7 @@ private fun MediaThumbnail(
 internal fun PlayBadge(size: Int, modifier: Modifier = Modifier) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier =
-            modifier.size(size.dp).background(Color.Black.copy(alpha = 0.65f), CircleShape),
+        modifier = modifier.size(size.dp).background(Color.Black.copy(alpha = 0.65f), CircleShape),
     ) {
         Icon(
             Icons.Filled.PlayArrow,

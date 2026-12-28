@@ -309,8 +309,7 @@ private fun VideoPage(
         }
         Unit
     }
-    val toggleLabel =
-        stringResource(if (isPlaying) R.string.media_pause else R.string.media_play)
+    val toggleLabel = stringResource(if (isPlaying) R.string.media_pause else R.string.media_play)
     Column(modifier = Modifier.fillMaxSize()) {
         Box(
             contentAlignment = Alignment.Center,
@@ -324,8 +323,7 @@ private fun VideoPage(
                     )
                     .semantics { contentDescription = label },
         ) {
-            val picture =
-                Modifier.aspectRatio(preview.image.width.toFloat() / preview.image.height)
+            val picture = Modifier.aspectRatio(preview.image.width.toFloat() / preview.image.height)
             if (isShown) {
                 AndroidView(
                     factory = { context ->
@@ -379,8 +377,7 @@ private fun VideoPage(
                     view?.seekTo(position)
                 },
                 valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
-                modifier =
-                    Modifier.weight(1f).semantics { contentDescription = positionLabel },
+                modifier = Modifier.weight(1f).semantics { contentDescription = positionLabel },
             )
             VideoTime(duration)
         }

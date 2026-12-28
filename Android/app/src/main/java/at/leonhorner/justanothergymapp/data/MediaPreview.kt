@@ -24,9 +24,9 @@ class MediaPreview(
         suspend fun load(file: File, maximumSize: Int): MediaPreview? =
             withContext(Dispatchers.IO) {
                 runCatching {
-                        if (LocalMediaStorage.isVideo(file.name)) loadVideo(file, maximumSize)
-                        else loadPhoto(file, maximumSize)
-                    }
+                    if (LocalMediaStorage.isVideo(file.name)) loadVideo(file, maximumSize)
+                    else loadPhoto(file, maximumSize)
+                }
                     .getOrNull()
             }
 
