@@ -4,6 +4,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -36,12 +37,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.BodyWeightLog
 import at.leonhorner.justanothergymapp.core.model.PlateSet
@@ -169,8 +172,7 @@ fun SetInputBottomSheet(
                 Modifier.fillMaxWidth()
                     .dismissesKeyboard()
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(bottom = 28.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -195,7 +197,12 @@ fun SetInputBottomSheet(
             // Only the inputs scroll, so the button stays whole above the keyboard with a large
             // font.
             Column(
-                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier.weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        // A label of two lines rises above its field. Its space grows with the
+                        // font.
+                        .padding(top = with(LocalDensity.current) { 12.sp.toDp() }),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (!isBodyweight) {
@@ -367,6 +374,7 @@ fun SetInputBottomSheet(
                 }
             }
 
+            Spacer(Modifier.height(28.dp))
             Button(
                 onClick = {
                     // Values of a later set may stay incomplete, those of a logged one may not.

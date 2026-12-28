@@ -95,6 +95,18 @@ class SetInputSheetUiTests {
     }
 
     @Test
+    fun `the label of the weight is not cut off`() {
+        openSheet(weight = 60.0)
+
+        val label =
+            compose
+                .onNodeWithText("Gesamtgewicht (kg)", useUnmergedTree = true)
+                .fetchSemanticsNode()
+
+        assertEquals(label.size.height.toFloat(), label.boundsInRoot.height, 1f)
+    }
+
+    @Test
     fun `inputs outside the visible part can be reached by scrolling`() {
         openSheet(weight = 60.0)
 
