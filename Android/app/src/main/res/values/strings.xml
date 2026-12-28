@@ -289,6 +289,8 @@
     <string name="settings_section_training">Training</string>
     <string name="settings_suggest_weights">Suggest weight and reps</string>
     <string name="settings_suggest_weights_hint">When off, sets start with the values from your last workout</string>
+    <string name="settings_heavier_start">Suggest a heavier start</string>
+    <string name="settings_heavier_start_hint">If a later set was heavier and better than your first one, you start with its weight next time</string>
     <string name="settings_workout_column">Additional column in workout</string>
     <string name="workout_column_none">Off</string>
     <string name="workout_column_rir">RIR</string>

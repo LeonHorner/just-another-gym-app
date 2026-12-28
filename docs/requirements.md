@@ -394,6 +394,16 @@ history.
    applies only after confirmation. An exercise without primary muscles counts on
    its own.
 
+9. Heavier start: a later working set of the last session was heavier than the first
+   one, reached the lower end of the range and has a clearly higher estimated 10RM (at
+   least one repetition more than would match) → start with the weight of the best of
+   these sets. The sets up to the best one aim for its repetitions, later ones for the
+   repetitions that match them at this weight, within the range. Planned sets that the
+   last session did not have start at the lower end. The rule takes precedence over
+   rules 3, 5 and 6 and does not apply after a break (rule 8), to bodyweight exercises
+   or with added weight or assistance. It can be turned off in the settings, for
+   example for sets that get heavier on purpose, and is on by default.
+
 A workout of the plan that starts with such a lighter weight asks once: apply it to
 all exercises, decide for each exercise, or keep all weights. The question lists all
 exercises after a break with the former and the lighter weight. Deciding later, or closing the question, leaves the

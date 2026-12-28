@@ -432,3 +432,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   because the whole load is unknown without the body weight. The choice of the column
   is a setting of the app outside of the SwiftData schema and the export; the
   former RIR switch is only read as its initial value.
+- **2026-12-28 — Choices about the suggestions are passed to the engine as options.**
+  Users train with different approaches, for example with sets that get heavier on
+  purpose. `ProgressionOptions` holds these choices, starting with the heavier start of
+  rule 9, and the spec cases name them. Every option has a default, so callers and cases
+  without one keep their behavior. They are settings of the app outside of the SwiftData
+  schema and the export.

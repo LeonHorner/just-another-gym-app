@@ -11,6 +11,7 @@ import at.leonhorner.justanothergymapp.core.model.expressedIn
 import at.leonhorner.justanothergymapp.core.model.loadableSets
 import at.leonhorner.justanothergymapp.core.model.loadableValue
 import at.leonhorner.justanothergymapp.core.model.toKilograms
+import at.leonhorner.justanothergymapp.core.statistics.SetComparison
 import at.leonhorner.justanothergymapp.core.statistics.StatisticsEngine
 import kotlin.math.max
 import kotlin.math.min
@@ -32,6 +33,8 @@ sealed class ProgressionRationale {
 
     @Serializable data object AllWorkingSetsReachedMax : ProgressionRationale()
 
+    @Serializable data object LaterSetWasBetter : ProgressionRationale()
+
     @Serializable data object HoldAndAddRep : ProgressionRationale()
 
     @Serializable data object FirstSetBelowMin : ProgressionRationale()
@@ -43,6 +46,12 @@ sealed class ProgressionRationale {
 
     @Serializable data class InSessionReduction(val repMin: Int) : ProgressionRationale()
 }
+
+/** Choices of the user for the suggestions. */
+data class ProgressionOptions(
+    /** Rule 9: start with the weight of a later set that was heavier and better than the first. */
+    val startsAtBestSet: Boolean = true
+)
 
 /** Deterministic suggestion computed purely from the history of a single variant. */
 data class ProgressionSuggestion(
@@ -97,6 +106,7 @@ object ProgressionEngine {
         plannedSets: Int,
         history: List<List<WorkoutSet>>,
         trainingBreak: TrainingBreak? = null,
+        options: ProgressionOptions = ProgressionOptions(),
     ): ProgressionSuggestion {
         val workingSessions = history.mapNotNull { session ->
             val working = session.filter { it.type == SetType.working }
@@ -122,6 +132,29 @@ object ProgressionEngine {
 
         if (trainingBreak != null && trainingBreak.pausesProgress) {
             return suggestAfterBreak(variant, repRange, plannedSets, lastWorkingSets, trainingBreak)
+        }
+
+        // Rule 9: a later set was heavier and better than the first -> start with its weight.
+        if (options.startsAtBestSet) {
+            betterLaterSetIndex(lastWorkingSets, variant.weightKind, repRange)?.let { best ->
+                val weight = lastWorkingSets[best].weight?.let(WeightMath::normalized)
+                return ProgressionSuggestion(
+                    action = ProgressionAction.increase,
+                    workingWeight = weight,
+                    targetReps =
+                        List(max(0, plannedSets)) { index ->
+                            matchingReps(
+                                lastWorkingSets.getOrNull(max(index, best)).takeIf {
+                                    index < lastWorkingSets.size
+                                },
+                                weight,
+                                variant.weightKind,
+                                repRange,
+                            )
+                        },
+                    rationale = ProgressionRationale.LaterSetWasBetter,
+                )
+            }
         }
 
         val stagnation = detectStagnation(workingSessions, repRange)
@@ -222,6 +255,30 @@ object ProgressionEngine {
                     ProgressionRationale.HoldAndAddRep
                 },
         )
+    }
+
+    /**
+     * Rule 9: position of the best set after the first of [workingSets] that was heavier, reached
+     * the lower end of [repRange] and has a clearly higher estimated 10RM. `null` without one, and
+     * for weights that say nothing about the whole load.
+     */
+    fun betterLaterSetIndex(
+        workingSets: List<WorkoutSet>,
+        kind: WeightKind,
+        repRange: RepRange,
+    ): Int? {
+        val first = workingSets.firstOrNull() ?: return null
+        val firstWeight = first.weight ?: return null
+        if (kind != WeightKind.absolute) return null
+        return workingSets.indices
+            .filter { index ->
+                val set = workingSets[index]
+                (set.weight ?: 0.0) > firstWeight + WeightMath.EPSILON &&
+                    (set.reps ?: 0) >= repRange.min &&
+                    StatisticsEngine.compareSets(set, first, kind)?.result ==
+                        SetComparison.Result.Better
+            }
+            .maxByOrNull { StatisticsEngine.estimated10RM(workingSets[it], kind) ?: 0.0 }
     }
 
     /**
@@ -465,6 +522,7 @@ object ProgressionEngine {
         history: List<List<WorkoutSet>>,
         unit: WeightUnit,
         trainingBreak: TrainingBreak? = null,
+        options: ProgressionOptions = ProgressionOptions(),
     ): ProgressionSuggestion {
         val suggestion =
             suggestNextSession(
@@ -473,6 +531,7 @@ object ProgressionEngine {
                 plannedSets = plannedSets,
                 history = history.map { variant.loadableSets(it, unit) },
                 trainingBreak = trainingBreak,
+                options = options,
             )
         return suggestion.copy(
             workingWeight = suggestion.workingWeight?.let { variant.toKilograms(it, unit) },

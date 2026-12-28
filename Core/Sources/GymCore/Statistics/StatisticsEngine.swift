@@ -356,11 +356,13 @@ public enum StatisticsEngine {
 
     /// Lists all variants that currently meet the stagnation rule (three sessions without progress). Each of
     /// `currentTrainingDays` with the variant is judged on its own, like the suggestions of that day. A variant on
-    /// none of them is judged for the day of its last session.
+    /// none of them is judged for the day of its last session. With `options` that lead to a heavier start, the
+    /// variant is not listed.
     public static func stagnatingVariants(
         variants: [Variant],
         sessions: [WorkoutSession],
-        currentTrainingDays: [TrainingDay] = []
+        currentTrainingDays: [TrainingDay] = [],
+        options: ProgressionOptions = ProgressionOptions()
     ) -> [StagnatingVariant] {
         variants.flatMap { variant -> [StagnatingVariant] in
             let uses = sessions.filter { session in
@@ -378,7 +380,8 @@ public enum StatisticsEngine {
                     of: variant,
                     onTrainingDay: lastUse.trainingDayId,
                     planned: nil,
-                    sessions: uses
+                    sessions: uses,
+                    options: options
                 )
                 return flagged.map { [$0] } ?? []
             }
@@ -387,7 +390,8 @@ public enum StatisticsEngine {
                     of: variant,
                     onTrainingDay: day.id,
                     planned: day.exercises.first { $0.exerciseId == variant.exerciseId },
-                    sessions: uses
+                    sessions: uses,
+                    options: options
                 )
             }
         }
@@ -397,7 +401,8 @@ public enum StatisticsEngine {
         of variant: Variant,
         onTrainingDay trainingDayId: UUID?,
         planned: PlanExercise?,
-        sessions: [WorkoutSession]
+        sessions: [WorkoutSession],
+        options: ProgressionOptions
     ) -> StagnatingVariant? {
         let history = sessions.workingSetHistory(
             ofVariant: variant.id,
@@ -406,6 +411,15 @@ public enum StatisticsEngine {
         guard let lastWeight = history.last?.first?.weight else { return nil }
         let unit = WeightUnit.entryUnit(ofKilograms: lastWeight)
         let loadableHistory = history.map { variant.loadableSets($0, in: unit) }
+        if options.startsAtBestSet, let planned, let last = loadableHistory.last,
+            ProgressionEngine.betterLaterSetIndex(
+                in: last,
+                kind: variant.weightKind,
+                repRange: planned.repRange
+            ) != nil
+        {
+            return nil
+        }
         guard
             let stagnation = ProgressionEngine.detectStagnation(
                 in: loadableHistory,

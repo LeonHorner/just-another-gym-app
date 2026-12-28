@@ -12,11 +12,22 @@ public enum ProgressionAction: String, Codable, Sendable, Equatable {
 public enum ProgressionRationale: Codable, Sendable, Equatable {
     case noHistory
     case allWorkingSetsReachedMax
+    case laterSetWasBetter
     case holdAndAddRep
     case firstSetBelowMin
     case stagnationDetected(sessionsWithoutProgress: Int)
     case afterBreak(weeks: Int)
     case inSessionReduction(repMin: Int)
+}
+
+/// Choices of the user for the suggestions.
+public struct ProgressionOptions: Sendable, Equatable {
+    /// Rule 9: start with the weight of a later set that was heavier and better than the first.
+    public var startsAtBestSet: Bool
+
+    public init(startsAtBestSet: Bool = true) {
+        self.startsAtBestSet = startsAtBestSet
+    }
 }
 
 /// Deterministic suggestion computed purely from the history of a single variant.
@@ -91,7 +102,8 @@ public enum ProgressionEngine {
         repRange: RepRange,
         plannedSets: Int,
         history: [[WorkoutSet]],
-        trainingBreak: TrainingBreak? = nil
+        trainingBreak: TrainingBreak? = nil,
+        options: ProgressionOptions = ProgressionOptions()
     ) -> ProgressionSuggestion {
         let workingSessions: [[WorkoutSet]] = history.compactMap { session in
             let working = session.filter { $0.type == .working }
@@ -122,6 +134,31 @@ public enum ProgressionEngine {
                 plannedSets: plannedSets,
                 lastWorkingSets: lastWorkingSets,
                 trainingBreak: trainingBreak
+            )
+        }
+
+        // Rule 9: a later set was heavier and better than the first -> start with its weight.
+        if options.startsAtBestSet,
+            let best = betterLaterSetIndex(
+                in: lastWorkingSets,
+                kind: variant.weightKind,
+                repRange: repRange
+            )
+        {
+            let weight = lastWorkingSets[best].weight.map(WeightMath.normalized)
+            return ProgressionSuggestion(
+                action: .increase,
+                workingWeight: weight,
+                targetReps: (0..<max(0, plannedSets)).map { index in
+                    matchingReps(
+                        for: index < lastWorkingSets.count
+                            ? lastWorkingSets[max(index, best)] : nil,
+                        at: weight,
+                        kind: variant.weightKind,
+                        in: repRange
+                    )
+                },
+                rationale: .laterSetWasBetter
             )
         }
 
@@ -214,6 +251,29 @@ public enum ProgressionEngine {
                 ? .stagnationDetected(sessionsWithoutProgress: stagnationSessionCount)
                 : .holdAndAddRep
         )
+    }
+
+    /// Rule 9: position of the best set after the first of `workingSets` that was heavier, reached the lower end of
+    /// `repRange` and has a clearly higher estimated 10RM. `nil` without one, and for weights that say nothing about
+    /// the whole load.
+    public static func betterLaterSetIndex(
+        in workingSets: [WorkoutSet],
+        kind: WeightKind,
+        repRange: RepRange
+    ) -> Int? {
+        guard kind == .absolute, let first = workingSets.first, let firstWeight = first.weight
+        else { return nil }
+        var best: (index: Int, tenRM: Double)?
+        for (index, set) in workingSets.enumerated() {
+            guard let weight = set.weight, weight > firstWeight + WeightMath.epsilon,
+                (set.reps ?? 0) >= repRange.min,
+                StatisticsEngine.compareSets(set, previous: first, kind: kind)?.result == .better,
+                let tenRM = StatisticsEngine.estimated10RM(of: set, kind: kind),
+                tenRM > best?.tenRM ?? 0
+            else { continue }
+            best = (index, tenRM)
+        }
+        return best?.index
     }
 
     /// Repetitions at the increased `weight` that match the estimated 10RM of `lastSet`, within `repRange`. The lower end

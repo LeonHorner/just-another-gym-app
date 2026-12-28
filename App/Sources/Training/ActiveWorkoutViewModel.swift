@@ -478,7 +478,8 @@ final class ActiveWorkoutViewModel {
                     exercises: store.snapshot.exercises,
                     variants: store.snapshot.variants,
                     now: store.now()
-                )
+                ),
+                options: store.progressionOptions
             ) : nil
 
         let rows: [ActiveSetRow]

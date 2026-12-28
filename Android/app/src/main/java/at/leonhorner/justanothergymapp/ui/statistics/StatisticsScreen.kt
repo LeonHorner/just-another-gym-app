@@ -53,6 +53,7 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.progression.ProgressionOptions
 import at.leonhorner.justanothergymapp.core.statistics.StatisticsEngine
 import at.leonhorner.justanothergymapp.core.statistics.StatisticsPeriod
 import at.leonhorner.justanothergymapp.core.statistics.VariantProgressPoint
@@ -151,11 +152,22 @@ fun StatisticsScreen(
             )
         }
     val stagnating =
-        remember(snapshot.variants, snapshot.sessions, state.activePlanId, snapshot.plans) {
+        remember(
+            snapshot.variants,
+            snapshot.sessions,
+            state.activePlanId,
+            snapshot.plans,
+            state.suggestsWeights,
+            state.progressionOptions,
+        ) {
             StatisticsEngine.stagnatingVariants(
                 variants = snapshot.variants,
                 sessions = snapshot.sessions,
                 currentTrainingDays = state.activePlan?.latestVersion?.days.orEmpty(),
+                // Without suggestions nothing starts heavier, so the stagnation is shown.
+                options =
+                    if (state.suggestsWeights) state.progressionOptions
+                    else ProgressionOptions(startsAtBestSet = false),
             )
         }
     val variantsWithHistory =

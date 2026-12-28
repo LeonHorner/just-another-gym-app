@@ -289,6 +289,8 @@
     <string name="settings_section_training">Training</string>
     <string name="settings_suggest_weights">Gewicht und Wdh. vorschlagen</string>
     <string name="settings_suggest_weights_hint">Ausgeschaltet beginnen die Sätze mit den Werten vom letzten Training</string>
+    <string name="settings_heavier_start">Höheres Startgewicht vorschlagen</string>
+    <string name="settings_heavier_start_hint">War ein späterer Satz schwerer und besser als der erste, startest du beim nächsten Mal mit seinem Gewicht</string>
     <string name="settings_workout_column">Zusätzliche Spalte im Training</string>
     <string name="workout_column_none">Aus</string>
     <string name="workout_column_rir">RIR</string>

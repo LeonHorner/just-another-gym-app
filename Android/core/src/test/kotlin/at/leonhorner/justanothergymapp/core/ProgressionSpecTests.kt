@@ -7,6 +7,7 @@ import at.leonhorner.justanothergymapp.core.model.WeightMath
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.progression.ProgressionAction
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
+import at.leonhorner.justanothergymapp.core.progression.ProgressionOptions
 import at.leonhorner.justanothergymapp.core.progression.TrainingBreak
 import java.io.File
 import java.util.UUID
@@ -38,6 +39,8 @@ private data class ProgressionCasesDocument(
 
     @Serializable data class BreakSpec(val exerciseDays: Int, val muscleDays: Int)
 
+    @Serializable data class OptionsSpec(val startsAtBestSet: Boolean)
+
     @Serializable data class SessionSpec(val sets: List<WorkoutSet>)
 
     @Serializable
@@ -60,6 +63,7 @@ private data class ProgressionCasesDocument(
         val repRange: RepRangeSpec,
         val plannedSets: Int,
         val trainingBreak: BreakSpec? = null,
+        val options: OptionsSpec? = null,
         val history: List<SessionSpec>,
         val currentSession: SessionSpec? = null,
         val expected: ExpectedSpec,
@@ -98,7 +102,7 @@ class ProgressionSpecTests {
             assertTrue(c.description.isNotBlank(), "Case description must not be blank for ${c.id}")
         }
         val coveredRules = document.cases.map { it.rule }.toSet()
-        for (rule in 1..8) {
+        for (rule in 1..9) {
             assertTrue(rule in coveredRules, "Rule $rule must have at least one normative case")
         }
     }
@@ -149,6 +153,9 @@ class ProgressionSpecTests {
                         testCase.trainingBreak?.let {
                             TrainingBreak(it.exerciseDays, it.muscleDays)
                         },
+                    options =
+                        testCase.options?.let { ProgressionOptions(it.startsAtBestSet) }
+                            ?: ProgressionOptions(),
                 )
 
             testCase.expected.action?.let { expected ->

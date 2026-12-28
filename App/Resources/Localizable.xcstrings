@@ -559,6 +559,16 @@
         }
       }
     },
+    "A heavier set beat your first one last time — start with that weight.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letztes Mal war ein schwererer Satz besser als der erste — starte gleich mit diesem Gewicht."
+          }
+        }
+      }
+    },
     "About %lld kcal, estimated": {
       "localizations": {
         "de": {
@@ -2161,6 +2171,16 @@
         }
       }
     },
+    "If a later set was heavier and better than your first one, you start with its weight next time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "War ein späterer Satz schwerer und besser als der erste, startest du beim nächsten Mal mit seinem Gewicht"
+          }
+        }
+      }
+    },
     "In Apple Health only entries written by this app are deleted.": {
       "localizations": {
         "de": {
@@ -2523,6 +2543,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trainings nicht mehr schreiben?"
+          }
+        }
+      }
+    },
+    "Suggest a heavier start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höheres Startgewicht vorschlagen"
           }
         }
       }

@@ -29,6 +29,7 @@ data class GymLocalMeta(
     val showRIRColumn: Boolean = false,
     val workoutColumn: String? = null,
     val suggestsWeights: Boolean = true,
+    val startsAtBestSet: Boolean = true,
     val lastSelectedGymId: String? = null,
     val activePlanId: String? = null,
     val hasRequestedNotificationPermission: Boolean = false,

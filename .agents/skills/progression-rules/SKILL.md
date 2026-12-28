@@ -46,6 +46,10 @@ normative. If the description and the cases disagree, stop and ask.
    no stagnation reset. More than 21 days since its primary muscles were trained →
    also suggest a weight 10 % lower, more than 42 days 20 %; applied only after
    confirmation.
+9. A later set was heavier than the first, at least at `min` and clearly better by
+   estimated 10RM (`absolute` only) → start with its weight, before rules 3, 5 and 6
+   but not after a break. The user can turn it off (`ProgressionOptions`; `options` in
+   the cases).
 
 ## Working on the rules
 

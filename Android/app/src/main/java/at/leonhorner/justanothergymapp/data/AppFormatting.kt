@@ -364,6 +364,12 @@ object AppFormatting {
             is ProgressionRationale.AllWorkingSetsReachedMax ->
                 if (isGerman) "Alle Arbeitssätze am oberen Ende — jetzt steigern."
                 else "All working sets hit the top of the range — move up next."
+            is ProgressionRationale.LaterSetWasBetter ->
+                if (isGerman) {
+                    "Letztes Mal war ein schwererer Satz besser als der erste — starte gleich mit diesem Gewicht."
+                } else {
+                    "A heavier set beat your first one last time — start with that weight."
+                }
             is ProgressionRationale.HoldAndAddRep ->
                 if (isGerman) "Gewicht halten und +1 Wdh. pro Satz anpeilen."
                 else "Hold weight and aim for +1 rep per set."

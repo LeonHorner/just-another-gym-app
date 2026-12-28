@@ -26,6 +26,10 @@ private struct ProgressionCasesDocument: Decodable {
         let muscleDays: Int
     }
 
+    struct OptionsSpec: Decodable {
+        let startsAtBestSet: Bool
+    }
+
     struct SessionSpec: Decodable {
         let sets: [WorkoutSet]
     }
@@ -48,6 +52,7 @@ private struct ProgressionCasesDocument: Decodable {
         let repRange: RepRangeSpec
         let plannedSets: Int
         let trainingBreak: BreakSpec?
+        let options: OptionsSpec?
         let history: [SessionSpec]
         let currentSession: SessionSpec?
         let expected: ExpectedSpec
@@ -103,7 +108,10 @@ struct ProgressionSpecTests {
                 history: testCase.history.map(\.sets),
                 trainingBreak: testCase.trainingBreak.map {
                     TrainingBreak(exerciseDays: $0.exerciseDays, muscleDays: $0.muscleDays)
-                }
+                },
+                options: ProgressionOptions(
+                    startsAtBestSet: testCase.options?.startsAtBestSet ?? true
+                )
             )
 
             if let expectedAction = testCase.expected.action {

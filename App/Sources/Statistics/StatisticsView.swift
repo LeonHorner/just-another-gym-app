@@ -51,7 +51,10 @@ struct StatisticsView: View {
         StatisticsEngine.stagnatingVariants(
             variants: store.snapshot.variants,
             sessions: store.snapshot.sessions,
-            currentTrainingDays: store.activePlan?.latestVersion?.days ?? []
+            currentTrainingDays: store.activePlan?.latestVersion?.days ?? [],
+            // Without suggestions nothing starts heavier, so the stagnation is shown.
+            options: store.suggestsWeights
+                ? store.progressionOptions : ProgressionOptions(startsAtBestSet: false)
         )
     }
 

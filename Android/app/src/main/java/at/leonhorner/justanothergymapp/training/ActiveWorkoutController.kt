@@ -1367,6 +1367,7 @@ class ActiveWorkoutController(
                                 snapshot.variants,
                                 store.now(),
                             ),
+                            store.state.value.progressionOptions,
                         )
                     }
             val lastSession =

@@ -318,6 +318,9 @@ public enum AIExporter {
         lines.append(
             "- If all working sets reach repMax at the working weight: increase load by one step next session. The target per set is the reps matching the estimated 10RM of the last session, from repMin to repMax."
         )
+        lines.append(
+            "- If a later set of the last session was heavier (at least repMin reps) with a higher estimated 10RM than the first: start the next session with its weight (default, can be turned off)."
+        )
         lines.append("- Otherwise hold weight and add +1 rep per set (capped at repMax).")
         lines.append(
             "- If the first working set falls below repMin: decrease one step next session."

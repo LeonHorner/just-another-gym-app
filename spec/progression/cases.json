@@ -9,7 +9,8 @@
     "stagnation": "A variant stagnates when its last three sessions have the same working weight and no working set in the second or third session has more repetitions than the same set in the first of the three.",
     "reset": "The reset weight is 90 % of the working weight, rounded to the nearest step or available weight; exact ties round down.",
     "trainingBreak": "Whole days since the exercise was last done in any variant, and since any exercise with one of its primary muscles was last done. More than 14 days without the exercise repeat the last session. More than 21 days without the muscle also suggest a reset weight of 90 %, more than 42 days 80 %, rounded like the reset weight. Omitted where there was no break.",
-    "resetReps": "Repetitions per planned working set of a repetition reset at the same weight, which replaces the weight reset. Offered once per working weight, for a range at least two wide, when all sets are at the working weight, no set misses more repetitions to the upper end than the reset takes off, and together they miss at most one per set. It takes two repetitions off every set, or one if the range is less than four wide. The next session is that reset if no set has more repetitions than before and the total is lower by at least one per set; the three sessions are then counted from there."
+    "resetReps": "Repetitions per planned working set of a repetition reset at the same weight, which replaces the weight reset. Offered once per working weight, for a range at least two wide, when all sets are at the working weight, no set misses more repetitions to the upper end than the reset takes off, and together they miss at most one per set. It takes two repetitions off every set, or one if the range is less than four wide. The next session is that reset if no set has more repetitions than before and the total is lower by at least one per set; the three sessions are then counted from there.",
+    "options": "Choices of the user for the suggestions. 'startsAtBestSet' is rule 9 and true where omitted."
   },
   "cases": [
     {
@@ -1138,6 +1139,188 @@
         ] }
       ],
       "expected": { "action": "decrease", "workingWeight": 97.5, "targetReps": [8, 8, 8], "stagnation": false, "resetWeight": 90 }
+    },
+    {
+      "id": "heavier-start-from-later-set",
+      "rule": 9,
+      "description": "A later set was heavier and better than the first one, so the next session starts with its weight and repetitions.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 50, "reps": 12 },
+          { "type": "working", "weight": 60, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 9 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 60, "targetReps": [10, 10, 9] }
+    },
+    {
+      "id": "heavier-start-uses-best-of-several-sets",
+      "rule": 9,
+      "description": "Several later sets were better. The one with the highest estimated 10RM counts, not the heaviest.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 50, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 12 },
+          { "type": "working", "weight": 65, "reps": 8 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 60, "targetReps": [12, 12, 11] }
+    },
+    {
+      "id": "heavier-start-additional-set-at-lower-bound",
+      "rule": 9,
+      "description": "A planned set the last session did not have starts at the lower bound.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 50, "reps": 12 },
+          { "type": "working", "weight": 60, "reps": 10 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 60, "targetReps": [10, 10, 8] }
+    },
+    {
+      "id": "heavier-start-caps-repetitions",
+      "rule": 9,
+      "description": "More repetitions than the upper bound are not suggested.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 50, "reps": 15 },
+          { "type": "working", "weight": 60, "reps": 14 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 60, "targetReps": [12, 12] }
+    },
+    {
+      "id": "heavier-start-needs-lower-bound",
+      "rule": 9,
+      "description": "A heavier set below the lower bound does not count, even if its estimated 10RM is higher.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 50, "reps": 8 },
+          { "type": "working", "weight": 65, "reps": 7 },
+          { "type": "working", "weight": 50, "reps": 8 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 50, "targetReps": [9, 8, 9] }
+    },
+    {
+      "id": "heavier-start-needs-better-set",
+      "rule": 9,
+      "description": "A heavier set that only matches the first one does not count.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 12 },
+          { "type": "working", "weight": 62.5, "reps": 10 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 60, "targetReps": [12, 11] }
+    },
+    {
+      "id": "heavier-start-instead-of-decrease",
+      "rule": 9,
+      "description": "The first set was below the lower bound, but a later one proved that more is possible.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 50, "reps": 6 },
+          { "type": "working", "weight": 60, "reps": 10 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 60, "targetReps": [10, 10] }
+    },
+    {
+      "id": "heavier-start-is-no-stagnation",
+      "rule": 9,
+      "description": "Three equal sessions with rising weights lead to a heavier start instead of a reset.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 50, "reps": 12 },
+          { "type": "working", "weight": 55, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 8 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 50, "reps": 12 },
+          { "type": "working", "weight": 55, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 8 }
+        ] },
+        { "sets": [
+          { "type": "working", "weight": 50, "reps": 12 },
+          { "type": "working", "weight": 55, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 8 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 60, "targetReps": [8, 8, 8], "stagnation": false }
+    },
+    {
+      "id": "heavier-start-not-after-break",
+      "rule": 9,
+      "description": "After a break the last session is repeated without an increase.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "trainingBreak": { "exerciseDays": 15, "muscleDays": 4 },
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 50, "reps": 12 },
+          { "type": "working", "weight": 60, "reps": 10 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 50, "targetReps": [12, 10] }
+    },
+    {
+      "id": "heavier-start-not-for-added-weight",
+      "rule": 9,
+      "description": "Without the body weight the sets cannot be compared, so the first set counts.",
+      "variant": { "weightKind": "added", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 10, "reps": 12 },
+          { "type": "working", "weight": 15, "reps": 10 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 10, "targetReps": [12, 11] }
+    },
+    {
+      "id": "heavier-start-turned-off",
+      "rule": 9,
+      "description": "Without the option the working weight stays that of the first set.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "options": { "startsAtBestSet": false },
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 50, "reps": 12 },
+          { "type": "working", "weight": 60, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 9 }
+        ] }
+      ],
+      "expected": { "action": "hold", "workingWeight": 50, "targetReps": [12, 11, 10] }
     }
   ]
 }

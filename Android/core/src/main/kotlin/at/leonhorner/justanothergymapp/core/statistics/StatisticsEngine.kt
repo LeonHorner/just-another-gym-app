@@ -18,6 +18,7 @@ import at.leonhorner.justanothergymapp.core.model.loadableSets
 import at.leonhorner.justanothergymapp.core.model.toKilograms
 import at.leonhorner.justanothergymapp.core.model.workingSetHistory
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
+import at.leonhorner.justanothergymapp.core.progression.ProgressionOptions
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -360,12 +361,14 @@ object StatisticsEngine {
     /**
      * Lists all variants that currently meet the stagnation rule (three sessions without progress).
      * Each of [currentTrainingDays] with the variant is judged on its own, like the suggestions of
-     * that day. A variant on none of them is judged for the day of its last session.
+     * that day. A variant on none of them is judged for the day of its last session. With [options]
+     * that lead to a heavier start, the variant is not listed.
      */
     fun stagnatingVariants(
         variants: List<Variant>,
         sessions: List<WorkoutSession>,
         currentTrainingDays: List<TrainingDay> = emptyList(),
+        options: ProgressionOptions = ProgressionOptions(),
     ): List<StagnatingVariant> = variants.flatMap { variant ->
         val uses = sessions.filter { session ->
             session.exercises.any { exercise ->
@@ -376,11 +379,11 @@ object StatisticsEngine {
         val trainedDayIds = uses.mapNotNull { it.trainingDayId }.toSet()
         val currentDays = currentTrainingDays.filter { it.id in trainedDayIds }
         if (currentDays.isEmpty()) {
-            listOfNotNull(stagnation(variant, lastUse.trainingDayId, null, uses))
+            listOfNotNull(stagnation(variant, lastUse.trainingDayId, null, uses, options))
         } else {
             currentDays.mapNotNull { day ->
                 val planned = day.exercises.firstOrNull { it.exerciseId == variant.exerciseId }
-                stagnation(variant, day.id, planned, uses)
+                stagnation(variant, day.id, planned, uses, options)
             }
         }
     }
@@ -390,13 +393,24 @@ object StatisticsEngine {
         trainingDayId: UUID?,
         planned: PlanExercise?,
         sessions: List<WorkoutSession>,
+        options: ProgressionOptions,
     ): StagnatingVariant? {
         val history = sessions.workingSetHistory(variant.id, trainingDayId)
         val lastWeight = history.lastOrNull()?.firstOrNull()?.weight ?: return null
         val unit = WeightUnit.entryUnit(lastWeight)
+        val loadableHistory = history.map { variant.loadableSets(it, unit) }
+        val startsHeavier =
+            options.startsAtBestSet &&
+                planned != null &&
+                ProgressionEngine.betterLaterSetIndex(
+                    loadableHistory.last(),
+                    variant.weightKind,
+                    planned.repRange,
+                ) != null
+        if (startsHeavier) return null
         val stagnation =
             ProgressionEngine.detectStagnation(
-                history.map { variant.loadableSets(it, unit) },
+                loadableHistory,
                 planned?.repRange,
             ) ?: return null
         val resetReps = planned?.let { stagnation.plannedResetReps(it.sets, it.repRange) }

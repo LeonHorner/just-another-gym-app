@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MonitorWeight
@@ -218,6 +219,16 @@ fun SettingsScreen(
                         isOn = state.suggestsWeights,
                         onToggle = store::setSuggestsWeights,
                     )
+                    if (state.suggestsWeights) {
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            icon = Icons.Filled.FitnessCenter,
+                            label = stringResource(R.string.settings_heavier_start),
+                            hint = stringResource(R.string.settings_heavier_start_hint),
+                            isOn = state.progressionOptions.startsAtBestSet,
+                            onToggle = store::setStartsAtBestSet,
+                        )
+                    }
                     SettingsDivider()
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(

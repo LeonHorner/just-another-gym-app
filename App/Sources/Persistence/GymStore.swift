@@ -18,6 +18,7 @@ enum GymStoreChange {
 @Observable
 final class GymStore {
     static let suggestsWeightsKey = "training.suggestsWeights"
+    static let startsAtBestSetKey = "training.startsAtBestSet"
     static let workoutColumnKey = "training.workoutColumn"
 
     let modelContainer: ModelContainer
@@ -33,6 +34,8 @@ final class GymStore {
     private(set) var workoutColumn: WorkoutColumn = .none
     /// Without suggestions, sets start with the values of the last session.
     private(set) var suggestsWeights: Bool
+    /// How the suggestions are made while they are on.
+    private(set) var progressionOptions: ProgressionOptions
     private(set) var lastSelectedGymId: UUID?
     private(set) var activePlanId: UUID?
     private(set) var hasRequestedNotificationPermission: Bool = false
@@ -48,6 +51,9 @@ final class GymStore {
         self.now = now
         self.userDefaults = userDefaults
         suggestsWeights = userDefaults.object(forKey: Self.suggestsWeightsKey) as? Bool ?? true
+        progressionOptions = ProgressionOptions(
+            startsAtBestSet: userDefaults.object(forKey: Self.startsAtBestSetKey) as? Bool ?? true
+        )
         offeredStandardExercises = OfferedStandardExercises(userDefaults: userDefaults)
         recentWorkoutLayouts = RecentWorkoutLayouts(userDefaults: userDefaults)
         reload()
@@ -119,6 +125,11 @@ final class GymStore {
     func setSuggestsWeights(_ suggests: Bool) {
         userDefaults.set(suggests, forKey: Self.suggestsWeightsKey)
         suggestsWeights = suggests
+    }
+
+    func setStartsAtBestSet(_ starts: Bool) {
+        userDefaults.set(starts, forKey: Self.startsAtBestSetKey)
+        progressionOptions.startsAtBestSet = starts
     }
 
     func setLastSelectedGym(_ gymId: UUID?) {

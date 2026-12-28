@@ -65,6 +65,10 @@ struct SettingsView: View {
                         }
                     }
 
+                    if store.suggestsWeights {
+                        heavierStartToggle
+                    }
+
                     workoutColumnPicker
 
                     bodyWeightToggle
@@ -357,6 +361,27 @@ struct SettingsView: View {
                     showBackupImporter = true
                     openBackupImportTrigger = false
                 }
+            }
+        }
+    }
+
+    private var heavierStartToggle: some View {
+        Toggle(
+            isOn: Binding(
+                get: { store.progressionOptions.startsAtBestSet },
+                set: { store.setStartsAtBestSet($0) }
+            )
+        ) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(appLocalized: "Suggest a heavier start"))
+                Text(
+                    String(
+                        appLocalized:
+                            "If a later set was heavier and better than your first one, you start with its weight next time"
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(.secondaryText)
             }
         }
     }

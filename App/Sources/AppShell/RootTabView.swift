@@ -248,6 +248,9 @@ struct RootTabView: View {
         .onChange(of: store.suggestsWeights) { _, _ in
             activeWorkout?.applySuggestionSetting(store: store)
         }
+        .onChange(of: store.progressionOptions) { _, _ in
+            activeWorkout?.applySuggestionSetting(store: store)
+        }
         .onChange(of: activeWorkout?.stateRevision) { _, _ in
             if let vm = activeWorkout {
                 syncLiveActivity(for: vm)
