@@ -3,7 +3,10 @@ package at.leonhorner.justanothergymapp
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -95,19 +98,16 @@ class SetInputSheetUiTests {
         assertFalse((0 until text.lineCount).any(text::isLineEllipsized))
     }
 
-    private fun assertWeightLabelIsWhole() {
-        val label =
-            compose
-                .onNodeWithText("Gesamtgewicht (kg)", useUnmergedTree = true)
-                .fetchSemanticsNode()
-        assertEquals(label.size.height.toFloat(), label.boundsInRoot.height, 1f)
+    private fun assertIsWhole(text: String) {
+        val node = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+        assertEquals(node.size.height.toFloat(), node.boundsInRoot.height, 1f)
     }
 
     @Test
     fun `the label of the weight is not cut off`() {
         openSheet(weight = 60.0)
 
-        assertWeightLabelIsWhole()
+        assertIsWhole("Gesamtgewicht (kg)")
     }
 
     /** A small phone leaves even less height above the keyboard. */
@@ -119,7 +119,7 @@ class SetInputSheetUiTests {
         compose.onNode(hasSetTextAction() and hasText("60")).performClick()
         compose.waitForIdle()
 
-        assertWeightLabelIsWhole()
+        assertIsWhole("Gesamtgewicht (kg)")
         saveButton.assertIsDisplayed().assertHeightIsAtLeast(48.dp)
     }
 
@@ -150,5 +150,33 @@ class SetInputSheetUiTests {
             .onNodeWithText("Trag ein Gewicht ein. 0 geht auch.", useUnmergedTree = true)
             .assertIsDisplayed()
         assertEquals(null, savedReps)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w360dp-h290dp-xhdpi")
+    fun `the label and the message of a missing weight are whole on a small phone`() {
+        openSheet(weight = null)
+
+        saveButton.performClick()
+        compose.waitForIdle()
+
+        assertIsWhole("Gesamtgewicht (kg)")
+        assertIsWhole("Trag ein Gewicht ein. 0 geht auch.")
+    }
+
+    @Test
+    fun `a screen reader gets the message from the field`() {
+        openSheet(weight = null)
+
+        saveButton.performClick()
+
+        compose
+            .onNode(hasSetTextAction() and hasText("Gesamtgewicht (kg)"))
+            .assert(
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.Error,
+                    "Trag ein Gewicht ein. 0 geht auch.",
+                )
+            )
     }
 }
