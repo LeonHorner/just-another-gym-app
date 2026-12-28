@@ -4,6 +4,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,12 +38,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import at.leonhorner.justanothergymapp.R
@@ -161,6 +167,15 @@ fun SetInputBottomSheet(
         problem = null
     }
 
+    val weightError =
+        stringResource(R.string.input_missing_weight).takeIf {
+            problem == SetInputProblem.MissingWeight
+        }
+    val repsError =
+        stringResource(R.string.input_missing_reps).takeIf {
+            problem == SetInputProblem.MissingReps
+        }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -175,8 +190,7 @@ fun SetInputBottomSheet(
                     .padding(bottom = 28.dp)
         ) {
             // Everything but the button scrolls. With a large font and the keyboard open, the
-            // button
-            // stays whole and the entered field has room for its label.
+            // button stays whole and the entered field has room for its label.
             Column(
                 Modifier.weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
@@ -204,16 +218,12 @@ fun SetInputBottomSheet(
                 }
 
                 Column(
-                    // A label of two lines rises above its field. Its space grows with the font.
-                    modifier = Modifier.padding(top = with(LocalDensity.current) { 12.sp.toDp() }),
+                    modifier =
+                        Modifier.padding(top = with(LocalDensity.current) { LabelSpace.toDp() }),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (!isBodyweight) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                        InputRow(error = weightError) {
                             GymOutlinedButton(
                                 onClick = { moveWeight(isUp = false) },
                                 shape = RoundedCornerShape(12.dp),
@@ -233,10 +243,7 @@ fun SetInputBottomSheet(
                                 label =
                                     "${AppFormatting.weightKindLabel(kind, isGerman)} (${weightUnit.rawValue})",
                                 keyboardType = KeyboardType.Decimal,
-                                error =
-                                    stringResource(R.string.input_missing_weight).takeIf {
-                                        problem == SetInputProblem.MissingWeight
-                                    },
+                                error = weightError,
                                 modifier = Modifier.weight(1f),
                             )
 
@@ -311,11 +318,7 @@ fun SetInputBottomSheet(
                     }
 
                     // Reps stepper
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    InputRow(error = repsError) {
                         GymOutlinedButton(
                             onClick = {
                                 val current = repsText.toIntOrNull() ?: 1
@@ -335,10 +338,7 @@ fun SetInputBottomSheet(
                             },
                             label = stringResource(R.string.workout_reps),
                             keyboardType = KeyboardType.Number,
-                            error =
-                                stringResource(R.string.input_missing_reps).takeIf {
-                                    problem == SetInputProblem.MissingReps
-                                },
+                            error = repsError,
                             modifier = Modifier.weight(1f),
                         )
 
@@ -440,6 +440,48 @@ fun SetInputBottomSheet(
     }
 }
 
+/** Height by which a label of two lines rises above its field. It grows with the font. */
+private val LabelSpace = 12.sp
+
+/**
+ * A number input between its buttons. The message has the full width below them, because between
+ * the buttons it needs so many lines with a large font that a small phone cannot show it whole.
+ */
+@Composable
+private fun InputRow(error: String?, content: @Composable RowScope.() -> Unit) {
+    // The input with the problem may be scrolled out of view.
+    val bringIntoView = remember { BringIntoViewRequester() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    // A label of two lines rises above its field, so it has to be asked for as well.
+    val labelSpace = with(LocalDensity.current) { LabelSpace.toPx() }
+    // The message changes the size, so the request is repeated with the new one.
+    LaunchedEffect(error, size) {
+        if (error != null) {
+            bringIntoView.bringIntoView(
+                Rect(0f, -labelSpace, size.width.toFloat(), size.height.toFloat())
+            )
+        }
+    }
+    Column(
+        modifier = Modifier.bringIntoViewRequester(bringIntoView).onSizeChanged { size = it },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+        if (error != null) {
+            Text(
+                text = error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
 /** Number input that selects its value when tapped, so that typing replaces it. */
 @Composable
 private fun NumberField(
@@ -454,9 +496,6 @@ private fun NumberField(
     var isFocused by remember { mutableStateOf(false) }
     // The tap that focuses the field also places the cursor, so the selection has to follow it.
     LaunchedEffect(isFocused) { if (isFocused) selection = TextRange(0, value.length) }
-    // The field with the problem may be scrolled out of view.
-    val bringIntoView = remember { BringIntoViewRequester() }
-    LaunchedEffect(error) { if (error != null) bringIntoView.bringIntoView() }
     OutlinedTextField(
         value =
             TextFieldValue(
@@ -472,12 +511,12 @@ private fun NumberField(
         },
         label = { Text(label) },
         isError = error != null,
-        supportingText = error?.let { { Text(it) } },
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         singleLine = true,
         modifier =
-            modifier.bringIntoViewRequester(bringIntoView).onFocusChanged {
-                isFocused = it.isFocused
-            },
+            modifier
+                .onFocusChanged { isFocused = it.isFocused }
+                // The message is not part of the field, so a screen reader gets it from here.
+                .semantics { if (error != null) error(error) },
     )
 }
