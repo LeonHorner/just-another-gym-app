@@ -21,19 +21,24 @@ struct VariantMediaViewer: View {
 
     var body: some View {
         NavigationStack {
-            TabView(selection: $shownId) {
-                ForEach(Array(files.enumerated()), id: \.element.id) { index, file in
-                    MediaPage(
-                        file: file,
-                        label: file.label(number: index + 1, of: files.count),
-                        isShown: file.id == shownId,
-                        // The tap on its preview already asked for the video.
-                        startsPlaying: file == initial
-                    )
-                    .tag(file.id)
+            VStack(spacing: 0) {
+                TabView(selection: $shownId) {
+                    ForEach(Array(files.enumerated()), id: \.element.id) { index, file in
+                        MediaPage(
+                            file: file,
+                            label: file.label(number: index + 1, of: files.count),
+                            isShown: file.id == shownId,
+                            // The tap on its preview already asked for the video.
+                            startsPlaying: file == initial
+                        )
+                        .tag(file.id)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                if files.count > 1 {
+                    pageDots
                 }
             }
-            .tabViewStyle(.page(indexDisplayMode: files.count > 1 ? .always : .never))
             .background(.black)
             .navigationTitle(
                 files.count > 1 ? String(appLocalized: "\(number) of \(files.count)") : ""
@@ -52,6 +57,20 @@ struct VariantMediaViewer: View {
             // Music from other apps keeps playing during the workout.
             try? AVAudioSession.sharedInstance().setCategory(.ambient)
         }
+    }
+
+    /// Below the page, because the dots of the system would cover the time bar of a video and take its touches.
+    private var pageDots: some View {
+        HStack(spacing: 8) {
+            ForEach(files) { file in
+                Circle()
+                    .fill(.white.opacity(file.id == shownId ? 1 : 0.4))
+                    .frame(width: 8, height: 8)
+            }
+        }
+        .padding(.vertical, 14)
+        // The title already says which file is shown.
+        .accessibilityHidden(true)
     }
 }
 
