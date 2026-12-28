@@ -362,7 +362,7 @@
 
     <string name="input_confirm_check_off">Save &amp; check off</string>
     <string name="input_missing_reps">Enter at least 1 rep.</string>
-    <string name="input_missing_weight">Enter a weight. 0 is fine too.</string>
+    <string name="input_missing_weight">Enter a weight. 0 is fine.</string>
     <string name="input_sheet_title">Log set</string>
     <string name="input_unusual_confirm">Save</string>
     <string name="input_unusual_correct">Correct it</string>

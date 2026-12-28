@@ -361,8 +361,8 @@
     <string name="history_empty_subtitle">Abgeschlossene Trainings erscheinen hier. Du kannst sie ansehen und bearbeiten.</string>
 
     <string name="input_confirm_check_off">Speichern &amp; abhaken</string>
-    <string name="input_missing_reps">Trag mindestens 1 Wiederholung ein.</string>
-    <string name="input_missing_weight">Trag ein Gewicht ein. 0 geht auch.</string>
+    <string name="input_missing_reps">Mindestens 1 Wiederholung.</string>
+    <string name="input_missing_weight">Gewicht fehlt. 0 geht auch.</string>
     <string name="input_sheet_title">Satz eintragen</string>
     <string name="input_unusual_confirm">Eintragen</string>
     <string name="input_unusual_correct">Korrigieren</string>

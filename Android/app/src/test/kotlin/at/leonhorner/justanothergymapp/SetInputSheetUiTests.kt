@@ -147,13 +147,14 @@ class SetInputSheetUiTests {
         saveButton.performClick()
 
         compose
-            .onNodeWithText("Trag ein Gewicht ein. 0 geht auch.", useUnmergedTree = true)
+            .onNodeWithText("Gewicht fehlt. 0 geht auch.", useUnmergedTree = true)
             .assertIsDisplayed()
         assertEquals(null, savedReps)
     }
 
+    /** The height gives the inputs as much space as a screen of 720 x 1280 with its keyboard. */
     @Test
-    @Config(qualifiers = "de-rDE-w360dp-h330dp-xhdpi")
+    @Config(qualifiers = "de-rDE-w360dp-h317dp-xhdpi")
     fun `the label and the message of a missing weight are whole on a small phone`() {
         openSheet(weight = null)
 
@@ -161,7 +162,7 @@ class SetInputSheetUiTests {
         compose.waitForIdle()
 
         assertIsWhole("Gesamtgewicht (kg)")
-        assertIsWhole("Trag ein Gewicht ein. 0 geht auch.")
+        assertIsWhole("Gewicht fehlt. 0 geht auch.")
     }
 
     @Test
@@ -175,7 +176,7 @@ class SetInputSheetUiTests {
             .assert(
                 SemanticsMatcher.expectValue(
                     SemanticsProperties.Error,
-                    "Trag ein Gewicht ein. 0 geht auch.",
+                    "Gewicht fehlt. 0 geht auch.",
                 )
             )
     }
