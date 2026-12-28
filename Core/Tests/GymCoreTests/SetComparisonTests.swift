@@ -84,7 +84,10 @@ struct SetComparisonTests {
         #expect(WeightMath.areEqual(difference, 1.0625))
     }
 
-    @Test("a set with the same weight is compared by its repetitions", arguments: WeightKind.allCases)
+    @Test(
+        "a set with the same weight is compared by its repetitions",
+        arguments: WeightKind.allCases
+    )
     func sameWeight(kind: WeightKind) {
         let weight: Double? = kind == .bodyweight ? nil : 10
         #expect(result(set(weight, 7), set(weight, 8), kind: kind) == .lower)

@@ -74,13 +74,14 @@ enum AppFormatting {
 
     /// The comparison in words, for VoiceOver.
     static func spokenComparison(_ comparison: SetComparison, unit: WeightUnit) -> String {
+        let difference = formatDifference(comparison, unit: unit)
         switch comparison.result {
         case .better:
-            return "\(String(appLocalized: "better than last time")), \(formatDifference(comparison, unit: unit))"
+            return "\(String(appLocalized: "better than last time")), \(difference)"
         case .equal:
             return String(appLocalized: "about the same as last time")
         case .lower:
-            return "\(String(appLocalized: "less than last time")), \(formatDifference(comparison, unit: unit))"
+            return "\(String(appLocalized: "less than last time")), \(difference)"
         }
     }
 
