@@ -38,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.error
@@ -46,6 +48,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import at.leonhorner.justanothergymapp.R
@@ -215,8 +218,8 @@ fun SetInputBottomSheet(
                 }
 
                 Column(
-                    // A label of two lines rises above its field. Its space grows with the font.
-                    modifier = Modifier.padding(top = with(LocalDensity.current) { 12.sp.toDp() }),
+                    modifier =
+                        Modifier.padding(top = with(LocalDensity.current) { LabelSpace.toDp() }),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (!isBodyweight) {
@@ -437,6 +440,9 @@ fun SetInputBottomSheet(
     }
 }
 
+/** Height by which a label of two lines rises above its field. It grows with the font. */
+private val LabelSpace = 12.sp
+
 /**
  * A number input between its buttons. The message has the full width below them, because between
  * the buttons it needs so many lines with a large font that a small phone cannot show it whole.
@@ -445,9 +451,19 @@ fun SetInputBottomSheet(
 private fun InputRow(error: String?, content: @Composable RowScope.() -> Unit) {
     // The input with the problem may be scrolled out of view.
     val bringIntoView = remember { BringIntoViewRequester() }
-    LaunchedEffect(error) { if (error != null) bringIntoView.bringIntoView() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    // A label of two lines rises above its field, so it has to be asked for as well.
+    val labelSpace = with(LocalDensity.current) { LabelSpace.toPx() }
+    // The message changes the size, so the request is repeated with the new one.
+    LaunchedEffect(error, size) {
+        if (error != null) {
+            bringIntoView.bringIntoView(
+                Rect(0f, -labelSpace, size.width.toFloat(), size.height.toFloat())
+            )
+        }
+    }
     Column(
-        modifier = Modifier.bringIntoViewRequester(bringIntoView),
+        modifier = Modifier.bringIntoViewRequester(bringIntoView).onSizeChanged { size = it },
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(

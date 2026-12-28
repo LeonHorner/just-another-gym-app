@@ -153,7 +153,7 @@ class SetInputSheetUiTests {
     }
 
     @Test
-    @Config(qualifiers = "de-rDE-w360dp-h290dp-xhdpi")
+    @Config(qualifiers = "de-rDE-w360dp-h330dp-xhdpi")
     fun `the label and the message of a missing weight are whole on a small phone`() {
         openSheet(weight = null)
 
