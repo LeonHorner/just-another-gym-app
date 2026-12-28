@@ -51,7 +51,6 @@
     <string name="plans_ai_adapt">Mit KI anpassen</string>
     <string name="plans_all">Alle Pläne</string>
     <string name="plans_create_exercise_named">„%1$s“ anlegen</string>
-    <string name="plans_cycle_number">Trainingszyklus %1$d</string>
     <string name="plans_cycle_progress">Trainingszyklus %1$d · %2$d von %3$d Tagen erledigt</string>
     <string name="plans_cycle_progress_of">Trainingszyklus %1$d von %2$d · %3$d von %4$d Tagen erledigt</string>
     <string name="plans_duration">Laufzeit</string>
@@ -318,7 +317,6 @@
 
     <string name="common_done">Fertig</string>
 
-    <string name="home_choose_day">Tag wählen</string>
     <string name="home_create_plan_sub">Erstelle Trainingstage, Übungen und Wiederholungsbereiche.</string>
     <string name="home_day_skipped">%1$s übersprungen</string>
     <string name="home_free_short">Freies Training</string>
@@ -337,7 +335,6 @@
     <string name="home_start_day">%1$s starten</string>
     <string name="home_start_free">Freies Training starten</string>
     <string name="home_start_free_sub">Übungen flexibel ohne festen Plan aufzeichnen.</string>
-    <string name="home_start_workout">Training starten</string>
     <string name="home_this_week">Diese Woche</string>
     <string name="home_undo_skip">Überspringen von %1$s rückgängig machen</string>
     <string name="home_welcome_subtitle">Alle Daten bleiben lokal auf deinem Gerät. Wähle Gewichtseinheit und Startoption.</string>

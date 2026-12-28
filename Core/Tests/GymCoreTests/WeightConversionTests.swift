@@ -335,23 +335,19 @@ struct WeightConversionTests {
             weightUnit: .kg,
             sessions: [WorkoutSession(startedAt: start)]
         )
-        let merged = BackupCodec.applyImport(
-            preview: try BackupCodec.previewImport(data: poundBackup(), existing: existing),
-            to: existing
-        )
-        #expect(merged.weightUnit == .kg)
-        #expect(merged.gyms.map(\.weightUnit) == [.lb])
+        let backup = try BackupCodec.decode(poundBackup()).snapshot
+        let adapted = backup.adaptingWeightUnit(to: existing)
+        #expect(adapted.weightUnit == .kg)
+        #expect(adapted.gyms.map(\.weightUnit) == [.lb])
     }
 
     @Test("an import into an app without workouts takes over the default unit")
     func importIntoEmptyApp() throws {
         let existing = GymDataSnapshot(weightUnit: .kg)
-        let merged = BackupCodec.applyImport(
-            preview: try BackupCodec.previewImport(data: poundBackup(), existing: existing),
-            to: existing
-        )
-        #expect(merged.weightUnit == .lb)
-        #expect(merged.gyms.map(\.weightUnit) == [nil])
+        let backup = try BackupCodec.decode(poundBackup()).snapshot
+        let adapted = backup.adaptingWeightUnit(to: existing)
+        #expect(adapted.weightUnit == .lb)
+        #expect(adapted.gyms.map(\.weightUnit) == [nil])
     }
 
     // MARK: - AI export

@@ -1365,16 +1365,6 @@
         }
       }
     },
-    "Base weight (optional, e.g., 35)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grundgewicht (optional, z. B. 35)"
-          }
-        }
-      }
-    },
     "Base weight is added to your logged assistance to show what to set on the machine (e.g., 35 + 25 = −60).": {
       "localizations": {
         "de": {
@@ -1641,16 +1631,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chest"
-          }
-        }
-      }
-    },
-    "Choose": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wählen"
           }
         }
       }
@@ -3615,16 +3595,6 @@
         }
       }
     },
-    "External video URL (optional, linked only)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Externe Video-URL (optional, nur verlinkt)"
-          }
-        }
-      }
-    },
     "Field": {
       "localizations": {
         "de": {
@@ -3651,16 +3621,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erster Arbeitssatz unter Zielbereich — nächstes Mal einen Schritt runter."
-          }
-        }
-      }
-    },
-    "Fixed stack weights (optional, comma separated)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Feste Gewichtsstufen (optional, durch Komma getrennt)"
           }
         }
       }
@@ -4058,22 +4018,6 @@
         }
       }
     },
-    "Line %lld: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeile %1$lld: %2$@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Line %1$lld: %2$@"
-          }
-        }
-      }
-    },
     "Link superset": {
       "localizations": {
         "de": {
@@ -4116,16 +4060,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scheiben laden: %1$@ %2$@"
-          }
-        }
-      }
-    },
-    "Loaded": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geladen"
           }
         }
       }
@@ -4338,16 +4272,6 @@
         }
       }
     },
-    "Max %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Max %lld"
-          }
-        }
-      }
-    },
     "Max reps: %lld": {
       "localizations": {
         "de": {
@@ -4380,16 +4304,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kennzahl"
-          }
-        }
-      }
-    },
-    "Min %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Min %lld"
           }
         }
       }
@@ -5156,16 +5070,6 @@
         }
       }
     },
-    "Optional request (e.g., focus on upper back)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optionaler Wunsch (z. B. Fokus auf oberen Rücken)"
-          }
-        }
-      }
-    },
     "Optional starting weight (e.g., barbell or sled). The workout shows how many plates to load beyond this weight.": {
       "localizations": {
         "de": {
@@ -5276,16 +5180,6 @@
         }
       }
     },
-    "Plan editor, version history, and AI exchange will appear here.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan-Editor, Versionsverlauf und KI-Austausch erscheinen hier."
-          }
-        }
-      }
-    },
     "Plan name": {
       "localizations": {
         "de": {
@@ -5322,16 +5216,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hauptmuskeln"
-          }
-        }
-      }
-    },
-    "Primary muscles (comma separated)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hauptmuskeln (durch Komma getrennt)"
           }
         }
       }
@@ -5552,16 +5436,6 @@
         }
       }
     },
-    "Reason for change (saved with version)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Änderungsgrund (wird mit Version gespeichert)"
-          }
-        }
-      }
-    },
     "Recent sessions": {
       "localizations": {
         "de": {
@@ -5680,16 +5554,6 @@
         }
       }
     },
-    "Reset": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reset"
-          }
-        }
-      }
-    },
     "Reset to %@": {
       "localizations": {
         "de": {
@@ -5764,16 +5628,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rest"
-          }
-        }
-      }
-    },
-    "Rest %lld s": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause %lld s"
           }
         }
       }
@@ -6928,32 +6782,12 @@
         }
       }
     },
-    "Volume, progress charts, records, and stagnation flags will appear here.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volumen, Verlaufsdiagramme, Rekorde und Stagnationshinweise erscheinen hier."
-          }
-        }
-      }
-    },
     "Warm-up": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Aufwärmsatz"
-          }
-        }
-      }
-    },
-    "Warnings": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Warnungen"
           }
         }
       }
@@ -7020,16 +6854,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weight step (%@)"
-          }
-        }
-      }
-    },
-    "Weight step (e.g., 2.5)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gewichtsschritt (z. B. 2,5)"
           }
         }
       }

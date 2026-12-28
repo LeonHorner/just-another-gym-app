@@ -14,6 +14,7 @@ import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.model.adaptingWeightUnitTo
 import at.leonhorner.justanothergymapp.core.model.entryUnit
 import at.leonhorner.justanothergymapp.core.model.expressedIn
 import at.leonhorner.justanothergymapp.core.model.fromKilograms
@@ -276,7 +277,7 @@ class WeightConversionTests {
     @Test
     fun importTakesOverTheDefaultUnitOnlyWithoutLoggedWorkouts() {
         fun import(existing: GymDataSnapshot) =
-            BackupCodec.applyImport(BackupCodec.previewImport(poundBackup, existing), existing)
+            BackupCodec.decode(poundBackup).snapshot.adaptingWeightUnitTo(existing)
 
         val empty = import(GymDataSnapshot())
         assertEquals(WeightUnit.lb, empty.weightUnit)

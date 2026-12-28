@@ -14,8 +14,8 @@ it irrecoverably, so schema changes are treated like database migrations.
   the first release on. The app's `ModelContainer` uses the latest schema and a
   `SchemaMigrationPlan` that lists all versions in order.
 - **Never change a released schema version.** A change creates a new version
-  and a migration stage. "Released" means: shipped in a TestFlight or App Store
-  build. Before the first release, `SchemaV1` may change freely.
+  and a migration stage. "Released" means: part of a GitHub Release,
+  including pre-releases (betas), or of a TestFlight or App Store build.
 - Prefer lightweight stages (adding optional properties, adding models,
   renaming with `@Attribute(originalName:)`). Use a custom stage when data must
   be transformed, and keep its transformation in `Core` as a pure function

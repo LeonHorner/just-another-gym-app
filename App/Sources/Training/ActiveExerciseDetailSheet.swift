@@ -60,7 +60,7 @@ struct ActiveExerciseDetailSheet: View {
                             }
                         }
                         targetSection(item: item)
-                        switchVariantSection(item: item, exercise: exercise)
+                        switchVariantSection
                         sessionNoteSection(exerciseIndex: exerciseIndex)
 
                         if let variant = activeVariant {
@@ -325,7 +325,7 @@ struct ActiveExerciseDetailSheet: View {
         }
     }
 
-    private func switchVariantSection(item: ActiveExerciseItem, exercise: Exercise) -> some View {
+    private var switchVariantSection: some View {
         let gymVariants = viewModel.variantsInGym(forExerciseAt: exerciseIndex, store: store)
         let otherGymVariants = viewModel.variantsFromOtherGyms(
             forExerciseAt: exerciseIndex,
