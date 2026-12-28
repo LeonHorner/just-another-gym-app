@@ -509,6 +509,16 @@
         }
       }
     },
+    "10RM": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10RM"
+          }
+        }
+      }
+    },
     "12 Weeks": {
       "localizations": {
         "de": {
@@ -549,12 +559,32 @@
         }
       }
     },
+    "A heavier set beat your first one last time — start with that weight.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letztes Mal war ein schwererer Satz besser als der erste — starte gleich mit diesem Gewicht."
+          }
+        }
+      }
+    },
     "About %lld kcal, estimated": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "ca. %lld kcal, geschätzt"
+          }
+        }
+      }
+    },
+    "about the same as last time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "etwa gleich wie letztes Mal"
           }
         }
       }
@@ -595,6 +625,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wird hinzugefügt …"
+          }
+        }
+      }
+    },
+    "Additional column in workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusätzliche Spalte im Training"
           }
         }
       }
@@ -963,12 +1003,12 @@
         }
       }
     },
-    "All working sets hit the top of the range — move up next.": {
+    "All working sets hit the top of the range — move up now.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Arbeitssätze haben das obere Ende erreicht — nächstes Mal erhöhen."
+            "value": "Alle Arbeitssätze am oberen Ende — jetzt steigern."
           }
         }
       }
@@ -1261,6 +1301,16 @@
         }
       }
     },
+    "better than last time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "besser als letztes Mal"
+          }
+        }
+      }
+    },
     "Body weight": {
       "localizations": {
         "de": {
@@ -1296,7 +1346,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "KG"
+            "value": "KGw"
           }
         }
       }
@@ -1951,6 +2001,36 @@
         }
       }
     },
+    "equal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gleich"
+          }
+        }
+      }
+    },
+    "Estimated 10RM": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätztes 10RM"
+          }
+        }
+      }
+    },
+    "Estimated weight you can lift ten times, compared with the same set of last time. Tap a set to enter RIR.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätztes Gewicht, das du zehnmal schaffst, verglichen mit demselben Satz vom letzten Mal. RIR kannst du eintragen, wenn du einen Satz antippst."
+          }
+        }
+      }
+    },
     "Estimated with %@ from %@": {
       "localizations": {
         "de": {
@@ -2091,6 +2171,16 @@
         }
       }
     },
+    "If a later set was heavier and better than your first one, you start with its weight next time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "War ein späterer Satz schwerer und besser als der erste, startest du beim nächsten Mal mit seinem Gewicht"
+          }
+        }
+      }
+    },
     "In Apple Health only entries written by this app are deleted.": {
       "localizations": {
         "de": {
@@ -2143,6 +2233,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "In Apple Health behalten"
+          }
+        }
+      }
+    },
+    "less than last time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "weniger als letztes Mal"
           }
         }
       }
@@ -2297,6 +2397,16 @@
         }
       }
     },
+    "Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus"
+          }
+        }
+      }
+    },
     "One history": {
       "localizations": {
         "de": {
@@ -2367,6 +2477,16 @@
         }
       }
     },
+    "Shows how many more reps would have been possible, if you enter it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt, wie viele Wdh. noch möglich gewesen wären, wenn du es einträgst."
+          }
+        }
+      }
+    },
     "Start empty": {
       "localizations": {
         "de": {
@@ -2423,6 +2543,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trainings nicht mehr schreiben?"
+          }
+        }
+      }
+    },
+    "Suggest a heavier start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höheres Startgewicht vorschlagen"
           }
         }
       }
@@ -2513,6 +2643,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Daten können weiterhin nicht gelesen werden."
+          }
+        }
+      }
+    },
+    "The set list shows only weight and reps. Tap a set to enter RIR.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Satzliste zeigt nur Gewicht und Wdh. RIR kannst du eintragen, wenn du einen Satz antippst."
           }
         }
       }
@@ -3700,7 +3840,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erster Arbeitssatz unter Zielbereich — nächstes Mal einen Schritt runter."
+            "value": "Erster Arbeitssatz unter Ziel — eine Stufe leichter."
           }
         }
       }
@@ -6168,16 +6308,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ausgeschaltet beginnen die Sätze mit den Werten vom letzten Training"
-          }
-        }
-      }
-    },
-    "Show RIR column in workout": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RIR-Spalte im Training anzeigen"
           }
         }
       }

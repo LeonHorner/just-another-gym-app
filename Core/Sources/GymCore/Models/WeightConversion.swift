@@ -201,14 +201,16 @@ extension ProgressionEngine {
         plannedSets: Int,
         history: [[WorkoutSet]],
         unit: WeightUnit,
-        trainingBreak: TrainingBreak? = nil
+        trainingBreak: TrainingBreak? = nil,
+        options: ProgressionOptions = ProgressionOptions()
     ) -> ProgressionSuggestion {
         var suggestion = suggestNextSession(
             variant: variant.expressed(in: unit),
             repRange: repRange,
             plannedSets: plannedSets,
             history: history.map { variant.loadableSets($0, in: unit) },
-            trainingBreak: trainingBreak
+            trainingBreak: trainingBreak,
+            options: options
         )
         suggestion.workingWeight = suggestion.workingWeight.map {
             variant.kilograms(fromValue: $0, in: unit)

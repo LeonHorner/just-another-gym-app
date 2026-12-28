@@ -232,6 +232,43 @@ struct StatisticsTests {
         #expect(flagged(free, [push]).map(\.trainingDayId) == [nil])
     }
 
+    @Test("a heavier start is no stagnation unless it is turned off")
+    func heavierStartIsNoStagnation() {
+        let variant = Variant(exerciseId: UUID(), equipment: "Bar", weightStep: 2.5)
+        let day = TrainingDay(
+            name: "Push",
+            exercises: [
+                PlanExercise(
+                    exerciseId: variant.exerciseId,
+                    sets: 2,
+                    repRange: RepRange(min: 8, max: 12)
+                )
+            ]
+        )
+        let sets = [
+            WorkoutSet(type: .working, weight: 50, reps: 12),
+            WorkoutSet(type: .working, weight: 60, reps: 10),
+        ]
+        let sessions = (1...3).map { seconds in
+            WorkoutSession(
+                trainingDayId: day.id,
+                startedAt: Date(timeIntervalSince1970: Double(seconds)),
+                exercises: [SessionExercise(variantId: variant.id, sets: sets)]
+            )
+        }
+        func flagged(startsAtBestSet: Bool) -> [Double?] {
+            StatisticsEngine.stagnatingVariants(
+                variants: [variant],
+                sessions: sessions,
+                currentTrainingDays: [day],
+                options: ProgressionOptions(startsAtBestSet: startsAtBestSet)
+            ).map(\.workingWeight)
+        }
+
+        #expect(flagged(startsAtBestSet: true).isEmpty)
+        #expect(flagged(startsAtBestSet: false) == [50])
+    }
+
     @Test("the repetition range of the day decides about the kind of reset")
     func kindOfReset() {
         let variant = Variant(exerciseId: UUID(), equipment: "Bar", weightStep: 5)

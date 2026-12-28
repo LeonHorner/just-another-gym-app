@@ -11,6 +11,7 @@ import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
@@ -95,6 +96,26 @@ class SuggestionSettingTests {
         store.setSuggestsWeights(false)
 
         assertFalse(openStore().state.value.suggestsWeights)
+    }
+
+    @Test
+    fun aHeavierStartIsSuggestedUntilItIsTurnedOffAndTheChoiceIsKept() {
+        val controller =
+            startWorkout(
+                last =
+                    listOf(
+                        WorkoutSet(SetType.working, 50.0, 12),
+                        WorkoutSet(SetType.working, 60.0, 10),
+                    )
+            )
+        assertEquals(listOf(60.0 to 10, 60.0 to 10, 60.0 to 8), controller.values)
+        assertEquals(ProgressionRationale.LaterSetWasBetter, controller.item.rationale)
+
+        store.setStartsAtBestSet(false)
+        controller.applySuggestionSetting(store)
+
+        assertEquals(listOf(50.0 to 12, 50.0 to 11, 50.0 to 8), controller.values)
+        assertFalse(openStore().state.value.progressionOptions.startsAtBestSet)
     }
 
     @Test

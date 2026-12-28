@@ -138,9 +138,7 @@ struct SetInputOverlayView: View {
                             Text(weightUnit.rawValue.uppercased()).tag(SetInputContext.Field.weight)
                         }
                         Text(String(appLocalized: "REPS")).tag(SetInputContext.Field.reps)
-                        if store.showRIRColumn {
-                            Text(String(appLocalized: "RIR")).tag(SetInputContext.Field.rir)
-                        }
+                        Text(String(appLocalized: "RIR")).tag(SetInputContext.Field.rir)
                     }
                     .pickerStyle(.segmented)
 
@@ -598,7 +596,7 @@ struct SetInputOverlayView: View {
             setIndex: setIndex,
             weight: enteredWeight,
             reps: Int(repsText),
-            rir: store.showRIRColumn ? Int(rirText) : nil,
+            rir: Int(rirText),
             confirmCheckOff: confirmCheckOff,
             store: store
         )

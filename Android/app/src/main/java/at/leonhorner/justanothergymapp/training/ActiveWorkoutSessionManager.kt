@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.data.GymStore
+import at.leonhorner.justanothergymapp.data.GymStoreState
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,10 +66,12 @@ class ActiveWorkoutSessionManager(
         restoreIfPresent()
         scope.launch {
             var lastReset = store.state.value.dataResetCount
-            var lastSuggestsWeights = store.state.value.suggestsWeights
+            fun suggestionSettings(state: GymStoreState) =
+                state.suggestsWeights to state.progressionOptions
+            var lastSettings = suggestionSettings(store.state.value)
             store.state.collect { storeState ->
-                if (storeState.suggestsWeights != lastSuggestsWeights) {
-                    lastSuggestsWeights = storeState.suggestsWeights
+                if (suggestionSettings(storeState) != lastSettings) {
+                    lastSettings = suggestionSettings(storeState)
                     _activeController.value?.applySuggestionSetting(store)
                 }
                 if (storeState.dataResetCount != lastReset) {

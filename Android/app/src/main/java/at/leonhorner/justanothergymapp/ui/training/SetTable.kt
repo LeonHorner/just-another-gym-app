@@ -57,7 +57,11 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
+import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.statistics.SetComparison
+import at.leonhorner.justanothergymapp.core.statistics.StatisticsEngine
 import at.leonhorner.justanothergymapp.data.AppFormatting
+import at.leonhorner.justanothergymapp.data.WorkoutColumn
 import at.leonhorner.justanothergymapp.training.ActiveExerciseItem
 import at.leonhorner.justanothergymapp.training.ActiveSetRow
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
@@ -77,9 +81,11 @@ private data class SetRowTexts(
     val weight: String,
     val reps: String,
     val rir: String,
+    val tenRM: String,
+    val comparison: SetComparison?,
 )
 
-private data class SetColumnWidths(val label: Dp, val weight: Dp, val reps: Dp, val rir: Dp)
+private data class SetColumnWidths(val label: Dp, val weight: Dp, val reps: Dp, val extra: Dp)
 
 /** Sets of one exercise. The layout adapts to the font size so that no value is cut off. */
 @Composable
@@ -87,7 +93,7 @@ fun SetTable(
     item: ActiveExerciseItem,
     weightKind: WeightKind,
     weightUnit: WeightUnit,
-    showRir: Boolean,
+    column: WorkoutColumn,
     completedForeground: Color,
     canCheckOff: (Int) -> Boolean,
     onCheckOff: (Int) -> Unit,
@@ -97,6 +103,18 @@ fun SetTable(
     onRemoveSet: () -> Unit,
 ) {
     val rows = setRowTexts(item, weightKind, weightUnit)
+    val equalText = stringResource(R.string.workout_comparison_equal)
+    val comparisons = rows.map { row ->
+        row.comparison?.let {
+            when (it.result) {
+                SetComparison.Result.Better -> "▲ ${AppFormatting.formatDifference(it, weightUnit)}"
+                SetComparison.Result.Equal -> equalText
+                SetComparison.Result.Lower -> "▼ ${AppFormatting.formatDifference(it, weightUnit)}"
+            }
+        }
+    }
+    val tenRMLabel = stringResource(R.string.workout_column_10rm)
+    val comparisonStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
     val headerStyle = MaterialTheme.typography.labelMedium
     val headerColor = MaterialTheme.colorScheme.onSurfaceVariant
     val valueStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
@@ -113,7 +131,7 @@ fun SetTable(
                 .toDp()
         }
 
-    fun column(header: String, values: List<String>, min: Dp): Dp =
+    fun columnWidth(header: String, values: List<String>, min: Dp): Dp =
         maxOf(
             min,
             widest(listOf(header), headerStyle),
@@ -123,9 +141,18 @@ fun SetTable(
     val widths =
         SetColumnWidths(
             label = maxOf(34.dp, widest(rows.map { it.label }, valueStyle)),
-            weight = column(unitLabel, rows.map { it.weight }, MIN_WEIGHT_WIDTH),
-            reps = column(repsLabel, rows.map { it.reps }, MIN_TARGET),
-            rir = column("RIR", rows.map { it.rir }, MIN_TARGET),
+            weight = columnWidth(unitLabel, rows.map { it.weight }, MIN_WEIGHT_WIDTH),
+            reps = columnWidth(repsLabel, rows.map { it.reps }, MIN_TARGET),
+            extra =
+                when (column) {
+                    WorkoutColumn.None -> 0.dp
+                    WorkoutColumn.Rir -> columnWidth("RIR", rows.map { it.rir }, MIN_TARGET)
+                    WorkoutColumn.TenRM ->
+                        maxOf(
+                            columnWidth(tenRMLabel, rows.map { it.tenRM }, MIN_TARGET),
+                            widest(comparisons.filterNotNull(), comparisonStyle),
+                        )
+                },
         )
     val previousWidth =
         maxOf(
@@ -139,7 +166,7 @@ fun SetTable(
             MIN_TARGET +
             CELL_GAP * 4 +
             ROW_PADDING * 2 +
-            if (showRir) widths.rir + CELL_GAP else 0.dp
+            if (column != WorkoutColumn.None) widths.extra + CELL_GAP else 0.dp
 
     // With large text the button moves below the title.
     FlowRow(
@@ -198,13 +225,13 @@ fun SetTable(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.width(widths.reps),
                     )
-                    if (showRir) {
+                    if (column != WorkoutColumn.None) {
                         Text(
-                            "RIR",
+                            if (column == WorkoutColumn.Rir) "RIR" else tenRMLabel,
                             style = headerStyle,
                             color = headerColor,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.width(widths.rir),
+                            modifier = Modifier.width(widths.extra),
                         )
                     }
                     Spacer(Modifier.width(MIN_TARGET))
@@ -278,6 +305,22 @@ fun SetTable(
                             )
                         }
 
+                    val tenRM =
+                        @Composable { modifier: Modifier, alignment: Alignment.Horizontal ->
+                            TenRMValue(
+                                setName = setName,
+                                texts = texts,
+                                comparisonText = comparisons[index],
+                                unit = weightUnit,
+                                style = valueStyle.copy(fontWeight = FontWeight.Medium),
+                                comparisonStyle = comparisonStyle,
+                                color = if (row.type == SetType.working) foreground else secondary,
+                                betterColor = completedForeground,
+                                alignment = alignment,
+                                modifier = modifier,
+                            )
+                        }
+
                     if (layout == SetTableLayout.Stacked) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             label(Modifier.widthIn(min = widths.label))
@@ -309,7 +352,24 @@ fun SetTable(
                             openInput,
                             cell,
                         )
-                        if (showRir)
+                        if (column == WorkoutColumn.TenRM && row.type == SetType.working)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .padding(top = CELL_GAP)
+                                        .heightIn(min = MIN_TARGET)
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    tenRMLabel,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = foreground,
+                                    modifier = Modifier.weight(1f).clearAndSetSemantics {},
+                                )
+                                tenRM(Modifier.padding(start = 8.dp), Alignment.End)
+                            }
+                        if (column == WorkoutColumn.Rir)
                             StackedValue(
                                 setName,
                                 "RIR",
@@ -355,7 +415,12 @@ fun SetTable(
                                 openInput,
                                 Modifier.width(widths.reps).then(cell),
                             )
-                            if (showRir) {
+                            if (column == WorkoutColumn.TenRM)
+                                tenRM(
+                                    Modifier.width(widths.extra),
+                                    Alignment.CenterHorizontally,
+                                )
+                            if (column == WorkoutColumn.Rir) {
                                 ValueCell(
                                     setName,
                                     "RIR",
@@ -364,7 +429,7 @@ fun SetTable(
                                     foreground,
                                     true,
                                     openInput,
-                                    Modifier.width(widths.rir).then(cell),
+                                    Modifier.width(widths.extra).then(cell),
                                 )
                             }
                             action()
@@ -475,6 +540,9 @@ private fun setRowTexts(
         val isWorking = row.type == SetType.working
         if (isWorking) workingCount += 1 else warmUpCount += 1
         val previous = if (isWorking) item.previousSets.getOrNull(workingCount - 1) else null
+        val weight = row.weight ?: row.suggestedWeight
+        val reps = row.reps ?: row.suggestedReps
+        val shown = WorkoutSet(type = row.type, weight = weight, reps = reps)
         SetRowTexts(
             label = if (isWorking) "$workingCount" else "W",
             number = if (isWorking) workingCount else warmUpCount,
@@ -482,13 +550,64 @@ private fun setRowTexts(
                 previous?.let { AppFormatting.formatSetCompact(it, weightKind, unit) } ?: NO_VALUE,
             weight =
                 AppFormatting.formatSignedWeightCell(
-                    row.weight ?: row.suggestedWeight,
+                    weight,
                     weightKind,
                     unit,
                 ),
-            reps = (row.reps ?: row.suggestedReps)?.toString() ?: NO_VALUE,
+            reps = reps?.toString() ?: NO_VALUE,
             rir = row.rir?.toString() ?: NO_VALUE,
+            tenRM =
+                StatisticsEngine.estimated10RM(shown, weightKind)?.let {
+                    AppFormatting.formatTenRM(it, unit)
+                } ?: NO_VALUE,
+            comparison = previous?.let { StatisticsEngine.compareSets(shown, it, weightKind) },
         )
+    }
+}
+
+/** Estimated 10RM and its comparison. Calculated, so it does not look like a value to tap. */
+@Composable
+private fun TenRMValue(
+    setName: String,
+    texts: SetRowTexts,
+    comparisonText: String?,
+    unit: WeightUnit,
+    style: TextStyle,
+    comparisonStyle: TextStyle,
+    color: Color,
+    betterColor: Color,
+    alignment: Alignment.Horizontal,
+    modifier: Modifier,
+) {
+    val spokenComparison =
+        texts.comparison?.let {
+            val difference = AppFormatting.formatDifference(it, unit)
+            when (it.result) {
+                SetComparison.Result.Better ->
+                    "${stringResource(R.string.workout_comparison_better_spoken)}, $difference"
+                SetComparison.Result.Equal ->
+                    stringResource(R.string.workout_comparison_equal_spoken)
+                SetComparison.Result.Lower ->
+                    "${stringResource(R.string.workout_comparison_lower_spoken)}, $difference"
+            }
+        }
+    val label = stringResource(R.string.workout_estimated_10rm)
+    val description =
+        "$setName, $label: ${listOfNotNull(texts.tenRM, spokenComparison).joinToString()}"
+    Column(
+        horizontalAlignment = alignment,
+        modifier = modifier.clearAndSetSemantics { contentDescription = description },
+    ) {
+        Text(texts.tenRM, style = style, color = color, softWrap = false)
+        if (comparisonText != null)
+            Text(
+                comparisonText,
+                style = comparisonStyle,
+                color =
+                    if (texts.comparison?.result == SetComparison.Result.Better) betterColor
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                softWrap = false,
+            )
     }
 }
 

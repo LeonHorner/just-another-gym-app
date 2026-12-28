@@ -18,6 +18,7 @@ import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.model.workingSetHistory
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
+import at.leonhorner.justanothergymapp.core.progression.ProgressionOptions
 import at.leonhorner.justanothergymapp.core.statistics.StatisticsEngine
 import at.leonhorner.justanothergymapp.core.statistics.StatisticsPeriod
 import java.time.Instant
@@ -197,6 +198,35 @@ class DomainAndStatisticsTests {
         assertEquals(emptyList<Any>(), flagged(spread, push, legs))
         val free = (1L..3L).map { session(null, it, 50.0, 8) }
         assertEquals(listOf(null to 50.0), flagged(free, push))
+    }
+
+    @Test
+    fun aHeavierStartIsNoStagnationUnlessItIsTurnedOff() {
+        val variant = Variant(exerciseId = UUID.randomUUID(), equipment = "Bar", weightStep = 2.5)
+        val day = UUID.randomUUID()
+        val sets =
+            listOf(WorkoutSet(SetType.working, 50.0, 12), WorkoutSet(SetType.working, 60.0, 10))
+        val sessions =
+            (1L..3L).map {
+                WorkoutSession(
+                    trainingDayId = day,
+                    startedAt = Instant.ofEpochSecond(it),
+                    exercises = listOf(SessionExercise(variantId = variant.id, sets = sets)),
+                )
+            }
+        val planned = PlanExercise(variant.exerciseId, 2, RepRange(8, 12))
+        val days = listOf(TrainingDay(id = day, name = "Push", exercises = listOf(planned)))
+        fun flagged(startsAtBestSet: Boolean) =
+            StatisticsEngine.stagnatingVariants(
+                    listOf(variant),
+                    sessions,
+                    days,
+                    ProgressionOptions(startsAtBestSet),
+                )
+                .map { it.workingWeight }
+
+        assertEquals(emptyList<Double>(), flagged(startsAtBestSet = true))
+        assertEquals(listOf(50.0), flagged(startsAtBestSet = false))
     }
 
     @Test

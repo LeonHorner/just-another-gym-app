@@ -86,7 +86,6 @@ fun ActiveWorkoutDialogs(
                 plateSet = variant?.let { gym?.plateSetFor(it.id) },
                 darkTheme = darkTheme,
                 weightUnit = weightUnit,
-                showRIR = storeState.showRIRColumn,
                 isNextUnlogged = isNextUnlogged,
                 referenceWeight = controller.referenceWeight(exIdx, setIdx),
                 bodyWeight =

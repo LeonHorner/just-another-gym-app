@@ -241,8 +241,19 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   weight far above the usual one has to be confirmed.
 - Target repetitions and rest of an exercise can be changed for the running
   workout. A rest of 0 seconds starts no timer.
-- Extra working sets, notes per exercise and an optional RIR column are
-  supported. The RIR column is off by default and toggled in Settings.
+- Extra working sets and notes per exercise are supported.
+- Settings offer one additional column in the set list: **Off** (default), **RIR**
+  or **10RM**. RIR can always be entered in the input overlay and may stay empty.
+- The 10RM column shows the estimated 10RM of each working set (from the same formula
+  as the estimated 1RM, one decimal, in the unit of the user). Below it stands the
+  comparison with the same set of the previous session: better (▲), about equal (≈) or
+  lower (▼), with the difference. Equal is the whole number of repetitions that
+  comes closest to the previous 10RM at the current weight; every repetition more is
+  better, every one less is lower. Bodyweight exercises have no 10RM and compare the
+  repetitions. So do exercises with added weight or assistance, but only at the
+  same weight, because the formula says nothing about them without the body weight.
+  Without a previous set there is no comparison. The column is calculated and cannot
+  be edited.
 - Set types: warm-up and working. Tapping `+ Warm-up` adds one warm-up set
   derived from the working weight (for example 60 % × 8, further sets
   75 % × 5). A plan day starts with the planned warm-up sets before the working
@@ -344,7 +355,11 @@ history.
    not count for working weight or progression.
 2. All working sets of the last session were done at the working weight and
    reached the upper end of the range → increase the working weight by one
-   step (or to the next available weight); target = lower end of the range.
+   step (or to the next available weight); target per set = the repetitions that
+   match the estimated 10RM of the same set of the last session at the new weight,
+   to the nearest whole number and within the range. The target is the lower end of
+   the range for planned sets that the last session did not have, for bodyweight
+   exercises and for exercises with added weight or assistance.
 3. Otherwise → same working weight; target per set = last repetitions + 1,
    at most the upper end of the range.
 4. Within a session: a set below the lower end of the range → suggest one step
@@ -378,6 +393,16 @@ history.
    is suggested, after more than six weeks about 20 %, rounded like a reset. It
    applies only after confirmation. An exercise without primary muscles counts on
    its own.
+
+9. Heavier start: a later working set of the last session was heavier than the first
+   one, reached the lower end of the range and has a clearly higher estimated 10RM (at
+   least one repetition more than would match) → start with the weight of the best of
+   these sets. The sets up to the best one aim for its repetitions, later ones for the
+   repetitions that match them at this weight, within the range. Planned sets that the
+   last session did not have start at the lower end. The rule takes precedence over
+   rules 3, 5 and 6 and does not apply after a break (rule 8), to bodyweight exercises
+   or with added weight or assistance. It can be turned off in the settings, for
+   example for sets that get heavier on purpose, and is on by default.
 
 A workout of the plan that starts with such a lighter weight asks once: apply it to
 all exercises, decide for each exercise, or keep all weights. The question lists all

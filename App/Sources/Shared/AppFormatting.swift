@@ -58,6 +58,44 @@ enum AppFormatting {
         }
     }
 
+    /// Estimated 10RM in `unit`, rounded to one decimal, because it is no weight that can be loaded.
+    static func formatTenRM(_ kilograms: Double, unit: WeightUnit) -> String {
+        formatNumber(roundedToTenth(kilograms, unit: unit))
+    }
+
+    /// Short text below the 10RM of a set, for example "▲ +1.1" or "≈ equal". Shows repetitions without a 10RM.
+    static func formatComparison(_ comparison: SetComparison, unit: WeightUnit) -> String {
+        switch comparison.result {
+        case .better: return "▲ \(formatDifference(comparison, unit: unit))"
+        case .equal: return "≈ \(String(appLocalized: "equal"))"
+        case .lower: return "▼ \(formatDifference(comparison, unit: unit))"
+        }
+    }
+
+    /// The comparison in words, for VoiceOver.
+    static func spokenComparison(_ comparison: SetComparison, unit: WeightUnit) -> String {
+        let difference = formatDifference(comparison, unit: unit)
+        switch comparison.result {
+        case .better:
+            return "\(String(appLocalized: "better than last time")), \(difference)"
+        case .equal:
+            return String(appLocalized: "about the same as last time")
+        case .lower:
+            return "\(String(appLocalized: "less than last time")), \(difference)"
+        }
+    }
+
+    private static func formatDifference(_ comparison: SetComparison, unit: WeightUnit) -> String {
+        guard let kilograms = comparison.tenRMDifference else {
+            let reps = comparison.repsDifference
+            return "\(reps < 0 ? "−" : "+")\(abs(reps))"
+        }
+        let rounded = roundedToTenth(kilograms, unit: unit)
+        // With very light weights a repetition is less than a tenth, which must not read as no difference.
+        let value = rounded == 0 ? unit.value(fromKilograms: kilograms) : rounded
+        return "\(kilograms < 0 ? "−" : "+")\(formatNumber(abs(value)))"
+    }
+
     private static func roundedToTenth(_ kilograms: Double, unit: WeightUnit) -> Double {
         let value = unit == .kg ? kilograms : kilograms / WeightUnit.kilogramsPerPound
         return (value * 10).rounded() / 10
@@ -199,7 +237,7 @@ enum AppFormatting {
     {
         let repsPart = set.reps.map { "\($0)" } ?? "—"
         if kind == .bodyweight {
-            return "BW × \(repsPart)"
+            return "\(String(appLocalized: "BW")) × \(repsPart)"
         }
         guard let weight = set.weight else {
             return "— × \(repsPart)"
@@ -301,7 +339,12 @@ enum AppFormatting {
         case .noHistory:
             return String(appLocalized: "No previous session yet — log your starting weight.")
         case .allWorkingSetsReachedMax:
-            return String(appLocalized: "All working sets hit the top of the range — move up next.")
+            return String(appLocalized: "All working sets hit the top of the range — move up now.")
+        case .laterSetWasBetter:
+            return String(
+                appLocalized:
+                    "A heavier set beat your first one last time — start with that weight."
+            )
         case .holdAndAddRep:
             return String(appLocalized: "Hold weight and aim for +1 rep per set.")
         case .firstSetBelowMin:

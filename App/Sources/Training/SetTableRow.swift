@@ -90,16 +90,31 @@ struct SetTableRow: View {
 
     private var rirText: String { row.rir.map(String.init) ?? "—" }
 
+    /// The same set of the previous session.
+    private var previousSet: WorkoutSet? {
+        guard let ordinal = workingOrdinal, ordinal - 1 < item.previousSets.count else {
+            return nil
+        }
+        return item.previousSets[ordinal - 1]
+    }
+
     private var previousText: String {
-        guard row.type == .working,
-            let ordinal = workingOrdinal,
-            ordinal - 1 < item.previousSets.count
-        else { return "—" }
-        return AppFormatting.formatSetCompact(
-            item.previousSets[ordinal - 1],
-            unit: weightUnit,
-            kind: kind
-        )
+        previousSet.map { AppFormatting.formatSetCompact($0, unit: weightUnit, kind: kind) } ?? "—"
+    }
+
+    private var shownSet: WorkoutSet {
+        WorkoutSet(type: row.type, weight: row.weight, reps: row.reps)
+    }
+
+    private var tenRMText: String {
+        StatisticsEngine.estimated10RM(of: shownSet, kind: kind)
+            .map { AppFormatting.formatTenRM($0, unit: weightUnit) } ?? "—"
+    }
+
+    private var comparison: SetComparison? {
+        previousSet.flatMap {
+            StatisticsEngine.compareSets(shownSet, previous: $0, kind: kind)
+        }
     }
 
     private var checkOffLabel: String {
@@ -119,7 +134,7 @@ struct SetTableRow: View {
     // MARK: - One line
 
     private var compactCells: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: columnWidths.spacing) {
             Text(setLabel)
                 .font(.caption.weight(.bold))
                 .monospacedDigit()
@@ -171,7 +186,15 @@ struct SetTableRow: View {
             .accessibilityLabel("\(setName), \(String(appLocalized: "Reps"))")
             .accessibilityValue(accessibilityValue(repsText))
 
-            if store.showRIRColumn {
+            if store.workoutColumn == .tenRM {
+                tenRMValue
+                    .frame(minWidth: columnWidths.tenRM, minHeight: 44)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(tenRMLabel)
+                    .accessibilityValue(tenRMAccessibilityValue)
+            }
+
+            if store.workoutColumn == .rir {
                 Button {
                     onEdit(.rir)
                 } label: {
@@ -235,7 +258,22 @@ struct SetTableRow: View {
                     onEdit(.reps)
                 }
 
-                if store.showRIRColumn {
+                if store.workoutColumn == .tenRM && row.type == .working {
+                    HStack {
+                        Text(String(appLocalized: "10RM"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondaryText)
+                        Spacer()
+                        tenRMValue
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(tenRMLabel)
+                    .accessibilityValue(tenRMAccessibilityValue)
+                }
+
+                if store.workoutColumn == .rir {
                     stackedInput(
                         caption: String(appLocalized: "RIR"),
                         value: rirText,
@@ -279,6 +317,37 @@ struct SetTableRow: View {
     }
 
     // MARK: - Shared parts
+
+    private var tenRMLabel: String {
+        "\(setName), \(String(appLocalized: "Estimated 10RM"))"
+    }
+
+    private var tenRMAccessibilityValue: String {
+        guard let comparison else { return accessibilityValue(tenRMText) }
+        let text = AppFormatting.spokenComparison(comparison, unit: weightUnit)
+        return tenRMText == "—" ? text : "\(tenRMText), \(text)"
+    }
+
+    /// Calculated, so it has no background like the values that can be tapped.
+    private var tenRMValue: some View {
+        VStack(alignment: layout == .stacked ? .trailing : .center, spacing: 0) {
+            Text(tenRMText)
+                .font(.body.weight(.medium))
+                .foregroundStyle(
+                    row.isCompleted || row.type == .warmUp ? Color.secondaryText : Color.primary
+                )
+            if let comparison {
+                Text(AppFormatting.formatComparison(comparison, unit: weightUnit))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(
+                        comparison.result == .better
+                            ? AppTheme.completedAccentText(for: colorScheme) : Color.secondaryText
+                    )
+            }
+        }
+        .monospacedDigit()
+        .fixedSize()
+    }
 
     /// The next set stands out, an open one can be filled in and a logged one steps back.
     @ViewBuilder

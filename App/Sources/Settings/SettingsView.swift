@@ -65,13 +65,11 @@ struct SettingsView: View {
                         }
                     }
 
-                    Toggle(
-                        String(appLocalized: "Show RIR column in workout"),
-                        isOn: Binding(
-                            get: { store.showRIRColumn },
-                            set: { store.setShowRIRColumn($0) }
-                        )
-                    )
+                    if store.suggestsWeights {
+                        heavierStartToggle
+                    }
+
+                    workoutColumnPicker
 
                     bodyWeightToggle
 
@@ -364,6 +362,55 @@ struct SettingsView: View {
                     openBackupImportTrigger = false
                 }
             }
+        }
+    }
+
+    private var heavierStartToggle: some View {
+        Toggle(
+            isOn: Binding(
+                get: { store.progressionOptions.startsAtBestSet },
+                set: { store.setStartsAtBestSet($0) }
+            )
+        ) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(appLocalized: "Suggest a heavier start"))
+                Text(
+                    String(
+                        appLocalized:
+                            "If a later set was heavier and better than your first one, you start with its weight next time"
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(.secondaryText)
+            }
+        }
+    }
+
+    private var workoutColumnPicker: some View {
+        let title = String(appLocalized: "Additional column in workout")
+        let picker = Picker(
+            title,
+            selection: Binding(
+                get: { store.workoutColumn },
+                set: { store.setWorkoutColumn($0) }
+            )
+        ) {
+            ForEach(WorkoutColumn.allCases) { column in
+                Text(column.localizedTitle).tag(column)
+            }
+        }
+        return VStack(alignment: .leading, spacing: 8) {
+            if dynamicTypeSize.isAccessibilitySize {
+                picker.pickerStyle(.menu)
+            } else {
+                // A segmented picker does not show its title.
+                Text(title)
+                    .accessibilityHidden(true)
+                picker.pickerStyle(.segmented)
+            }
+            Text(store.workoutColumn.localizedExplanation)
+                .font(.caption)
+                .foregroundStyle(.secondaryText)
         }
     }
 

@@ -21,6 +21,7 @@ import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.adaptingWeightUnitTo
 import at.leonhorner.justanothergymapp.core.model.mergingVariants
 import at.leonhorner.justanothergymapp.core.model.newest
+import at.leonhorner.justanothergymapp.core.progression.ProgressionOptions
 import java.io.File
 import java.time.Instant
 import java.util.UUID
@@ -31,9 +32,11 @@ import kotlinx.coroutines.flow.asStateFlow
 data class GymStoreState(
     val snapshot: GymDataSnapshot = GymDataSnapshot(),
     val localMediaByVariant: Map<UUID, List<String>> = emptyMap(),
-    val showRIRColumn: Boolean = false,
+    val workoutColumn: WorkoutColumn = WorkoutColumn.None,
     /** Without suggestions, sets start with the values of the last session. */
     val suggestsWeights: Boolean = true,
+    /** How the suggestions are made while they are on. */
+    val progressionOptions: ProgressionOptions = ProgressionOptions(),
     val lastSelectedGymId: UUID? = null,
     val activePlanId: UUID? = null,
     val hasRequestedNotificationPermission: Boolean = false,
@@ -123,8 +126,10 @@ class GymStore(
                 _state.value.copy(
                     snapshot = snapshot,
                     localMediaByVariant = mediaMap,
-                    showRIRColumn = meta.showRIRColumn,
+                    workoutColumn =
+                        WorkoutColumn.fromStored(meta.workoutColumn, meta.showRIRColumn),
                     suggestsWeights = meta.suggestsWeights,
+                    progressionOptions = ProgressionOptions(meta.startsAtBestSet),
                     lastSelectedGymId = meta.lastSelectedGymId?.let(::parseUuidOrNull),
                     activePlanId = meta.activePlanId?.let(::parseUuidOrNull),
                     hasRequestedNotificationPermission = meta.hasRequestedNotificationPermission,
@@ -179,8 +184,16 @@ class GymStore(
         updateState { current -> current.copy(suggestsWeights = suggests) }
     }
 
-    fun setShowRIRColumn(show: Boolean) {
-        updateState { current -> current.copy(showRIRColumn = show) }
+    fun setStartsAtBestSet(starts: Boolean) {
+        updateState { current ->
+            current.copy(
+                progressionOptions = current.progressionOptions.copy(startsAtBestSet = starts)
+            )
+        }
+    }
+
+    fun setWorkoutColumn(column: WorkoutColumn) {
+        updateState { current -> current.copy(workoutColumn = column) }
     }
 
     fun setLastSelectedGym(gymId: UUID?) {
@@ -827,8 +840,9 @@ class GymStore(
             storage.saveSnapshot(next.snapshot, now = now())
             storage.saveMeta(
                 GymLocalMeta(
-                    showRIRColumn = next.showRIRColumn,
+                    workoutColumn = next.workoutColumn.rawValue,
                     suggestsWeights = next.suggestsWeights,
+                    startsAtBestSet = next.progressionOptions.startsAtBestSet,
                     lastSelectedGymId = next.lastSelectedGymId?.toString(),
                     activePlanId = next.activePlanId?.toString(),
                     hasRequestedNotificationPermission = next.hasRequestedNotificationPermission,

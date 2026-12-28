@@ -27,6 +27,7 @@ import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
+import at.leonhorner.justanothergymapp.data.WorkoutColumn
 import java.io.File
 import java.time.Instant
 import java.util.UUID
@@ -138,12 +139,34 @@ class GymStoreTests {
     }
 
     @Test
+    fun theRIRSwitchOfOlderVersionsBecomesTheChosenColumn(@TempDir tempDir: File) {
+        val metaFile = File(tempDir, "gym-meta-v1.json")
+        fun columnFor(meta: String): WorkoutColumn {
+            metaFile.writeText(meta)
+            return makeStore(tempDir).state.value.workoutColumn
+        }
+
+        assertEquals(WorkoutColumn.Rir, columnFor("""{"version":1,"showRIRColumn":true}"""))
+        assertEquals(WorkoutColumn.None, columnFor("""{"version":1,"showRIRColumn":false}"""))
+        assertEquals(WorkoutColumn.None, columnFor("""{"version":1}"""))
+    }
+
+    @Test
+    fun turningTheColumnOffIsKeptAfterTheRIRSwitchWasOn(@TempDir tempDir: File) {
+        File(tempDir, "gym-meta-v1.json").writeText("""{"version":1,"showRIRColumn":true}""")
+
+        makeStore(tempDir).setWorkoutColumn(WorkoutColumn.None)
+
+        assertEquals(WorkoutColumn.None, makeStore(tempDir).state.value.workoutColumn)
+    }
+
+    @Test
     fun persistsGymsExercisesVariantsPlansAndSessionsAcrossReload(@TempDir tempDir: File) {
         val store = makeStore(tempDir)
         assertTrue(store.state.value.isEmptyFirstLaunch)
 
         store.setWeightUnit(WeightUnit.lb)
-        store.setShowRIRColumn(true)
+        store.setWorkoutColumn(WorkoutColumn.TenRM)
         val gym = store.addGym("Home Gym")!!
         val ex =
             store.saveExercise(Exercise(name = "Assisted Dip", primaryMuscles = listOf("Chest")))
@@ -171,7 +194,7 @@ class GymStoreTests {
         val reloaded = makeStore(tempDir)
         assertFalse(reloaded.state.value.isEmptyFirstLaunch)
         assertEquals(WeightUnit.lb, reloaded.state.value.weightUnit)
-        assertTrue(reloaded.state.value.showRIRColumn)
+        assertEquals(WorkoutColumn.TenRM, reloaded.state.value.workoutColumn)
         assertEquals(gym.id, reloaded.state.value.lastSelectedGymId)
         assertEquals(plan.id, reloaded.state.value.activePlanId)
         assertEquals(35.0, reloaded.state.value.snapshot.variants.single().baseWeight)

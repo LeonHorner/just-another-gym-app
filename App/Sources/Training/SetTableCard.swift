@@ -16,6 +16,8 @@ struct SetTableColumnWidths {
     let weight: CGFloat
     let reps: CGFloat
     let rir: CGFloat
+    let tenRM: CGFloat
+    let spacing: CGFloat
 }
 
 /// Solid table with the sets of an exercise and the buttons to add and remove sets.
@@ -33,12 +35,17 @@ struct SetTableCard: View {
     @ScaledMetric(relativeTo: .body) private var weightColumnWidth: CGFloat = 64
     @ScaledMetric(relativeTo: .body) private var repsColumnWidth: CGFloat = 56
     @ScaledMetric(relativeTo: .body) private var rirColumnWidth: CGFloat = 44
+    @ScaledMetric(relativeTo: .body) private var tenRMColumnWidth: CGFloat = 54
 
     private var columnWidths: SetTableColumnWidths {
-        SetTableColumnWidths(
-            weight: weightColumnWidth,
-            reps: repsColumnWidth,
-            rir: rirColumnWidth
+        // The 10RM is wider than the RIR, so the inputs step back to leave room for the previous values.
+        let showsTenRM = store.workoutColumn == .tenRM
+        return SetTableColumnWidths(
+            weight: weightColumnWidth * (showsTenRM ? 0.85 : 1),
+            reps: repsColumnWidth * (showsTenRM ? 0.8 : 1),
+            rir: rirColumnWidth,
+            tenRM: tenRMColumnWidth,
+            spacing: showsTenRM ? 4 : 6
         )
     }
 
@@ -89,7 +96,7 @@ struct SetTableCard: View {
     }
 
     private func header(layout: SetTableLayout) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: columnWidths.spacing) {
             Text(String(appLocalized: "SET"))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -104,9 +111,15 @@ struct SetTableCard: View {
                 .frame(width: columnWidths.weight, alignment: .center)
             Text(String(appLocalized: "REPS"))
                 .frame(width: columnWidths.reps, alignment: .center)
-            if store.showRIRColumn {
+            switch store.workoutColumn {
+            case .none:
+                EmptyView()
+            case .rir:
                 Text(String(appLocalized: "RIR"))
                     .frame(width: columnWidths.rir, alignment: .center)
+            case .tenRM:
+                Text(String(appLocalized: "10RM"))
+                    .frame(width: columnWidths.tenRM, alignment: .center)
             }
             Color.clear
                 .frame(width: 44, height: 0)

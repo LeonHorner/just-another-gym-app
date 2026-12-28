@@ -100,6 +100,28 @@ struct SuggestionSettingTests {
         #expect(!reopened.suggestsWeights)
     }
 
+    private static let risingSession = [
+        WorkoutSet(type: .working, weight: 50, reps: 12),
+        WorkoutSet(type: .working, weight: 60, reps: 10),
+    ]
+
+    @Test("a heavier start is suggested until it is turned off, and the choice is kept")
+    func heavierStart() throws {
+        let vm = startWorkout(last: Self.risingSession)
+        #expect(values(vm) == ["60.0 × 10", "60.0 × 10", "60.0 × 8"])
+        #expect(vm.exercises[0].rationale == .laterSetWasBetter)
+
+        store.setStartsAtBestSet(false)
+        vm.applySuggestionSetting(store: store)
+
+        #expect(values(vm) == ["50.0 × 12", "50.0 × 11", "50.0 × 8"])
+        let reopened = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            userDefaults: defaults
+        )
+        #expect(!reopened.progressionOptions.startsAtBestSet)
+    }
+
     @Test("sets start with the values of the last session")
     func startsWithLastSession() {
         store.setSuggestsWeights(false)

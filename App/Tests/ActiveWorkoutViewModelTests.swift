@@ -1300,6 +1300,7 @@ struct ActiveWorkoutViewModelTests {
         )
 
         // Last time every set had 10 repetitions, so the shorter range asks for more weight.
+        // The last session had no third set, so it starts at the lower end of the range.
         #expect(vm.exercises[0].sets.map(\.weight) == [60, 65, 62.5])
         #expect(vm.exercises[0].sets.map(\.reps) == [10, 10, 3])
         #expect(vm.exercises[0].repRange == RepRange(min: 3, max: 5))

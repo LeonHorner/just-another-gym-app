@@ -128,6 +128,15 @@ class AppPreferencesAndFormattingTests {
             "BW",
             AppFormatting.formatWeight(null, WeightKind.bodyweight, WeightUnit.kg, Locale.US),
         )
+        assertEquals(
+            "KGw × 8",
+            AppFormatting.formatSetCompact(
+                WorkoutSet(SetType.working, reps = 8),
+                WeightKind.bodyweight,
+                WeightUnit.kg,
+                Locale.GERMANY,
+            ),
+        )
 
         val assisted =
             Variant(

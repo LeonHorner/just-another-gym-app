@@ -9,19 +9,16 @@ import Testing
 struct StoreAndLibraryTests {
     private let fixedNow = Date(timeIntervalSince1970: 1_800_000_000)
 
-    @Test("weight unit and RIR preference default cleanly and persist")
+    @Test("the weight unit defaults to kilograms and can be changed")
     func settingsPreferences() throws {
         let container = try ModelContainerFactory.makeContainer(inMemory: true)
         let store = GymStore(modelContainer: container, now: { fixedNow })
 
         #expect(store.weightUnit == .kg)
-        #expect(store.showRIRColumn == false)
         #expect(store.isEmptyFirstLaunch == true)
 
         store.setWeightUnit(.lb)
-        store.setShowRIRColumn(true)
         #expect(store.weightUnit == .lb)
-        #expect(store.showRIRColumn == true)
     }
 
     @Test("switching the unit of a gym or the default unit keeps the stored weights")
