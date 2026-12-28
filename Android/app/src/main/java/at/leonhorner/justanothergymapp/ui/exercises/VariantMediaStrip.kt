@@ -80,7 +80,7 @@ internal fun mediaLabel(filename: String, number: Int, count: Int): String =
 
 /** "0:12" for a video of twelve seconds. */
 internal fun formatVideoTime(duration: Duration): String =
-    String.format(Locale.ROOT, "%d:%02d", duration.toMinutes(), duration.toSecondsPart())
+    String.format(Locale.ROOT, "%d:%02d", duration.toMinutes(), duration.seconds % 60)
 
 /** The photos and videos of a variant as a row of previews. A tap opens them in full size. */
 @Composable
