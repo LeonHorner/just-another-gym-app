@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -83,6 +84,7 @@ import at.leonhorner.justanothergymapp.ui.exercises.ExerciseHistoryCard
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseInstructionsText
 import at.leonhorner.justanothergymapp.ui.exercises.TrainedMuscles
 import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
+import at.leonhorner.justanothergymapp.ui.exercises.VariantMediaStrip
 import java.time.Duration
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -100,6 +102,9 @@ fun ActiveExerciseDetailSheet(
         remember(variant, state.snapshot.sessions) {
             variant != null && state.snapshot.sessions.exerciseHistory(listOf(variant)).isNotEmpty()
         }
+
+    val mediaFiles =
+        remember(variant?.id, state) { variant?.let { store.mediaFilesOf(it.id) }.orEmpty() }
 
     var showVariantEditor by remember { mutableStateOf(false) }
 
@@ -125,13 +130,15 @@ fun ActiveExerciseDetailSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val instructions = variant?.let(store::instructions)
+            val settings = variant?.settings.orEmpty()
             val hasDetails =
                 instructions != null ||
                     hasHistory ||
                     exercise.description.isNotBlank() ||
                     exercise.primaryMuscles.isNotEmpty() ||
                     exercise.secondaryMuscles.isNotEmpty() ||
-                    !variant?.settings.isNullOrBlank() ||
+                    settings.isNotBlank() ||
+                    mediaFiles.isNotEmpty() ||
                     item.note.isNotBlank()
             if (!hasDetails) {
                 item {
@@ -143,17 +150,29 @@ fun ActiveExerciseDetailSheet(
                 }
             }
             // What is needed at the machine comes first.
-            if (variant != null && variant.settings.isNotBlank()) {
+            if (settings.isNotBlank() || mediaFiles.isNotEmpty()) {
                 item {
-                    GymSectionCard(header = stringResource(R.string.variants_settings_label)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Filled.Tune,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                    GymSectionCard(
+                        header =
+                            stringResource(
+                                if (settings.isNotBlank()) R.string.variants_settings_label
+                                else R.string.media_header
                             )
-                            Spacer(Modifier.width(8.dp))
-                            Text(variant.settings, style = MaterialTheme.typography.titleMedium)
+                    ) {
+                        if (settings.isNotBlank()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Filled.Tune,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(settings, style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                        if (mediaFiles.isNotEmpty()) {
+                            if (settings.isNotBlank()) Spacer(Modifier.height(12.dp))
+                            VariantMediaStrip(store.mediaStorage, mediaFiles)
                         }
                     }
                 }

@@ -1,6 +1,5 @@
 import GymCore
 import SwiftUI
-import UIKit
 
 /// In-workout exercise details sheet opened by tapping an exercise header card.
 /// Shows the active variant configuration, machine settings, local media/links,
@@ -194,7 +193,7 @@ struct ActiveExerciseDetailSheet: View {
     }
 
     private func activeVariantSection(variant: Variant) -> some View {
-        let localFiles = store.localMediaByVariant[variant.id]?.localFilenames ?? []
+        let mediaFiles = store.mediaFiles(of: variant.id)
         return Section(String(appLocalized: "Active variant")) {
             // What has to be set at the machine comes first.
             if !variant.settings.isEmpty {
@@ -209,6 +208,9 @@ struct ActiveExerciseDetailSheet: View {
                         .font(.title3.weight(.semibold))
                 }
                 .padding(.vertical, 2)
+            }
+            if !mediaFiles.isEmpty {
+                VariantMediaStrip(files: mediaFiles)
             }
             if let name = variant.name {
                 LabeledContent(String(appLocalized: "Name"), value: name)
@@ -245,10 +247,6 @@ struct ActiveExerciseDetailSheet: View {
                 String(appLocalized: "Gyms"),
                 value: store.availabilitySummary(of: variant)
             )
-            if !localFiles.isEmpty {
-                mediaStrip(filenames: localFiles)
-            }
-
             if let externalURL = variant.externalVideoURL {
                 Link(destination: externalURL) {
                     Label {
@@ -295,34 +293,6 @@ struct ActiveExerciseDetailSheet: View {
             includesLoggedSets: includesLoggedSets,
             store: store
         )
-    }
-
-    private func mediaStrip(filenames: [String]) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                ForEach(filenames, id: \.self) { filename in
-                    if let url = LocalMediaStorage.url(for: filename),
-                        let image = UIImage(contentsOfFile: url.path)
-                    {
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 96, height: 96)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    } else {
-                        Label(filename, systemImage: "film")
-                            .font(.caption)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .fill(Color(.tertiarySystemFill))
-                            )
-                    }
-                }
-            }
-            .padding(.vertical, 4)
-        }
     }
 
     private var switchVariantSection: some View {

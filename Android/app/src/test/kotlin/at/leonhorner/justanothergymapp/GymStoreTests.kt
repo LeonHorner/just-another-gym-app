@@ -147,7 +147,7 @@ class GymStoreTests {
         val gym = store.addGym("Home Gym")!!
         val ex =
             store.saveExercise(Exercise(name = "Assisted Dip", primaryMuscles = listOf("Chest")))
-        val mediaFile = store.mediaStorage.save(byteArrayOf(1, 2, 3), "jpg")
+        val mediaFile = store.mediaStorage.save(byteArrayOf(1, 2, 3).inputStream(), "jpg")
         val variant =
             store.saveVariant(
                 Variant(
@@ -353,7 +353,7 @@ class GymStoreTests {
     fun backupExportMergeAndFullDeleteCleanMediaAndIncrementResetCount(@TempDir tempDir: File) {
         val store = makeStore(tempDir)
         val ex = store.saveExercise(Exercise(name = "Bench Press"))
-        val mediaFile = store.mediaStorage.save(byteArrayOf(4, 5, 6), "jpg")
+        val mediaFile = store.mediaStorage.save(byteArrayOf(4, 5, 6).inputStream(), "jpg")
         store.saveVariant(Variant(exerciseId = ex.id, equipment = "Barbell"), listOf(mediaFile))
         val exported = store.exportBackupJson()
 

@@ -699,6 +699,12 @@ class GymStore(
 
     // MARK: - Backup & Import
 
+    /** The photos and videos of a variant that exist on the device. */
+    fun mediaFilesOf(variantId: UUID): List<String> =
+        _state.value.localMediaByVariant[variantId].orEmpty().filter {
+            mediaStorage.fileFor(it) != null
+        }
+
     /** All photos and videos that exist on the device, in the order of the variants. */
     val storedMediaFiles: List<StoredMediaFile>
         get() =

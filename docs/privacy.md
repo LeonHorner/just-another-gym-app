@@ -30,8 +30,10 @@ local app storage.
 
 ### Optional Device Permissions
 
-- **Camera and Photo Library:** Requested only when you choose to attach a photo
-  or short video to an exercise variant. Media is saved locally on your device.
+- **Camera, Microphone and Photo Library:** Requested only when you choose to
+  attach a photo or short video to an exercise variant. The microphone records the
+  sound of a video. Media is saved locally on your device. On Android the camera
+  app takes the picture, so the app itself needs none of these permissions.
   External video URLs are stored as links only and are not fetched or copied.
 - **Notifications:** Requested once when you first start a rest timer, after an
   in-app explanation. Local notifications are scheduled solely on your device
@@ -94,9 +96,11 @@ iPhone gespeichert (SwiftData und lokaler App-Speicher).
 
 ### Optionale Geräteberechtigungen
 
-- **Kamera und Fotomediathek:** Werden nur angefragt, wenn du einer
-  Übungsvariante ein Foto oder kurzes Video hinzufügen möchtest. Medien bleiben
-  lokal auf deinem Gerät. Externe Video-URLs werden nur verlinkt, nicht geladen
+- **Kamera, Mikrofon und Fotomediathek:** Werden nur angefragt, wenn du einer
+  Übungsvariante ein Foto oder kurzes Video hinzufügen möchtest. Das Mikrofon
+  nimmt den Ton eines Videos auf. Medien bleiben lokal auf deinem Gerät. Unter
+  Android nimmt die Kamera-App auf, die App selbst braucht dafür keine
+  Berechtigung. Externe Video-URLs werden nur verlinkt, nicht geladen
   oder kopiert.
 - **Mitteilungen:** Werden einmalig beim ersten Start eines Pausentimers nach
   einer kurzen Erklärung in der App angefragt. Lokale Mitteilungen werden

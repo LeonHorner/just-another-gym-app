@@ -178,7 +178,6 @@
     <string name="variants_copied_from">Values copied from %1$s</string>
     <string name="variants_copy_hint">Copies the equipment and the weights. Is it the same machine in another gym? Then add the gym to the existing variant, so that both share one history.</string>
     <string name="variants_all_gyms">All gyms</string>
-    <string name="variants_attach_photo">Attach photo</string>
     <string name="variants_availability_header">Gym availability</string>
     <string name="variants_base_weight_label">Base weight (%1$s, optional)</string>
     <string name="variants_base_weight_summary">Base weight: %1$s</string>
@@ -197,10 +196,6 @@
     <string name="variants_list_hint">Suggestions only use the weights in this list, for example the plates of a weight stack.</string>
     <string name="variants_list_mode">Fixed weights</string>
     <string name="variants_list_remove">Remove weight %1$s</string>
-    <plurals name="variants_media_count">
-        <item quantity="one">%1$d local attachment</item>
-        <item quantity="other">%1$d local attachments</item>
-    </plurals>
     <string name="variants_no_gyms_hint">Add gyms in Settings to assign gym-specific machines.</string>
     <string name="variants_open_video">Video</string>
     <string name="variants_selected_gyms">Selected gyms</string>
@@ -218,6 +213,23 @@
     <string name="variants_video_url_error">Enter a web address, for example https://example.com/video. Other links cannot be opened.</string>
     <string name="variants_video_url_label">External video link (optional)</string>
     <string name="variants_weight_header">Load &amp; progression</string>
+
+    <string name="media_add">Add photo or video</string>
+    <string name="media_add_photo">Take photo</string>
+    <string name="media_add_video">Record video</string>
+    <string name="media_add_library">Choose from photos</string>
+    <string name="media_adding">Adding…</string>
+    <string name="media_add_failed">The file could not be added. Nothing was changed.</string>
+    <string name="media_no_camera">No camera app found.</string>
+    <string name="media_header">Photos and videos</string>
+    <string name="media_photo_label">Photo %1$d of %2$d</string>
+    <string name="media_video_label">Video %1$d of %2$d</string>
+    <string name="media_position">%1$d of %2$d</string>
+    <string name="media_delete">Delete: %1$s</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_video_position">Position in the video</string>
+    <string name="media_not_readable">This file cannot be shown.</string>
 
     <string name="settings_appearance">Appearance</string>
     <string name="settings_backup_error">Backup error</string>

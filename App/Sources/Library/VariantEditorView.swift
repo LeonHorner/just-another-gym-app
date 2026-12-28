@@ -39,6 +39,10 @@ struct VariantEditorView: View {
     @State private var gymAvailability: GymAvailability = .selectedGyms
     @State private var selectedGymIds: Set<UUID> = []
     @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var showPhotoLibrary = false
+    @State private var showCamera = false
+    /// Runs while a chosen file is copied, which takes a moment for a video.
+    @State private var mediaImport: Task<Void, Never>?
     @State private var attachments = AttachmentDraft()
     @State private var mediaError: String?
     /// The input when the editor opened, nil until it was loaded.
@@ -205,29 +209,19 @@ struct VariantEditorView: View {
             instructionsSection
 
             Section(String(appLocalized: "Media & reference")) {
-                PhotosPicker(
-                    selection: $selectedPhotoItem,
-                    matching: .any(of: [.images, .videos])
-                ) {
-                    Label(
-                        String(appLocalized: "Add photo or short video"),
-                        systemImage: "photo.on.rectangle.angled"
+                if !attachments.current.isEmpty {
+                    VariantMediaStrip(
+                        files: attachments.current.map(VariantMediaFile.init(stored:)),
+                        onDelete: { attachments.remove($0) }
                     )
                 }
 
-                ForEach(attachments.current, id: \.self) { filename in
-                    HStack {
-                        Label(filename, systemImage: "paperclip")
-                            .font(.caption)
-                            .lineLimit(1)
-                        Spacer()
-                        Button(role: .destructive) {
-                            attachments.remove(filename)
-                        } label: {
-                            Image(systemName: "trash")
-                        }
-                        .accessibilityLabel(String(appLocalized: "Delete attachment"))
-                    }
+                addMediaButton
+
+                if let mediaError {
+                    Text(mediaError)
+                        .font(.caption)
+                        .foregroundStyle(.red)
                 }
 
                 LabeledTextField(
@@ -249,12 +243,6 @@ struct VariantEditorView: View {
                     .font(.caption)
                     .foregroundStyle(.red)
                 }
-
-                if let mediaError {
-                    Text(mediaError)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
             }
         }
         .dismissibleKeyboard()
@@ -262,7 +250,11 @@ struct VariantEditorView: View {
             existingVariant == nil
                 ? String(appLocalized: "New variant") : String(appLocalized: "Edit variant")
         )
-        .confirmsDiscardingChanges(hasChanges, showsBackButton: !isPresentedModally) {
+        .confirmsDiscardingChanges(
+            hasChanges || mediaImport != nil,
+            showsBackButton: !isPresentedModally
+        ) {
+            mediaImport?.cancel()
             attachments.obsoleteAfterDiscarding.forEach(LocalMediaStorage.delete(filename:))
             dismiss()
         }
@@ -272,7 +264,7 @@ struct VariantEditorView: View {
                     saveAndClose()
                 }
                 .disabled(
-                    equipment.isEmpty
+                    equipment.isEmpty || mediaImport != nil
                         || (weightKind != .bodyweight && !weightIncrement.isValid)
                         || !ReferenceVideoLink.isValid(externalURLText)
                 )
@@ -335,9 +327,27 @@ struct VariantEditorView: View {
         }
         .onChange(of: selectedPhotoItem) { _, item in
             guard let item else { return }
-            Task {
+            mediaImport = Task {
                 await importSelectedMedia(item)
+                mediaImport = nil
             }
+        }
+        .photosPicker(
+            isPresented: $showPhotoLibrary,
+            selection: $selectedPhotoItem,
+            matching: .any(of: [.images, .videos])
+        )
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraPicker { result in
+                switch result {
+                case .success(let filename):
+                    attachments.add(filename)
+                    mediaError = nil
+                case .failure(let error):
+                    mediaError = error.localizedDescription
+                }
+            }
+            .ignoresSafeArea()
         }
     }
 
@@ -653,20 +663,73 @@ struct VariantEditorView: View {
         }
     }
 
+    @ViewBuilder
+    private var addMediaButton: some View {
+        if mediaImport != nil {
+            HStack(spacing: 10) {
+                ProgressView()
+                Text(String(appLocalized: "Adding…"))
+                    .foregroundStyle(.secondaryText)
+            }
+        } else if CameraPicker.isAvailable {
+            Menu {
+                Button(String(appLocalized: "Take photo or video"), systemImage: "camera") {
+                    Task { await openCamera() }
+                }
+                Button(
+                    String(appLocalized: "Choose from photo library"),
+                    systemImage: "photo.on.rectangle"
+                ) {
+                    showPhotoLibrary = true
+                }
+            } label: {
+                addMediaLabel
+            }
+        } else {
+            Button {
+                showPhotoLibrary = true
+            } label: {
+                addMediaLabel
+            }
+        }
+    }
+
+    private var addMediaLabel: some View {
+        Label(
+            String(appLocalized: "Add photo or video"),
+            systemImage: "photo.on.rectangle.angled"
+        )
+    }
+
+    private func openCamera() async {
+        if await CameraPicker.requestAccess() {
+            mediaError = nil
+            showCamera = true
+        } else {
+            mediaError = String(
+                appLocalized:
+                    "The app may not use the camera. You can allow it in the Settings app of your iPhone."
+            )
+        }
+    }
+
     private func importSelectedMedia(_ item: PhotosPickerItem) async {
+        // Otherwise the same file could not be chosen again.
+        defer { selectedPhotoItem = nil }
         do {
             guard let data = try await item.loadTransferable(type: Data.self) else {
                 mediaError = String(appLocalized: "Could not load selected file.")
                 return
             }
             let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
+            // The editor was closed in the meantime.
+            guard !Task.isCancelled else { return }
             let filename = try LocalMediaStorage.save(data: data, fileExtension: ext)
             attachments.add(filename)
             mediaError = nil
         } catch {
             mediaError = error.localizedDescription
         }
-        selectedPhotoItem = nil
     }
 
     private func saveAndClose() {

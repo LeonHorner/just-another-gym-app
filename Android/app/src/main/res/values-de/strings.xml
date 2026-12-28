@@ -178,7 +178,6 @@
     <string name="variants_copied_from">Werte übernommen von %1$s</string>
     <string name="variants_copy_hint">Übernimmt Gerätetyp und Gewichte. Steht dieselbe Maschine in einem anderen Gym? Dann ergänze das Gym bei der vorhandenen Variante, damit beide einen Verlauf haben.</string>
     <string name="variants_all_gyms">Alle Gyms</string>
-    <string name="variants_attach_photo">Foto anhängen</string>
     <string name="variants_availability_header">Gym-Verfügbarkeit</string>
     <string name="variants_base_weight_label">Grundgewicht (%1$s, optional)</string>
     <string name="variants_base_weight_summary">Grundgewicht: %1$s</string>
@@ -197,10 +196,6 @@
     <string name="variants_list_hint">Vorschläge nutzen nur die Gewichte aus dieser Liste, zum Beispiel die Platten eines Gewichtsblocks.</string>
     <string name="variants_list_mode">Feste Gewichte</string>
     <string name="variants_list_remove">Gewicht %1$s entfernen</string>
-    <plurals name="variants_media_count">
-        <item quantity="one">%1$d lokaler Anhang</item>
-        <item quantity="other">%1$d lokale Anhänge</item>
-    </plurals>
     <string name="variants_no_gyms_hint">Lege Gyms in den Einstellungen an, um Geräte zuzuordnen.</string>
     <string name="variants_open_video">Video</string>
     <string name="variants_selected_gyms">Ausgewählte Gyms</string>
@@ -218,6 +213,23 @@
     <string name="variants_video_url_error">Gib eine Webadresse ein, zum Beispiel https://example.com/video. Andere Links lassen sich nicht öffnen.</string>
     <string name="variants_video_url_label">Externer Videolink (optional)</string>
     <string name="variants_weight_header">Gewicht &amp; Progression</string>
+
+    <string name="media_add">Foto oder Video hinzufügen</string>
+    <string name="media_add_photo">Foto aufnehmen</string>
+    <string name="media_add_video">Video aufnehmen</string>
+    <string name="media_add_library">Aus Fotos wählen</string>
+    <string name="media_adding">Wird hinzugefügt …</string>
+    <string name="media_add_failed">Die Datei konnte nicht hinzugefügt werden. Es wurde nichts geändert.</string>
+    <string name="media_no_camera">Keine Kamera-App gefunden.</string>
+    <string name="media_header">Fotos und Videos</string>
+    <string name="media_photo_label">Foto %1$d von %2$d</string>
+    <string name="media_video_label">Video %1$d von %2$d</string>
+    <string name="media_position">%1$d von %2$d</string>
+    <string name="media_delete">Löschen: %1$s</string>
+    <string name="media_play">Abspielen</string>
+    <string name="media_pause">Anhalten</string>
+    <string name="media_video_position">Position im Video</string>
+    <string name="media_not_readable">Diese Datei lässt sich nicht anzeigen.</string>
 
     <string name="settings_appearance">Erscheinungsbild</string>
     <string name="settings_backup_error">Backup-Fehler</string>

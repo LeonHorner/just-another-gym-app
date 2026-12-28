@@ -450,6 +450,11 @@ them:
   an address without a scheme gets https. Any other link cannot be saved and is
   dropped when a backup is imported, and the host of a link is shown before it
   is opened.
+- Previews of these photos and videos are shown below the machine settings in the
+  workout, with the variant in the library and in its editor. A preview of a video
+  names its length. A tap opens the file in full size, where swiping leads to the
+  next one, photos can be enlarged and videos played. Playing a video does not stop
+  music from other apps. Without photos and videos nothing is shown in the workout.
 
 ## AI plan suggestions
 

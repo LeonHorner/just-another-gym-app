@@ -779,6 +779,13 @@ final class GymStore {
         }
     }
 
+    /// The photos and videos of a variant that exist on the device.
+    func mediaFiles(of variantId: UUID) -> [VariantMediaFile] {
+        (localMediaByVariant[variantId]?.localFilenames ?? [])
+            .map(VariantMediaFile.init(stored:))
+            .filter { $0.url != nil }
+    }
+
     /// All photos and videos that exist on the device, in the order of the variants.
     var storedMediaFiles: [StoredMediaFile] {
         snapshot.variants.flatMap { variant in

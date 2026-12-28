@@ -1,9 +1,5 @@
 package at.leonhorner.justanothergymapp.ui.exercises
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +19,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -50,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -85,7 +79,6 @@ import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import java.util.UUID
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -100,7 +93,6 @@ fun VariantEditorSheet(
     onDismiss: () -> Unit,
 ) {
     val state by store.state.collectAsState()
-    val context = LocalContext.current
     val resources = LocalResources.current
     val isGerman = AppFormatting.isGermanLocale()
 
@@ -202,21 +194,8 @@ fun VariantEditorSheet(
         )
     }
 
-    val mediaPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-            if (uri != null) {
-                runCatching {
-                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    if (bytes != null && bytes.isNotEmpty()) {
-                        val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-                        val ext =
-                            if (mime.contains("png")) "png"
-                            else if (mime.contains("mp4")) "mp4" else "jpg"
-                        attachments = attachments.add(store.mediaStorage.save(bytes, ext))
-                    }
-                }
-            }
-        }
+    // A video takes a moment to copy. Saving waits for it.
+    var isAddingMedia by remember { mutableStateOf(false) }
 
     val parsedBase = AppFormatting.parseDecimalInput(baseWeightText)?.takeIf { it > 0.0 }
     val previewBreakdown =
@@ -285,12 +264,13 @@ fun VariantEditorSheet(
             attachments.obsoleteAfterDiscarding.forEach(store.mediaStorage::delete)
             onDismiss()
         },
-        hasUnsavedChanges = input != initialInput || attachments.hasChanges,
+        hasUnsavedChanges = input != initialInput || attachments.hasChanges || isAddingMedia,
         closeLabel = stringResource(R.string.common_cancel),
         actions = {
             TextButton(
                 enabled =
                     equipment.isNotEmpty() &&
+                        !isAddingMedia &&
                         (!usesWeight || increment.isValid) &&
                         ReferenceVideoLink.isValid(videoUrl),
                 onClick = {
@@ -524,40 +504,20 @@ fun VariantEditorSheet(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(10.dp))
-                    GymOutlinedButton(
-                        onClick = {
-                            mediaPicker.launch(
-                                PickVisualMediaRequest(
-                                    ActivityResultContracts.PickVisualMedia.ImageOnly
-                                )
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.variants_attach_photo))
+                    if (attachments.current.isNotEmpty()) {
+                        VariantMediaStrip(
+                            storage = store.mediaStorage,
+                            filenames = attachments.current,
+                            onDelete = { attachments = attachments.remove(it) },
+                        )
+                        Spacer(Modifier.height(10.dp))
                     }
-                    attachments.current.forEach { filename ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = filename,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.weight(1f),
-                            )
-                            IconButton(onClick = { attachments = attachments.remove(filename) }) {
-                                Icon(
-                                    Icons.Filled.Delete,
-                                    contentDescription = stringResource(R.string.common_delete),
-                                    tint = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
-                    }
+                    AddMediaButton(
+                        storage = store.mediaStorage,
+                        isAdding = isAddingMedia,
+                        onAddingChange = { isAddingMedia = it },
+                        onAdded = { attachments = attachments.add(it) },
+                    )
                 }
             }
         }
