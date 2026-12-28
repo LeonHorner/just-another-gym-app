@@ -106,12 +106,6 @@ object PlanCycle {
         )
     }
 
-    /**
-     * Next day of a single plan version without skipped days. Prefer [status], which includes them.
-     */
-    fun nextTrainingDay(planVersion: PlanVersion, sessions: List<WorkoutSession>): TrainingDay? =
-        status(Plan(name = "", versions = listOf(planVersion)), sessions)?.nextDay
-
     /** First open day after the last finished one in the fixed order, starting over at the end. */
     private fun nextOpenDay(
         days: List<TrainingDay>,

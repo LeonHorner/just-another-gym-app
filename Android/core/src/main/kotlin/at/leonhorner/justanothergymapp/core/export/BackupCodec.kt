@@ -12,7 +12,6 @@ import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
-import at.leonhorner.justanothergymapp.core.model.adaptingWeightUnitTo
 import at.leonhorner.justanothergymapp.core.model.convertedToKilograms
 import java.time.Instant
 import java.util.UUID
@@ -109,7 +108,6 @@ data class BackupMergePreview(
     val skippedSessionCount: Int,
     val addedBodyWeights: List<BodyWeightEntry>,
     val skippedBodyWeightCount: Int,
-    val warnings: List<String>,
 ) {
     val totalAdditions: Int
         get() =
@@ -119,15 +117,6 @@ data class BackupMergePreview(
                 addedPlans.size +
                 addedSessions.size +
                 addedBodyWeights.size
-
-    val totalSkipped: Int
-        get() =
-            skippedGymCount +
-                skippedExerciseCount +
-                skippedVariantCount +
-                skippedPlanCount +
-                skippedSessionCount +
-                skippedBodyWeightCount
 }
 
 /** Encodes, decodes, validates, and previews UUID-based merges for versioned JSON backups. */
@@ -262,31 +251,6 @@ object BackupCodec {
             skippedSessionCount = document.sessions.size - addedSessions.size,
             addedBodyWeights = addedBodyWeights,
             skippedBodyWeightCount = document.bodyWeights.size - addedBodyWeights.size,
-            warnings = emptyList(),
         )
     }
-
-    /** Applies a confirmed [BackupMergePreview] to [existing], returning a new pure snapshot. */
-    fun applyImport(
-        preview: BackupMergePreview,
-        existing: GymDataSnapshot,
-    ): GymDataSnapshot {
-        val incoming =
-            preview.document.snapshot.copy(gyms = preview.addedGyms).adaptingWeightUnitTo(existing)
-        return existing.copy(
-            weightUnit = incoming.weightUnit,
-            gyms = existing.gyms + incoming.gyms,
-            exercises = existing.exercises + preview.addedExercises,
-            variants = existing.variants + preview.addedVariants,
-            plans = existing.plans + preview.addedPlans,
-            sessions = existing.sessions + preview.addedSessions,
-            bodyWeights = existing.bodyWeights + preview.addedBodyWeights,
-        )
-    }
-
-    /** Formats an [Instant] as a UTC ISO-8601 string without fractional seconds. */
-    fun formatISO8601UTC(instant: Instant): String = InstantIso8601Serializer.formatUtc(instant)
-
-    /** Parses ISO-8601 timestamps with or without fractional seconds. */
-    fun parseISO8601(raw: String): Instant? = InstantIso8601Serializer.parse(raw)
 }

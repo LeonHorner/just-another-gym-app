@@ -152,7 +152,7 @@ class BodyWeightTests {
     }
 
     @Test
-    fun backupKeepsBodyWeightsAndMergesThemById() {
+    fun backupKeepsBodyWeightsAndAddsOnlyThoseWithANewId() {
         val own = entry(1, 78.2)
         val fromHealth = entry(2, 78.5).copy(source = BodyWeightSource.health)
         val json = BackupCodec.export(GymDataSnapshot(bodyWeights = listOf(own, fromHealth)), now)
@@ -162,11 +162,7 @@ class BodyWeightTests {
         val preview = BackupCodec.previewImport(json, existing)
         assertEquals(listOf(fromHealth), preview.addedBodyWeights)
         assertEquals(1, preview.totalAdditions)
-        assertEquals(1, preview.totalSkipped)
-        assertEquals(
-            listOf(70.0, 78.5),
-            BackupCodec.applyImport(preview, existing).bodyWeights.map { it.weight },
-        )
+        assertEquals(1, preview.skippedBodyWeightCount)
     }
 
     @Test

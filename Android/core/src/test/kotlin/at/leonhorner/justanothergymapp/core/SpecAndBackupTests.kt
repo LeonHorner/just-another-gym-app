@@ -90,7 +90,7 @@ class SpecAndBackupTests {
         val reexported = BackupCodec.export(doc.snapshot, doc.exportedAt)
         val preview = BackupCodec.previewImport(reexported, doc.snapshot)
         assertEquals(0, preview.totalAdditions)
-        assertTrue(preview.totalSkipped > 0)
+        assertEquals(doc.sessions.size, preview.skippedSessionCount)
     }
 
     @Test

@@ -119,6 +119,41 @@ struct PersistenceTests {
         #expect(reloaded.sessions.first?.exercises.first?.sets.map(\.type) == [.warmUp, .working])
     }
 
+    @Test("an import adds the entries with a new id and keeps the existing ones unchanged")
+    func importMergesById() throws {
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
+        let gym = try #require(store.addGym(name: "Renamed"))
+        let exercise = store.saveExercise(Exercise(name: "Chest Press"))
+        let weight = BodyWeightEntry(measuredAt: fixedNow, weight: 70)
+        store.saveBodyWeight(weight)
+        var oldGym = gym
+        oldGym.name = "Old name"
+        var oldWeight = weight
+        oldWeight.weight = 78
+        let newExercise = Exercise(name: "Chest Press")
+        let newWeight = BodyWeightEntry(
+            measuredAt: fixedNow.addingTimeInterval(-86_400),
+            weight: 78.5
+        )
+
+        store.mergeImportedSnapshot(
+            GymDataSnapshot(
+                weightUnit: .lb,
+                gyms: [oldGym],
+                exercises: [newExercise],
+                bodyWeights: [oldWeight, newWeight]
+            )
+        )
+
+        #expect(store.snapshot.gyms.map(\.name) == ["Renamed"])
+        #expect(Set(store.snapshot.exercises.map(\.id)) == [exercise.id, newExercise.id])
+        #expect(store.snapshot.bodyWeights == [newWeight, weight])
+        #expect(store.weightUnit == .lb)
+    }
+
     @Test("adopting a variant adds gymId without duplicating history")
     func adoptVariantAddsGym() throws {
         let container = try ModelContainerFactory.makeContainer(inMemory: true)

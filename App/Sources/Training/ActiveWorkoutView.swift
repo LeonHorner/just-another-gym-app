@@ -487,7 +487,7 @@ struct ActiveWorkoutView: View {
         .accessibilityAction {
             selectExercise(at: idx)
         }
-        .accessibilityLabel(pillAccessibilityLabel(index: idx, item: item))
+        .accessibilityLabel(pillAccessibilityLabel(item: item))
         .accessibilityHint(String(appLocalized: "Long-press and drag to reorder"))
         .accessibilityActions {
             if let earlier = viewModel.exercises.stepTarget(from: idx, later: false) {
@@ -1841,7 +1841,7 @@ struct ActiveWorkoutView: View {
         return sets[...index].filter { $0.type == .working }.count
     }
 
-    private func pillAccessibilityLabel(index: Int, item: ActiveExerciseItem) -> String {
+    private func pillAccessibilityLabel(item: ActiveExerciseItem) -> String {
         let name = store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name ?? ""
         if allWorkingDone(item) {
             return String(appLocalized: "\(name), completed")

@@ -51,7 +51,6 @@
     <string name="plans_ai_adapt">Adapt with AI</string>
     <string name="plans_all">All plans</string>
     <string name="plans_create_exercise_named">Create \"%1$s\"</string>
-    <string name="plans_cycle_number">Cycle %1$d</string>
     <string name="plans_cycle_progress">Cycle %1$d · %2$d of %3$d days done</string>
     <string name="plans_cycle_progress_of">Cycle %1$d of %2$d · %3$d of %4$d days done</string>
     <string name="plans_duration">Duration</string>
@@ -318,7 +317,6 @@
 
     <string name="common_done">Done</string>
 
-    <string name="home_choose_day">Choose day</string>
     <string name="home_create_plan_sub">Build your training days, exercises, and rep ranges.</string>
     <string name="home_day_skipped">%1$s skipped</string>
     <string name="home_free_short">Free workout</string>
@@ -337,7 +335,6 @@
     <string name="home_start_day">Start %1$s</string>
     <string name="home_start_free">Start free workout</string>
     <string name="home_start_free_sub">Record exercises as you go without a plan.</string>
-    <string name="home_start_workout">Start workout</string>
     <string name="home_this_week">This week</string>
     <string name="home_undo_skip">Undo skipping %1$s</string>
     <string name="home_welcome_subtitle">Everything stays locally on your device. Choose your unit and how you want to start.</string>
