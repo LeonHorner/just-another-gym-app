@@ -134,7 +134,7 @@ struct SetTableRow: View {
     // MARK: - One line
 
     private var compactCells: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: columnWidths.spacing) {
             Text(setLabel)
                 .font(.caption.weight(.bold))
                 .monospacedDigit()

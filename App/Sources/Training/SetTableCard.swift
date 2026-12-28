@@ -17,6 +17,7 @@ struct SetTableColumnWidths {
     let reps: CGFloat
     let rir: CGFloat
     let tenRM: CGFloat
+    let spacing: CGFloat
 }
 
 /// Solid table with the sets of an exercise and the buttons to add and remove sets.
@@ -38,12 +39,13 @@ struct SetTableCard: View {
 
     private var columnWidths: SetTableColumnWidths {
         // The 10RM is wider than the RIR, so the inputs step back to leave room for the previous values.
-        let inputScale = store.workoutColumn == .tenRM ? 0.85 : 1
+        let showsTenRM = store.workoutColumn == .tenRM
         return SetTableColumnWidths(
-            weight: weightColumnWidth * inputScale,
-            reps: repsColumnWidth * inputScale,
+            weight: weightColumnWidth * (showsTenRM ? 0.85 : 1),
+            reps: repsColumnWidth * (showsTenRM ? 0.8 : 1),
             rir: rirColumnWidth,
-            tenRM: tenRMColumnWidth
+            tenRM: tenRMColumnWidth,
+            spacing: showsTenRM ? 4 : 6
         )
     }
 
@@ -94,7 +96,7 @@ struct SetTableCard: View {
     }
 
     private func header(layout: SetTableLayout) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: columnWidths.spacing) {
             Text(String(appLocalized: "SET"))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
