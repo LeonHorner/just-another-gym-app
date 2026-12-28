@@ -36,22 +36,25 @@ object AppFormatting {
         locale: Locale = Locale.getDefault(),
     ): String = "${formatNumber(round(unit.fromKilograms(kilograms)), locale)} ${unit.rawValue}"
 
+    /** Short form that stands in place of a weight for bodyweight exercises. */
+    fun bodyweightLabel(locale: Locale = Locale.getDefault()): String =
+        if (isGermanLocale(locale)) "KGw" else "BW"
+
     /** [value] is in kilograms, like every weight passed to these helpers, and shown in [unit]. */
     fun formatWeight(
         value: Double?,
         kind: WeightKind = WeightKind.absolute,
         unit: WeightUnit,
         locale: Locale = Locale.getDefault(),
-        bwLabel: String = "BW",
     ): String {
-        if (kind == WeightKind.bodyweight) return bwLabel
+        if (kind == WeightKind.bodyweight) return bodyweightLabel(locale)
         if (value == null) return "—"
         val formatted = formatWeightNumber(value, unit, locale)
         return when (kind) {
             WeightKind.absolute -> "$formatted ${unit.rawValue}"
             WeightKind.added -> "+$formatted ${unit.rawValue}"
             WeightKind.assisted -> "−$formatted ${unit.rawValue}"
-            WeightKind.bodyweight -> bwLabel
+            WeightKind.bodyweight -> bodyweightLabel(locale)
         }
     }
 
@@ -60,16 +63,15 @@ object AppFormatting {
         kind: WeightKind,
         unit: WeightUnit,
         locale: Locale = Locale.getDefault(),
-        bwLabel: String = "BW",
     ): String {
-        if (kind == WeightKind.bodyweight) return bwLabel
+        if (kind == WeightKind.bodyweight) return bodyweightLabel(locale)
         if (value == null) return "—"
         val formatted = formatWeightNumber(value, unit, locale)
         return when (kind) {
             WeightKind.assisted -> "−$formatted"
             WeightKind.added -> "+$formatted"
             WeightKind.absolute -> formatted
-            WeightKind.bodyweight -> bwLabel
+            WeightKind.bodyweight -> bodyweightLabel(locale)
         }
     }
 
@@ -233,7 +235,7 @@ object AppFormatting {
         locale: Locale = Locale.getDefault(),
     ): String {
         val repsPart = set.reps?.toString() ?: "—"
-        if (kind == WeightKind.bodyweight) return "BW × $repsPart"
+        if (kind == WeightKind.bodyweight) return "${bodyweightLabel(locale)} × $repsPart"
         val weight = set.weight ?: return "— × $repsPart"
         val w = formatWeightNumber(weight, unit, locale)
         return when (kind) {

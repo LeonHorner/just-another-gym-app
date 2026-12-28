@@ -237,7 +237,7 @@ enum AppFormatting {
     {
         let repsPart = set.reps.map { "\($0)" } ?? "—"
         if kind == .bodyweight {
-            return "BW × \(repsPart)"
+            return "\(String(appLocalized: "BW")) × \(repsPart)"
         }
         guard let weight = set.weight else {
             return "— × \(repsPart)"

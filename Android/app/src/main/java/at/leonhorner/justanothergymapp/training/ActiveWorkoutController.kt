@@ -798,7 +798,7 @@ class ActiveWorkoutController(
         val reps = row.reps ?: row.suggestedReps
         val summary =
             if (kind == WeightKind.bodyweight) {
-                "BW × ${reps ?: item.repRange.min}"
+                "${AppFormatting.bodyweightLabel()} × ${reps ?: item.repRange.min}"
             } else {
                 weightAndReps(weight, reps, kind, store)
             }

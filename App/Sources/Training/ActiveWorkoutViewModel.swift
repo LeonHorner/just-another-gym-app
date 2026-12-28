@@ -1421,7 +1421,7 @@ final class ActiveWorkoutViewModel {
         if !hasVariant {
             targetSummary = String(appLocalized: "Assign machine in app")
         } else if kind == .bodyweight, let r = row.reps {
-            targetSummary = "BW × \(r)"
+            targetSummary = "\(String(appLocalized: "BW")) × \(r)"
         } else if let w = row.weight, let r = row.reps {
             targetSummary = weightAndReps(w, r, kind: kind, store: store)
         } else if let w = row.weight {
