@@ -138,7 +138,7 @@ struct SetInputOverlayView: View {
                             Text(weightUnit.rawValue.uppercased()).tag(SetInputContext.Field.weight)
                         }
                         Text(String(appLocalized: "REPS")).tag(SetInputContext.Field.reps)
-                        if store.showRIRColumn {
+                        if store.workoutColumn != .none {
                             Text(String(appLocalized: "RIR")).tag(SetInputContext.Field.rir)
                         }
                     }
@@ -598,7 +598,7 @@ struct SetInputOverlayView: View {
             setIndex: setIndex,
             weight: enteredWeight,
             reps: Int(repsText),
-            rir: store.showRIRColumn ? Int(rirText) : nil,
+            rir: store.workoutColumn != .none ? Int(rirText) : nil,
             confirmCheckOff: confirmCheckOff,
             store: store
         )

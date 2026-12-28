@@ -129,7 +129,7 @@ fun ExercisePage(
                         item = item,
                         weightKind = variant?.weightKind ?: WeightKind.absolute,
                         weightUnit = weightUnit,
-                        showRir = storeState.showRIRColumn,
+                        column = storeState.workoutColumn,
                         completedForeground =
                             if (darkTheme) GymThemeTokens.CompletedTextDark
                             else GymThemeTokens.CompletedTextLight,

@@ -30,8 +30,9 @@ normative. If the description and the cases disagree, stop and ask.
 ## Rules (summary)
 
 1. Working weight = first working set; warm-up sets are ignored.
-2. All working sets at the working weight and at `max` → next weight, target
-   `min`.
+2. All working sets at the working weight and at `max` → next weight, target per
+   set = repetitions that match the estimated 10RM of that set, within `min`–`max`.
+   `min` for additional planned sets and for every weight kind but `absolute`.
 3. Otherwise → same weight, target per set = last repetitions + 1, capped at
    `max`.
 4. In a session, a set below `min` → suggest the previous weight for the

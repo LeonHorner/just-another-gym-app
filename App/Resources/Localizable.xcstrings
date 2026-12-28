@@ -509,6 +509,16 @@
         }
       }
     },
+    "10RM": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10RM"
+          }
+        }
+      }
+    },
     "12 Weeks": {
       "localizations": {
         "de": {
@@ -559,6 +569,16 @@
         }
       }
     },
+    "about the same as last time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "etwa gleich wie letztes Mal"
+          }
+        }
+      }
+    },
     "Access is missing. Allow it in the iPhone settings under Health, Data Access & Devices.": {
       "localizations": {
         "de": {
@@ -595,6 +615,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wird hinzugefügt …"
+          }
+        }
+      }
+    },
+    "Additional column in workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusätzliche Spalte im Training"
           }
         }
       }
@@ -1257,6 +1287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bestwert am %@"
+          }
+        }
+      }
+    },
+    "better than last time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "besser als letztes Mal"
           }
         }
       }
@@ -1951,6 +1991,36 @@
         }
       }
     },
+    "equal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gleich"
+          }
+        }
+      }
+    },
+    "Estimated 10RM": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätztes 10RM"
+          }
+        }
+      }
+    },
+    "Estimated weight you can lift ten times, compared with the same set of last time. You can still enter RIR with the reps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätztes Gewicht, das du zehnmal schaffst, verglichen mit demselben Satz vom letzten Mal. RIR kannst du weiter bei den Wdh. eintragen."
+          }
+        }
+      }
+    },
     "Estimated with %@ from %@": {
       "localizations": {
         "de": {
@@ -2147,6 +2217,16 @@
         }
       }
     },
+    "less than last time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "weniger als letztes Mal"
+          }
+        }
+      }
+    },
     "Log": {
       "localizations": {
         "de": {
@@ -2293,6 +2373,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch nicht im Backup: %@"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus"
           }
         }
       }
@@ -2513,6 +2603,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Daten können weiterhin nicht gelesen werden."
+          }
+        }
+      }
+    },
+    "The workout shows only weight and reps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Training zeigt nur Gewicht und Wiederholungen."
           }
         }
       }
@@ -2783,6 +2883,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trainings schreiben"
+          }
+        }
+      }
+    },
+    "You enter how many more reps would have been possible.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du trägst ein, wie viele Wiederholungen noch möglich gewesen wären."
           }
         }
       }
@@ -6168,16 +6278,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ausgeschaltet beginnen die Sätze mit den Werten vom letzten Training"
-          }
-        }
-      }
-    },
-    "Show RIR column in workout": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RIR-Spalte im Training anzeigen"
           }
         }
       }

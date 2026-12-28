@@ -58,6 +58,43 @@ enum AppFormatting {
         }
     }
 
+    /// Estimated 10RM in `unit`, rounded to one decimal, because it is no weight that can be loaded.
+    static func formatTenRM(_ kilograms: Double, unit: WeightUnit) -> String {
+        formatNumber(roundedToTenth(kilograms, unit: unit))
+    }
+
+    /// Short text below the 10RM of a set, for example "▲ +1.1" or "≈ equal". Shows repetitions without a 10RM.
+    static func formatComparison(_ comparison: SetComparison, unit: WeightUnit) -> String {
+        switch comparison.result {
+        case .better: return "▲ \(formatDifference(comparison, unit: unit))"
+        case .equal: return "≈ \(String(appLocalized: "equal"))"
+        case .lower: return "▼ \(formatDifference(comparison, unit: unit))"
+        }
+    }
+
+    /// The comparison in words, for VoiceOver.
+    static func spokenComparison(_ comparison: SetComparison, unit: WeightUnit) -> String {
+        switch comparison.result {
+        case .better:
+            return "\(String(appLocalized: "better than last time")), \(formatDifference(comparison, unit: unit))"
+        case .equal:
+            return String(appLocalized: "about the same as last time")
+        case .lower:
+            return "\(String(appLocalized: "less than last time")), \(formatDifference(comparison, unit: unit))"
+        }
+    }
+
+    private static func formatDifference(_ comparison: SetComparison, unit: WeightUnit) -> String {
+        guard let kilograms = comparison.tenRMDifference else {
+            let reps = comparison.repsDifference
+            return "\(reps < 0 ? "−" : "+")\(abs(reps))"
+        }
+        let rounded = roundedToTenth(kilograms, unit: unit)
+        // With very light weights a repetition is less than a tenth, which must not read as no difference.
+        let value = rounded == 0 ? unit.value(fromKilograms: kilograms) : rounded
+        return "\(kilograms < 0 ? "−" : "+")\(formatNumber(abs(value)))"
+    }
+
     private static func roundedToTenth(_ kilograms: Double, unit: WeightUnit) -> Double {
         let value = unit == .kg ? kilograms : kilograms / WeightUnit.kilogramsPerPound
         return (value * 10).rounded() / 10

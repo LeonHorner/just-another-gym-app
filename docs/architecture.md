@@ -423,3 +423,12 @@ Dated entries; newest last. Each states the decision and its rationale.
   of its own, so neither needs a dependency. On Android the camera app records and
   hands over a file, which needs no camera permission but separate entries for a
   photo and a video.
+- **2026-12-28 — Sets with different weights are compared by their estimated 10RM.**
+  After an increase, the lower end of the range was often a clearly weaker set than
+  the last one. The cores now convert repetitions to another weight with the Epley
+  formula that the statistics already use, and the display and rule 2 share this
+  conversion. The result is rounded to whole repetitions, because a difference below one
+  repetition says nothing about progress. Added weight and assistance are left out,
+  because the whole load is unknown without the body weight. The choice of the column
+  is a setting of the app outside of the SwiftData schema and the export; the
+  former RIR switch is only read as its initial value.

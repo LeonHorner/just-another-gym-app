@@ -6,6 +6,7 @@ import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.model.WeightKind
 import at.leonhorner.justanothergymapp.core.model.WeightMath
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
@@ -21,6 +22,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import kotlin.math.floor
 import kotlin.math.max
 
 /** Rolling window used for muscle-group volume statistics. */
@@ -102,6 +104,69 @@ object StatisticsEngine {
         if (weight <= 0.0 || reps <= 0) return 0.0
         if (reps == 1) return WeightMath.normalized(weight)
         return WeightMath.normalized(weight * (1.0 + reps / 30.0))
+    }
+
+    /**
+     * Estimated weight for ten repetitions, from the same formula as [estimated1RM]. Only a working
+     * set with an absolute weight has one: added weight and assistance say nothing about the whole
+     * load without the body weight.
+     */
+    fun estimated10RM(set: WorkoutSet, kind: WeightKind): Double? {
+        if (kind != WeightKind.absolute || set.type != SetType.working) return null
+        val oneRM = estimated1RM(set.weight ?: 0.0, set.reps ?: 0)
+        if (oneRM <= 0.0) return null
+        return WeightMath.normalized(oneRM / (1.0 + 10 / 30.0))
+    }
+
+    /**
+     * Repetitions at [newWeight] that match [reps] repetitions at [weight] by the estimated 1RM, to
+     * the nearest whole number. 0 if already a single repetition would be more.
+     */
+    fun equivalentReps(weight: Double, reps: Int, newWeight: Double): Int? {
+        val oneRM = estimated1RM(weight, reps)
+        if (oneRM <= 0.0 || newWeight <= 0.0) return null
+        val exact = 30.0 * (oneRM / newWeight - 1.0)
+        // The formula treats a single repetition as the 1RM itself, so it stands at 0 instead of 1.
+        if (exact < 1.0 - WeightMath.EPSILON) return if (exact < -0.5) 0 else 1
+        return max(2, floor(exact + 0.5 + WeightMath.EPSILON).toInt())
+    }
+
+    /**
+     * Compares a working set with the same set of the previous session. `null` if a value is
+     * missing or the weights cannot be compared.
+     */
+    fun compareSets(set: WorkoutSet, previous: WorkoutSet, kind: WeightKind): SetComparison? {
+        if (set.type != SetType.working || previous.type != SetType.working) return null
+        val reps = set.reps?.takeIf { it > 0 } ?: return null
+        val previousReps = previous.reps?.takeIf { it > 0 } ?: return null
+        val matchingReps =
+            if (kind == WeightKind.bodyweight) {
+                previousReps
+            } else {
+                val weight = set.weight ?: return null
+                val previousWeight = previous.weight ?: return null
+                when {
+                    WeightMath.areEqual(weight, previousWeight) -> previousReps
+                    kind == WeightKind.absolute ->
+                        equivalentReps(previousWeight, previousReps, weight)
+                    else -> null
+                }
+            } ?: return null
+        val tenRM = estimated10RM(set, kind)
+        val previousTenRM = estimated10RM(previous, kind)
+        return SetComparison(
+            result =
+                when {
+                    reps > matchingReps -> SetComparison.Result.Better
+                    reps == matchingReps -> SetComparison.Result.Equal
+                    else -> SetComparison.Result.Lower
+                },
+            tenRMDifference =
+                if (tenRM != null && previousTenRM != null)
+                    WeightMath.normalized(tenRM - previousTenRM)
+                else null,
+            repsDifference = reps - previousReps,
+        )
     }
 
     /**

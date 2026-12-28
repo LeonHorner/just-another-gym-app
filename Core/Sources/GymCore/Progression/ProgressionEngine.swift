@@ -180,7 +180,14 @@ public enum ProgressionEngine {
             return ProgressionSuggestion(
                 action: .increase,
                 workingWeight: increasedWeight,
-                targetReps: Array(repeating: repRange.min, count: max(0, plannedSets)),
+                targetReps: (0..<max(0, plannedSets)).map { index in
+                    matchingReps(
+                        for: index < lastWorkingSets.count ? lastWorkingSets[index] : nil,
+                        at: increasedWeight,
+                        kind: variant.weightKind,
+                        in: repRange
+                    )
+                },
                 isStagnating: false,
                 resetWeight: nil,
                 rationale: .allWorkingSetsReachedMax
@@ -207,6 +214,25 @@ public enum ProgressionEngine {
                 ? .stagnationDetected(sessionsWithoutProgress: stagnationSessionCount)
                 : .holdAndAddRep
         )
+    }
+
+    /// Repetitions at the increased `weight` that match the estimated 10RM of `lastSet`, within `repRange`. The lower end
+    /// if there is nothing to compare: an additional planned set, or an exercise whose load depends on the body weight.
+    private static func matchingReps(
+        for lastSet: WorkoutSet?,
+        at weight: Double?,
+        kind: WeightKind,
+        in repRange: RepRange
+    ) -> Int {
+        guard kind == .absolute, let weight, let lastWeight = lastSet?.weight,
+            let lastReps = lastSet?.reps,
+            let reps = StatisticsEngine.equivalentReps(
+                weight: lastWeight,
+                reps: lastReps,
+                newWeight: weight
+            )
+        else { return repRange.min }
+        return max(repRange.min, min(reps, repRange.max))
     }
 
     /// Rule 8: after a break the last session is repeated without an increase. Only rule 5 still lowers the weight.

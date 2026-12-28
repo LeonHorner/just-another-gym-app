@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,7 +27,6 @@ import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MonitorWeight
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +66,7 @@ import at.leonhorner.justanothergymapp.data.AppPreferences
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.MediaBackupArchive
 import at.leonhorner.justanothergymapp.data.UnpackedMediaBackup
+import at.leonhorner.justanothergymapp.data.WorkoutColumn
 import at.leonhorner.justanothergymapp.health.HealthFeature
 import at.leonhorner.justanothergymapp.health.HealthSync
 import at.leonhorner.justanothergymapp.ui.bodyweight.TurnOffBodyWeightDialog
@@ -88,6 +89,22 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+@StringRes
+private fun workoutColumnTitle(column: WorkoutColumn): Int =
+    when (column) {
+        WorkoutColumn.None -> R.string.workout_column_none
+        WorkoutColumn.Rir -> R.string.workout_column_rir
+        WorkoutColumn.TenRM -> R.string.workout_column_10rm
+    }
+
+@StringRes
+private fun workoutColumnHint(column: WorkoutColumn): Int =
+    when (column) {
+        WorkoutColumn.None -> R.string.workout_column_none_hint
+        WorkoutColumn.Rir -> R.string.workout_column_rir_hint
+        WorkoutColumn.TenRM -> R.string.workout_column_10rm_hint
+    }
 
 @Composable
 fun SettingsScreen(
@@ -202,26 +219,24 @@ fun SettingsScreen(
                         onToggle = store::setSuggestsWeights,
                     )
                     SettingsDivider()
-                    Row(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .toggleable(
-                                    value = state.showRIRColumn,
-                                    role = Role.Switch,
-                                    onValueChange = { store.setShowRIRColumn(it) },
-                                )
-                                .heightIn(min = 56.dp)
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        GymIconBadge(Icons.Filled.Speed)
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = stringResource(R.string.settings_show_rir),
+                            stringResource(R.string.settings_workout_column),
                             style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f),
                         )
-                        Switch(checked = state.showRIRColumn, onCheckedChange = null)
+                        Spacer(Modifier.height(10.dp))
+                        GymSegmentedSelector(
+                            options = WorkoutColumn.entries,
+                            selected = state.workoutColumn,
+                            labelFor = { resources.getString(workoutColumnTitle(it)) },
+                            onSelect = store::setWorkoutColumn,
+                        )
+                        Text(
+                            text = stringResource(workoutColumnHint(state.workoutColumn)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
                     }
                     SettingsDivider()
                     SettingsSwitchRow(

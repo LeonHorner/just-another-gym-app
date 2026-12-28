@@ -11,6 +11,7 @@ import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.model.fromKilograms
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
+import at.leonhorner.justanothergymapp.core.statistics.SetComparison
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutImprovement
 import java.text.NumberFormat
 import java.util.Locale
@@ -172,6 +173,41 @@ object AppFormatting {
             }
         return formatter.format(value)
     }
+
+    /**
+     * Estimated 10RM in [unit], rounded to one decimal, because it is no weight that can be loaded.
+     */
+    fun formatTenRM(
+        kilograms: Double,
+        unit: WeightUnit,
+        locale: Locale = Locale.getDefault(),
+    ): String = formatNumber(roundToTenth(inUnit(kilograms, unit)), locale)
+
+    /**
+     * Change to the previous session with its sign, for example "+1.1". Shows repetitions if the
+     * set has no 10RM.
+     */
+    fun formatDifference(
+        comparison: SetComparison,
+        unit: WeightUnit,
+        locale: Locale = Locale.getDefault(),
+    ): String {
+        val kilograms = comparison.tenRMDifference
+        if (kilograms == null) {
+            val reps = comparison.repsDifference
+            return "${if (reps < 0) "−" else "+"}${abs(reps)}"
+        }
+        val value = abs(inUnit(kilograms, unit))
+        // With very light weights a repetition is less than a tenth, which must not read as no
+        // difference.
+        val shown = roundToTenth(value).takeIf { it > 0 } ?: value
+        return "${if (kilograms < 0) "−" else "+"}${formatNumber(shown, locale)}"
+    }
+
+    private fun inUnit(kilograms: Double, unit: WeightUnit): Double =
+        if (unit == WeightUnit.kg) kilograms else kilograms / KILOGRAMS_PER_POUND
+
+    private fun roundToTenth(value: Double): Double = floor(value * 10 + 0.5) / 10
 
     /** Weekly sets with one decimal, because secondary muscles count half. */
     fun roundSetCount(sets: Double): Double = floor(sets * 10 + 0.5) / 10

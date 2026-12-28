@@ -273,7 +273,7 @@ object AIExporter {
             "- Double progression per variant and training day (working sets only; warm-ups excluded)."
         )
         lines.add(
-            "- If all working sets reach repMax at the working weight: increase load by one step next session and reset target to repMin."
+            "- If all working sets reach repMax at the working weight: increase load by one step next session. The target per set is the reps matching the estimated 10RM of the last session, from repMin to repMax."
         )
         lines.add("- Otherwise hold weight and add +1 rep per set (capped at repMax).")
         lines.add("- If the first working set falls below repMin: decrease one step next session.")

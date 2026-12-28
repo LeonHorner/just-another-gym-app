@@ -11,6 +11,7 @@ import at.leonhorner.justanothergymapp.core.model.expressedIn
 import at.leonhorner.justanothergymapp.core.model.loadableSets
 import at.leonhorner.justanothergymapp.core.model.loadableValue
 import at.leonhorner.justanothergymapp.core.model.toKilograms
+import at.leonhorner.justanothergymapp.core.statistics.StatisticsEngine
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.serialization.Serializable
@@ -181,7 +182,15 @@ object ProgressionEngine {
             return ProgressionSuggestion(
                 action = ProgressionAction.increase,
                 workingWeight = increasedWeight,
-                targetReps = List(max(0, plannedSets)) { repRange.min },
+                targetReps =
+                    List(max(0, plannedSets)) { index ->
+                        matchingReps(
+                            lastWorkingSets.getOrNull(index),
+                            increasedWeight,
+                            variant.weightKind,
+                            repRange,
+                        )
+                    },
                 isStagnating = false,
                 resetWeight = null,
                 rationale = ProgressionRationale.AllWorkingSetsReachedMax,
@@ -213,6 +222,26 @@ object ProgressionEngine {
                     ProgressionRationale.HoldAndAddRep
                 },
         )
+    }
+
+    /**
+     * Repetitions at the increased [weight] that match the estimated 10RM of [lastSet], within
+     * [repRange]. The lower end if there is nothing to compare: an additional planned set, or an
+     * exercise whose load depends on the body weight.
+     */
+    private fun matchingReps(
+        lastSet: WorkoutSet?,
+        weight: Double?,
+        kind: WeightKind,
+        repRange: RepRange,
+    ): Int {
+        val lastWeight = lastSet?.weight
+        val lastReps = lastSet?.reps
+        if (kind != WeightKind.absolute || weight == null || lastWeight == null || lastReps == null)
+            return repRange.min
+        val reps =
+            StatisticsEngine.equivalentReps(lastWeight, lastReps, weight) ?: return repRange.min
+        return max(repRange.min, min(reps, repRange.max))
     }
 
     /**

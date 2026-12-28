@@ -3,6 +3,7 @@ package at.leonhorner.justanothergymapp
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
+import at.leonhorner.justanothergymapp.data.WorkoutColumn
 import java.io.File
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -47,7 +48,7 @@ class GymStoreUnreadableDataTests {
         val store = makeStore(tempDir)
 
         store.addGym("North")
-        store.setShowRIRColumn(true)
+        store.setWorkoutColumn(WorkoutColumn.Rir)
 
         assertEquals(stored, dataFile(tempDir).readText())
     }
@@ -93,13 +94,13 @@ class GymStoreUnreadableDataTests {
     fun startingEmptyKeepsSettingsAndOffersTheStandardExercisesAgain(@TempDir tempDir: File) {
         makeStore(tempDir).apply {
             addStandardExercises(useGerman = false)
-            setShowRIRColumn(true)
+            setWorkoutColumn(WorkoutColumn.Rir)
         }
         val store = storeWithUnreadableData(tempDir)
 
         store.startWithEmptyData()
 
-        assertTrue(store.state.value.showRIRColumn)
+        assertEquals(WorkoutColumn.Rir, store.state.value.workoutColumn)
         assertTrue(store.addStandardExercises(useGerman = false) > 0)
     }
 

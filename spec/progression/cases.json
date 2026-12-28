@@ -25,7 +25,7 @@
     {
       "id": "increase-all-sets-at-max",
       "rule": 2,
-      "description": "All working sets at the upper bound increase the working weight by one step and reset the target to the lower bound.",
+      "description": "All working sets at the upper bound increase the working weight by one step. The target is the repetitions that match the estimated 10RM of the last session.",
       "variant": { "weightKind": "absolute", "weightStep": 2.5 },
       "repRange": { "min": 8, "max": 12 },
       "plannedSets": 3,
@@ -36,7 +36,7 @@
           { "type": "working", "weight": 60, "reps": 12 }
         ] }
       ],
-      "expected": { "action": "increase", "workingWeight": 62.5, "targetReps": [8, 8, 8] }
+      "expected": { "action": "increase", "workingWeight": 62.5, "targetReps": [10, 10, 10] }
     },
     {
       "id": "hold-below-max",
@@ -85,7 +85,7 @@
           { "type": "working", "weight": 60, "reps": 12 }
         ] }
       ],
-      "expected": { "action": "increase", "workingWeight": 62.5, "targetReps": [8, 8, 8] }
+      "expected": { "action": "increase", "workingWeight": 62.5, "targetReps": [10, 10, 10] }
     },
     {
       "id": "increase-to-next-available-weight",
@@ -102,6 +102,80 @@
         ] }
       ],
       "expected": { "action": "increase", "workingWeight": 69, "targetReps": [8, 8, 8] }
+    },
+    {
+      "id": "increase-matches-each-set-within-range",
+      "rule": 2,
+      "description": "Each set follows the same set of the last session, at most up to the upper bound. An additional planned set starts at the lower bound.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 3,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 12 },
+          { "type": "working", "weight": 60, "reps": 15 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 62.5, "targetReps": [10, 12, 8] }
+    },
+    {
+      "id": "increase-narrow-range-at-lower-bound",
+      "rule": 2,
+      "description": "In a narrow range the matching repetitions can be the lower bound.",
+      "variant": { "weightKind": "absolute", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 10 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 60, "reps": 10 },
+          { "type": "working", "weight": 60, "reps": 10 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 62.5, "targetReps": [8, 8] }
+    },
+    {
+      "id": "increase-large-step-raised-to-lower-bound",
+      "rule": 2,
+      "description": "After a large step fewer repetitions than the lower bound would match, so the target is the lower bound.",
+      "variant": { "weightKind": "absolute", "weightStep": 10 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 1,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 40, "reps": 12 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 50, "targetReps": [8] }
+    },
+    {
+      "id": "increase-at-heaviest-available-weight-keeps-reps",
+      "rule": 2,
+      "description": "Without a heavier weight the repetitions stay at the upper bound.",
+      "variant": { "weightKind": "absolute", "availableWeights": [61, 69, 77] },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 77, "reps": 12 },
+          { "type": "working", "weight": 77, "reps": 12 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 77, "targetReps": [12, 12] }
+    },
+    {
+      "id": "added-increase-starts-at-lower-bound",
+      "rule": 2,
+      "description": "Added weight says nothing about the whole load without the body weight, so the target is the lower bound.",
+      "variant": { "weightKind": "added", "weightStep": 2.5 },
+      "repRange": { "min": 8, "max": 12 },
+      "plannedSets": 2,
+      "history": [
+        { "sets": [
+          { "type": "working", "weight": 10, "reps": 12 },
+          { "type": "working", "weight": 10, "reps": 12 }
+        ] }
+      ],
+      "expected": { "action": "increase", "workingWeight": 12.5, "targetReps": [8, 8] }
     },
     {
       "id": "in-session-reduction-after-set-below-min",

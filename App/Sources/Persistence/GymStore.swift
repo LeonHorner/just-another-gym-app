@@ -18,6 +18,7 @@ enum GymStoreChange {
 @Observable
 final class GymStore {
     static let suggestsWeightsKey = "training.suggestsWeights"
+    static let workoutColumnKey = "training.workoutColumn"
 
     let modelContainer: ModelContainer
     let now: @Sendable () -> Date
@@ -29,7 +30,7 @@ final class GymStore {
 
     private(set) var snapshot = GymDataSnapshot()
     private(set) var localMediaByVariant: [UUID: VariantLocalMedia] = [:]
-    private(set) var showRIRColumn: Bool = false
+    private(set) var workoutColumn: WorkoutColumn = .none
     /// Without suggestions, sets start with the values of the last session.
     private(set) var suggestsWeights: Bool
     private(set) var lastSelectedGymId: UUID?
@@ -82,7 +83,11 @@ final class GymStore {
             let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
             snapshot = try GymCoreMapper.loadSnapshot(from: context)
             localMediaByVariant = try GymCoreMapper.loadLocalMedia(from: context)
-            showRIRColumn = settings.showRIRColumn
+            // Before there was a choice, the settings stored only whether the RIR column is shown.
+            workoutColumn =
+                userDefaults.string(forKey: Self.workoutColumnKey)
+                .flatMap { WorkoutColumn(rawValue: $0) }
+                ?? (settings.showRIRColumn ? WorkoutColumn.rir : WorkoutColumn.none)
             lastSelectedGymId = settings.lastSelectedGymId
             activePlanId = settings.activePlanId
             hasRequestedNotificationPermission = settings.hasRequestedNotificationPermission
@@ -106,12 +111,9 @@ final class GymStore {
         }
     }
 
-    func setShowRIRColumn(_ show: Bool) {
-        perform { context in
-            let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
-            settings.showRIRColumn = show
-            try context.save()
-        }
+    func setWorkoutColumn(_ column: WorkoutColumn) {
+        userDefaults.set(column.rawValue, forKey: Self.workoutColumnKey)
+        workoutColumn = column
     }
 
     func setSuggestsWeights(_ suggests: Bool) {
