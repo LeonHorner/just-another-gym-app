@@ -342,7 +342,8 @@ enum AppFormatting {
             return String(appLocalized: "All working sets hit the top of the range — move up next.")
         case .laterSetWasBetter:
             return String(
-                appLocalized: "A heavier set beat your first one last time — start with that weight."
+                appLocalized:
+                    "A heavier set beat your first one last time — start with that weight."
             )
         case .holdAndAddRep:
             return String(appLocalized: "Hold weight and aim for +1 rep per set.")
