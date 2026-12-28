@@ -34,12 +34,14 @@ struct SetTableCard: View {
     @ScaledMetric(relativeTo: .body) private var weightColumnWidth: CGFloat = 64
     @ScaledMetric(relativeTo: .body) private var repsColumnWidth: CGFloat = 56
     @ScaledMetric(relativeTo: .body) private var rirColumnWidth: CGFloat = 44
-    @ScaledMetric(relativeTo: .body) private var tenRMColumnWidth: CGFloat = 58
+    @ScaledMetric(relativeTo: .body) private var tenRMColumnWidth: CGFloat = 54
 
     private var columnWidths: SetTableColumnWidths {
-        SetTableColumnWidths(
-            weight: weightColumnWidth,
-            reps: repsColumnWidth,
+        // The 10RM is wider than the RIR, so the inputs step back to leave room for the previous values.
+        let inputScale = store.workoutColumn == .tenRM ? 0.85 : 1
+        return SetTableColumnWidths(
+            weight: weightColumnWidth * inputScale,
+            reps: repsColumnWidth * inputScale,
             rir: rirColumnWidth,
             tenRM: tenRMColumnWidth
         )
