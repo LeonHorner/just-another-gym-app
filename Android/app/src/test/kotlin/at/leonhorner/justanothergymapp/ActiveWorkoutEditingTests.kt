@@ -191,9 +191,10 @@ class ActiveWorkoutEditingTests {
         controller.updateTarget(0, RepRange(3, 5), restSeconds = 180, store = store)
 
         val item = controller.exercises[0]
-        // Last time every set had 8 repetitions, so the shorter range asks for more weight.
+        // Last time every set had 8 repetitions, so the shorter range asks for more
+        // weight. The repetitions that match them stop at the upper end of the range.
         assertEquals(listOf(60.0, 65.0, 62.5), controller.weights())
-        assertEquals(listOf(10, 10, 3), item.sets.map { it.reps })
+        assertEquals(listOf(10, 10, 5), item.sets.map { it.reps })
         assertEquals(RepRange(3, 5) to 180, item.repRange to item.restSeconds)
     }
 
