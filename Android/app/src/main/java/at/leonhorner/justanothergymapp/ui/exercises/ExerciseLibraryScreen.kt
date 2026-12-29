@@ -1,18 +1,15 @@
 package at.leonhorner.justanothergymapp.ui.exercises
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -34,21 +31,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.search.ExerciseFilter
+import at.leonhorner.justanothergymapp.core.search.ExerciseSearch
 import at.leonhorner.justanothergymapp.data.AppFormatting
-import at.leonhorner.justanothergymapp.data.ExerciseSearch
 import at.leonhorner.justanothergymapp.data.GymStore
-import at.leonhorner.justanothergymapp.data.MuscleCatalog
+import at.leonhorner.justanothergymapp.data.filter
+import at.leonhorner.justanothergymapp.ui.components.ExerciseFilterBar
+import at.leonhorner.justanothergymapp.ui.components.ExerciseResultHeader
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
-import at.leonhorner.justanothergymapp.ui.components.GymFilterChip
 import at.leonhorner.justanothergymapp.ui.components.GymIconBadge
 import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSearchField
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
+import at.leonhorner.justanothergymapp.ui.components.NoFilteredExerciseCard
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -57,18 +56,20 @@ fun ExerciseLibraryScreen(store: GymStore) {
     val isGerman = AppFormatting.isGermanLocale()
 
     var query by remember { mutableStateOf("") }
-    var selectedMuscle by remember { mutableStateOf<String?>(null) }
+    var filter by remember { mutableStateOf(ExerciseFilter()) }
     var selectedExercise by remember { mutableStateOf<Exercise?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var newExerciseName by remember { mutableStateOf("") }
 
     val filtered =
-        remember(state.snapshot.exercises, query, selectedMuscle) {
-            ExerciseSearch.filter(state.snapshot.exercises, query, isGerman).filter { ex ->
-                selectedMuscle == null ||
-                    selectedMuscle in ex.primaryMuscles ||
-                    selectedMuscle in ex.secondaryMuscles
-            }
+        remember(state.snapshot, query, filter, isGerman) {
+            ExerciseSearch.filter(
+                state.snapshot.exercises,
+                query,
+                isGerman,
+                variants = state.snapshot.variants,
+                filter = filter,
+            )
         }
 
     Scaffold(
@@ -92,27 +93,13 @@ fun ExerciseLibraryScreen(store: GymStore) {
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
 
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                GymFilterChip(
-                    selected = selectedMuscle == null,
-                    onClick = { selectedMuscle = null },
-                    label = { Text(stringResource(R.string.common_all)) },
+            if (state.snapshot.exercises.isNotEmpty()) {
+                ExerciseFilterBar(
+                    filter = filter,
+                    onFilterChange = { filter = it },
+                    snapshot = state.snapshot,
+                    gym = state.snapshot.gyms.firstOrNull { it.id == state.lastSelectedGymId },
                 )
-                MuscleCatalog.all.forEach { muscle ->
-                    GymFilterChip(
-                        selected = selectedMuscle == muscle,
-                        onClick = {
-                            selectedMuscle = if (selectedMuscle == muscle) null else muscle
-                        },
-                        label = { Text(AppFormatting.localizedMuscle(muscle, isGerman)) },
-                    )
-                }
             }
 
             if (state.snapshot.exercises.isEmpty()) {
@@ -127,11 +114,21 @@ fun ExerciseLibraryScreen(store: GymStore) {
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding =
-                        PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (filtered.isEmpty()) {
+                    if (filtered.isNotEmpty() || filter.isActive) {
+                        item {
+                            ExerciseResultHeader(
+                                count = filtered.size,
+                                filter = filter,
+                                onClear = { filter = ExerciseFilter() },
+                            )
+                        }
+                    }
+                    if (filtered.isEmpty() && filter.isActive) {
+                        item { NoFilteredExerciseCard(onClear = { filter = ExerciseFilter() }) }
+                    } else if (filtered.isEmpty()) {
                         item {
                             GymEmptyStateCard(
                                 icon = Icons.Filled.SearchOff,
@@ -146,25 +143,15 @@ fun ExerciseLibraryScreen(store: GymStore) {
                         }
                     }
                     items(filtered, key = { it.id }) { exercise ->
-                        val variantCount =
-                            state.snapshot.variants.count { it.exerciseId == exercise.id }
-                        val muscles =
-                            exercise.primaryMuscles.joinToString(", ") {
-                                AppFormatting.localizedMuscle(it, isGerman)
-                            }
-                        val variants =
-                            pluralStringResource(
-                                R.plurals.exercise_variant_count,
-                                variantCount,
-                                variantCount,
-                            )
                         GymSectionCard(contentPadding = PaddingValues(0.dp)) {
                             GymListRow(
                                 title = exercise.name,
                                 subtitle =
-                                    listOf(muscles, variants)
-                                        .filter { it.isNotEmpty() }
-                                        .joinToString(" · "),
+                                    AppFormatting.exerciseDetails(
+                                        exercise,
+                                        state.snapshot.variants,
+                                        isGerman,
+                                    ),
                                 onClick = { selectedExercise = exercise },
                                 leading = { GymIconBadge(Icons.Filled.FitnessCenter) },
                             )

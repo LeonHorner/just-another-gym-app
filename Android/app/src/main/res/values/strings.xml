@@ -623,10 +623,6 @@
         <item quantity="one">%1$d exercise</item>
         <item quantity="other">%1$d exercises</item>
     </plurals>
-    <plurals name="exercise_variant_count">
-        <item quantity="one">%1$d variant</item>
-        <item quantity="other">%1$d variants</item>
-    </plurals>
     <string name="discard_confirm">Discard</string>
     <string name="discard_keep">Keep editing</string>
     <string name="discard_message">Your changes have not been saved yet.</string>
@@ -729,4 +725,16 @@
     <string name="health_notice_saved_only">Saved in the app, but not written to Health Connect yet. See Settings.</string>
     <string name="health_privacy_title">Health data and privacy</string>
     <string name="health_privacy_body">The app uses Health Connect only for what you turn on in its settings: writing your workouts with an optional calorie estimate, and writing or reading your body weight. The data is exchanged on this device only. The app has no server, no account and no analytics, and never passes health data on. You can turn each part off in the app or in Health Connect at any time.</string>
+
+    <!-- Exercise filters -->
+    <string name="filter_muscle">Muscle</string>
+    <string name="filter_all_muscles">All muscles</string>
+    <string name="filter_equipment">Equipment</string>
+    <string name="filter_all_equipment">All equipment</string>
+    <string name="filter_in_gym">In %1$s</string>
+    <string name="filter_same_muscle">Same muscle: %1$s</string>
+    <string name="filter_all_exercises">All exercises</string>
+    <string name="filter_clear">Clear filters</string>
+    <string name="filter_no_matches_title">No matches</string>
+    <string name="filter_no_matches_subtitle">No exercise matches the search and the filters.</string>
 </resources>

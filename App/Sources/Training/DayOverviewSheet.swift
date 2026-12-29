@@ -150,7 +150,7 @@ struct DayOverviewSheet: View {
                 }
             }
             .sheet(isPresented: $showAddExercise) {
-                AddExerciseSheet { exId in
+                AddExerciseSheet(gymId: viewModel.gymId) { exId in
                     viewModel.addExercise(exerciseId: exId, store: store)
                 }
             }
@@ -160,7 +160,12 @@ struct DayOverviewSheet: View {
                     set: { if $0 == nil { substitutingIndex = nil } }
                 )
             ) { wrapper in
-                AddExerciseSheet(title: String(appLocalized: "Substitute exercise")) { exId in
+                AddExerciseSheet(
+                    gymId: viewModel.gymId,
+                    substituting: store.snapshot.exercises.first {
+                        $0.id == viewModel.exercises[wrapper.index].exerciseId
+                    }
+                ) { exId in
                     viewModel.substituteExercise(at: wrapper.index, with: exId, store: store)
                     substitutingIndex = nil
                 }

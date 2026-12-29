@@ -181,8 +181,12 @@ fun ActiveWorkoutDialogs(
             dialogs.substitutingIndex = null
         }
         ExercisePickerSheet(
-            title = stringResource(R.string.workout_substitute_title),
-            exercises = storeState.snapshot.exercises,
+            snapshot = storeState.snapshot,
+            gymId = workout.gymId,
+            substituted =
+                storeState.snapshot.exercises.firstOrNull {
+                    it.id == workout.exercises.getOrNull(idx)?.exerciseId
+                },
             onPick = { substitute(it.id) },
             onCreateNew = { name -> substitute(store.saveExercise(Exercise(name = name)).id) },
             onDismiss = { dialogs.substitutingIndex = null },
@@ -191,7 +195,8 @@ fun ActiveWorkoutDialogs(
 
     if (dialogs.showAddExerciseSheet) {
         ExercisePickerSheet(
-            exercises = storeState.snapshot.exercises,
+            snapshot = storeState.snapshot,
+            gymId = workout.gymId,
             onPick = { exercise ->
                 controller.addExerciseToSession(exercise.id, store)
                 dialogs.showAddExerciseSheet = false

@@ -6,13 +6,37 @@ struct AddExerciseSheet: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
-    var title: String = String(appLocalized: "Add exercise")
-    let onSelect: (UUID) -> Void
+    /// The gym to offer as a filter.
+    private let gymId: UUID?
+    /// The exercise that is replaced. It is not offered itself, and its muscles are the first filter.
+    private let substituted: Exercise?
+    private let onSelect: (UUID) -> Void
 
     @State private var searchText = ""
+    @State private var filter: ExerciseFilter
+
+    init(gymId: UUID?, substituting: Exercise? = nil, onSelect: @escaping (UUID) -> Void) {
+        self.gymId = gymId
+        self.substituted = substituting
+        self.onSelect = onSelect
+        _filter = State(
+            initialValue: substituting.map(ExerciseFilter.substitute) ?? ExerciseFilter()
+        )
+    }
+
+    private var title: String {
+        substituted == nil
+            ? String(appLocalized: "Add exercise") : String(appLocalized: "Substitute exercise")
+    }
 
     private var filtered: [Exercise] {
-        ExerciseSearch.filter(store.snapshot.exercises, query: searchText)
+        ExerciseSearch.filter(
+            store.snapshot.exercises,
+            variants: store.snapshot.variants,
+            query: searchText,
+            by: filter,
+            excluding: substituted?.id
+        )
     }
 
     var body: some View {
@@ -33,21 +57,40 @@ struct AddExerciseSheet: View {
                         .frame(minHeight: 44)
                     }
                 }
-                ForEach(filtered) { ex in
-                    Button {
-                        select(ex)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(ex.name)
-                                .foregroundStyle(Color.primary)
-                            if !ex.primaryMuscles.isEmpty {
-                                Text(AppFormatting.localizedMusclesJoined(ex.primaryMuscles))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondaryText)
+                if !store.snapshot.exercises.isEmpty {
+                    Section {
+                        ForEach(filtered) { exercise in
+                            Button {
+                                select(exercise)
+                            } label: {
+                                ExerciseRowLabel(
+                                    exercise: exercise,
+                                    variants: store.snapshot.variants
+                                )
+                                .frame(minHeight: 44)
                             }
                         }
-                        .frame(minHeight: 44)
+                        // A row and not an overlay, because the new exercise can be offered above.
+                        if filtered.isEmpty {
+                            NoExerciseFoundView(searchText: searchText, filter: $filter)
+                                .listRowBackground(Color.clear)
+                        }
+                    } header: {
+                        if !filtered.isEmpty || filter.isActive {
+                            ExerciseResultHeader(count: filtered.count, filter: $filter)
+                        }
                     }
+                }
+            }
+            .safeAreaBar(edge: .top, spacing: 0) {
+                if !store.snapshot.exercises.isEmpty {
+                    ExerciseFilterBar(
+                        filter: $filter,
+                        exercises: store.snapshot.exercises,
+                        variants: store.snapshot.variants,
+                        gym: store.snapshot.gyms.first { $0.id == gymId },
+                        substituted: substituted
+                    )
                 }
             }
             .overlay {
@@ -61,6 +104,7 @@ struct AddExerciseSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(
                 text: $searchText,
                 prompt: String(appLocalized: "Search exercises or muscles")

@@ -124,6 +124,14 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   variant searches ignore case, accents and hyphens: "sit ups" and "situps" both
   find "Sit-ups". When adding an exercise to a plan or workout, an unknown name
   can be created directly.
+- Every list for choosing an exercise and the exercise library can be filtered by
+  primary muscle, equipment and the current gym (the gym of the running workout,
+  otherwise the last selected one). Several values can be chosen per filter: one
+  of the chosen muscles, and one variant with one of the chosen types of equipment
+  that is available in the gym. Filters and text apply together. Active filters
+  are visible and removed with one tap, also when nothing matches.
+- Substituting an exercise starts with the exercises for the same primary muscles.
+  One tap shows all exercises. The substituted exercise itself is not offered.
 - Adding a new gym requires only its name; no upfront exercise assignment is
   needed. Variants marked `allGyms` (for example free weights or body weight)
   are available automatically in every gym. Variants marked `selectedGyms` can

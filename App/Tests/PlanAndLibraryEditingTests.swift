@@ -141,7 +141,11 @@ struct PlanAndLibraryEditingTests {
         let thrust = Exercise(name: "Hip Thrust", primaryMuscles: ["Glutes"])
         let german = ["Back": "Rücken", "Biceps": "Bizeps", "Glutes": "Gesäß"]
         func find(_ query: String) -> [String] {
-            ExerciseSearch.filter([row, thrust], query: query) { german[$0] ?? $0 }.map(\.name)
+            ExerciseSearch.filter(
+                [row, thrust],
+                query: query,
+                localizedMuscle: { german[$0] ?? $0 }
+            ).map(\.name)
         }
 
         #expect(find(" ") == ["Hip Thrust", "Rudern"])
@@ -155,7 +159,7 @@ struct PlanAndLibraryEditingTests {
     @Test("Hyphens do not matter in the search")
     func searchIgnoresHyphens() {
         func finds(_ query: String, _ name: String) -> Bool {
-            !ExerciseSearch.filter([Exercise(name: name)], query: query) { $0 }.isEmpty
+            !ExerciseSearch.filter([Exercise(name: name)], query: query).isEmpty
         }
 
         for query in ["sit ups", "sit-ups", "situps", "Sit–Ups", "sit-", "sit  up"] {
@@ -187,6 +191,43 @@ struct PlanAndLibraryEditingTests {
     @Test("Imported muscle groups stay selectable")
     func importedMuscles() {
         #expect(MuscleCatalog.including(["Chest", "Neck", "Neck"]) == MuscleCatalog.all + ["Neck"])
+    }
+
+    @Test("Filters offer only what occurs, in the order of the catalog")
+    func filterOptions() {
+        #expect(
+            MuscleCatalog.filterOptions(used: ["Neck", "Biceps", "Chest", "Biceps"])
+                == ["Chest", "Biceps", "Neck"]
+        )
+        #expect(
+            EquipmentCatalog.filterOptions(
+                used: ["Sled", "Kabelzug", "Machine (Hall 2)", "Machine"]
+            ) == ["Machine", "Cable", "Sled"]
+        )
+    }
+
+    @Test("A filter names the first value and counts the others")
+    func filterTitle() {
+        #expect(AppFormatting.filterTitle([], placeholder: "Equipment") == "Equipment")
+        #expect(AppFormatting.filterTitle(["Cable"], placeholder: "Equipment") == "Cable")
+        #expect(
+            AppFormatting.filterTitle(["Cable", "Machine", "Sled"], placeholder: "Equipment")
+                == "Cable +2"
+        )
+    }
+
+    @Test("An exercise is listed with its muscles and its equipment")
+    func exerciseDetails() {
+        let fly = Exercise(name: "Butterfly", primaryMuscles: ["Neck"])
+        let variants =
+            ["Rope", "Rope (Hall 2)", "Sled"].map {
+                Variant(exerciseId: fly.id, equipment: $0)
+            } + [Variant(exerciseId: UUID(), equipment: "Belt")]
+
+        #expect(AppFormatting.exerciseDetails(fly, variants: variants) == "Neck · Rope, Sled")
+        #expect(
+            AppFormatting.exerciseDetails(Exercise(name: "Stretching"), variants: variants).isEmpty
+        )
     }
 
     @Test("Attachments are deleted only after saving or discarding")
