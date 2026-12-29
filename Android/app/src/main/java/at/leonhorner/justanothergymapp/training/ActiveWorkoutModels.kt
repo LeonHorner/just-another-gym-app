@@ -55,7 +55,8 @@ data class ActiveSetRow(
         get() = reps != null && reps != suggestedReps
 
     /**
-     * Takes over a lowered [target] and remembers the current values. Values the user entered stay.
+     * Takes over a lowered [target] and remembers the planned values. Values the user entered stay.
+     * They are not remembered, because an entry of the lowered value later replaces them.
      */
     fun reducedTo(target: SetTarget): ActiveSetRow =
         copy(
@@ -63,7 +64,13 @@ data class ActiveSetRow(
             reps = if (hasOwnReps) reps else target.reps,
             suggestedWeight = target.weight,
             suggestedReps = target.reps,
-            beforeReduction = WeightBeforeReduction(weight, suggestedWeight, reps, suggestedReps),
+            beforeReduction =
+                WeightBeforeReduction(
+                    weight = if (hasOwnWeight) suggestedWeight else weight,
+                    suggestedWeight = suggestedWeight,
+                    reps = if (hasOwnReps) suggestedReps else reps,
+                    suggestedReps = suggestedReps,
+                ),
         )
 
     /** Brings back the values from before the reduction, except for values the user entered. */

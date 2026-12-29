@@ -305,6 +305,18 @@ struct SuggestionSettingTests {
         #expect(vm.exercises[0].reductionWeight == 77.5)
     }
 
+    @Test("an own value can be changed to the reduced one")
+    func ownValueBecomesReducedValue() {
+        let vm = startWorkout(last: [8, 8, 8].map(Self.eighty))
+        enter(vm, set: 1, weight: 85, reps: 10, log: false)
+        enter(vm, set: 0, weight: 80, reps: 5, log: true)
+        #expect(values(vm)[1] == "85.0 × 10")
+
+        enter(vm, set: 1, weight: 77.5, reps: 9, log: false)
+
+        #expect(values(vm)[1] == "77.5 × 9")
+    }
+
     @Test("without a set to lower, no reduction is shown")
     func noReductionOfLighterSets() {
         let vm = startWorkout()

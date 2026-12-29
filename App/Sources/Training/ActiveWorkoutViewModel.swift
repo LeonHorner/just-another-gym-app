@@ -61,12 +61,13 @@ struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
 
     private var hasOwnReps: Bool { reps != nil && reps != suggestedReps }
 
-    /// Takes over a lowered `target` and remembers the current values. Values the user entered stay.
+    /// Takes over a lowered `target` and remembers the planned values. Values the user entered stay. They are not
+    /// remembered, because an entry of the lowered value later replaces them.
     fileprivate mutating func reduce(to target: SetTarget) {
         beforeReduction = WeightBeforeReduction(
-            weight: weight,
+            weight: hasOwnWeight ? suggestedWeight : weight,
             suggestedWeight: suggestedWeight,
-            reps: reps,
+            reps: hasOwnReps ? suggestedReps : reps,
             suggestedReps: suggestedReps
         )
         if !hasOwnWeight { weight = target.weight }

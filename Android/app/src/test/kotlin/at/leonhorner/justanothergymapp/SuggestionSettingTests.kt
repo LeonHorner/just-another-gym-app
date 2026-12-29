@@ -298,6 +298,18 @@ class SuggestionSettingTests {
     }
 
     @Test
+    fun anOwnValueCanBeChangedToTheReducedOne() {
+        val controller = startWorkout(eighty(8, 8, 8))
+        controller.enter(1, 85.0, 10, log = false)
+        controller.enter(0, 80.0, 5, log = true)
+        assertEquals(85.0 to 10, controller.values[1])
+
+        controller.enter(1, 77.5, 9, log = false)
+
+        assertEquals(77.5 to 9, controller.values[1])
+    }
+
+    @Test
     fun withoutASetToLowerNoReductionIsShown() {
         val controller = startWorkout()
 
