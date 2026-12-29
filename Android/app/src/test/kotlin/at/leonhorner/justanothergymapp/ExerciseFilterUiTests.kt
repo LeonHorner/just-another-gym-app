@@ -131,8 +131,7 @@ class ExerciseFilterUiTests {
         compose.waitForIdle()
         compose.onNodeWithText("No matches").assertExists()
 
-        compose.onAllNodes(hasText("Clear filters"))[1].performClick()
-        compose.waitForIdle()
+        tap("Clear filters")
 
         compose.onNodeWithText("No matches").assertDoesNotExist()
         compose.onNodeWithText("1 exercise").assertExists()

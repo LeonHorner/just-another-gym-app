@@ -80,7 +80,12 @@ struct ExerciseLibraryView: View {
                                 }
                             }
                         } header: {
-                            ExerciseResultHeader(count: filteredExercises.count, filter: $filter)
+                            if !filteredExercises.isEmpty {
+                                ExerciseResultHeader(
+                                    count: filteredExercises.count,
+                                    filter: $filter
+                                )
+                            }
                         }
                     }
                     .overlay {

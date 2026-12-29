@@ -117,12 +117,14 @@ fun ExerciseLibraryScreen(store: GymStore) {
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    item {
-                        ExerciseResultHeader(
-                            count = filtered.size,
-                            filter = filter,
-                            onClear = { filter = ExerciseFilter() },
-                        )
+                    if (filtered.isNotEmpty()) {
+                        item {
+                            ExerciseResultHeader(
+                                count = filtered.size,
+                                filter = filter,
+                                onClear = { filter = ExerciseFilter() },
+                            )
+                        }
                     }
                     if (filtered.isEmpty() && filter.isActive) {
                         item { NoFilteredExerciseCard(onClear = { filter = ExerciseFilter() }) }

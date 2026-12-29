@@ -101,7 +101,7 @@ fun ExercisePickerSheet(
                             onClick = { onCreateNew(name) },
                             modifier =
                                 Modifier.fillMaxWidth()
-                                    .padding(bottom = 12.dp)
+                                    .padding(top = 8.dp, bottom = 12.dp)
                                     .heightIn(min = 48.dp),
                         ) {
                             Icon(Icons.Filled.Add, contentDescription = null)
@@ -119,7 +119,7 @@ fun ExercisePickerSheet(
                         )
                     }
                 }
-                if (exercises.isNotEmpty()) {
+                if (filtered.isNotEmpty()) {
                     item {
                         ExerciseResultHeader(
                             count = filtered.size,
