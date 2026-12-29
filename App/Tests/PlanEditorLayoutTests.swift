@@ -34,7 +34,14 @@ struct PlanEditorLayoutTests {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(
-            rootView: PlanEditorView(existingPlan: plan).environment(store)
+            rootView: PlanEditorView(
+                existingPlan: plan,
+                openItems: PlanEditorOpenItems(
+                    dayIds: [day.id],
+                    exercises: [PlanEditorExerciseKey(day: day, index: 0)]
+                )
+            )
+            .environment(store)
         )
         window.makeKeyAndVisible()
         defer { window.isHidden = true }

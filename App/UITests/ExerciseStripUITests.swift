@@ -58,8 +58,10 @@ final class ExerciseStripUITests: XCTestCase {
     }
 
     private func discardWorkout(in app: XCUIApplication) {
-        tap(app.buttons.matching(identifier: "Workout overview"))
-        tap(app.buttons.matching(identifier: "Finish workout"))
+        // A workout of an earlier test is discarded right after the launch.
+        let finish = app.buttons.matching(identifier: "Finish workout")
+        tapAfterLaunch(app.buttons.matching(identifier: "Workout overview"), opens: finish)
+        tap(finish)
         tap(app.buttons.matching(identifier: "Discard workout"))
         XCTAssertTrue(
             app.buttons["Workout overview"].firstMatch.waitForNonExistence(timeout: 10)

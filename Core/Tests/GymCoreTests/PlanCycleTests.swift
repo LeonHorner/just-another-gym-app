@@ -170,6 +170,15 @@ struct PlanCycleTests {
         #expect(try self.status().state(ofDay: pull.id) == .open)
     }
 
+    @Test("The day of the running workout is running, whatever its state in the cycle")
+    func runningDay() throws {
+        let status = try status(.train(push), .skip(legs))
+        for day in [push, legs, pull] {
+            #expect(status.state(ofDay: day.id, runningDayId: day.id) == .running)
+        }
+        #expect(status.state(ofDay: pull.id, runningDayId: push.id) == .next)
+    }
+
     @Test("Starting an open day needs no notice")
     func startOpenDay() throws {
         let status = try status(.train(push))

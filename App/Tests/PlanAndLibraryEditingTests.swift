@@ -93,6 +93,34 @@ struct PlanAndLibraryEditingTests {
         #expect(!edited.canUndoRemoval)
     }
 
+    @Test("Renaming a day trims the name and ignores an empty one")
+    func renameDay() {
+        var draft = PlanDraft(plan: nil, firstDayName: "Day 1")
+        let id = draft.days[0].id
+
+        draft.renameDay(id: id, to: " Push ")
+        #expect(draft.days[0].name == "Push")
+
+        draft.renameDay(id: id, to: "  ")
+        #expect(draft.days[0].name == "Push")
+    }
+
+    @Test("An exercise stays open in the editor when it is moved")
+    func exerciseKeySurvivesMoving() {
+        func exercise(_ id: UUID) -> PlanExercise {
+            PlanExercise(exerciseId: id, sets: 3, repRange: .hypertrophy)
+        }
+        let (press, row) = (UUID(), UUID())
+        var day = TrainingDay(name: "Push", exercises: [press, row, press].map(exercise))
+        let keys = day.exercises.indices.map { PlanEditorExerciseKey(day: day, index: $0) }
+
+        day.exercises.swapAt(0, 1)
+
+        #expect(Set(keys).count == 3)
+        #expect(PlanEditorExerciseKey(day: day, index: 0) == keys[1])
+        #expect(PlanEditorExerciseKey(day: day, index: 1) == keys[0])
+    }
+
     @Test("A day without a name gets its number and an empty reason the fallback")
     func fallbacks() {
         var edited = draft(TrainingDay(name: "Push", exercises: [exercise()]))

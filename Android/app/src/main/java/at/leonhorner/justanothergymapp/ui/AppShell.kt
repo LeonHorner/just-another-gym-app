@@ -275,7 +275,13 @@ private fun AppContent(
                             )
                         },
                     )
-                AppTab.PLANS -> PlansScreen(store = store, screenState = plansScreenState)
+                AppTab.PLANS ->
+                    PlansScreen(
+                        store = store,
+                        screenState = plansScreenState,
+                        runningDayId =
+                            activeController?.state?.collectAsState()?.value?.trainingDayId,
+                    )
                 AppTab.EXERCISES -> ExerciseLibraryScreen(store = store)
                 AppTab.SETTINGS ->
                     SettingsScreen(

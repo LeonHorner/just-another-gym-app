@@ -433,6 +433,24 @@ enum AppFormatting {
         }
     }
 
+    /// Exercises and working sets of a training day, for example "5 exercises · 15 sets".
+    static func formatDaySummary(_ exercises: [PlanExercise]) -> String {
+        let sets = exercises.reduce(0) { $0 + $1.sets }
+        return "\(formatExerciseCount(exercises.count)) · \(formatSetCount(sets))"
+    }
+
+    /// Sets, repetitions, rest and warm-up sets, for example "3×8–12 · 90 s".
+    static func formatPlanExercise(_ exercise: PlanExercise) -> String {
+        var parts = ["\(exercise.sets)×\(formatRepRange(exercise.repRange))"]
+        if let rest = exercise.restSeconds {
+            parts.append("\(rest) s")
+        }
+        if exercise.warmUpSets > 0 {
+            parts.append(String(appLocalized: "Warm-up sets: \(exercise.warmUpSets)"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
     static func formatSetCount(_ count: Int) -> String {
         count == 1
             ? String(appLocalized: "1 set")
