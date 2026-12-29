@@ -72,7 +72,8 @@ jobs:
           if [ -n "$VERSION" ]; then
             args+=("-PappVersionName=$VERSION")
           fi
-          ./gradlew --no-daemon "${args[@]}" :app:assembleRelease
+          # The release build runs a part of lint while it merges the code, as in ci.yml.
+          ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" "${args[@]}" :app:assembleRelease
       - name: Remove the release key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.p12"

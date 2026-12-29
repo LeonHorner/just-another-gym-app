@@ -44,7 +44,7 @@ class SuggestionSettingTests {
 
     /**
      * Three sets of 8 to 12 repetitions. The last session was 80 kg × 8 and 75 kg × 10, so the
-     * suggestion is 80 kg for 9, 11 and 8 repetitions.
+     * suggestion is 80 kg × 9, 75 kg × 11 and 75 kg × 8.
      */
     private fun startWorkout(
         last: List<WorkoutSet> =
@@ -187,7 +187,7 @@ class SuggestionSettingTests {
     fun loggingOtherValuesLeavesTheOpenSetsAlone() {
         store.setSuggestsWeights(false)
         val controller = startWorkout()
-        controller.addWorkingSet(0)
+        controller.addWorkingSet(0, store)
 
         // Fewer repetitions than the target would lower the open sets with suggestions.
         controller.enter(0, 82.5, 5, log = true)
@@ -260,7 +260,7 @@ class SuggestionSettingTests {
     @Test
     fun turningSuggestionsOffAndOnChangesOnlyOpenSetsThatWereNotEdited() {
         val controller = startWorkout()
-        assertEquals(listOf(80.0 to 9, 80.0 to 11, 80.0 to 8), controller.values)
+        assertEquals(listOf(80.0 to 9, 75.0 to 11, 75.0 to 8), controller.values)
         controller.enter(0, 80.0, 9, log = true)
         controller.enter(2, 70.0, 8, log = false)
 
@@ -270,19 +270,87 @@ class SuggestionSettingTests {
 
         store.setSuggestsWeights(true)
         controller.applySuggestionSetting(store)
-        assertEquals(listOf(80.0 to 9, 80.0 to 11, 70.0 to 8), controller.values)
+        assertEquals(listOf(80.0 to 9, 75.0 to 11, 70.0 to 8), controller.values)
     }
 
     @Test
     fun turningSuggestionsOffTakesBackALoweredWeight() {
-        val controller = startWorkout()
+        val controller = startWorkout(eighty(8, 10))
         controller.enter(0, 80.0, 5, log = true)
         assertEquals(77.5, controller.item.sets[1].weight)
 
         store.setSuggestsWeights(false)
         controller.applySuggestionSetting(store)
 
-        assertEquals(listOf(80.0 to 5, 75.0 to 10, 75.0 to 10), controller.values)
+        assertEquals(listOf(80.0 to 5, 80.0 to 10, 80.0 to 10), controller.values)
+    }
+
+    private fun eighty(vararg reps: Int) = reps.map { WorkoutSet(SetType.working, 80.0, it) }
+
+    @Test
+    fun aReductionLowersOnlySetsThatWereNotPlannedLighter() {
+        val controller = startWorkout(eighty(8, 10) + WorkoutSet(SetType.working, 75.0, 9))
+
+        controller.enter(0, 80.0, 5, log = true)
+
+        assertEquals(listOf(80.0 to 5, 77.5 to 11, 75.0 to 10), controller.values)
+        assertEquals(ProgressionRationale.InSessionReduction(8), controller.item.rationale)
+    }
+
+    @Test
+    fun anOwnValueCanBeChangedToTheReducedOne() {
+        val controller = startWorkout(eighty(8, 8, 8))
+        controller.enter(1, 85.0, 10, log = false)
+        controller.enter(0, 80.0, 5, log = true)
+        assertEquals(85.0 to 10, controller.values[1])
+
+        controller.enter(1, 77.5, 9, log = false)
+
+        assertEquals(77.5 to 9, controller.values[1])
+    }
+
+    @Test
+    fun withoutASetToLowerNoReductionIsShown() {
+        val controller = startWorkout()
+
+        controller.enter(0, 80.0, 5, log = true)
+
+        assertEquals(listOf(80.0 to 5, 75.0 to 11, 75.0 to 8), controller.values)
+        assertEquals(ProgressionRationale.HoldAndAddRep, controller.item.rationale)
+    }
+
+    @Test
+    fun aSetAddedAfterTooFewRepetitionsGetsTheReducedWeightAndTheLowerEndOfTheRange() {
+        val controller = startWorkout(eighty(8, 8, 8))
+        controller.enter(0, 80.0, 9, log = true)
+        controller.enter(1, 80.0, 9, log = true)
+        controller.enter(2, 82.5, 6, log = true)
+
+        controller.addWorkingSet(0, store)
+        assertEquals(80.0 to 8, controller.values.last())
+
+        controller.enter(2, 80.0, 6, log = false)
+        assertEquals(77.5 to 8, controller.values.last())
+    }
+
+    @Test
+    fun withoutSuggestionsAnAddedSetRepeatsTheLastOneAlsoBelowTheRange() {
+        store.setSuggestsWeights(false)
+        val controller = startWorkout(eighty(5, 5, 5))
+
+        controller.addWorkingSet(0, store)
+
+        assertEquals(80.0 to 5, controller.values.last())
+    }
+
+    @Test
+    fun aWeightResetDoesNotRaiseASetThatWasPlannedLighter() {
+        val last = eighty(8) + WorkoutSet(SetType.working, 70.0, 8)
+        val controller = startWorkout(last, sessions = 3)
+
+        controller.applyManualStagnationReset(0, store)
+
+        assertEquals(listOf(72.5 to 9, 70.0 to 9, 70.0 to 8), controller.values)
     }
 
     @Test

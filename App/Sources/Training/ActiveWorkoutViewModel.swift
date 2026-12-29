@@ -6,6 +6,9 @@ import Observation
 struct WeightBeforeReduction: Codable, Equatable, Sendable {
     let weight: Double?
     let suggestedWeight: Double?
+    /// Missing in drafts of older app versions, like `suggestedReps`.
+    var reps: Int?
+    var suggestedReps: Int?
 }
 
 /// One editable set row inside an active workout exercise.
@@ -50,6 +53,39 @@ struct ActiveSetRow: Identifiable, Codable, Equatable, Sendable {
         self.beforeReduction = beforeReduction
         self.isCompleted = isCompleted
         self.isPlannedWarmUp = isPlannedWarmUp
+    }
+
+    private var hasOwnWeight: Bool {
+        weight != nil && weight != suggestedWeight && weight != prefilledWeight
+    }
+
+    private var hasOwnReps: Bool { reps != nil && reps != suggestedReps }
+
+    /// Takes over a lowered `target` and remembers the planned values. Values the user entered stay. They are not
+    /// remembered, because an entry of the lowered value later replaces them.
+    fileprivate mutating func reduce(to target: SetTarget) {
+        beforeReduction = WeightBeforeReduction(
+            weight: hasOwnWeight ? suggestedWeight : weight,
+            suggestedWeight: suggestedWeight,
+            reps: hasOwnReps ? suggestedReps : reps,
+            suggestedReps: suggestedReps
+        )
+        if !hasOwnWeight { weight = target.weight }
+        if !hasOwnReps { reps = target.reps }
+        suggestedWeight = target.weight
+        suggestedReps = target.reps
+    }
+
+    /// Brings back the values from before the reduction, except for values the user entered.
+    fileprivate mutating func undoReduction() {
+        guard let former = beforeReduction else { return }
+        if !hasOwnWeight { weight = former.weight }
+        suggestedWeight = former.suggestedWeight
+        if let formerReps = former.suggestedReps {
+            if !hasOwnReps { reps = former.reps }
+            suggestedReps = formerReps
+        }
+        beforeReduction = nil
     }
 }
 
@@ -485,7 +521,7 @@ final class ActiveWorkoutViewModel {
         let rows: [ActiveSetRow]
         if let suggestion {
             rows = (0..<setCount).map { index in
-                let suggestedW = suggestion.workingWeight
+                let suggestedW = suggestion.weight(ofSet: index)
                 let suggestedR: Int = {
                     if let list = suggestion.targetReps, index < list.count {
                         return list[index]
@@ -652,8 +688,9 @@ final class ActiveWorkoutViewModel {
         }
     }
 
-    /// Rule 4: lowers the open working sets while a completed working set is below `repMin`.
-    /// Once that set was corrected they get their former weight back. Weights the user entered stay untouched.
+    /// Rule 4: lowers the open working sets while a completed working set is below `repMin`, and raises their
+    /// repetitions to at least `repMin`. Once that set was corrected they get their former values back. Values the
+    /// user entered stay untouched.
     private func recomputeRule4Reduction(exerciseIndex: Int, store: GymStore) {
         guard exercises.indices.contains(exerciseIndex),
             let variantId = exercises[exerciseIndex].variantId,
@@ -663,36 +700,40 @@ final class ActiveWorkoutViewModel {
         let completedSets = exercises[exerciseIndex].sets
             .filter { $0.isCompleted }
             .map { WorkoutSet(type: $0.type, weight: $0.weight, reps: $0.reps, rir: $0.rir) }
+        let openIndices = exercises[exerciseIndex].sets.indices.filter {
+            let row = exercises[exerciseIndex].sets[$0]
+            return row.type == .working && !row.isCompleted
+        }
+        for index in openIndices { exercises[exerciseIndex].sets[index].undoReduction() }
+        exercises[exerciseIndex].reductionWeight = nil
 
-        let reduced =
-            store.suggestsWeights
-            ? ProgressionEngine.suggestNextSetWeight(
+        let planned = openIndices.map { index in
+            let row = exercises[exerciseIndex].sets[index]
+            return SetTarget(weight: row.suggestedWeight, reps: row.suggestedReps)
+        }
+        let repRange = exercises[exerciseIndex].repRange
+        let unit = store.weightUnit(forGym: gymId)
+        guard store.suggestsWeights,
+            let reducedWeight = ProgressionEngine.suggestNextSetWeight(
                 variant: variant,
-                repRange: exercises[exerciseIndex].repRange,
+                repRange: repRange,
                 currentSessionSets: completedSets,
-                unit: store.weightUnit(forGym: gymId)
-            ) : nil
-        exercises[exerciseIndex].reductionWeight = reduced
-        for index in exercises[exerciseIndex].sets.indices {
-            var row = exercises[exerciseIndex].sets[index]
-            guard row.type == .working, !row.isCompleted else { continue }
-            let isUntouched =
-                row.weight == nil || row.weight == row.suggestedWeight
-                || row.weight == row.prefilledWeight
-            if let former = row.beforeReduction {
-                if isUntouched { row.weight = former.weight }
-                row.suggestedWeight = former.suggestedWeight
-                row.beforeReduction = nil
-            }
-            if let reduced {
-                row.beforeReduction = WeightBeforeReduction(
-                    weight: row.weight,
-                    suggestedWeight: row.suggestedWeight
-                )
-                if isUntouched { row.weight = reduced }
-                row.suggestedWeight = reduced
-            }
-            exercises[exerciseIndex].sets[index] = row
+                unit: unit
+            ),
+            let targets = ProgressionEngine.suggestRemainingSets(
+                variant: variant,
+                repRange: repRange,
+                currentSessionSets: completedSets,
+                plannedSets: planned,
+                unit: unit
+            )
+        else { return }
+        for (index, target) in zip(openIndices, targets) {
+            exercises[exerciseIndex].sets[index].reduce(to: target)
+        }
+        // Sets that were planned lighter anyway are not adjusted.
+        if targets.isEmpty || zip(targets, planned).contains(where: { $0.weight != $1.weight }) {
+            exercises[exerciseIndex].reductionWeight = reducedWeight
         }
     }
 
@@ -763,7 +804,9 @@ final class ActiveWorkoutViewModel {
         }
     }
 
-    func addWorkingSet(exerciseIndex: Int) {
+    /// Adds a working set with the values of the last one. With suggestions it aims for at least the lower end of the
+    /// target range and follows a reduction.
+    func addWorkingSet(exerciseIndex: Int, store: GymStore) {
         guard exercises.indices.contains(exerciseIndex) else { return }
         let lastWorking = exercises[exerciseIndex].sets.last(where: { $0.type == .working })
         // A weight taken over from the last session stays when an earlier set is logged with another one.
@@ -771,17 +814,29 @@ final class ActiveWorkoutViewModel {
             lastWorking?.suggestedWeight == nil
             && (exercises[exerciseIndex].previousSets.isEmpty
                 || lastWorking?.prefilledWeight != nil)
+        // An own weight that was already logged is the plan for the new set, so a reduction applies to it.
+        let repeatsOwnWeight =
+            lastWorking?.isCompleted == true && lastWorking?.suggestedWeight != nil
+            && lastWorking?.weight != lastWorking?.suggestedWeight
+        let repMin = exercises[exerciseIndex].repRange.min
+        let lowestReps = store.suggestsWeights ? repMin : 0
         let row = ActiveSetRow(
             type: .working,
             weight: lastWorking?.weight ?? lastWorking?.suggestedWeight,
-            reps: lastWorking?.reps ?? exercises[exerciseIndex].repRange.min,
-            suggestedWeight: lastWorking?.suggestedWeight,
-            suggestedReps: lastWorking?.suggestedReps,
+            reps: max(lastWorking?.reps ?? repMin, lowestReps),
+            suggestedWeight: repeatsOwnWeight ? lastWorking?.weight : lastWorking?.suggestedWeight,
+            suggestedReps: lastWorking?.suggestedReps.map { max($0, lowestReps) },
             prefilledWeight: followsLoggedWeight ? lastWorking?.weight : nil,
-            beforeReduction: lastWorking?.beforeReduction
+            beforeReduction: repeatsOwnWeight ? nil : lastWorking?.beforeReduction
         )
         exercises[exerciseIndex].sets.append(row)
         exercises[exerciseIndex].plannedSets += 1
+        recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
+    }
+
+    private func weightKind(ofExerciseAt index: Int, store: GymStore) -> WeightKind {
+        let variantId = exercises[index].variantId
+        return store.snapshot.variants.first { $0.id == variantId }?.weightKind ?? .absolute
     }
 
     func deleteSet(exerciseIndex: Int, setIndex: Int, store: GymStore) {
@@ -1172,22 +1227,30 @@ final class ActiveWorkoutViewModel {
         recomputeRule4Reduction(exerciseIndex: exerciseIndex, store: store)
     }
 
-    /// Applies the suggested reset or lighter start. Open planned warm-up sets follow the new weight, unless they
-    /// were edited.
+    /// Applies the suggested reset or lighter start. Sets that are planned even lighter keep their weight. Open planned
+    /// warm-up sets follow the new weight, unless they were edited.
     func applyStagnationReset(exerciseIndex: Int, store: GymStore) {
         guard exercises.indices.contains(exerciseIndex) else { return }
         var item = exercises[exerciseIndex]
+        let kind = weightKind(ofExerciseAt: exerciseIndex, store: store)
         let workingIndices = item.sets.indices.filter { item.sets[$0].type == .working }
         for (ordinal, index) in workingIndices.enumerated() where !item.sets[index].isCompleted {
             if let resetWeight = item.stagnationResetWeight {
-                item.sets[index].weight = resetWeight
-                item.sets[index].suggestedWeight = resetWeight
+                let weight = ProgressionEngine.lighterLoad(
+                    item.sets[index].suggestedWeight,
+                    resetWeight,
+                    kind: kind
+                )
+                item.sets[index].weight = weight
+                item.sets[index].suggestedWeight = weight
                 item.sets[index].beforeReduction = nil
             } else if let resetReps = item.stagnationResetReps {
                 // The weight stays, so a reduction can still be undone.
                 let reps = ordinal < resetReps.count ? resetReps[ordinal] : item.repRange.min
                 item.sets[index].reps = reps
                 item.sets[index].suggestedReps = reps
+                item.sets[index].beforeReduction?.reps = reps
+                item.sets[index].beforeReduction?.suggestedReps = reps
             }
         }
         item.stagnationHandled = true

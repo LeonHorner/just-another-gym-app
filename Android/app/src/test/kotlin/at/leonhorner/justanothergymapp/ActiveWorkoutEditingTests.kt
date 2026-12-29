@@ -148,7 +148,7 @@ class ActiveWorkoutEditingTests {
 
         val withSet = completedWorkout()
         assertFalse(withSet.state.value.canDiscard)
-        withSet.addWorkingSet(0)
+        withSet.addWorkingSet(0, store)
         assertTrue(withSet.state.value.canDiscard)
 
         val withExercise = completedWorkout()
@@ -319,7 +319,7 @@ class ActiveWorkoutEditingTests {
     fun addedSetFollowsLaterWeightChanges() {
         val controller = startWorkout(exerciseCount = 1, sets = 2)
         controller.enter(set = 0, weight = 40.0, log = true)
-        controller.addWorkingSet(0)
+        controller.addWorkingSet(0, store)
 
         controller.enter(set = 1, weight = 45.0, log = true)
 

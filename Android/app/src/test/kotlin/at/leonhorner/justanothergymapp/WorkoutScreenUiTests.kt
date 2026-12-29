@@ -159,7 +159,7 @@ class WorkoutScreenUiTests {
         repeat(2) { controller.toggleCheckOff(0, it, store) }
         compose.waitForIdle()
 
-        controller.addWorkingSet(0)
+        controller.addWorkingSet(0, store)
         compose.waitForIdle()
 
         compose.onNode(hasText("Check off set 3", substring = true)).assertExists()
@@ -279,7 +279,7 @@ class WorkoutScreenUiTests {
     fun aFinishedWorkoutOffersToUpdateThePlanWithItsChanges() {
         val controller = manager.activeController.value!!
         repeat(2) { controller.toggleCheckOff(0, it, store) }
-        controller.addWorkingSet(0)
+        controller.addWorkingSet(0, store)
         controller.removeExercise(3)
         clock = clock.plusSeconds(3600)
         manager.finishWorkout()
@@ -301,7 +301,7 @@ class WorkoutScreenUiTests {
     fun cancellingLeavesThePlanUntouched() {
         val controller = manager.activeController.value!!
         controller.toggleCheckOff(0, 0, store)
-        controller.addWorkingSet(0)
+        controller.addWorkingSet(0, store)
         clock = clock.plusSeconds(3600)
         manager.finishWorkout()
 

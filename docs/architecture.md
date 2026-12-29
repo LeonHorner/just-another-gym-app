@@ -438,6 +438,19 @@ Dated entries; newest last. Each states the decision and its rationale.
   rule 9, and the spec cases name them. Every option has a default, so callers and cases
   without one keep their behavior. They are settings of the app outside of the SwiftData
   schema and the export.
+- **2026-12-29 — A set that was lighter keeps its own weight.** The next session put
+  every set back to the weight of the first one, but with the repetitions of the
+  lighter set, which asked for a jump that nobody had shown. `targetWeights` now states
+  the weight per set where it differs. Rule 2 needs all sets at the working weight, so a
+  set that stayed lighter would block every increase. At the upper end of the range it
+  therefore moves up one step until it has caught up. More weight in a later set counts
+  as progress, otherwise catching up would look like stagnation. Sets that were heavier
+  than the first still return to the working weight, because rule 9 and its option decide
+  about them.
+- **2026-12-29 — Targets never lie below the repetition range.** A lighter weight is
+  suggested so that the range can be reached again. The floor applies to every target,
+  also to open and added sets of a running workout. Added sets no longer copy the
+  repetitions of a set that missed the range. Without suggestions they still do.
 - **2026-12-29 — The end of a rest is the stale date of the Live Activity.** iOS suspends
   the app during a rest, so it cannot update the Live Activity at `0:00`, and a push
   would need a server. The system redraws a Live Activity on its own only when its
