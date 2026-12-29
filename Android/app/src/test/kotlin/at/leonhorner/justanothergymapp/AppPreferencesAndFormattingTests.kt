@@ -10,7 +10,10 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.AppLanguage
 import at.leonhorner.justanothergymapp.data.AppPreferences
 import at.leonhorner.justanothergymapp.data.BackupSharing
+import at.leonhorner.justanothergymapp.data.CustomRestSound
 import at.leonhorner.justanothergymapp.data.InMemoryPreferenceBackend
+import at.leonhorner.justanothergymapp.data.RestNotificationSettings
+import at.leonhorner.justanothergymapp.data.RestNotificationSound
 import java.io.File
 import java.time.Instant
 import java.time.ZoneOffset
@@ -65,6 +68,24 @@ class AppPreferencesAndFormattingTests {
 
         AppPreferences(backend).setTracksBodyWeight(false)
         assertFalse(AppPreferences(backend).state.value.tracksBodyWeight)
+    }
+
+    @Test
+    fun theRestNotificationIsOnWithTheDefaultSoundUntilThatIsChanged() {
+        val backend = InMemoryPreferenceBackend()
+        assertEquals(
+            RestNotificationSettings(isOn = true, sound = RestNotificationSound.STANDARD),
+            AppPreferences(backend).state.value.restNotification,
+        )
+
+        val changed =
+            RestNotificationSettings(
+                isOn = false,
+                sound = RestNotificationSound.CUSTOM,
+                customSound = CustomRestSound("copy.mp3", "Airhorn"),
+            )
+        AppPreferences(backend).setRestNotification(changed)
+        assertEquals(changed, AppPreferences(backend).state.value.restNotification)
     }
 
     @Test

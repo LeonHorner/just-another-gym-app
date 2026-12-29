@@ -71,6 +71,10 @@ struct SettingsView: View {
 
                     workoutColumnPicker
 
+                    RestNotificationRows(
+                        hasExplained: store.hasRequestedNotificationPermission
+                    )
+
                     bodyWeightToggle
 
                     NavigationLink {
