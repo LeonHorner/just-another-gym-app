@@ -17,40 +17,42 @@ struct RestTimerLiveActivityBundle: WidgetBundle {
 struct RestTimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestTimerAttributes.self) { context in
-            lockScreenBanner(state: context.state)
-                .activityBackgroundTint(backgroundTint(for: context.state.phase))
-                .activitySystemActionForegroundColor(bannerAccent(for: context.state.phase))
+            let state = context.state.displayed(isStale: context.isStale)
+            lockScreenBanner(state: state)
+                .activityBackgroundTint(backgroundTint(for: state.phase))
+                .activitySystemActionForegroundColor(bannerAccent(for: state.phase))
         } dynamicIsland: { context in
-            DynamicIsland {
+            let state = context.state.displayed(isStale: context.isStale)
+            return DynamicIsland {
                 // The numbers come first, a long name of an exercise wraps or is shortened. The padding keeps
                 // the content clear of the round corners.
                 DynamicIslandExpandedRegion(.leading, priority: 1) {
-                    Image(systemName: compactIcon(for: context.state.phase))
-                        .foregroundStyle(islandAccent(for: context.state.phase))
+                    Image(systemName: compactIcon(for: state.phase))
+                        .foregroundStyle(islandAccent(for: state.phase))
                         .fixedSize()
                         .padding(.leading, 6)
                         .padding(.top, 4)
                         .accessibilityHidden(true)
                 }
                 DynamicIslandExpandedRegion(.trailing, priority: 1) {
-                    islandValue(state: context.state)
+                    islandValue(state: state)
                         .padding(.trailing, 6)
                         .padding(.top, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(statusTitle(for: context.state))
+                        Text(statusTitle(for: state))
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(islandAccent(for: context.state.phase))
+                            .foregroundStyle(islandAccent(for: state.phase))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                         // The buttons with a suggestion are higher and leave room for one line; the system cuts off
                         // everything above 160 pt.
-                        Text(context.state.exerciseTitle)
+                        Text(state.exerciseTitle)
                             .font(.subheadline.weight(.bold))
-                            .lineLimit(context.state.suggestionSummary == nil ? 2 : 1)
+                            .lineLimit(state.suggestionSummary == nil ? 2 : 1)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(nextSetDetailLine(state: context.state))
+                        Text(nextSetDetailLine(state: state))
                             .font(.caption.weight(.medium))
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
@@ -60,18 +62,18 @@ struct RestTimerLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     // Clear of the round corners at the bottom, which would cut off the buttons.
-                    actionButtons(state: context.state)
+                    actionButtons(state: state)
                         .padding(.horizontal, 10)
                         .padding(.bottom, 6)
                 }
             } compactLeading: {
-                Image(systemName: compactIcon(for: context.state.phase))
-                    .foregroundStyle(islandAccent(for: context.state.phase))
+                Image(systemName: compactIcon(for: state.phase))
+                    .foregroundStyle(islandAccent(for: state.phase))
             } compactTrailing: {
-                switch context.state.phase {
+                switch state.phase {
                 case .resting:
                     Text(
-                        timerInterval: Date()...max(Date(), context.state.endDate),
+                        timerInterval: Date()...max(Date(), state.endDate),
                         countsDown: true
                     )
                     .font(.caption2.bold())
@@ -83,17 +85,17 @@ struct RestTimerLiveActivity: Widget {
                         .foregroundStyle(islandAccent(for: .restFinished))
                         .monospacedDigit()
                 case .ready, .workoutComplete:
-                    Text("\(context.state.completedSets)/\(context.state.totalSets)")
+                    Text("\(state.completedSets)/\(state.totalSets)")
                         .font(.caption2.bold())
                         .monospacedDigit()
                         .foregroundStyle(
-                            context.state.phase == .workoutComplete
+                            state.phase == .workoutComplete
                                 ? islandAccent(for: .workoutComplete) : .primary
                         )
                 }
             } minimal: {
-                Image(systemName: compactIcon(for: context.state.phase))
-                    .foregroundStyle(islandAccent(for: context.state.phase))
+                Image(systemName: compactIcon(for: state.phase))
+                    .foregroundStyle(islandAccent(for: state.phase))
             }
         }
     }

@@ -32,6 +32,19 @@ struct RestTimerAttributes: ActivityAttributes {
             guard let variantName, !variantName.isEmpty else { return exerciseName }
             return "\(exerciseName) · \(variantName)"
         }
+
+        /// The end of a running rest. It lets the system redraw the Live Activity while the app is suspended.
+        var staleDate: Date? {
+            phase == .resting ? endDate : nil
+        }
+
+        /// The state to show: a rest that nobody updated after its end is finished, not still running.
+        func displayed(isStale: Bool) -> Self {
+            guard isStale, phase == .resting else { return self }
+            var state = self
+            state.phase = .restFinished
+            return state
+        }
     }
 
     var sessionId: String
