@@ -7,7 +7,7 @@ import UserNotifications
 @MainActor
 @Suite("Rest notification setting")
 struct RestNotificationSettingTests {
-    private static let start = Date(timeIntervalSince1970: 1_800_000_000)
+    private nonisolated static let start = Date(timeIntervalSince1970: 1_800_000_000)
 
     private let scheduler = FakeNotificationScheduler()
     private let context = RestTimerContext(
