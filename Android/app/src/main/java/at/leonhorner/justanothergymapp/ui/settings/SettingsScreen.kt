@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.export.BackupMergePreview
@@ -249,6 +250,12 @@ fun SettingsScreen(
                             modifier = Modifier.padding(top = 8.dp),
                         )
                     }
+                    SettingsDivider()
+                    RestNotificationRows(
+                        settings = prefState.restNotification,
+                        hasExplained = state.hasRequestedNotificationPermission,
+                        onChange = preferences::setRestNotification,
+                    )
                     SettingsDivider()
                     SettingsSwitchRow(
                         icon = Icons.Filled.MonitorWeight,
@@ -588,7 +595,8 @@ fun SettingsScreen(
     }
 }
 
-@Composable private fun SettingsDivider() = GymSectionDivider(inset = 64.dp, verticalPadding = 0.dp)
+@Composable
+internal fun SettingsDivider() = GymSectionDivider(inset = 64.dp, verticalPadding = 0.dp)
 
 /** A backup that was read and waits for the confirmation of the user. */
 private class PendingBackupImport(val preview: BackupMergePreview, val media: UnpackedMediaBackup?)
@@ -623,7 +631,7 @@ private suspend fun readBackup(context: Context, store: GymStore, uri: Uri): Pen
 }
 
 @Composable
-private fun SettingsSwitchRow(
+internal fun SettingsSwitchRow(
     icon: ImageVector,
     label: String,
     hint: String,
@@ -641,7 +649,8 @@ private fun SettingsSwitchRow(
     ) {
         GymIconBadge(icon)
         Column(modifier = Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
+            // Long German words do not fit next to the switch in large text.
+            Text(label, style = MaterialTheme.typography.bodyLarge.copy(hyphens = Hyphens.Auto))
             Text(
                 text = hint,
                 style = MaterialTheme.typography.bodySmall,
@@ -653,7 +662,7 @@ private fun SettingsSwitchRow(
 }
 
 @Composable
-private fun SettingsActionRow(
+internal fun SettingsActionRow(
     label: String,
     icon: ImageVector,
     subtitle: String? = null,

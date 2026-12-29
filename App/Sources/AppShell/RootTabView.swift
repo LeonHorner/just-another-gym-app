@@ -245,6 +245,9 @@ struct RootTabView: View {
         .onChange(of: preferences.language) { _, _ in
             applyLanguageChange()
         }
+        .onChange(of: preferences.restNotification) { _, settings in
+            restTimer.applyNotificationSettings(settings)
+        }
         .onChange(of: store.suggestsWeights) { _, _ in
             activeWorkout?.applySuggestionSetting(store: store)
         }
