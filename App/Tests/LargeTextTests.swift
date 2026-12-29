@@ -104,7 +104,7 @@ struct LargeTextTests {
 
     // MARK: - Minimized workout
 
-    /// Height that the system gives the content above the tab bar at every text size.
+    /// Height that iOS gives the content above the tab bar at every text size.
     private static let accessoryHeight: CGFloat = 48
 
     private enum Rest: CaseIterable {
@@ -114,8 +114,9 @@ struct LargeTextTests {
     }
 
     @Test(
-        "The minimized workout fits into the bar at every text size",
-        arguments: DynamicTypeSize.allCases
+        "The minimized workout fits into the bar without shrinking its lines",
+        // iOS does not pass on more than `.xxLarge` to this place, whatever text size is set.
+        arguments: DynamicTypeSize.allCases.filter { $0 <= .xxLarge }
     )
     func minimizedWorkoutFits(textSize: DynamicTypeSize) throws {
         let store = GymStore(
@@ -134,7 +135,7 @@ struct LargeTextTests {
             .dynamicTypeSize(textSize)
 
             let size = UIHostingController(rootView: accessory)
-                .sizeThatFits(in: CGSize(width: 340, height: Self.accessoryHeight))
+                .sizeThatFits(in: CGSize(width: 340, height: .infinity))
 
             #expect(size.height <= Self.accessoryHeight, "rest: \(rest)")
         }

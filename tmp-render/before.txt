@@ -1,5 +1,0 @@
-L-idle de light large idle 0 Pull
-live-idle de light accessibility-extra-extra-extra-large idle 0 Pull
-live-rest de light accessibility-extra-extra-extra-large rest 0 Pull
-live-finished de light accessibility-extra-extra-extra-large finished 0 Pull
-AX5-long de light accessibility-extra-extra-extra-large idle 0 Oberkörper Drücken schwer
