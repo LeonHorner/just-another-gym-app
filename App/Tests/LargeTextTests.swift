@@ -26,6 +26,7 @@ struct LargeTextTests {
             )
 
             #expect(box.width <= maxSize)
+            #expect(!checkmark.isNull)
             #expect(box.insetBy(dx: 4, dy: 4).contains(checkmark))
         }
     }
@@ -37,6 +38,26 @@ struct LargeTextTests {
 
         #expect(standard.size == CGSize(width: 34, height: 34))
         #expect(largest.size == CGSize(width: 56, height: 56))
+    }
+
+    private struct PixelBounds {
+        private var minX = Int.max
+        private var minY = Int.max
+        private var maxX = Int.min
+        private var maxY = Int.min
+
+        mutating func include(x: Int, y: Int) {
+            minX = min(minX, x)
+            minY = min(minY, y)
+            maxX = max(maxX, x)
+            maxY = max(maxY, y)
+        }
+
+        /// Null without any pixel.
+        var frame: CGRect {
+            guard maxX >= minX else { return .null }
+            return CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+        }
     }
 
     /// Frames of the colored box and the white checkmark, measured in the drawn picture.
@@ -65,21 +86,20 @@ struct LargeTextTests {
         )
         context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
 
-        var box = CGRect.null
-        var checkmark = CGRect.null
+        var box = PixelBounds()
+        var checkmark = PixelBounds()
         for y in 0..<side {
             for x in 0..<side {
                 let offset = (y * side + x) * 4
-                let channels = pixels[offset..<offset + 3]
-                let pixel = CGRect(x: x, y: y, width: 1, height: 1)
-                if channels.allSatisfy({ $0 > 200 }) {
-                    checkmark = checkmark.union(pixel)
-                } else if channels.contains(where: { $0 > 100 }) {
-                    box = box.union(pixel)
+                let (red, green, blue) = (pixels[offset], pixels[offset + 1], pixels[offset + 2])
+                if min(red, green, blue) > 200 {
+                    checkmark.include(x: x, y: y)
+                } else if max(red, green, blue) > 100 {
+                    box.include(x: x, y: y)
                 }
             }
         }
-        return (box, checkmark)
+        return (box.frame, checkmark.frame)
     }
 
     // MARK: - Minimized workout

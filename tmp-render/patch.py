@@ -46,3 +46,25 @@ sub('App/Sources/Training/ActiveWorkoutView.swift','''                          
                             }
                             .defaultScrollAnchor(UnitPoint(x: 0.5, y: Double(ProcessInfo.processInfo.environment["TMP_Y"] ?? "0")!))
                             .tag(index)''')
+M='App/Sources/AppShell/MinimizedWorkoutAccessoryView.swift'
+s=open(M).read()
+s=s.replace('''struct MinimizedWorkoutAccessoryView: View {
+''','''struct TmpLog: View {
+    @Environment(\\.dynamicTypeSize) private var size
+    var body: some View {
+        GeometryReader { g in
+            Color.clear.onChange(of: "\\(size) \\(g.size)", initial: true) { _, v in
+                let u = URL(fileURLWithPath: "/tmp/dts.txt")
+                let old = (try? String(contentsOf: u, encoding: .utf8)) ?? ""
+                try? (old + v + "\\n").write(to: u, atomically: true, encoding: .utf8)
+            }
+        }
+    }
+}
+
+struct MinimizedWorkoutAccessoryView: View {
+''',1).replace('''        .buttonStyle(.plain)
+''','''        .buttonStyle(.plain)
+        .background(TmpLog())
+''',1)
+open(M,'w').write(s)
