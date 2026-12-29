@@ -17,7 +17,7 @@ final class ExerciseStripUITests: XCTestCase {
         }
         XCTAssertTrue(app.buttons[names[5]].waitForExistence(timeout: 10))
         let window = app.windows.firstMatch
-        // Selecting the first exercise brings it back into view.
+        scrollToStart(of: app.buttons[names[0]], in: window)
         app.buttons[names[0]].tap()
         XCTAssertEqual(order(of: names, in: app), names)
         XCTAssertGreaterThan(app.buttons[names[5]].frame.minX, window.frame.maxX)
@@ -64,6 +64,20 @@ final class ExerciseStripUITests: XCTestCase {
         XCTAssertTrue(
             app.buttons["Workout overview"].firstMatch.waitForNonExistence(timeout: 10)
         )
+    }
+
+    /// The strip shows the exercise added last. XCTest does not scroll it to a pill by itself.
+    private func scrollToStart(of pill: XCUIElement, in window: XCUIElement) {
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        let y = pill.frame.midY
+        for _ in 0..<6 where pill.frame.minX < window.frame.minX {
+            origin.withOffset(CGVector(dx: window.frame.width * 0.2, dy: y))
+                .press(
+                    forDuration: 0.05,
+                    thenDragTo: origin.withOffset(CGVector(dx: window.frame.width * 0.9, dy: y))
+                )
+        }
+        XCTAssertTrue(pill.isHittable)
     }
 
     private func hold(_ pill: XCUIElement, atX x: CGFloat, of window: XCUIElement) {
