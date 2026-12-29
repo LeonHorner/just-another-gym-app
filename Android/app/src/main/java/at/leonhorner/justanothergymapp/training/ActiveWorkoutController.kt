@@ -21,6 +21,7 @@ import at.leonhorner.justanothergymapp.core.model.workingSetHistory
 import at.leonhorner.justanothergymapp.core.model.workoutExercises
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
+import at.leonhorner.justanothergymapp.core.progression.SetTarget
 import at.leonhorner.justanothergymapp.core.progression.trainingBreak
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
@@ -338,7 +339,11 @@ class ActiveWorkoutController(
             it.addingWarmUpSets(1, isPlanned = false, gymId = _state.value.gymId, store = store)
         }
 
-    fun addWorkingSet(exerciseIndex: Int) {
+    /**
+     * Adds a working set with the values of the last one. With suggestions it aims for at least the
+     * lower end of the target range and follows a reduction.
+     */
+    fun addWorkingSet(exerciseIndex: Int, store: GymStore) {
         val item = _state.value.exercises.getOrNull(exerciseIndex) ?: return
         val lastWorking = item.sets.lastOrNull { it.type == SetType.working }
         // A weight taken over from the last session stays when an earlier set is logged with
@@ -347,20 +352,34 @@ class ActiveWorkoutController(
         val followsLoggedWeight =
             lastWorking?.suggestedWeight == null &&
                 (item.previousSets.isEmpty() || lastWorking?.prefilledWeight != null)
+        // An own weight that was already logged is the plan for the new set, so a reduction applies
+        // to it.
+        val repeatsOwnWeight =
+            lastWorking?.isCompleted == true &&
+                lastWorking.suggestedWeight != null &&
+                lastWorking.weight != lastWorking.suggestedWeight
+        val lowestReps = if (store.state.value.suggestsWeights) item.repRange.min else 0
+        val lastReps = lastWorking?.reps ?: lastWorking?.suggestedReps ?: item.repRange.min
         val newRow =
             ActiveSetRow(
                 type = SetType.working,
                 weight = lastWorking?.weight ?: lastWorking?.suggestedWeight,
-                reps = lastWorking?.reps ?: lastWorking?.suggestedReps ?: item.repRange.min,
-                suggestedWeight = lastWorking?.suggestedWeight,
-                suggestedReps = lastWorking?.suggestedReps,
+                reps = max(lastReps, lowestReps),
+                suggestedWeight =
+                    if (repeatsOwnWeight) lastWorking.weight else lastWorking?.suggestedWeight,
+                suggestedReps = lastWorking?.suggestedReps?.let { max(it, lowestReps) },
                 prefilledWeight = lastWorking?.weight?.takeIf { followsLoggedWeight },
-                beforeReduction = lastWorking?.beforeReduction,
+                beforeReduction = lastWorking?.beforeReduction.takeUnless { repeatsOwnWeight },
             )
         mutateExercise(exerciseIndex) {
             it.copy(sets = it.sets + newRow, plannedSets = it.plannedSets + 1)
         }
+        recomputeRule4Reduction(exerciseIndex, store)
     }
+
+    private fun weightKind(item: ActiveExerciseItem, store: GymStore): WeightKind =
+        store.state.value.snapshot.variants.firstOrNull { it.id == item.variantId }?.weightKind
+            ?: WeightKind.absolute
 
     fun deleteSet(exerciseIndex: Int, setIndex: Int, store: GymStore) {
         val current = _state.value
@@ -474,12 +493,13 @@ class ActiveWorkoutController(
     }
 
     /**
-     * Applies the suggested reset or lighter start. Open planned warm-up sets follow the new
-     * weight, unless they were edited.
+     * Applies the suggested reset or lighter start. Sets that are planned even lighter keep their
+     * weight. Open planned warm-up sets follow the new weight, unless they were edited.
      */
     fun applyManualStagnationReset(exerciseIndex: Int, store: GymStore) {
         val item = _state.value.exercises.getOrNull(exerciseIndex) ?: return
         if (item.resetWeight == null && item.resetReps == null) return
+        val kind = weightKind(item, store)
         var workingIndex = 0
         val updatedSets =
             item.sets.map { row ->
@@ -487,13 +507,20 @@ class ActiveWorkoutController(
                 val reps = item.resetReps?.let { it.getOrElse(workingIndex) { item.repRange.min } }
                 workingIndex++
                 if (row.isCompleted) return@map row
+                val weight =
+                    item.resetWeight?.let {
+                        ProgressionEngine.lighterLoad(row.suggestedWeight, it, kind)
+                    }
                 row.copy(
-                    weight = item.resetWeight ?: row.weight,
-                    suggestedWeight = item.resetWeight ?: row.suggestedWeight,
+                    weight = weight ?: row.weight,
+                    suggestedWeight = weight ?: row.suggestedWeight,
                     reps = reps ?: row.reps,
                     suggestedReps = reps ?: row.suggestedReps,
                     // A repetition reset keeps the weight, so a reduction can still be undone.
-                    beforeReduction = row.beforeReduction.takeIf { item.resetWeight == null },
+                    beforeReduction =
+                        row.beforeReduction
+                            .takeIf { weight == null }
+                            ?.copy(reps = reps, suggestedReps = reps),
                 )
             }
         mutateExercise(exerciseIndex) {
@@ -979,79 +1006,51 @@ class ActiveWorkoutController(
     }
 
     /**
-     * Rule 4: lowers the open working sets while a completed working set is below the rep range.
-     * Once that set was corrected they get their former weight back. Weights the user entered stay
-     * untouched.
+     * Rule 4: lowers the open working sets while a completed working set is below the rep range,
+     * and raises their repetitions to at least its lower end. Once that set was corrected they get
+     * their former values back. Values the user entered stay untouched.
      */
     private fun recomputeRule4Reduction(exerciseIndex: Int, store: GymStore) {
         val item = _state.value.exercises.getOrNull(exerciseIndex) ?: return
         val variant =
-            item.variantId?.let { vid ->
-                store.state.value.snapshot.variants.firstOrNull { it.id == vid }
-            } ?: return
+            store.state.value.snapshot.variants.firstOrNull { it.id == item.variantId } ?: return
         val completedWorking =
             item.sets
                 .filter { it.type == SetType.working && it.isCompleted }
-                .map {
-                    WorkoutSet(
-                        type = SetType.working,
-                        weight = it.weight,
-                        reps = it.reps,
-                        rir = it.rir,
-                    )
-                }
-        val reducedWeight =
+                .map { WorkoutSet(SetType.working, it.weight, it.reps, rir = it.rir) }
+        fun isOpen(row: ActiveSetRow) = row.type == SetType.working && !row.isCompleted
+        val planned = item.sets.map { if (isOpen(it)) it.withoutReduction() else it }
+        val plannedTargets =
+            planned.filter(::isOpen).map { SetTarget(it.suggestedWeight, it.suggestedReps) }
+        val targets =
             if (store.state.value.suggestsWeights) {
-                ProgressionEngine.suggestNextSetWeight(
+                ProgressionEngine.suggestRemainingSets(
                     variant,
                     item.repRange,
                     completedWorking,
+                    plannedTargets,
                     weightUnit(store),
                 )
             } else {
                 null
             }
-        if (reducedWeight == null && item.rationaleBeforeReduction == null) return
-
-        val updatedSets =
-            item.sets.map { row ->
-                if (row.type != SetType.working || row.isCompleted) return@map row
-                val isUntouched =
-                    row.weight == null ||
-                        row.weight == row.suggestedWeight ||
-                        row.weight == row.prefilledWeight
-                val former =
-                    row.beforeReduction ?: WeightBeforeReduction(row.weight, row.suggestedWeight)
-                when {
-                    reducedWeight != null ->
-                        row.copy(
-                            weight = if (isUntouched) reducedWeight else row.weight,
-                            suggestedWeight = reducedWeight,
-                            beforeReduction = former,
-                        )
-                    else ->
-                        row.copy(
-                            weight = if (isUntouched) former.weight else row.weight,
-                            suggestedWeight = former.suggestedWeight,
-                            beforeReduction = null,
-                        )
-                }
-            }
+        val remaining = targets.orEmpty().iterator()
+        val updatedSets = planned.map {
+            if (targets != null && isOpen(it)) it.reducedTo(remaining.next()) else it
+        }
+        // Sets that were planned lighter anyway are not adjusted.
+        val lowersWeight =
+            targets != null &&
+                (targets.isEmpty() || targets.map { it.weight } != plannedTargets.map { it.weight })
         val formerRationale = item.rationaleBeforeReduction ?: item.rationale
         mutateExercise(exerciseIndex) {
-            if (reducedWeight != null) {
-                it.copy(
-                    sets = updatedSets,
-                    rationale = ProgressionRationale.InSessionReduction(item.repRange.min),
-                    rationaleBeforeReduction = formerRationale,
-                )
-            } else {
-                it.copy(
-                    sets = updatedSets,
-                    rationale = formerRationale,
-                    rationaleBeforeReduction = null,
-                )
-            }
+            it.copy(
+                sets = updatedSets,
+                rationale =
+                    if (lowersWeight) ProgressionRationale.InSessionReduction(item.repRange.min)
+                    else formerRationale,
+                rationaleBeforeReduction = formerRationale.takeIf { lowersWeight },
+            )
         }
     }
 
@@ -1381,9 +1380,9 @@ class ActiveWorkoutController(
                     if (suggestsWeights) {
                         ActiveSetRow(
                             type = SetType.working,
-                            weight = suggestion?.workingWeight,
+                            weight = suggestion?.weightOfSet(idx),
                             reps = targetRep,
-                            suggestedWeight = suggestion?.workingWeight,
+                            suggestedWeight = suggestion?.weightOfSet(idx),
                             suggestedReps = targetRep,
                         )
                     } else {

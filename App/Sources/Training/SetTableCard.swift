@@ -175,7 +175,7 @@ struct SetTableCard: View {
     /// Looks like the next row of the table, where the new set appears.
     private var addSetButton: some View {
         Button {
-            viewModel.addWorkingSet(exerciseIndex: exerciseIndex)
+            viewModel.addWorkingSet(exerciseIndex: exerciseIndex, store: store)
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "plus")

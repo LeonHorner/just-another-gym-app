@@ -411,6 +411,7 @@ object StatisticsEngine {
         val stagnation =
             ProgressionEngine.detectStagnation(
                 loadableHistory,
+                variant.weightKind,
                 planned?.repRange,
             ) ?: return null
         val resetReps = planned?.let { stagnation.plannedResetReps(it.sets, it.repRange) }

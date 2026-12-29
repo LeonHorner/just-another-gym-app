@@ -28,7 +28,7 @@ struct SuggestionSettingTests {
     ]
 
     /// Three sets of 8 to 12 repetitions. The last session was 80 kg × 8 and 75 kg × 10, so the suggestion is
-    /// 80 kg for 9, 11 and 8 repetitions.
+    /// 80 kg × 9, 75 kg × 11 and 75 kg × 8.
     private func startWorkout(
         last: [WorkoutSet] = lastSession,
         sessions: Int = 1
@@ -193,7 +193,7 @@ struct SuggestionSettingTests {
     func openSetsStay() {
         store.setSuggestsWeights(false)
         let vm = startWorkout()
-        vm.addWorkingSet(exerciseIndex: 0)
+        vm.addWorkingSet(exerciseIndex: 0, store: store)
 
         // Fewer repetitions than the target would lower the open sets with suggestions.
         enter(vm, set: 0, weight: 82.5, reps: 5, log: true)
@@ -262,7 +262,7 @@ struct SuggestionSettingTests {
     @Test("turning suggestions off and on changes only open sets that were not edited")
     func switchesDuringWorkout() {
         let vm = startWorkout()
-        #expect(values(vm) == ["80.0 × 9", "80.0 × 11", "80.0 × 8"])
+        #expect(values(vm) == ["80.0 × 9", "75.0 × 11", "75.0 × 8"])
         enter(vm, set: 0, weight: 80, reps: 9, log: true)
         enter(vm, set: 2, weight: 70, reps: 8, log: false)
 
@@ -272,20 +272,83 @@ struct SuggestionSettingTests {
 
         store.setSuggestsWeights(true)
         vm.applySuggestionSetting(store: store)
-        #expect(values(vm) == ["80.0 × 9", "80.0 × 11", "70.0 × 8"])
+        #expect(values(vm) == ["80.0 × 9", "75.0 × 11", "70.0 × 8"])
     }
 
     @Test("turning suggestions off takes back a lowered weight")
     func takesBackReduction() {
-        let vm = startWorkout()
+        let vm = startWorkout(last: [8, 10].map(Self.eighty))
         enter(vm, set: 0, weight: 80, reps: 5, log: true)
         #expect(vm.exercises[0].sets[1].weight == 77.5)
 
         store.setSuggestsWeights(false)
         vm.applySuggestionSetting(store: store)
 
-        #expect(values(vm) == ["80.0 × 5", "75.0 × 10", "75.0 × 10"])
+        #expect(values(vm) == ["80.0 × 5", "80.0 × 10", "80.0 × 10"])
         #expect(vm.exercises[0].reductionWeight == nil)
+    }
+
+    private static func eighty(_ reps: Int) -> WorkoutSet {
+        WorkoutSet(type: .working, weight: 80, reps: reps)
+    }
+
+    @Test("a reduction lowers only sets that were not planned lighter")
+    func reductionKeepsLighterSets() {
+        let last = [
+            Self.eighty(8), Self.eighty(10), WorkoutSet(type: .working, weight: 75, reps: 9),
+        ]
+        let vm = startWorkout(last: last)
+
+        enter(vm, set: 0, weight: 80, reps: 5, log: true)
+
+        #expect(values(vm) == ["80.0 × 5", "77.5 × 11", "75.0 × 10"])
+        #expect(vm.exercises[0].reductionWeight == 77.5)
+    }
+
+    @Test("without a set to lower, no reduction is shown")
+    func noReductionOfLighterSets() {
+        let vm = startWorkout()
+
+        enter(vm, set: 0, weight: 80, reps: 5, log: true)
+
+        #expect(values(vm) == ["80.0 × 5", "75.0 × 11", "75.0 × 8"])
+        #expect(vm.exercises[0].reductionWeight == nil)
+    }
+
+    @Test(
+        "a set added after too few repetitions gets the reduced weight and the lower end of the range"
+    )
+    func addedSetAfterReduction() {
+        let vm = startWorkout(last: [8, 8, 8].map(Self.eighty))
+        enter(vm, set: 0, weight: 80, reps: 9, log: true)
+        enter(vm, set: 1, weight: 80, reps: 9, log: true)
+        enter(vm, set: 2, weight: 82.5, reps: 6, log: true)
+
+        vm.addWorkingSet(exerciseIndex: 0, store: store)
+        #expect(values(vm).last == "80.0 × 8")
+
+        enter(vm, set: 2, weight: 80, reps: 6, log: false)
+        #expect(values(vm).last == "77.5 × 8")
+    }
+
+    @Test("without suggestions an added set repeats the last one, also below the range")
+    func addedSetWithoutSuggestions() {
+        store.setSuggestsWeights(false)
+        let vm = startWorkout(last: [5, 5, 5].map(Self.eighty))
+
+        vm.addWorkingSet(exerciseIndex: 0, store: store)
+
+        #expect(values(vm).last == "80.0 × 5")
+    }
+
+    @Test("a weight reset does not raise a set that was planned lighter")
+    func resetKeepsLighterSets() {
+        let last = [Self.eighty(8), WorkoutSet(type: .working, weight: 70, reps: 8)]
+        let vm = startWorkout(last: last, sessions: 3)
+
+        vm.applyStagnationReset(exerciseIndex: 0, store: store)
+
+        #expect(values(vm) == ["72.5 × 9", "70.0 × 9", "70.0 × 8"])
     }
 
     @Test("another target keeps the values of the last session")

@@ -200,6 +200,36 @@ struct WeightConversionTests {
         #expect(reduced == pounds(55))
     }
 
+    @Test("weights per set can be loaded in pounds, in the next session and after a reduction")
+    func weightsPerSet() throws {
+        let range = RepRange(min: 8, max: 12)
+        let suggestion = ProgressionEngine.suggestNextSession(
+            variant: variant(),
+            repRange: range,
+            plannedSets: 2,
+            history: [sets(pounds(180), reps: [9]) + sets(pounds(165), reps: [9])],
+            unit: .lb
+        )
+        #expect(suggestion.targetWeights == [pounds(180), pounds(165)])
+
+        let remaining = ProgressionEngine.suggestRemainingSets(
+            variant: variant(),
+            repRange: range,
+            currentSessionSets: sets(pounds(180), reps: [6]),
+            plannedSets: [
+                SetTarget(weight: pounds(180), reps: 7),
+                SetTarget(weight: pounds(165), reps: 10),
+            ],
+            unit: .lb
+        )
+        #expect(
+            remaining == [
+                SetTarget(weight: pounds(175), reps: 8),
+                SetTarget(weight: pounds(165), reps: 10),
+            ]
+        )
+    }
+
     @Test("warm-up sets can be loaded in pounds")
     func warmUp() {
         let suggestion = ProgressionEngine.suggestWarmUpSet(

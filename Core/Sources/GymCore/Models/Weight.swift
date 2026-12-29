@@ -28,6 +28,15 @@ public enum WeightMath {
         abs(lhs - rhs) <= epsilon
     }
 
+    /// Whether `weight` is less **load** than `other` (for `.assisted`, more assistance).
+    public static func isLighterLoad(
+        _ weight: Double,
+        than other: Double,
+        kind: WeightKind
+    ) -> Bool {
+        kind == .assisted ? weight > other + epsilon : weight < other - epsilon
+    }
+
     /// Cleans tiny IEEE-754 representation noise (e.g. `57.50000000000001` -> `57.5`).
     public static func normalized(_ value: Double) -> Double {
         // Ten decimals keep the exact equivalent of weights in pounds.

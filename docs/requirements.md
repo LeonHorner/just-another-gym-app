@@ -360,16 +360,23 @@ history.
    to the nearest whole number and within the range. The target is the lower end of
    the range for planned sets that the last session did not have, for bodyweight
    exercises and for exercises with added weight or assistance.
-3. Otherwise → same working weight; target per set = last repetitions + 1,
-   at most the upper end of the range.
+3. Otherwise → same working weight; target per set = last repetitions + 1, within
+   the range. A later set that was lighter than the first keeps its own weight. Once
+   it reaches the upper end of the range, it moves up one step, at most to the working
+   weight, with a target as in rule 2. So it catches up, and rule 2 applies again.
+   Planned sets that the last session did not have use the weight of the set before
+   them and the lower end of the range. A later set that was heavier returns to the
+   working weight, unless rule 9 applies.
 4. Within a session: a set below the lower end of the range → suggest one step
-   less for the remaining sets. Correcting that set brings the former weight
-   back, and weights the user entered stay. The next session starts with the
-   previous working weight again.
+   less and at least the lower end of the range for the remaining sets, including
+   added ones. Sets that are planned lighter anyway keep their weight. Correcting that
+   set brings the former values back, and values the user entered stay. The next
+   session starts with the previous working weight again.
 5. Already the first working set below the lower end → the next session starts
-   one step lower.
+   one step lower, and heavier sets aim for the lower end of the range. Sets that were
+   not heavier than this new weight continue as in rule 3.
 6. Stagnation: three sessions of this history without progress (neither
-   more repetitions nor more weight) → the variant is flagged and a reset is
+   more repetitions nor more weight, in any set) → the variant is flagged and a reset is
    suggested. It applies only after confirmation.
    - Repetition reset, if all sets were close to the upper end of the range: same
      weight, two repetitions less per set than last time, or one less if the range
@@ -379,7 +386,8 @@ history.
    - Weight reset otherwise, for a fixed number of repetitions, and if the variant
      stagnates again at the same weight after a repetition reset: about 90 % of the
      working weight, rounded to the nearest step or available weight, but at least
-     one step lower. Without a lower weight only the stagnation is shown.
+     one step lower. Sets that are planned even lighter keep their weight. Without a
+     lower weight only the stagnation is shown.
 
    A repetition reset starts the count of three sessions again. The next session
    counts as one if no set has more repetitions than before and the total is lower
@@ -387,7 +395,8 @@ history.
 7. No history → no suggestion; the user enters the starting weight. Each
    logged working set then pre-fills its weight in the remaining open sets.
 8. Break: more than two weeks since the exercise was last done, in any variant and
-   on any day → the last session is repeated without an increase. Only rule 5 still
+   on any day → the last session is repeated without an increase, each set with its own
+   weight unless it was heavier than the first. Only rule 5 still
    lowers the weight, and rule 6 does not apply. If other exercises have not trained
    its primary muscles for more than three weeks either, a weight about 10 % lower
    is suggested, after more than six weeks about 20 %, rounded like a reset. It

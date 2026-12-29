@@ -423,6 +423,7 @@ public enum StatisticsEngine {
         guard
             let stagnation = ProgressionEngine.detectStagnation(
                 in: loadableHistory,
+                kind: variant.weightKind,
                 repRange: planned?.repRange
             )
         else { return nil }
