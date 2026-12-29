@@ -1735,3 +1735,64 @@ struct ExerciseReorderLayoutTests {
         #expect(left == [0, 0, 108, 0])
     }
 }
+
+@Suite("ExerciseStripAutoScroll")
+struct ExerciseStripAutoScrollTests {
+    /// The zones at the edges of a strip of width 400 end at 56 and begin at 344.
+    private func velocity(_ fingerX: Double, reduceMotion: Bool = false) -> CGFloat {
+        ExerciseStripAutoScroll.velocity(fingerX: fingerX, width: 400, reduceMotion: reduceMotion)
+    }
+
+    @Test("the strip rests while the finger is away from the edges", arguments: [56, 200, 344])
+    func restsInTheCenter(fingerX: Double) {
+        #expect(velocity(fingerX) == 0)
+        #expect(velocity(fingerX, reduceMotion: true) == 0)
+    }
+
+    @Test("the strip starts gently and gets faster towards the edge")
+    func speedsUpTowardsTheEdge() {
+        #expect(velocity(345) > 0)
+        #expect(velocity(345) < 41)
+        #expect(velocity(372) == 130)
+        #expect(velocity(400) == 400)
+        #expect(velocity(28) == -130)
+        #expect(velocity(0) == -400)
+    }
+
+    @Test("a finger beyond the edge does not scroll faster than one at the edge")
+    func limitsTheSpeed() {
+        #expect(velocity(460) == 400)
+        #expect(velocity(-60) == -400)
+    }
+
+    @Test("with reduced motion the speed is the same everywhere in the zone")
+    func constantWithReducedMotion() {
+        #expect(velocity(345, reduceMotion: true) == 120)
+        #expect(velocity(400, reduceMotion: true) == 120)
+        #expect(velocity(0, reduceMotion: true) == -120)
+    }
+
+    @Test("a strip that was not measured yet does not scroll")
+    func restsWithoutWidth() {
+        #expect(ExerciseStripAutoScroll.velocity(fingerX: 0, width: 0, reduceMotion: false) == 0)
+    }
+
+    @Test(
+        "scrolling ends at the start and at the end of the strip",
+        arguments: [
+            (offset: 100.0, velocity: 200.0, maxOffset: 300.0, result: 200.0),
+            (offset: 250.0, velocity: 200.0, maxOffset: 300.0, result: 300.0),
+            (offset: 300.0, velocity: 200.0, maxOffset: 300.0, result: 300.0),
+            (offset: 50.0, velocity: -200.0, maxOffset: 300.0, result: 0.0),
+            // All pills fit on the screen.
+            (offset: 0.0, velocity: 200.0, maxOffset: -80.0, result: 0.0),
+        ]
+    )
+    func endsAtTheLimits(offset: Double, velocity: Double, maxOffset: Double, result: CGFloat) {
+        let scroll = ExerciseStripScroll(offset: offset, maxOffset: maxOffset, width: 400)
+
+        #expect(
+            ExerciseStripAutoScroll.offset(after: 0.5, velocity: velocity, in: scroll) == result
+        )
+    }
+}
