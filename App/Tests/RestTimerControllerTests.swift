@@ -8,6 +8,7 @@ import Testing
 actor FakeNotificationScheduler: RestNotificationScheduling {
     var requestedCount = 0
     var scheduledEvents: [(id: String, name: String, seconds: TimeInterval)] = []
+    var scheduledSounds: [RestNotificationSound] = []
     var cancelledIds: [String] = []
 
     func requestAuthorizationIfNeeded() async -> Bool {
@@ -15,10 +16,17 @@ actor FakeNotificationScheduler: RestNotificationScheduling {
         return true
     }
 
-    func scheduleRestFinished(id: String, exerciseName: String, fireIn seconds: TimeInterval) async
-    {
+    func scheduleRestFinished(
+        id: String,
+        exerciseName: String,
+        fireIn seconds: TimeInterval,
+        sound: RestNotificationSound
+    ) async {
         scheduledEvents.append((id, exerciseName, seconds))
+        scheduledSounds.append(sound)
     }
+
+    func obstacle(hasExplained: Bool) async -> RestNotificationObstacle? { nil }
 
     func cancelRestNotification(id: String) async {
         cancelledIds.append(id)

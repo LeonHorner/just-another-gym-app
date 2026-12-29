@@ -16,6 +16,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import at.leonhorner.justanothergymapp.MainActivity
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.data.RestNotificationSound
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 
 /**
@@ -106,8 +107,9 @@ class WorkoutNotificationService : Service() {
                     startForeground(NOTIFICATION_ID, notification)
                 }
                 if (!presentation.keepsFinishedAlert) cancelFinishedAlert()
-                if (intent.getBooleanExtra(EXTRA_PLAY_FINISHED_ALERT, false)) {
+                intent.getStringExtra(EXTRA_FINISHED_ALERT)?.let { sound ->
                     postFinishedAlert(
+                        sound = RestNotificationSound.fromRaw(sound),
                         title = intent.getStringExtra(EXTRA_EXERCISE_NAME).orEmpty(),
                         target = intent.getStringExtra(EXTRA_TARGET_SUMMARY).orEmpty(),
                     )
@@ -272,13 +274,13 @@ class WorkoutNotificationService : Service() {
         }
     }
 
-    private fun postFinishedAlert(title: String, target: String) {
+    private fun postFinishedAlert(sound: RestNotificationSound, title: String, target: String) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         // The next set can belong to another exercise, so its weight alone would be misleading.
         val next = listOf(title, target).filter { it.isNotBlank() }.joinToString(" · ")
         val text = localized.getString(R.string.notif_rest_finished_body, next)
         val alert =
-            NotificationCompat.Builder(this, CHANNEL_ALERT_ID)
+            NotificationCompat.Builder(this, sound.channelId)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(localized.getString(R.string.workout_rest_finished))
                 .setContentText(text)
@@ -287,6 +289,13 @@ class WorkoutNotificationService : Service() {
                 .build()
         manager.notify(ALERT_NOTIFICATION_ID, alert)
     }
+
+    private val RestNotificationSound.channelId
+        get() =
+            when (this) {
+                RestNotificationSound.STANDARD -> CHANNEL_ALERT_ID
+                RestNotificationSound.SILENT -> CHANNEL_SILENT_ALERT_ID
+            }
 
     private fun cancelFinishedAlert() {
         NotificationManagerCompat.from(this).cancel(ALERT_NOTIFICATION_ID)
@@ -331,12 +340,27 @@ class WorkoutNotificationService : Service() {
                 )
             manager.createNotificationChannel(alert)
         }
+        // Android fixes the sound of a channel when it is created, so each choice has its own.
+        if (manager.getNotificationChannel(CHANNEL_SILENT_ALERT_ID) == null) {
+            val silentAlert =
+                NotificationChannel(
+                        CHANNEL_SILENT_ALERT_ID,
+                        localized.getString(R.string.notif_channel_alert_silent),
+                        NotificationManager.IMPORTANCE_HIGH,
+                    )
+                    .apply {
+                        setSound(null, null)
+                        enableVibration(false)
+                    }
+            manager.createNotificationChannel(silentAlert)
+        }
     }
 
     companion object {
         private const val CHANNEL_ONGOING_ID = "workout_live"
         private const val LEGACY_CHANNEL_ONGOING_ID = "workout_ongoing"
         private const val CHANNEL_ALERT_ID = "rest_finished"
+        private const val CHANNEL_SILENT_ALERT_ID = "rest_finished_silent"
         private const val NOTIFICATION_ID = 1001
         private const val ALERT_NOTIFICATION_ID = 1002
 
@@ -366,13 +390,14 @@ class WorkoutNotificationService : Service() {
         const val EXTRA_TOTAL_SETS = "totalSets"
         const val EXTRA_CAN_CHECK_OFF = "canCheckOff"
         const val EXTRA_END_TIME_MILLIS = "endTimeMillis"
-        const val EXTRA_PLAY_FINISHED_ALERT = "playFinishedAlert"
+        const val EXTRA_FINISHED_ALERT = "finishedAlert"
 
+        /** Posts an alert with the sound [finishedAlert] in addition, unless it is null. */
         fun update(
             context: Context,
             snapshot: WorkoutNotificationSnapshot,
             timerState: RestTimerState,
-            playFinishedAlert: Boolean = false,
+            finishedAlert: RestNotificationSound? = null,
         ) {
             val phase =
                 when {
@@ -394,7 +419,7 @@ class WorkoutNotificationService : Service() {
                     putExtra(EXTRA_TOTAL_SETS, snapshot.totalSets)
                     putExtra(EXTRA_CAN_CHECK_OFF, snapshot.canCheckOff)
                     putExtra(EXTRA_END_TIME_MILLIS, endMillis)
-                    putExtra(EXTRA_PLAY_FINISHED_ALERT, playFinishedAlert)
+                    putExtra(EXTRA_FINISHED_ALERT, finishedAlert?.rawValue)
                 }
             runCatching { context.startForegroundService(intent) }
         }

@@ -250,6 +250,12 @@ fun SettingsScreen(
                         )
                     }
                     SettingsDivider()
+                    RestNotificationRows(
+                        settings = prefState.restNotification,
+                        hasExplained = state.hasRequestedNotificationPermission,
+                        onChange = preferences::setRestNotification,
+                    )
+                    SettingsDivider()
                     SettingsSwitchRow(
                         icon = Icons.Filled.MonitorWeight,
                         label = stringResource(R.string.body_weight_setting),
@@ -588,7 +594,8 @@ fun SettingsScreen(
     }
 }
 
-@Composable private fun SettingsDivider() = GymSectionDivider(inset = 64.dp, verticalPadding = 0.dp)
+@Composable
+internal fun SettingsDivider() = GymSectionDivider(inset = 64.dp, verticalPadding = 0.dp)
 
 /** A backup that was read and waits for the confirmation of the user. */
 private class PendingBackupImport(val preview: BackupMergePreview, val media: UnpackedMediaBackup?)
@@ -623,7 +630,7 @@ private suspend fun readBackup(context: Context, store: GymStore, uri: Uri): Pen
 }
 
 @Composable
-private fun SettingsSwitchRow(
+internal fun SettingsSwitchRow(
     icon: ImageVector,
     label: String,
     hint: String,

@@ -527,6 +527,12 @@ them:
   immediately to all texts, dates and numbers, to a running Live Activity and to
   a pending rest notification; a running workout continues unchanged. System
   follows the language chosen for the app in the iPhone settings.
+- The notification at the end of a rest can be turned off, and its sound can be
+  the default one or silent (on with the default sound at first). A change
+  applies to a running rest. The rest timer, the Live Activity, the Android
+  workout notification and the feedback in the open app do not depend on it. If
+  the system does not allow notifications, the settings say so and lead to the
+  system settings.
 - Settings show the installed version with its build number, including the beta
   suffix, for example `1.0.0-beta.2 (318)`.
 

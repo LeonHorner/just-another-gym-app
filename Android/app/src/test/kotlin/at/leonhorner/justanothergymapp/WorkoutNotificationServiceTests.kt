@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
+import at.leonhorner.justanothergymapp.data.RestNotificationSound
 import at.leonhorner.justanothergymapp.training.RestTimerContext
 import at.leonhorner.justanothergymapp.training.RestTimerState
 import at.leonhorner.justanothergymapp.training.WorkoutNotificationBridge
@@ -12,6 +13,9 @@ import at.leonhorner.justanothergymapp.training.WorkoutNotificationSnapshot
 import java.time.Instant
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -83,13 +87,40 @@ class WorkoutNotificationServiceTests {
 
     @Test
     fun theAlertAtTheEndOfARestNamesTheNextExercise() {
-        val application = RuntimeEnvironment.getApplication()
-        WorkoutNotificationService.update(application, snapshot, finished, playFinishedAlert = true)
-        startService(shadowOf(application).nextStartedService)
-
-        val manager = application.getSystemService(NotificationManager::class.java)
-        val alert = shadowOf(manager).allNotifications.single { it.channelId == "rest_finished" }
+        val alert = finishedAlerts(RestNotificationSound.STANDARD).single()
         assertEquals("Als Nächstes: Bankdrücken · Langhantel · 82,5 kg × 8", alert.text)
+    }
+
+    @Test
+    fun onlyTheSilentAlertHasNoSoundAndNoVibration() {
+        val standard = channel(finishedAlerts(RestNotificationSound.STANDARD).single())
+        assertNotNull(standard.sound)
+
+        val silent = channel(finishedAlerts(RestNotificationSound.SILENT).single())
+        assertNull(silent.sound)
+        assertFalse(silent.shouldVibrate())
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, silent.importance)
+    }
+
+    @Test
+    fun withoutAnAlertOnlyTheWorkoutNotificationShowsTheEndOfTheRest() {
+        assertEquals(emptyList<Notification>(), finishedAlerts(null))
+    }
+
+    private val notificationManager
+        get() =
+            RuntimeEnvironment.getApplication().getSystemService(NotificationManager::class.java)
+
+    private fun channel(notification: Notification) =
+        notificationManager.getNotificationChannel(notification.channelId)
+
+    private fun finishedAlerts(sound: RestNotificationSound?): List<Notification> {
+        val application = RuntimeEnvironment.getApplication()
+        WorkoutNotificationService.update(application, snapshot, finished, finishedAlert = sound)
+        startService(shadowOf(application).nextStartedService)
+        return shadowOf(notificationManager).allNotifications.filter {
+            it.channelId.startsWith("rest_finished")
+        }
     }
 
     @Test

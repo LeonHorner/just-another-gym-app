@@ -19,8 +19,16 @@ enum RestTimerState: Codable, Equatable, Sendable {
 /// Protocol abstracting local notifications so tests can inject a deterministic double.
 protocol RestNotificationScheduling: Sendable {
     func requestAuthorizationIfNeeded() async -> Bool
-    func scheduleRestFinished(id: String, exerciseName: String, fireIn seconds: TimeInterval) async
+    func scheduleRestFinished(
+        id: String,
+        exerciseName: String,
+        fireIn seconds: TimeInterval,
+        sound: RestNotificationSound
+    ) async
     func cancelRestNotification(id: String) async
+    /// Why iOS would not show the notification, or `nil`. Before the app has explained the
+    /// notification at the first rest, a missing answer is not an obstacle.
+    func obstacle(hasExplained: Bool) async -> RestNotificationObstacle?
 }
 
 /// Production `UNUserNotificationCenter` scheduler.
@@ -38,30 +46,62 @@ struct LiveRestNotificationScheduler: RestNotificationScheduling {
         }
     }
 
-    func scheduleRestFinished(id: String, exerciseName: String, fireIn seconds: TimeInterval) async
-    {
+    func scheduleRestFinished(
+        id: String,
+        exerciseName: String,
+        fireIn seconds: TimeInterval,
+        sound: RestNotificationSound
+    ) async {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [id])
         guard seconds > 0 else { return }
 
+        let request = UNNotificationRequest(
+            identifier: id,
+            content: Self.content(exerciseName: exerciseName, sound: sound),
+            trigger: UNTimeIntervalNotificationTrigger(
+                timeInterval: max(1, seconds),
+                repeats: false
+            )
+        )
+        try? await center.add(request)
+    }
+
+    static func content(
+        exerciseName: String,
+        sound: RestNotificationSound
+    ) -> UNNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = String(appLocalized: "Rest finished")
         content.body =
             exerciseName.isEmpty
             ? String(appLocalized: "Time for your next set.")
             : String(appLocalized: "Next up: \(exerciseName)")
-        content.sound = .default
-
-        let trigger = UNTimeIntervalNotificationTrigger(
-            timeInterval: max(1, seconds),
-            repeats: false
-        )
-        let request = UNNotificationRequest(identifier: id, content: content, trigger: trigger)
-        try? await center.add(request)
+        switch sound {
+        case .standard: content.sound = .default
+        case .silent: content.sound = nil
+        }
+        return content
     }
 
     func cancelRestNotification(id: String) async {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
+    }
+
+    func obstacle(hasExplained: Bool) async -> RestNotificationObstacle? {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        return Self.obstacle(status: settings.authorizationStatus, hasExplained: hasExplained)
+    }
+
+    static func obstacle(
+        status: UNAuthorizationStatus,
+        hasExplained: Bool
+    ) -> RestNotificationObstacle? {
+        switch status {
+        case .denied: return .denied
+        case .notDetermined: return hasExplained ? .notAsked : nil
+        default: return nil
+        }
     }
 }
 
@@ -81,6 +121,7 @@ final class RestTimerController {
     private var tickTask: Task<Void, Never>?
     private var activeSessionId: UUID?
 
+    private(set) var notificationSettings: RestNotificationSettings
     private(set) var state: RestTimerState = .idle
     private(set) var remainingSeconds: Int = 0
     private(set) var lastWorkoutSnapshot: LiveActivityWorkoutSnapshot?
@@ -94,8 +135,10 @@ final class RestTimerController {
         now: @escaping @Sendable () -> Date = { Date() },
         scheduler: any RestNotificationScheduling = LiveRestNotificationScheduler(),
         liveActivityHost: any WorkoutLiveActivityHosting = SystemWorkoutLiveActivityHost(),
-        localization: AppLocalization = .shared
+        localization: AppLocalization = .shared,
+        notificationSettings: RestNotificationSettings = .stored()
     ) {
+        self.notificationSettings = notificationSettings
         self.now = now
         self.scheduler = scheduler
         self.liveActivity = WorkoutLiveActivityManager(host: liveActivityHost)
@@ -130,12 +173,26 @@ final class RestTimerController {
                 remainingSeconds = max(0, Int(ceil(remaining)))
                 startTickLoop()
                 Task {
-                    await scheduler.scheduleRestFinished(
-                        id: Self.notificationID,
-                        exerciseName: context.exerciseName,
-                        fireIn: remaining
-                    )
+                    await scheduleNotification(exerciseName: context.exerciseName, fireIn: remaining)
                 }
+            }
+        }
+    }
+
+    /// Applies a changed setting to the notification of a running rest. The rest itself is unchanged.
+    func applyNotificationSettings(_ settings: RestNotificationSettings) {
+        guard settings != notificationSettings else { return }
+        notificationSettings = settings
+        guard settings.isOn else {
+            Task {
+                await scheduler.cancelRestNotification(id: Self.notificationID)
+            }
+            return
+        }
+        if case .running(let context, let endDate, _) = state {
+            let remaining = endDate.timeIntervalSince(now())
+            Task {
+                await scheduleNotification(exerciseName: context.exerciseName, fireIn: remaining)
             }
         }
     }
@@ -160,11 +217,7 @@ final class RestTimerController {
         state = .running(context: context, endDate: endDate, totalSeconds: totalSeconds)
         let remaining = endDate.timeIntervalSince(now())
         Task {
-            await scheduler.scheduleRestFinished(
-                id: Self.notificationID,
-                exerciseName: snapshot.exerciseName,
-                fireIn: remaining
-            )
+            await scheduleNotification(exerciseName: snapshot.exerciseName, fireIn: remaining)
         }
     }
 
@@ -187,11 +240,7 @@ final class RestTimerController {
             let exerciseName = context.exerciseName
             let remaining = endDate.timeIntervalSince(now())
             Task {
-                await scheduler.scheduleRestFinished(
-                    id: Self.notificationID,
-                    exerciseName: exerciseName,
-                    fireIn: remaining
-                )
+                await scheduleNotification(exerciseName: exerciseName, fireIn: remaining)
             }
         }
         syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot)
@@ -216,7 +265,8 @@ final class RestTimerController {
             targetSummary: event.targetSummary
         )
 
-        if !hasRequestedPermission {
+        // Without the notification there is nothing to ask for.
+        if !hasRequestedPermission && notificationSettings.isOn {
             pendingStartEvent = (sessionId, context, duration)
             showNotificationExplanation = true
             onMarkPermissionRequested()
@@ -243,11 +293,7 @@ final class RestTimerController {
             let granted = await scheduler.requestAuthorizationIfNeeded()
             if granted, case .running(let context, let endDate, _) = state {
                 let remaining = endDate.timeIntervalSince(now())
-                await scheduler.scheduleRestFinished(
-                    id: Self.notificationID,
-                    exerciseName: context.exerciseName,
-                    fireIn: remaining
-                )
+                await scheduleNotification(exerciseName: context.exerciseName, fireIn: remaining)
             }
             pendingStartEvent = nil
         }
@@ -278,11 +324,7 @@ final class RestTimerController {
             if requestPermission {
                 _ = await scheduler.requestAuthorizationIfNeeded()
             }
-            await scheduler.scheduleRestFinished(
-                id: Self.notificationID,
-                exerciseName: context.exerciseName,
-                fireIn: TimeInterval(clamped)
-            )
+            await scheduleNotification(exerciseName: context.exerciseName, fireIn: TimeInterval(clamped))
         }
 
         startTickLoop()
@@ -316,11 +358,7 @@ final class RestTimerController {
                 )
                 liveActivity.upsert(sessionId: sessionId, state: contentState)
                 Task {
-                    await scheduler.scheduleRestFinished(
-                        id: Self.notificationID,
-                        exerciseName: context.exerciseName,
-                        fireIn: remaining
-                    )
+                    await scheduleNotification(exerciseName: context.exerciseName, fireIn: remaining)
                 }
             }
         }
@@ -375,6 +413,16 @@ final class RestTimerController {
     /// Suspends until all queued Live Activity operations are done.
     func waitForLiveActivity() async {
         await liveActivity.waitUntilIdle()
+    }
+
+    private func scheduleNotification(exerciseName: String, fireIn seconds: TimeInterval) async {
+        guard notificationSettings.isOn else { return }
+        await scheduler.scheduleRestFinished(
+            id: Self.notificationID,
+            exerciseName: exerciseName,
+            fireIn: seconds,
+            sound: notificationSettings.sound
+        )
     }
 
     private func transitionToFinished(context: RestTimerContext, endDate: Date) {

@@ -450,3 +450,8 @@ Dated entries; newest last. Each states the decision and its rationale.
   `alwaysAllowed` is the documented default, but on a locked iPhone the buttons asked for
   Face ID. The build marks in the metadata of an intent whether its policy is
   explicit, so all intents of the Live Activity set it. They only change the running workout.
+- **2026-12-29 — The rest notification has two sounds: default and silent.** Both come
+  from the system, so no audio files with their own license are needed, and the sound
+  never interrupts music. Android fixes the sound of a notification channel when it is
+  created, so the silent alert has a channel of its own. The choice is a setting of the
+  app outside of the SwiftData schema and the export, because it belongs to the device.
