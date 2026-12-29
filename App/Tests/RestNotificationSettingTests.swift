@@ -33,7 +33,10 @@ struct RestNotificationSettingTests {
         for _ in 0..<100 { await Task.yield() }
     }
 
-    @Test("a rest schedules its notification with the chosen sound", arguments: RestNotificationSound.allCases)
+    @Test(
+        "a rest schedules its notification with the chosen sound",
+        arguments: RestNotificationSound.allCases
+    )
     func schedulesWithSound(sound: RestNotificationSound) async {
         let controller = makeController(RestNotificationSettings(sound: sound))
         controller.startTimer(sessionId: UUID(), context: context, seconds: 90)
@@ -74,7 +77,9 @@ struct RestNotificationSettingTests {
         controller.endWorkoutLiveActivity()
     }
 
-    @Test("turning it off cancels the pending notification, turning it on schedules the rest that is left")
+    @Test(
+        "turning it off cancels the pending notification, turning it on schedules the rest that is left"
+    )
     func changesDuringRest() async {
         let controller = makeController(RestNotificationSettings())
         controller.startTimer(sessionId: UUID(), context: context, seconds: 90)
@@ -99,7 +104,10 @@ struct RestNotificationSettingTests {
         #expect(await scheduler.scheduledEvents.isEmpty)
     }
 
-    @Test("the permission is explained only while the notification is on", arguments: [true, false])
+    @Test(
+        "the permission is explained only while the notification is on",
+        arguments: [true, false]
+    )
     func explanation(isOn: Bool) {
         let controller = makeController(RestNotificationSettings(isOn: isOn))
         var isMarked = false

@@ -173,7 +173,10 @@ final class RestTimerController {
                 remainingSeconds = max(0, Int(ceil(remaining)))
                 startTickLoop()
                 Task {
-                    await scheduleNotification(exerciseName: context.exerciseName, fireIn: remaining)
+                    await scheduleNotification(
+                        exerciseName: context.exerciseName,
+                        fireIn: remaining
+                    )
                 }
             }
         }
@@ -324,7 +327,10 @@ final class RestTimerController {
             if requestPermission {
                 _ = await scheduler.requestAuthorizationIfNeeded()
             }
-            await scheduleNotification(exerciseName: context.exerciseName, fireIn: TimeInterval(clamped))
+            await scheduleNotification(
+                exerciseName: context.exerciseName,
+                fireIn: TimeInterval(clamped)
+            )
         }
 
         startTickLoop()
@@ -358,7 +364,10 @@ final class RestTimerController {
                 )
                 liveActivity.upsert(sessionId: sessionId, state: contentState)
                 Task {
-                    await scheduleNotification(exerciseName: context.exerciseName, fireIn: remaining)
+                    await scheduleNotification(
+                        exerciseName: context.exerciseName,
+                        fireIn: remaining
+                    )
                 }
             }
         }
