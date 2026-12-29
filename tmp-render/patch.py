@@ -24,7 +24,11 @@ sub(R,'''    private func persistActiveDraft() {
             restTimer.restorePersistedState(.finished(context: context), sessionId: vm.sessionId)
         }
         activeWorkout = vm
-        showWorkoutCover = mode == "table"
+        let minimizes = ProcessInfo.processInfo.environment["TMP_MIN"] == "1"
+        showWorkoutCover = mode == "table" || minimizes
+        if minimizes && mode != "table" {
+            Task { try? await Task.sleep(for: .seconds(2)); showWorkoutCover = false }
+        }
     }
 
     private func persistActiveDraft() {

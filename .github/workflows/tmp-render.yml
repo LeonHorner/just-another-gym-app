@@ -60,8 +60,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
             build-for-testing
-      - name: Shoot
-        run: bash tmp-render/shoot.sh tmp-render/${{ matrix.state }}.txt
       - name: Run App unit tests on the iOS Simulator
         run: |
           xcodebuild \
@@ -72,3 +70,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
             -only-testing:JustAnotherGymAppTests/LargeTextTests test-without-building
+      - name: Shoot
+        if: always()
+        run: bash tmp-render/shoot.sh tmp-render/${{ matrix.state }}.txt
