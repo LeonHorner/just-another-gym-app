@@ -17,7 +17,8 @@ jobs:
           persist-credentials: false
       - run: brew install xcodegen
       - if: matrix.policy == 'default'
-        run: sed -i '' '/authenticationPolicy: IntentAuthenticationPolicy/d' App/SharedLiveActivity/RestTimerIntents.swift
+        run: |
+          sed -i '' '/authenticationPolicy: IntentAuthenticationPolicy/d' App/SharedLiveActivity/RestTimerIntents.swift
       - run: xcodegen generate --spec App/project.yml
       - run: |
           xcodebuild -project App/JustAnotherGymApp.xcodeproj -scheme JustAnotherGymApp \
@@ -25,12 +26,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build | tail -5
       - run: |
           find build/DerivedData/Build/Products -name '*.actionsdata' | while read -r f; do
-            echo "FILE $f"; python3 -c '
-          import json, sys
-          d = json.load(open(sys.argv[1]))
-          for name, action in d["actions"].items():
-              print("ACTION", name, json.dumps({k: v for k, v in action.items() if k not in ("parameters", "title", "descriptionMetadata")}))
-          ' "$f"
+            echo "FILE $f"; python3 .github/tmp-meta.py "$f"
           done
       - run: |
           grep -n -B8 -A12 -i "authenticationPolicy" "$(xcrun --sdk iphoneos --show-sdk-path)"/System/Library/Frameworks/AppIntents.framework/Modules/AppIntents.swiftmodule/arm64e-apple-ios.swiftinterface | head -300
