@@ -145,8 +145,7 @@ final class RestTimerController {
         activeSessionId = sessionId
         lastWorkoutSnapshot = snapshot
         let payload = makeContentState(for: snapshot)
-        let staleDate = payload.phase == .resting ? payload.endDate.addingTimeInterval(60) : nil
-        liveActivity.upsert(sessionId: sessionId, state: payload, staleDate: staleDate)
+        liveActivity.upsert(sessionId: sessionId, state: payload)
     }
 
     /// Names the exercise that is next in the pending notification after it changed during the rest, for example
@@ -274,11 +273,7 @@ final class RestTimerController {
         onStateChanged?(state)
 
         let contentState = makeContentState(for: lastWorkoutSnapshot, fallbackContext: context)
-        liveActivity.upsert(
-            sessionId: sessionId,
-            state: contentState,
-            staleDate: endDate.addingTimeInterval(60)
-        )
+        liveActivity.upsert(sessionId: sessionId, state: contentState)
         Task {
             if requestPermission {
                 _ = await scheduler.requestAuthorizationIfNeeded()
@@ -301,6 +296,9 @@ final class RestTimerController {
         case .finished(let context):
             guard delta > 0 else { return }
             startTimer(sessionId: sessionId, context: context, seconds: delta)
+        case .running(let context, let endDate, _) where delta > 0 && endDate <= now():
+            // The rest ended while the app was suspended, and the Live Activity already shows it as finished.
+            startTimer(sessionId: sessionId, context: context, seconds: delta)
         case .running(let context, let endDate, let totalSeconds):
             let newEnd = endDate.addingTimeInterval(TimeInterval(delta))
             let remaining = newEnd.timeIntervalSince(now())
@@ -316,11 +314,7 @@ final class RestTimerController {
                     for: lastWorkoutSnapshot,
                     fallbackContext: context
                 )
-                liveActivity.upsert(
-                    sessionId: sessionId,
-                    state: contentState,
-                    staleDate: newEnd.addingTimeInterval(60)
-                )
+                liveActivity.upsert(sessionId: sessionId, state: contentState)
                 Task {
                     await scheduler.scheduleRestFinished(
                         id: Self.notificationID,
@@ -354,11 +348,7 @@ final class RestTimerController {
         onStateChanged?(state)
 
         if let sessionId = activeSessionId, let snapshot = lastWorkoutSnapshot {
-            liveActivity.upsert(
-                sessionId: sessionId,
-                state: makeContentState(for: snapshot),
-                staleDate: nil
-            )
+            liveActivity.upsert(sessionId: sessionId, state: makeContentState(for: snapshot))
         } else {
             liveActivity.endAll()
         }
@@ -403,7 +393,7 @@ final class RestTimerController {
                 fallbackContext: context,
                 overrideEndDate: now()
             )
-            liveActivity.upsert(sessionId: sessionId, state: contentState, staleDate: nil)
+            liveActivity.upsert(sessionId: sessionId, state: contentState)
         } else {
             liveActivity.endAll()
         }

@@ -438,3 +438,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   rule 9, and the spec cases name them. Every option has a default, so callers and cases
   without one keep their behavior. They are settings of the app outside of the SwiftData
   schema and the export.
+- **2026-12-29 — The end of a rest is the stale date of the Live Activity.** iOS suspends
+  the app during a rest, so it cannot update the Live Activity at `0:00`, and a push
+  would need a server. The system redraws a Live Activity on its own only when its
+  content becomes stale. The stale date is therefore the end of the rest, and the
+  extension shows a stale rest as finished. The system decides when it redraws, so a
+  delay is possible. The notification still marks the exact end.
