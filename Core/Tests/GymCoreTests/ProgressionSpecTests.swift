@@ -34,11 +34,20 @@ private struct ProgressionCasesDocument: Decodable {
         let sets: [WorkoutSet]
     }
 
+    struct TargetSpec: Decodable {
+        let weight: Double
+        let reps: Int
+
+        var target: SetTarget { SetTarget(weight: weight, reps: reps) }
+    }
+
     struct ExpectedSpec: Decodable {
         let action: ProgressionAction?
         let workingWeight: Double?
         let targetReps: [Int]?
+        let targetWeights: [Double]?
         let nextSetWeight: Double?
+        let remainingSets: [TargetSpec]?
         let stagnation: Bool?
         let resetWeight: Double?
         let resetReps: [Int]?
@@ -55,6 +64,7 @@ private struct ProgressionCasesDocument: Decodable {
         let options: OptionsSpec?
         let history: [SessionSpec]
         let currentSession: SessionSpec?
+        let remainingSets: [TargetSpec]?
         let expected: ExpectedSpec
     }
 
@@ -98,6 +108,18 @@ struct ProgressionSpecTests {
                         && WeightMath.areEqual(actualNextWeight!, expectedNextWeight),
                     "Case '\(testCase.id)' failed: expected nextSetWeight \(expectedNextWeight), got \(String(describing: actualNextWeight))"
                 )
+                if let remainingSets = testCase.remainingSets {
+                    let actual = ProgressionEngine.suggestRemainingSets(
+                        variant: variant,
+                        repRange: repRange,
+                        currentSessionSets: currentSession.sets,
+                        plannedSets: remainingSets.map(\.target)
+                    )
+                    #expect(
+                        actual == testCase.expected.remainingSets?.map(\.target),
+                        "Case '\(testCase.id)' failed: got remainingSets \(String(describing: actual))"
+                    )
+                }
                 continue
             }
 
@@ -127,6 +149,11 @@ struct ProgressionSpecTests {
                     "Case '\(testCase.id)' failed: expected workingWeight \(expectedWeight), got \(String(describing: suggestion.workingWeight))"
                 )
             }
+            // Without target weights in the case, every set uses the working weight.
+            #expect(
+                suggestion.targetWeights == testCase.expected.targetWeights,
+                "Case '\(testCase.id)' failed: expected targetWeights \(String(describing: testCase.expected.targetWeights)), got \(String(describing: suggestion.targetWeights))"
+            )
             if let expectedReps = testCase.expected.targetReps {
                 #expect(
                     suggestion.targetReps == expectedReps,

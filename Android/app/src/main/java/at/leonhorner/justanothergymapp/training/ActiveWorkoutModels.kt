@@ -9,6 +9,7 @@ import at.leonhorner.justanothergymapp.core.model.SupersetMember
 import at.leonhorner.justanothergymapp.core.model.UuidSerializer
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.progression.ProgressionRationale
+import at.leonhorner.justanothergymapp.core.progression.SetTarget
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -19,6 +20,9 @@ import kotlinx.serialization.UseSerializers
 data class WeightBeforeReduction(
     val weight: Double?,
     val suggestedWeight: Double?,
+    /** Missing in drafts of older app versions, like [suggestedReps]. */
+    val reps: Int? = null,
+    val suggestedReps: Int? = null,
 )
 
 @Serializable
@@ -43,7 +47,45 @@ data class ActiveSetRow(
     val isCompleted: Boolean = false,
     /** True for a warm-up set of the plan, which follows a changed exercise. */
     val isPlannedWarmUp: Boolean = false,
-)
+) {
+    private val hasOwnWeight: Boolean
+        get() = weight != null && weight != suggestedWeight && weight != prefilledWeight
+
+    private val hasOwnReps: Boolean
+        get() = reps != null && reps != suggestedReps
+
+    /**
+     * Takes over a lowered [target] and remembers the planned values. Values the user entered stay.
+     * They are not remembered, because an entry of the lowered value later replaces them.
+     */
+    fun reducedTo(target: SetTarget): ActiveSetRow =
+        copy(
+            weight = if (hasOwnWeight) weight else target.weight,
+            reps = if (hasOwnReps) reps else target.reps,
+            suggestedWeight = target.weight,
+            suggestedReps = target.reps,
+            beforeReduction =
+                WeightBeforeReduction(
+                    weight = if (hasOwnWeight) suggestedWeight else weight,
+                    suggestedWeight = suggestedWeight,
+                    reps = if (hasOwnReps) suggestedReps else reps,
+                    suggestedReps = suggestedReps,
+                ),
+        )
+
+    /** Brings back the values from before the reduction, except for values the user entered. */
+    fun withoutReduction(): ActiveSetRow {
+        val former = beforeReduction ?: return this
+        val restoresReps = former.suggestedReps != null
+        return copy(
+            weight = if (hasOwnWeight) weight else former.weight,
+            suggestedWeight = former.suggestedWeight,
+            reps = if (hasOwnReps || !restoresReps) reps else former.reps,
+            suggestedReps = former.suggestedReps ?: suggestedReps,
+            beforeReduction = null,
+        )
+    }
+}
 
 @Serializable
 data class ActiveExerciseItem(

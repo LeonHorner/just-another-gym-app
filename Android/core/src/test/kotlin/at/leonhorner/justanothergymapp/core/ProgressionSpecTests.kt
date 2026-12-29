@@ -8,6 +8,7 @@ import at.leonhorner.justanothergymapp.core.model.WorkoutSet
 import at.leonhorner.justanothergymapp.core.progression.ProgressionAction
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
 import at.leonhorner.justanothergymapp.core.progression.ProgressionOptions
+import at.leonhorner.justanothergymapp.core.progression.SetTarget
 import at.leonhorner.justanothergymapp.core.progression.TrainingBreak
 import java.io.File
 import java.util.UUID
@@ -44,11 +45,19 @@ private data class ProgressionCasesDocument(
     @Serializable data class SessionSpec(val sets: List<WorkoutSet>)
 
     @Serializable
+    data class TargetSpec(val weight: Double, val reps: Int) {
+        val target: SetTarget
+            get() = SetTarget(weight, reps)
+    }
+
+    @Serializable
     data class ExpectedSpec(
         val action: ProgressionAction? = null,
         val workingWeight: Double? = null,
         val targetReps: List<Int>? = null,
+        val targetWeights: List<Double>? = null,
         val nextSetWeight: Double? = null,
+        val remainingSets: List<TargetSpec>? = null,
         val stagnation: Boolean? = null,
         val resetWeight: Double? = null,
         val resetReps: List<Int>? = null,
@@ -66,6 +75,7 @@ private data class ProgressionCasesDocument(
         val options: OptionsSpec? = null,
         val history: List<SessionSpec>,
         val currentSession: SessionSpec? = null,
+        val remainingSets: List<TargetSpec>? = null,
         val expected: ExpectedSpec,
     )
 }
@@ -140,6 +150,18 @@ class ProgressionSpecTests {
                     WeightMath.areEqual(actualNextWeight!!, expectedNextWeight),
                     "Case '${testCase.id}' failed: expected nextSetWeight $expectedNextWeight, got $actualNextWeight",
                 )
+                testCase.remainingSets?.let { remainingSets ->
+                    assertEquals(
+                        testCase.expected.remainingSets?.map { it.target },
+                        ProgressionEngine.suggestRemainingSets(
+                            variant = variant,
+                            repRange = repRange,
+                            currentSessionSets = currentSession.sets,
+                            plannedSets = remainingSets.map { it.target },
+                        ),
+                        "Case '${testCase.id}' remainingSets mismatch",
+                    )
+                }
                 continue
             }
 
@@ -171,6 +193,12 @@ class ProgressionSpecTests {
                     "Case '${testCase.id}' expected workingWeight $expected, got ${suggestion.workingWeight}",
                 )
             }
+            // Without target weights in the case, every set uses the working weight.
+            assertEquals(
+                testCase.expected.targetWeights,
+                suggestion.targetWeights,
+                "Case '${testCase.id}' targetWeights mismatch",
+            )
             testCase.expected.targetReps?.let { expected ->
                 assertEquals(
                     expected,

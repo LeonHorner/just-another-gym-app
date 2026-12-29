@@ -39,6 +39,10 @@ object WeightMath {
     /** Returns whether two weights are equal within [EPSILON]. */
     fun areEqual(lhs: Double, rhs: Double): Boolean = abs(lhs - rhs) <= EPSILON
 
+    /** Whether [weight] is less **load** than [other] (for `assisted`, more assistance). */
+    fun isLighterLoad(weight: Double, other: Double, kind: WeightKind): Boolean =
+        if (kind == WeightKind.assisted) weight > other + EPSILON else weight < other - EPSILON
+
     /** Cleans tiny IEEE-754 representation noise (e.g. `57.50000000000001` -> `57.5`). */
     fun normalized(value: Double): Double {
         // Ten decimals keep the exact equivalent of weights in pounds.
