@@ -83,7 +83,7 @@ struct ActiveWorkoutLayoutTests {
         let window = try await show(viewModel, store: store)
         defer { window.isHidden = true }
 
-        viewModel.addWorkingSet(exerciseIndex: 0)
+        viewModel.addWorkingSet(exerciseIndex: 0, store: store)
         try await settle(window)
 
         #expect(viewModel.nextUnloggedSetIndex(for: 0) == 2)

@@ -97,7 +97,7 @@ struct ActiveWorkoutViewModelTests {
 
         let withSet = completedWorkout()
         #expect(withSet.canDiscard == false)
-        withSet.addWorkingSet(exerciseIndex: 0)
+        withSet.addWorkingSet(exerciseIndex: 0, store: store)
         #expect(withSet.canDiscard == true)
 
         let withExercise = completedWorkout()

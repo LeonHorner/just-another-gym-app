@@ -25,6 +25,7 @@ import at.leonhorner.justanothergymapp.core.model.toKilograms
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
 import at.leonhorner.justanothergymapp.core.model.weightUnitForVariant
 import at.leonhorner.justanothergymapp.core.progression.ProgressionEngine
+import at.leonhorner.justanothergymapp.core.progression.SetTarget
 import at.leonhorner.justanothergymapp.core.statistics.StatisticsEngine
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutImprovement
 import at.leonhorner.justanothergymapp.core.statistics.WorkoutSummaryEngine
@@ -183,6 +184,26 @@ class WeightConversionTests {
         assertEquals(
             pounds(105.0),
             ProgressionEngine.suggestWarmUpSet(pounds(175.0), bench, 0, WeightUnit.lb).weight,
+        )
+    }
+
+    @Test
+    fun weightsPerSetCanBeLoadedInPounds() {
+        val history = listOf(sets(pounds(180.0), 9) + sets(pounds(165.0), 9))
+        assertEquals(
+            listOf(pounds(180.0), pounds(165.0)),
+            ProgressionEngine.suggestNextSession(bench, range, 2, history, WeightUnit.lb)
+                .targetWeights,
+        )
+        assertEquals(
+            listOf(SetTarget(pounds(175.0), 8), SetTarget(pounds(165.0), 10)),
+            ProgressionEngine.suggestRemainingSets(
+                bench,
+                range,
+                sets(pounds(180.0), 6),
+                listOf(SetTarget(pounds(180.0), 7), SetTarget(pounds(165.0), 10)),
+                WeightUnit.lb,
+            ),
         )
     }
 

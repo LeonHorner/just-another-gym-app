@@ -215,6 +215,9 @@ extension ProgressionEngine {
         suggestion.workingWeight = suggestion.workingWeight.map {
             variant.kilograms(fromValue: $0, in: unit)
         }
+        suggestion.targetWeights = suggestion.targetWeights?.map {
+            variant.kilograms(fromValue: $0, in: unit)
+        }
         suggestion.resetWeight = suggestion.resetWeight.map {
             variant.kilograms(fromValue: $0, in: unit)
         }
@@ -257,6 +260,32 @@ extension ProgressionEngine {
             repRange: repRange,
             currentSessionSets: variant.loadableSets(currentSessionSets, in: unit)
         ).map { variant.kilograms(fromValue: $0, in: unit) }
+    }
+
+    /// Rule 4 for the open sets, for training in `unit`. All weights are in kilograms.
+    public static func suggestRemainingSets(
+        variant: Variant,
+        repRange: RepRange,
+        currentSessionSets: [WorkoutSet],
+        plannedSets: [SetTarget],
+        unit: WeightUnit
+    ) -> [SetTarget]? {
+        suggestRemainingSets(
+            variant: variant.expressed(in: unit),
+            repRange: repRange,
+            currentSessionSets: variant.loadableSets(currentSessionSets, in: unit),
+            plannedSets: plannedSets.map { planned in
+                SetTarget(
+                    weight: planned.weight.map { variant.loadableValue(ofKilograms: $0, in: unit) },
+                    reps: planned.reps
+                )
+            }
+        )?.map { target in
+            SetTarget(
+                weight: target.weight.map { variant.kilograms(fromValue: $0, in: unit) },
+                reps: target.reps
+            )
+        }
     }
 
     /// Warm-up set for training in `unit`. `workingWeight` and the result are in kilograms.
