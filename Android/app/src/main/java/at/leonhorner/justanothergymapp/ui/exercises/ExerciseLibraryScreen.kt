@@ -117,7 +117,7 @@ fun ExerciseLibraryScreen(store: GymStore) {
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (filtered.isNotEmpty()) {
+                    if (filtered.isNotEmpty() || filter.isActive) {
                         item {
                             ExerciseResultHeader(
                                 count = filtered.size,

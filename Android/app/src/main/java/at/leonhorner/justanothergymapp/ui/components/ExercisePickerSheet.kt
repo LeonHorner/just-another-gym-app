@@ -119,7 +119,7 @@ fun ExercisePickerSheet(
                         )
                     }
                 }
-                if (filtered.isNotEmpty()) {
+                if (filtered.isNotEmpty() || filter.isActive) {
                     item {
                         ExerciseResultHeader(
                             count = filtered.size,

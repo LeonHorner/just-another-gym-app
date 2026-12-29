@@ -76,7 +76,7 @@ struct AddExerciseSheet: View {
                                 .listRowBackground(Color.clear)
                         }
                     } header: {
-                        if !filtered.isEmpty {
+                        if !filtered.isEmpty || filter.isActive {
                             ExerciseResultHeader(count: filtered.count, filter: $filter)
                         }
                     }

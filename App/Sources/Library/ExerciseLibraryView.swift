@@ -80,7 +80,7 @@ struct ExerciseLibraryView: View {
                                 }
                             }
                         } header: {
-                            if !filteredExercises.isEmpty {
+                            if !filteredExercises.isEmpty || filter.isActive {
                                 ExerciseResultHeader(
                                     count: filteredExercises.count,
                                     filter: $filter
