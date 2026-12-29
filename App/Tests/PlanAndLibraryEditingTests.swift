@@ -113,7 +113,11 @@ struct PlanAndLibraryEditingTests {
         let thrust = Exercise(name: "Hip Thrust", primaryMuscles: ["Glutes"])
         let german = ["Back": "Rücken", "Biceps": "Bizeps", "Glutes": "Gesäß"]
         func find(_ query: String) -> [String] {
-            ExerciseSearch.filter([row, thrust], query: query) { german[$0] ?? $0 }.map(\.name)
+            ExerciseSearch.filter(
+                [row, thrust],
+                query: query,
+                localizedMuscle: { german[$0] ?? $0 }
+            ).map(\.name)
         }
 
         #expect(find(" ") == ["Hip Thrust", "Rudern"])
@@ -127,7 +131,7 @@ struct PlanAndLibraryEditingTests {
     @Test("Hyphens do not matter in the search")
     func searchIgnoresHyphens() {
         func finds(_ query: String, _ name: String) -> Bool {
-            !ExerciseSearch.filter([Exercise(name: name)], query: query) { $0 }.isEmpty
+            !ExerciseSearch.filter([Exercise(name: name)], query: query).isEmpty
         }
 
         for query in ["sit ups", "sit-ups", "situps", "Sit–Ups", "sit-", "sit  up"] {

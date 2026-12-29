@@ -27,8 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.search.ExerciseSearch
 import at.leonhorner.justanothergymapp.data.AppFormatting
-import at.leonhorner.justanothergymapp.data.ExerciseSearch
+import at.leonhorner.justanothergymapp.data.filter
 
 /** Searchable list of all exercises. An unknown name can be created directly from the search. */
 @Composable

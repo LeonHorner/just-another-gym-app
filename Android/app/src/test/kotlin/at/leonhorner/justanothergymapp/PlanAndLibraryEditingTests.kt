@@ -6,11 +6,12 @@ import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
+import at.leonhorner.justanothergymapp.core.search.ExerciseSearch
 import at.leonhorner.justanothergymapp.data.AttachmentDraft
-import at.leonhorner.justanothergymapp.data.ExerciseSearch
 import at.leonhorner.justanothergymapp.data.MuscleCatalog
 import at.leonhorner.justanothergymapp.data.PlanDraft
 import at.leonhorner.justanothergymapp.data.VariantOption
+import at.leonhorner.justanothergymapp.data.filter
 import at.leonhorner.justanothergymapp.data.search
 import java.time.Instant
 import java.util.UUID

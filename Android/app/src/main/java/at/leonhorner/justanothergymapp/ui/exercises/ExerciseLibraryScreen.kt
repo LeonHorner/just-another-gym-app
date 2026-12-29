@@ -39,10 +39,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.search.ExerciseSearch
 import at.leonhorner.justanothergymapp.data.AppFormatting
-import at.leonhorner.justanothergymapp.data.ExerciseSearch
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.MuscleCatalog
+import at.leonhorner.justanothergymapp.data.filter
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
 import at.leonhorner.justanothergymapp.ui.components.GymFilterChip
 import at.leonhorner.justanothergymapp.ui.components.GymIconBadge

@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp.data
 
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.Variant
+import at.leonhorner.justanothergymapp.core.search.ExerciseSearch
 import java.util.UUID
 
 /** A variant with the names it is shown and found by. */
