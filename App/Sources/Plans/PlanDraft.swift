@@ -43,6 +43,13 @@ struct PlanDraft: Equatable {
 
     // MARK: - Days and exercises
 
+    /// An empty name keeps the current one.
+    mutating func renameDay(id: UUID, to name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, let index = days.firstIndex(where: { $0.id == id }) else { return }
+        days[index].name = name
+    }
+
     mutating func moveDay(at index: Int, by offset: Int) {
         guard days.indices.contains(index), days.indices.contains(index + offset) else { return }
         days.swapAt(index, index + offset)

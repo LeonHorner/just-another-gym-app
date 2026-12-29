@@ -6,6 +6,8 @@ public enum PlanDayState: Sendable, Equatable {
     case skipped
     case next
     case open
+    /// A workout of this day is running.
+    case running
 }
 
 /// What starting a day means that was already finished before.
@@ -40,7 +42,9 @@ public struct PlanCycleStatus: Sendable, Equatable {
         durationCycles.map { completedCycleCount >= $0 } ?? false
     }
 
-    public func state(ofDay dayId: UUID) -> PlanDayState {
+    /// `runningDayId` is the day of the running workout, if there is one.
+    public func state(ofDay dayId: UUID, runningDayId: UUID? = nil) -> PlanDayState {
+        if dayId == runningDayId { return .running }
         if trainedDayIds.contains(dayId) { return .trained }
         if skippedDayIds.contains(dayId) { return .skipped }
         return nextDay.id == dayId ? .next : .open

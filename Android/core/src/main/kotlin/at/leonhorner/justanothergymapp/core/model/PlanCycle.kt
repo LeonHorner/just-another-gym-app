@@ -9,6 +9,9 @@ enum class PlanDayState {
     SKIPPED,
     NEXT,
     OPEN,
+
+    /** A workout of this day is running. */
+    RUNNING,
 }
 
 /** What starting a day means that was already finished before. */
@@ -48,8 +51,10 @@ data class PlanCycleStatus(
     val isDurationCompleted: Boolean
         get() = durationCycles != null && completedCycleCount >= durationCycles
 
-    fun dayState(dayId: UUID): PlanDayState =
+    /** [runningDayId] is the day of the running workout, if there is one. */
+    fun dayState(dayId: UUID, runningDayId: UUID? = null): PlanDayState =
         when (dayId) {
+            runningDayId -> PlanDayState.RUNNING
             in trainedDayIds -> PlanDayState.TRAINED
             in skippedDayIds -> PlanDayState.SKIPPED
             nextDay.id -> PlanDayState.NEXT

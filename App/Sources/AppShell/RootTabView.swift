@@ -114,6 +114,7 @@ struct RootTabView: View {
             }
         }
         .environment(\.isWorkoutRunning, activeWorkout != nil)
+        .environment(\.runningTrainingDayId, activeWorkout?.trainingDayId)
         .modifier(
             ConditionalTabBottomAccessory(isEnabled: activeWorkout != nil && !showWorkoutCover) {
                 if let vm = activeWorkout {

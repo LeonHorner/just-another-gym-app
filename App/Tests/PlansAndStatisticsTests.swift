@@ -9,6 +9,64 @@ import Testing
 struct PlansAndStatisticsTests {
     private let fixedNow = Date(timeIntervalSince1970: 1_800_000_000)
 
+    @Test("The version history describes changes with their old and new value")
+    func describesPlanChanges() {
+        let press = Exercise(name: "Bench Press")
+        let row = Exercise(name: "Row")
+        func planExercise(_ exercise: Exercise, sets: Int, rest: Int?) -> PlanExercise {
+            PlanExercise(
+                exerciseId: exercise.id,
+                sets: sets,
+                repRange: .hypertrophy,
+                restSeconds: rest
+            )
+        }
+        let id = UUID()
+        let old = PlanVersion(
+            createdAt: fixedNow,
+            days: [
+                TrainingDay(
+                    id: id,
+                    name: "Push",
+                    exercises: [
+                        planExercise(press, sets: 3, rest: nil),
+                        planExercise(row, sets: 3, rest: 90),
+                    ]
+                )
+            ]
+        )
+        let new = PlanVersion(
+            createdAt: fixedNow,
+            days: [
+                TrainingDay(
+                    id: id,
+                    name: "Chest",
+                    exercises: [planExercise(press, sets: 4, rest: 120)]
+                )
+            ]
+        )
+
+        let rows = new.changes(since: old).flatMap {
+            PlanChangeRow.rows(for: $0, exercises: [press, row])
+        }
+
+        let none = String(appLocalized: "none")
+        #expect(
+            rows == [
+                PlanChangeRow(kind: .renamed, title: "Push → Chest"),
+                PlanChangeRow(
+                    kind: .changed,
+                    title: "Bench Press",
+                    details: [
+                        String(appLocalized: "Sets: \(3) → \(4)"),
+                        String(appLocalized: "Rest: \(none) → \("120 s")"),
+                    ]
+                ),
+                PlanChangeRow(kind: .removed, title: "Row", details: ["3×8–12 · 90 s"]),
+            ]
+        )
+    }
+
     @Test("appending a new PlanVersion preserves prior versions immutably")
     func planVersioningPreservesHistory() throws {
         let container = try ModelContainerFactory.makeContainer(inMemory: true)

@@ -471,3 +471,10 @@ Dated entries; newest last. Each states the decision and its rationale.
   converted copy of an own file in `Library/Sounds`; Android gets an unchanged copy and
   ends the alert after 30 seconds. The choice is a setting of the app outside of the SwiftData schema and the
   export, because it belongs to the device.
+- **2026-12-29 — Plan versions are compared when they are shown.** Versions are
+  immutable, so their differences need no stored data and no migration, and versions
+  from backups have them as well. Days are matched by their id and, because an
+  applied AI proposal has new ids, then by their name. A removed and an added
+  exercise count as a replacement only when there is exactly one of each at the same
+  place; otherwise the pairing would be a guess. The AI preview keeps its own
+  comparison, because a proposal names exercises that may not exist yet.
