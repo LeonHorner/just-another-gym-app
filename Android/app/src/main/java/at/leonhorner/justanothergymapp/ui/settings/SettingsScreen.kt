@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.export.BackupMergePreview
@@ -648,7 +649,8 @@ internal fun SettingsSwitchRow(
     ) {
         GymIconBadge(icon)
         Column(modifier = Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
+            // Long German words do not fit next to the switch in large text.
+            Text(label, style = MaterialTheme.typography.bodyLarge.copy(hyphens = Hyphens.Auto))
             Text(
                 text = hint,
                 style = MaterialTheme.typography.bodySmall,

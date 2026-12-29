@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -106,7 +107,7 @@ private fun BlockedHint(onOpenSettings: () -> Unit) {
             )
             Text(
                 stringResource(R.string.settings_rest_notification_blocked),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.Auto),
             )
         }
         TextButton(onClick = onOpenSettings) {

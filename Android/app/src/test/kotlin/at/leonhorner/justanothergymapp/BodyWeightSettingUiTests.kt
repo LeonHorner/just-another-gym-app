@@ -7,7 +7,9 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import at.leonhorner.justanothergymapp.core.health.HealthBodyWeight
 import at.leonhorner.justanothergymapp.core.health.HealthWorkout
@@ -132,6 +135,15 @@ class BodyWeightSettingUiTests {
 
     private fun tap(text: String) = compose.onNodeWithText(text).tap()
 
+    private fun openHealthConnect() {
+        compose
+            .onNode(
+                hasScrollToNodeAction() and hasAnyDescendant(hasText("Suggest weight and reps"))
+            )
+            .performScrollToNode(hasText("Health Connect"))
+        tap("Health Connect")
+    }
+
     private fun day(name: String) = compose.onNodeWithContentDescription(name, substring = true)
 
     private val switch
@@ -221,7 +233,7 @@ class BodyWeightSettingUiTests {
     fun turningOffAHealthSwitchAsksAndTheBodyWeightSwitchAsksAgain() {
         health.turnOn(HealthFeature.WRITE_BODY_WEIGHT)
         tap("More")
-        tap("Health Connect")
+        openHealthConnect()
         val writing = compose.onNode(isToggleable() and hasText("Write body weight"))
         store.saveBodyWeight(BodyWeightEntry(measuredAt = noon(7), weight = 79.6))
         writing.assertIsOn().tap()
@@ -245,7 +257,7 @@ class BodyWeightSettingUiTests {
         health.turnOn(HealthFeature.WRITE_BODY_WEIGHT)
         store.saveBodyWeight(BodyWeightEntry(measuredAt = noon(7), weight = 79.6))
         tap("More")
-        tap("Health Connect")
+        openHealthConnect()
         compose.onNode(isToggleable() and hasText("Write body weight")).tap()
         tap("Delete from Health Connect")
         assertEquals(0, client.weights.size)
