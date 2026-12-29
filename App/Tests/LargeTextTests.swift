@@ -135,7 +135,7 @@ struct LargeTextTests {
             .dynamicTypeSize(textSize)
 
             let size = UIHostingController(rootView: accessory)
-                .sizeThatFits(in: CGSize(width: 340, height: .infinity))
+                .sizeThatFits(in: CGSize(width: 340, height: CGFloat.infinity))
 
             #expect(size.height <= Self.accessoryHeight, "rest: \(rest)")
         }
