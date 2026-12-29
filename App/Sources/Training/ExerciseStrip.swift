@@ -15,7 +15,9 @@ struct ExerciseStrip: View {
     @State private var reorderHapticCount = 0
     @State private var reorderDrag: ExerciseReorderDrag?
     @State private var pillFrames: [UUID: CGRect] = [:]
-    @State private var stripWidth: CGFloat = 0
+    @State private var scroll = ExerciseStripScroll()
+    @State private var scrollPosition = ScrollPosition()
+    @State private var autoScrollTicker = FrameTicker()
 
     nonisolated private static let stripSpace = "exerciseStrip"
     nonisolated private static let stripViewportSpace = "exerciseStripViewport"
@@ -27,9 +29,9 @@ struct ExerciseStrip: View {
                 HStack(spacing: ExerciseReorderLayout.spacing) {
                     ForEach(grouped) { group in
                         if group.members.count > 1 {
-                            supersetPillGroup(members: group.members, scrollProxy: proxy)
+                            supersetPillGroup(members: group.members)
                         } else if let member = group.members.first {
-                            singleExercisePill(member, insideGroup: false, scrollProxy: proxy)
+                            singleExercisePill(member, insideGroup: false)
                         }
                     }
 
@@ -49,11 +51,18 @@ struct ExerciseStrip: View {
                 .coordinateSpace(.named(Self.stripSpace))
             }
             .coordinateSpace(.named(Self.stripViewportSpace))
-            .onGeometryChange(for: CGFloat.self) {
-                $0.size.width
-            } action: {
-                stripWidth = $0
+            .scrollPosition($scrollPosition)
+            .onScrollGeometryChange(for: ExerciseStripScroll.self) {
+                ExerciseStripScroll(
+                    offset: $0.contentOffset.x,
+                    maxOffset: $0.contentSize.width - $0.containerSize.width,
+                    width: $0.containerSize.width
+                )
+            } action: { _, new in
+                // While the strip scrolls by itself, its own offset is ahead of the reported one.
+                if !autoScrollTicker.isRunning { scroll = new }
             }
+            .onDisappear { autoScrollTicker.stop() }
             .onChange(of: viewModel.currentExercise?.id) { _, newId in
                 guard let newId else { return }
                 if reduceMotion {
@@ -84,9 +93,7 @@ struct ExerciseStrip: View {
         return groups
     }
 
-    private func supersetPillGroup(members: [PagerMember], scrollProxy: ScrollViewProxy)
-        -> some View
-    {
+    private func supersetPillGroup(members: [PagerMember]) -> some View {
         // While a pill is dragged the pills move independently, so the shared capsule is hidden.
         let isReordering = reorderDrag != nil
         return HStack(spacing: 4) {
@@ -98,7 +105,7 @@ struct ExerciseStrip: View {
                         .opacity(isReordering ? 0 : 1)
                         .accessibilityHidden(true)
                 }
-                singleExercisePill(member, insideGroup: true, scrollProxy: scrollProxy)
+                singleExercisePill(member, insideGroup: true)
             }
         }
         .padding(3)
@@ -112,11 +119,7 @@ struct ExerciseStrip: View {
         .zIndex(members.contains { $0.item.id == reorderDrag?.exerciseId } ? 1 : 0)
     }
 
-    private func singleExercisePill(
-        _ member: PagerMember,
-        insideGroup: Bool,
-        scrollProxy: ScrollViewProxy
-    ) -> some View {
+    private func singleExercisePill(_ member: PagerMember, insideGroup: Bool) -> some View {
         let idx = member.index
         let item = member.item
         let isSelected = idx == viewModel.selectedExerciseIndex
@@ -188,17 +191,8 @@ struct ExerciseStrip: View {
             viewModel.selectedExerciseIndex = idx
         }
         .gesture(
-            ExerciseReorderGesture(strip: Self.stripSpace, viewport: Self.stripViewportSpace) {
-                phase,
-                stripX,
-                viewportX in
-                handleReorder(
-                    exerciseId: item.id,
-                    phase: phase,
-                    stripX: stripX,
-                    viewportX: viewportX,
-                    scrollProxy: scrollProxy
-                )
+            ExerciseReorderGesture(viewport: Self.stripViewportSpace) { phase, fingerX in
+                handleReorder(exerciseId: item.id, phase: phase, fingerX: fingerX)
             }
         )
         .accessibilityElement(children: .ignore)
@@ -254,85 +248,99 @@ struct ExerciseStrip: View {
         )
     }
 
+    private var reorderAnimation: Animation? {
+        reduceMotion ? nil : .snappy(duration: 0.22)
+    }
+
     private func handleReorder(
         exerciseId: UUID,
         phase: ExerciseReorderGesture.Phase,
-        stripX: CGFloat,
-        viewportX: CGFloat,
-        scrollProxy: ScrollViewProxy
+        fingerX: CGFloat
     ) {
-        let animation: Animation? = reduceMotion ? nil : .snappy(duration: 0.22)
         switch phase {
         case .began:
             guard let index = viewModel.exercises.firstIndex(where: { $0.id == exerciseId }) else {
                 return
             }
-            withAnimation(animation) {
+            withAnimation(reorderAnimation) {
                 reorderDrag = ExerciseReorderDrag(
                     exerciseId: exerciseId,
                     sourceIndex: index,
-                    startX: stripX,
+                    startX: fingerX + scroll.offset,
+                    fingerX: fingerX,
                     targetIndex: index
                 )
             }
             reorderHapticCount += 1
         case .changed:
-            guard var drag = reorderDrag, drag.exerciseId == exerciseId else { return }
-            drag.translation = stripX - drag.startX
-            let target = ExerciseReorderLayout.targetIndex(
-                source: drag.sourceIndex,
-                translation: drag.translation,
-                frames: viewModel.exercises.map { pillFrames[$0.id] ?? .zero }
-            )
-            reorderDrag?.translation = drag.translation
-            if target != drag.targetIndex {
-                withAnimation(animation) {
-                    reorderDrag?.targetIndex = target
-                }
-                reorderHapticCount += 1
-            }
-            scrollStripIfNeeded(
-                target: target,
-                viewportX: viewportX,
-                scrollProxy: scrollProxy,
-                animation: animation
-            )
+            guard reorderDrag?.exerciseId == exerciseId else { return }
+            reorderDrag?.fingerX = fingerX
+            updateReorderPreview()
+            updateAutoScroll()
         case .ended:
+            autoScrollTicker.stop()
             guard let drag = reorderDrag, drag.exerciseId == exerciseId else { return }
-            withAnimation(animation) {
+            withAnimation(reorderAnimation) {
                 viewModel.moveExercise(from: drag.sourceIndex, to: drag.targetIndex)
                 reorderDrag = nil
             }
         case .cancelled:
-            withAnimation(animation) {
+            autoScrollTicker.stop()
+            withAnimation(reorderAnimation) {
                 reorderDrag = nil
             }
         }
     }
 
-    /// Brings the next pill into view when the finger is close to the edge of the strip.
-    private func scrollStripIfNeeded(
-        target: Int,
-        viewportX: CGFloat,
-        scrollProxy: ScrollViewProxy,
-        animation: Animation?
-    ) {
-        let edge: CGFloat = 44
-        let next: Int
-        let anchor: UnitPoint
-        if viewportX > stripWidth - edge {
-            next = target + 1
-            anchor = .trailing
-        } else if viewportX < edge {
-            next = target - 1
-            anchor = .leading
-        } else {
+    /// Keeps the dragged pill under the finger and moves the others aside, after the finger or the strip moved.
+    private func updateReorderPreview() {
+        guard let drag = reorderDrag else { return }
+        let translation = drag.fingerX + scroll.offset - drag.startX
+        let target = ExerciseReorderLayout.targetIndex(
+            source: drag.sourceIndex,
+            translation: translation,
+            frames: viewModel.exercises.map { pillFrames[$0.id] ?? .zero }
+        )
+        reorderDrag?.translation = translation
+        if target != drag.targetIndex {
+            withAnimation(reorderAnimation) {
+                reorderDrag?.targetIndex = target
+            }
+            reorderHapticCount += 1
+        }
+    }
+
+    private var autoScrollVelocity: CGFloat {
+        guard let drag = reorderDrag else { return 0 }
+        return ExerciseStripAutoScroll.velocity(
+            fingerX: drag.fingerX,
+            width: scroll.width,
+            reduceMotion: reduceMotion
+        )
+    }
+
+    /// Scrolls while the finger is close to an edge, also when it rests there.
+    private func updateAutoScroll() {
+        if autoScrollVelocity == 0 {
+            autoScrollTicker.stop()
+        } else if !autoScrollTicker.isRunning {
+            autoScrollTicker.start { autoScroll(for: $0) }
+        }
+    }
+
+    private func autoScroll(for duration: TimeInterval) {
+        let offset = ExerciseStripAutoScroll.offset(
+            after: duration,
+            velocity: autoScrollVelocity,
+            in: scroll
+        )
+        guard offset != scroll.offset else {
+            autoScrollTicker.stop()
             return
         }
-        guard viewModel.exercises.indices.contains(next) else { return }
-        withAnimation(animation) {
-            scrollProxy.scrollTo(viewModel.exercises[next].id, anchor: anchor)
-        }
+        scroll.offset = offset
+        scrollPosition.scrollTo(x: offset)
+        updateReorderPreview()
     }
 }
 
