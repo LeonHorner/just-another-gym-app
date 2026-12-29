@@ -363,36 +363,19 @@ struct SetTableRow: View {
 
     private var checkOffButton: some View {
         Button(action: onCheckOff) {
-            checkOffBadge
-                .frame(width: 44, height: 44)
+            SetCheckOffBadge(
+                isCompleted: row.isCompleted,
+                isNext: isNext,
+                // The column of the table is 44 points wide. Stacked rows have room for more.
+                maxSize: layout == .stacked ? 56 : 44
+            )
+            .frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.plain)
         .disabled(!viewModel.canCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex))
         .accessibilityLabel(checkOffLabel)
         // The checkmark symbol adds the trait by itself, also to the next open set.
         .accessibilityRemoveTraits(row.isCompleted ? [] : .isSelected)
-    }
-
-    private var checkOffBadge: some View {
-        let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
-        return Group {
-            if row.isCompleted {
-                Image(systemName: "checkmark")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 34, height: 34)
-                    .background(shape.fill(Color.green))
-            } else if isNext {
-                Image(systemName: "checkmark")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 34, height: 34)
-                    .background(shape.fill(Color.accentColor))
-            } else {
-                shape.strokeBorder(Color(.tertiaryLabel), lineWidth: 1.5)
-                    .frame(width: 34, height: 34)
-            }
-        }
     }
 }
 
