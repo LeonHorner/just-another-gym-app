@@ -5,7 +5,10 @@ import UIKit
 struct ExerciseReorderDrag: Equatable {
     let exerciseId: UUID
     let sourceIndex: Int
+    /// Position in the scrolled content where the drag began.
     let startX: CGFloat
+    /// Position in the visible part of the strip.
+    var fingerX: CGFloat
     var translation: CGFloat = 0
     var targetIndex: Int
 }
@@ -41,6 +44,72 @@ enum ExerciseReorderLayout {
     }
 }
 
+/// Visible part of the exercise strip.
+struct ExerciseStripScroll: Equatable {
+    var offset: CGFloat = 0
+    var maxOffset: CGFloat = 0
+    var width: CGFloat = 0
+}
+
+/// Speed of the strip while a dragged pill is held near one of its edges.
+enum ExerciseStripAutoScroll {
+    static let edge: CGFloat = 56
+    /// Points per second.
+    static let minSpeed: CGFloat = 40
+    static let maxSpeed: CGFloat = 400
+    static let reducedMotionSpeed: CGFloat = 120
+
+    /// Points per second, negative towards the start. Grows slowly at first, so that a pill can be placed between
+    /// neighbors that were not visible. With reduced motion the speed is constant.
+    static func velocity(fingerX: CGFloat, width: CGFloat, reduceMotion: Bool) -> CGFloat {
+        let distance = min(fingerX, width - fingerX)
+        guard width > 0, distance < edge else { return 0 }
+        let direction: CGFloat = fingerX < width / 2 ? -1 : 1
+        if reduceMotion { return direction * reducedMotionSpeed }
+        let depth = min(1, (edge - distance) / edge)
+        return direction * (minSpeed + (maxSpeed - minSpeed) * depth * depth)
+    }
+
+    /// Offset after `duration` seconds, never beyond the ends of the strip.
+    static func offset(
+        after duration: TimeInterval,
+        velocity: CGFloat,
+        in scroll: ExerciseStripScroll
+    )
+        -> CGFloat
+    {
+        min(max(scroll.offset + velocity * duration, 0), max(scroll.maxOffset, 0))
+    }
+}
+
+/// Calls back once per displayed frame, also while the finger rests.
+@MainActor
+final class FrameTicker: NSObject {
+    private var link: CADisplayLink?
+    private var onFrame: ((_ duration: TimeInterval) -> Void)?
+
+    var isRunning: Bool { link != nil }
+
+    func start(onFrame: @escaping (_ duration: TimeInterval) -> Void) {
+        stop()
+        self.onFrame = onFrame
+        let link = CADisplayLink(target: self, selector: #selector(step))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    /// Required before release, because the display link retains its target.
+    func stop() {
+        link?.invalidate()
+        link = nil
+        onFrame = nil
+    }
+
+    @objc private func step(_ link: CADisplayLink) {
+        onFrame?(link.targetTimestamp - link.timestamp)
+    }
+}
+
 /// Long press that keeps reporting the finger position until release. Unlike system drag and drop it shows no
 /// copy badge, and unlike a SwiftUI drag gesture it leaves scrolling of the surrounding strip intact.
 struct ExerciseReorderGesture: UIGestureRecognizerRepresentable {
@@ -51,10 +120,9 @@ struct ExerciseReorderGesture: UIGestureRecognizerRepresentable {
         case cancelled
     }
 
-    /// Named coordinate spaces: `strip` moves with the scrolled content, `viewport` is the visible area.
-    let strip: String
+    /// Named coordinate space of the visible area.
     let viewport: String
-    let onEvent: (_ phase: Phase, _ stripX: CGFloat, _ viewportX: CGFloat) -> Void
+    let onEvent: (_ phase: Phase, _ fingerX: CGFloat) -> Void
 
     func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
         let recognizer = UILongPressGestureRecognizer()
@@ -74,10 +142,6 @@ struct ExerciseReorderGesture: UIGestureRecognizerRepresentable {
         case .cancelled, .failed: phase = .cancelled
         default: return
         }
-        onEvent(
-            phase,
-            context.converter.location(in: .named(strip)).x,
-            context.converter.location(in: .named(viewport)).x
-        )
+        onEvent(phase, context.converter.location(in: .named(viewport)).x)
     }
 }
