@@ -1,77 +1,36 @@
-name: Temporary render
+name: Temporary metadata
 on:
   push:
     branches: [claude/project-thread-jbum86]
 permissions:
   contents: read
 jobs:
-  format:
-    runs-on: ubuntu-24.04
-    container: swift:6.4-noble
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: swift format lint --strict --parallel --recursive Core App
-  render:
+  metadata:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        policy: [default, explicit]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Show toolchain
-        run: xcodebuild -version
-      - name: Pick an iPhone Simulator
-        # Newest runtime; an "e" model has the smallest screen and boots fastest.
-        run: |
-          SIM_UDID=$(xcrun simctl list devices available -j | python3 -c '
+      - run: brew install xcodegen
+      - if: matrix.policy == 'default'
+        run: sed -i '' '/authenticationPolicy: IntentAuthenticationPolicy/d' App/SharedLiveActivity/RestTimerIntents.swift
+      - run: xcodegen generate --spec App/project.yml
+      - run: |
+          xcodebuild -project App/JustAnotherGymApp.xcodeproj -scheme JustAnotherGymApp \
+            -destination 'generic/platform=iOS' -configuration Release -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build | tail -5
+      - run: |
+          find build/DerivedData/Build/Products -name '*.actionsdata' | while read -r f; do
+            echo "FILE $f"; python3 -c '
           import json, sys
-          candidates = [
-              (runtime, device["name"].endswith("e"), device["name"], device["udid"])
-              for runtime, devices in json.load(sys.stdin)["devices"].items()
-              if "iOS" in runtime
-              for device in devices
-              if "iPhone" in device["name"]
-          ]
-          print(max(candidates)[3] if candidates else "")
-          ')
-          if [ -z "$SIM_UDID" ]; then
-            echo "::error::No available iPhone Simulator found"
-            exit 1
-          fi
-          echo "Using Simulator UDID: $SIM_UDID"
-          echo "SIM_UDID=$SIM_UDID" >> "$GITHUB_ENV"
-      - name: Install XcodeGen
-        run: brew install xcodegen
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
-          HOMEBREW_NO_INSTALL_CLEANUP: '1'
-      - name: Generate the Xcode project
-        run: xcodegen generate --spec App/project.yml
-      - name: Build the app and its tests
-        run: |
-          xcodebuild \
-            -project App/JustAnotherGymApp.xcodeproj \
-            -scheme JustAnotherGymApp \
-            -destination "id=$SIM_UDID" \
-            -derivedDataPath build/DerivedData \
-            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            build-for-testing
-      - name: Run App unit tests on the iOS Simulator
-        run: |
-          xcodebuild \
-            -project App/JustAnotherGymApp.xcodeproj \
-            -scheme JustAnotherGymApp \
-            -destination "id=$SIM_UDID" \
-            -derivedDataPath build/DerivedData \
-            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            -only-testing:JustAnotherGymAppUITests/TmpLockTests -only-testing:JustAnotherGymAppTests/RestTimerControllerTests \
-            test-without-building
-      - name: Print results
-        if: always()
-        run: |
-          cat /tmp/la-note-*.txt /tmp/la-log.txt || true
-          for f in /tmp/la-*.jpg; do echo "IMG-START $(basename $f)"; base64 -b 200 -i $f; echo "IMG-END"; done
+          d = json.load(open(sys.argv[1]))
+          for name, action in d["actions"].items():
+              print("ACTION", name, json.dumps({k: v for k, v in action.items() if k not in ("parameters", "title", "descriptionMetadata")}))
+          ' "$f"
+          done
+      - run: |
+          grep -n -B8 -A12 -i "authenticationPolicy" "$(xcrun --sdk iphoneos --show-sdk-path)"/System/Library/Frameworks/AppIntents.framework/Modules/AppIntents.swiftmodule/arm64e-apple-ios.swiftinterface | head -300
