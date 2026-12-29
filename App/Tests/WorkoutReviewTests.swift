@@ -227,7 +227,7 @@ struct WorkoutReviewTests {
     @Test("The changes of a workout become a new plan version")
     func changesBecomePlanVersion() throws {
         let (store, plan, vm) = try startPlanWorkout()
-        vm.addWorkingSet(exerciseIndex: 0)
+        vm.addWorkingSet(exerciseIndex: 0, store: store)
         vm.removeExercise(at: 1)
         let update = try #require(try complete(vm, store: store).planUpdate)
         let texts = update.changes.map {
