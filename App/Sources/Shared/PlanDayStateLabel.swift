@@ -13,6 +13,8 @@ struct PlanDayStateLabel: View {
             Label(String(appLocalized: "Skipped"), systemImage: "forward.end.fill")
         case .next:
             Label(String(appLocalized: "Next"), systemImage: "arrow.right.circle")
+        case .running:
+            Label(String(appLocalized: "In progress"), systemImage: "play.circle.fill")
         case .open:
             EmptyView()
         }

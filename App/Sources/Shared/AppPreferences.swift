@@ -155,4 +155,6 @@ extension EnvironmentValues {
     @Entry var tracksBodyWeight = true
     /// Whether a workout is running. Its exercises refer to variants, which must not disappear.
     @Entry var isWorkoutRunning = false
+    /// Training day of the running workout; nil without a workout and for a free one.
+    @Entry var runningTrainingDayId: UUID?
 }

@@ -152,6 +152,7 @@ struct PlanDetailView: View {
     let planId: UUID
     @State private var showEditPlan = false
     @State private var showDeleteConfirmation = false
+    @State private var openedPage: PlanPage?
 
     private var plan: Plan? {
         store.snapshot.plans.first { $0.id == planId }
@@ -173,6 +174,7 @@ struct PlanDetailView: View {
                     } label: {
                         Label(String(appLocalized: "Edit plan"), systemImage: "pencil")
                     }
+                    PlanPageButtons(versionCount: plan?.versions.count ?? 0, page: $openedPage)
                     Button(role: .destructive) {
                         showDeleteConfirmation = true
                     } label: {
@@ -188,6 +190,7 @@ struct PlanDetailView: View {
                 PlanEditorView(existingPlan: plan)
             }
         }
+        .planPage($openedPage, plan: plan)
         .confirmationDialog(
             String(appLocalized: "Delete this plan?"),
             isPresented: $showDeleteConfirmation,
@@ -204,14 +207,66 @@ struct PlanDetailView: View {
     }
 }
 
+/// What is rarely needed and therefore only in the menu of a plan.
+private enum PlanPage {
+    case history
+    case aiExchange
+}
+
+private struct PlanPageButtons: View {
+    let versionCount: Int
+    @Binding var page: PlanPage?
+
+    var body: some View {
+        Button {
+            page = .history
+        } label: {
+            Label(
+                String(appLocalized: "Version history (\(versionCount))"),
+                systemImage: "clock.arrow.circlepath"
+            )
+        }
+        Button {
+            page = .aiExchange
+        } label: {
+            Label(String(appLocalized: "Adapt with AI"), systemImage: "sparkles")
+        }
+    }
+}
+
+extension View {
+    /// Opens the version history as the next page and the AI exchange as a sheet.
+    fileprivate func planPage(_ page: Binding<PlanPage?>, plan: Plan?) -> some View {
+        func isShown(_ expected: PlanPage) -> Binding<Bool> {
+            Binding(
+                get: { page.wrappedValue == expected },
+                set: { if !$0, page.wrappedValue == expected { page.wrappedValue = nil } }
+            )
+        }
+        return navigationDestination(isPresented: isShown(.history)) {
+            if let plan {
+                PlanVersionHistoryView(plan: plan)
+            }
+        }
+        .sheet(isPresented: isShown(.aiExchange)) {
+            if let plan {
+                AIExchangeSheet(plan: plan)
+            }
+        }
+    }
+}
+
 /// Card and days of a plan, the same for the active plan and for every other one. Only the card in the plans tab has
-/// buttons to switch and edit the plan; the page of a plan has a menu instead.
+/// buttons for the plan; the page of a plan has all of them in its menu instead.
 private struct PlanContentView: View {
     @Environment(GymStore.self) private var store
+    @Environment(\.runningTrainingDayId) private var runningDayId
     let plan: Plan
     var isInPlansTab = false
     @State private var showEditPlan = false
-    @State private var showAIExchange = false
+    @State private var openedPage: PlanPage?
+    /// Days the user opened or closed. Several can be open to compare them.
+    @State private var toggledDays: [UUID: Bool] = [:]
 
     var body: some View {
         List {
@@ -238,6 +293,7 @@ private struct PlanContentView: View {
                                 }
                                 // Without this the whole row of the list would act as the button.
                                 .buttonStyle(.borderless)
+                                moreMenu
                             }
                         }
                         Text(
@@ -282,62 +338,20 @@ private struct PlanContentView: View {
                             )
                         }
                     }
-
-                    NavigationLink {
-                        PlanVersionHistoryView(plan: plan)
-                    } label: {
-                        Label(
-                            String(appLocalized: "Version history (\(plan.versions.count))"),
-                            systemImage: "clock.arrow.circlepath"
-                        )
-                    }
-
-                    Button {
-                        showAIExchange = true
-                    } label: {
-                        Label(String(appLocalized: "Adapt with AI"), systemImage: "sparkles")
-                    }
                 }
 
-                ForEach(version.days) { day in
-                    Section {
-                        if day.exercises.isEmpty {
-                            Text(String(appLocalized: "No exercises in this day."))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondaryText)
-                        } else {
-                            let labels = day.exercises.supersetLabels
-                            ForEach(Array(day.exercises.enumerated()), id: \.offset) { idx, ex in
-                                let name =
-                                    store.snapshot.exercises.first { $0.id == ex.exerciseId }?.name
-                                    ?? String(appLocalized: "Exercise")
-                                NavigationLink {
-                                    ExerciseDetailView(exerciseId: ex.exerciseId)
-                                } label: {
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text("\(labels[idx]). \(name)")
-                                                .font(.body.weight(.medium))
-                                            Text(exerciseSubtitle(ex))
-                                                .font(.caption)
-                                                .foregroundStyle(.secondaryText)
-                                        }
-                                        Spacer()
-                                        if labels[idx].last?.isLetter == true {
-                                            Image(systemName: "link")
-                                                .font(.caption2.weight(.semibold))
-                                                .foregroundStyle(.tint)
-                                                .accessibilityLabel(
-                                                    String(appLocalized: "Superset")
-                                                )
-                                        }
-                                    }
-                                    .padding(.vertical, 2)
-                                }
-                            }
+                Section(String(appLocalized: "Training days")) {
+                    ForEach(version.days) { day in
+                        let isExpanded = isExpanded(
+                            day,
+                            in: version,
+                            cycle: cycle,
+                            isActive: isActive
+                        )
+                        dayRow(day, isExpanded: isExpanded, cycle: cycle, isActive: isActive)
+                        if isExpanded {
+                            exerciseRows(day)
                         }
-                    } header: {
-                        dayHeader(day, cycle: cycle, isActive: isActive)
                     }
                 }
             }
@@ -345,9 +359,20 @@ private struct PlanContentView: View {
         .sheet(isPresented: $showEditPlan) {
             PlanEditorView(existingPlan: plan)
         }
-        .sheet(isPresented: $showAIExchange) {
-            AIExchangeSheet(plan: plan)
+        .planPage($openedPage, plan: plan)
+    }
+
+    private var moreMenu: some View {
+        Menu {
+            PlanPageButtons(versionCount: plan.versions.count, page: $openedPage)
+        } label: {
+            Label(String(appLocalized: "More plan actions"), systemImage: "ellipsis.circle")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
+        // Without this the whole row of the list would act as the button.
+        .buttonStyle(.borderless)
     }
 
     /// Choose which plan is active without opening the list of all plans.
@@ -374,29 +399,92 @@ private struct PlanContentView: View {
         .buttonStyle(.borderless)
     }
 
-    private func dayHeader(_ day: TrainingDay, cycle: PlanCycleStatus?, isActive: Bool) -> some View
-    {
-        HStack {
-            Text(day.name)
-            Spacer()
+    // MARK: - Days
+
+    /// Until the user decides otherwise, only the day that matters now is open: the running one or the next one.
+    private func isExpanded(
+        _ day: TrainingDay,
+        in version: PlanVersion,
+        cycle: PlanCycleStatus?,
+        isActive: Bool
+    ) -> Bool {
+        if let toggled = toggledDays[day.id] { return toggled }
+        if version.days.count == 1 { return true }
+        if let runningDayId, version.days.contains(where: { $0.id == runningDayId }) {
+            return day.id == runningDayId
+        }
+        return isActive && day.id == cycle?.nextDay.id
+    }
+
+    private func dayRow(
+        _ day: TrainingDay,
+        isExpanded: Bool,
+        cycle: PlanCycleStatus?,
+        isActive: Bool
+    ) -> some View {
+        ExpandableRowButton(
+            title: day.name,
+            summary: AppFormatting.formatDaySummary(day.exercises),
+            isExpanded: isExpanded
+        ) {
+            toggledDays[day.id] = !isExpanded
+        } accessory: {
             // Only the active plan has a day that is trained next.
-            if let state = cycle?.state(ofDay: day.id), isActive || state != .next {
+            if let state = cycle?.state(ofDay: day.id, runningDayId: runningDayId),
+                isActive || state != .next
+            {
                 PlanDayStateLabel(state: state)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(
+                        state == .next || state == .running ? Color.accentColor : .secondaryText
+                    )
             }
         }
-        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
 
-    private func exerciseSubtitle(_ ex: PlanExercise) -> String {
-        var parts = ["\(ex.sets)×\(AppFormatting.formatRepRange(ex.repRange))"]
-        if let rest = ex.restSeconds {
-            parts.append("\(rest) s")
+    @ViewBuilder
+    private func exerciseRows(_ day: TrainingDay) -> some View {
+        if day.exercises.isEmpty {
+            Text(String(appLocalized: "No exercises in this day."))
+                .font(.subheadline)
+                .foregroundStyle(.secondaryText)
+                .padding(.leading, 12)
         }
-        if ex.warmUpSets > 0 {
-            parts.append(String(appLocalized: "Warm-up sets: \(ex.warmUpSets)"))
+        let labels = day.exercises.supersetLabels
+        ForEach(Array(day.exercises.enumerated()), id: \.offset) { index, exercise in
+            let name =
+                store.snapshot.exercises.first { $0.id == exercise.exerciseId }?.name
+                ?? String(appLocalized: "Exercise")
+            NavigationLink {
+                ExerciseDetailView(exerciseId: exercise.exerciseId)
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(labels[index]). \(name)")
+                            .font(.subheadline.weight(.medium))
+                        Text(AppFormatting.formatPlanExercise(exercise))
+                            .font(.caption)
+                            .foregroundStyle(.secondaryText)
+                    }
+                    Spacer()
+                    if labels[index].last?.isLetter == true {
+                        SupersetIcon()
+                    }
+                }
+                .padding(.leading, 12)
+            }
         }
-        return parts.joined(separator: " · ")
+    }
+}
+
+/// Marks an exercise that belongs to a superset.
+struct SupersetIcon: View {
+    var body: some View {
+        Image(systemName: "link")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.tint)
+            .accessibilityLabel(String(appLocalized: "Superset"))
     }
 }
 

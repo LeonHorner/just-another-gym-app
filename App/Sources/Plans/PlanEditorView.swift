@@ -18,68 +18,50 @@ struct PlanEditorView: View {
     @State private var addExerciseForDayIndex: Int?
     @State private var newDayName = ""
     @State private var showAddDayAlert = false
+    @State private var dayToRename: TrainingDay?
+    @State private var openItems: PlanEditorOpenItems
     @State private var confirmDeletePlan = false
 
-    init(existingPlan: Plan?) {
+    /// `openItems` is what is open at the start; by default everything of a new plan or a plan with a single day.
+    init(existingPlan: Plan?, openItems: PlanEditorOpenItems? = nil) {
         self.existingPlan = existingPlan
         let original = PlanDraft(plan: existingPlan, firstDayName: String(appLocalized: "Day 1"))
         self.original = original
         _draft = State(initialValue: original)
+        _openItems = State(
+            initialValue: openItems
+                ?? PlanEditorOpenItems(
+                    details: existingPlan == nil,
+                    dayIds: original.days.count == 1 ? Set(original.days.map(\.id)) : []
+                )
+        )
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section(String(appLocalized: "Plan details")) {
-                    LabeledTextField(
-                        title: String(appLocalized: "Plan name"),
-                        placeholder: String(appLocalized: "e.g., Push / Pull / Legs"),
-                        text: $draft.name
-                    )
-                    LabeledTextField(
-                        title: existingPlan == nil
-                            ? String(appLocalized: "Note (optional)")
-                            : String(appLocalized: "Reason for change"),
-                        placeholder: existingPlan == nil
-                            ? String(appLocalized: "Initial note (optional)")
-                            : String(appLocalized: "Saved with this plan version"),
-                        text: $draft.reason
-                    )
-                }
+                detailsSection
 
                 Section {
-                    Picker(String(appLocalized: "Plan duration"), selection: $draft.durationCycles)
-                    {
-                        Text(AppFormatting.formatPlanDuration(nil)).tag(Int?.none)
-                        ForEach(
-                            1...max(Self.maxDurationCycles, draft.durationCycles ?? 0),
-                            id: \.self
-                        ) { cycles in
-                            Text(AppFormatting.formatPlanDuration(cycles)).tag(Int?.some(cycles))
+                    ForEach(Array(draft.days.enumerated()), id: \.element.id) { dayIdx, day in
+                        dayRow(dayIdx, day: day)
+                        if openItems.dayIds.contains(day.id) {
+                            exerciseRows(dayIdx, day: day)
                         }
                     }
-                } footer: {
-                    Text(
-                        String(
-                            appLocalized:
-                                "A cycle ends once every training day is trained or skipped."
-                        )
-                    )
-                }
-
-                ForEach(Array(draft.days.enumerated()), id: \.element.id) { dayIdx, day in
-                    daySection(dayIdx, day: day)
-                }
-
-                Section {
-                    Button {
-                        newDayName = ""
-                        showAddDayAlert = true
-                    } label: {
-                        Label(
-                            String(appLocalized: "Add training day"),
-                            systemImage: "calendar.badge.plus"
-                        )
+                } header: {
+                    HStack {
+                        Text(String(appLocalized: "Training days"))
+                        Spacer()
+                        Button {
+                            newDayName = ""
+                            showAddDayAlert = true
+                        } label: {
+                            Label(String(appLocalized: "Day"), systemImage: "plus")
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel(String(appLocalized: "Add training day"))
                     }
                 }
 
@@ -126,9 +108,27 @@ struct PlanEditorView: View {
                 Button(String(appLocalized: "Add")) {
                     let trimmed = newDayName.trimmingCharacters(in: .whitespacesAndNewlines)
                     if !trimmed.isEmpty {
-                        draft.days.append(TrainingDay(name: trimmed))
+                        let day = TrainingDay(name: trimmed)
+                        withAnimation {
+                            draft.days.append(day)
+                            openItems.dayIds.insert(day.id)
+                        }
                     }
                     newDayName = ""
+                }
+            }
+            .alert(
+                String(appLocalized: "Rename day"),
+                isPresented: Binding(
+                    get: { dayToRename != nil },
+                    set: { if !$0 { dayToRename = nil } }
+                ),
+                presenting: dayToRename
+            ) { day in
+                TextField(String(appLocalized: "Day name (e.g., Push, Legs)"), text: $newDayName)
+                Button(String(appLocalized: "Cancel"), role: .cancel) {}
+                Button(String(appLocalized: "Rename")) {
+                    draft.renameDay(id: day.id, to: newDayName)
                 }
             }
             .confirmationDialog(
@@ -162,65 +162,115 @@ struct PlanEditorView: View {
                             restSeconds: 90
                         )
                     )
+                    // A new exercise usually needs its sets and repetitions adjusted.
+                    let day = draft.days[wrapper.index]
+                    openItems.exercises.insert(
+                        PlanEditorExerciseKey(day: day, index: day.exercises.count - 1)
+                    )
                 }
+            }
+        }
+    }
+
+    // MARK: - Plan details
+
+    private var detailsSection: some View {
+        Section {
+            ExpandableRowButton(
+                title: draft.name.isEmpty ? String(appLocalized: "Plan details") : draft.name,
+                summary: existingPlan == nil
+                    ? String(appLocalized: "Name, note, duration")
+                    : String(appLocalized: "Name, reason for change, duration"),
+                isExpanded: openItems.details
+            ) {
+                openItems.details.toggle()
+            }
+            if openItems.details {
+                LabeledTextField(
+                    title: String(appLocalized: "Plan name"),
+                    placeholder: String(appLocalized: "e.g., Push / Pull / Legs"),
+                    text: $draft.name
+                )
+                LabeledTextField(
+                    title: existingPlan == nil
+                        ? String(appLocalized: "Note (optional)")
+                        : String(appLocalized: "Reason for change"),
+                    placeholder: existingPlan == nil
+                        ? String(appLocalized: "Initial note (optional)")
+                        : String(appLocalized: "Saved with this plan version"),
+                    text: $draft.reason
+                )
+                Picker(String(appLocalized: "Plan duration"), selection: $draft.durationCycles) {
+                    Text(AppFormatting.formatPlanDuration(nil)).tag(Int?.none)
+                    ForEach(
+                        1...max(Self.maxDurationCycles, draft.durationCycles ?? 0),
+                        id: \.self
+                    ) { cycles in
+                        Text(AppFormatting.formatPlanDuration(cycles)).tag(Int?.some(cycles))
+                    }
+                }
+            }
+        } footer: {
+            if openItems.details {
+                Text(
+                    String(
+                        appLocalized: "A cycle ends once every training day is trained or skipped."
+                    )
+                )
             }
         }
     }
 
     // MARK: - Days
 
-    private func daySection(_ dayIdx: Int, day: TrainingDay) -> some View {
-        Section {
-            LabeledTextField(
-                title: String(appLocalized: "Day name"),
-                placeholder: String(appLocalized: "e.g., Push, Legs"),
-                text: dayNameBinding(day)
-            )
-            .font(.headline)
-
-            ForEach(day.exercises.indices, id: \.self) { exIdx in
-                exerciseEditorRow(dayIndex: dayIdx, exerciseIndex: exIdx)
-            }
-            .onDelete { offsets in
-                draft.removeExercises(at: offsets, fromDay: dayIdx)
-            }
-            .onMove { source, destination in
-                draft.moveExercise(from: source, to: destination, inDay: dayIdx)
-            }
-
-            Button {
-                addExerciseForDayIndex = dayIdx
-            } label: {
-                Label(String(appLocalized: "Add exercise"), systemImage: "plus.circle")
-            }
-        } header: {
-            HStack {
-                Text(
-                    day.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        ? String(appLocalized: "Day \(dayIdx + 1)")
-                        : day.name
-                )
-                Spacer()
-                if draft.days.count > 1 {
-                    dayActionsMenu(dayIdx, name: day.name)
+    private func dayRow(_ dayIdx: Int, day: TrainingDay) -> some View {
+        let isExpanded = openItems.dayIds.contains(day.id)
+        return HStack(spacing: 4) {
+            ExpandableRowButton(
+                title: day.name,
+                summary: AppFormatting.formatDaySummary(day.exercises),
+                isExpanded: isExpanded
+            ) {
+                if isExpanded {
+                    openItems.dayIds.remove(day.id)
+                } else {
+                    openItems.dayIds.insert(day.id)
                 }
             }
+            .accessibilityAddTraits(.isHeader)
+            dayActionsMenu(dayIdx, day: day)
         }
     }
 
-    /// Finds the day by its id, because a text field can still write its value after its day was moved or removed.
-    private func dayNameBinding(_ day: TrainingDay) -> Binding<String> {
-        Binding(
-            get: { draft.days.first { $0.id == day.id }?.name ?? "" },
-            set: { name in
-                guard let index = draft.days.firstIndex(where: { $0.id == day.id }) else { return }
-                draft.days[index].name = name
-            }
-        )
+    @ViewBuilder
+    private func exerciseRows(_ dayIdx: Int, day: TrainingDay) -> some View {
+        ForEach(day.exercises.indices, id: \.self) { exIdx in
+            exerciseEditorRow(dayIndex: dayIdx, exerciseIndex: exIdx)
+                .padding(.leading, 12)
+        }
+        .onDelete { offsets in
+            draft.removeExercises(at: offsets, fromDay: dayIdx)
+        }
+        .onMove { source, destination in
+            draft.moveExercise(from: source, to: destination, inDay: dayIdx)
+        }
+
+        Button {
+            addExerciseForDayIndex = dayIdx
+        } label: {
+            Label(String(appLocalized: "Add exercise"), systemImage: "plus.circle")
+        }
+        .padding(.leading, 12)
     }
 
-    private func dayActionsMenu(_ dayIdx: Int, name: String) -> some View {
+    private func dayActionsMenu(_ dayIdx: Int, day: TrainingDay) -> some View {
         Menu {
+            Button {
+                newDayName = day.name
+                dayToRename = day
+            } label: {
+                Label(String(appLocalized: "Rename"), systemImage: "pencil")
+            }
             if dayIdx > 0 {
                 Button {
                     withAnimation { draft.moveDay(at: dayIdx, by: -1) }
@@ -235,18 +285,22 @@ struct PlanEditorView: View {
                     Label(String(appLocalized: "Move down"), systemImage: "arrow.down")
                 }
             }
-            Divider()
-            Button(role: .destructive) {
-                withAnimation { draft.removeDay(at: dayIdx) }
-            } label: {
-                Label(String(appLocalized: "Remove day"), systemImage: "trash")
+            // A plan keeps at least one day.
+            if draft.days.count > 1 {
+                Divider()
+                Button(role: .destructive) {
+                    withAnimation { draft.removeDay(at: dayIdx) }
+                } label: {
+                    Label(String(appLocalized: "Remove day"), systemImage: "trash")
+                }
             }
         } label: {
             Image(systemName: "ellipsis.circle")
                 .font(.title3)
                 .frame(width: 44, height: 44)
         }
-        .accessibilityLabel("\(String(appLocalized: "Actions")), \(name)")
+        .buttonStyle(.borderless)
+        .accessibilityLabel("\(String(appLocalized: "Actions")), \(day.name)")
     }
 
     // MARK: - Exercises
@@ -256,109 +310,131 @@ struct PlanEditorView: View {
         let exerciseName =
             store.snapshot.exercises.first { $0.id == exId }?.name
             ?? String(appLocalized: "Exercise")
-        let name =
-            "\(draft.days[dayIndex].exercises.supersetLabels[exerciseIndex]). \(exerciseName)"
+        let label = draft.days[dayIndex].exercises.supersetLabels[exerciseIndex]
+        let key = PlanEditorExerciseKey(day: draft.days[dayIndex], index: exerciseIndex)
+        let isExpanded = openItems.exercises.contains(key)
         let warmUpCount = draft.days[dayIndex].exercises[exerciseIndex].warmUpSets
         let setCount = draft.days[dayIndex].exercises[exerciseIndex].sets
         let range = draft.days[dayIndex].exercises[exerciseIndex].repRange
         let rest = draft.days[dayIndex].exercises[exerciseIndex].restSeconds ?? 90
 
         return VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .center, spacing: 8) {
-                Text(name)
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 4) {
+                ExpandableRowButton(
+                    title: "\(label). \(exerciseName)",
+                    summary: AppFormatting.formatPlanExercise(
+                        draft.days[dayIndex].exercises[exerciseIndex]
+                    ),
+                    isExpanded: isExpanded,
+                    titleFont: .subheadline.weight(.medium)
+                ) {
+                    if isExpanded {
+                        openItems.exercises.remove(key)
+                    } else {
+                        openItems.exercises.insert(key)
+                    }
+                } accessory: {
+                    if label.last?.isLetter == true {
+                        SupersetIcon()
+                    }
+                }
                 exerciseActionsMenu(dayIndex: dayIndex, exerciseIndex: exerciseIndex)
             }
 
-            Stepper(
-                String(appLocalized: "Warm-up sets: \(warmUpCount)"),
-                value: $draft.days[dayIndex].exercises[exerciseIndex].warmUpSets,
-                in: 0...5
-            )
-            .editorStepperRow()
+            if isExpanded {
+                Stepper(
+                    String(appLocalized: "Warm-up sets: \(warmUpCount)"),
+                    value: $draft.days[dayIndex].exercises[exerciseIndex].warmUpSets,
+                    in: 0...5
+                )
+                .editorStepperRow()
 
-            Stepper(
-                String(appLocalized: "Sets: \(setCount)"),
-                value: $draft.days[dayIndex].exercises[exerciseIndex].sets,
-                in: 1...12
-            )
-            .editorStepperRow()
+                Stepper(
+                    String(appLocalized: "Sets: \(setCount)"),
+                    value: $draft.days[dayIndex].exercises[exerciseIndex].sets,
+                    in: 1...12
+                )
+                .editorStepperRow()
 
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(String(appLocalized: "Reps"))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondaryText)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            repPresetButtons(
-                                dayIndex: dayIndex,
-                                exerciseIndex: exerciseIndex,
-                                range: range
-                            )
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(String(appLocalized: "Reps"))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondaryText)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                repPresetButtons(
+                                    dayIndex: dayIndex,
+                                    exerciseIndex: exerciseIndex,
+                                    range: range
+                                )
+                            }
                         }
                     }
-                }
-            } else {
-                HStack(spacing: 8) {
-                    Text(String(appLocalized: "Reps"))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondaryText)
-                    Spacer()
-                    repPresetButtons(dayIndex: dayIndex, exerciseIndex: exerciseIndex, range: range)
-                }
-            }
-
-            Stepper(
-                String(appLocalized: "Min reps: \(range.min)"),
-                value: Binding(
-                    get: { draft.days[dayIndex].exercises[exerciseIndex].repRange.min },
-                    set: { newMin in
-                        let currentMax = draft.days[dayIndex].exercises[exerciseIndex].repRange.max
-                        draft.days[dayIndex].exercises[exerciseIndex].repRange = RepRange(
-                            min: newMin,
-                            max: max(newMin, currentMax)
+                } else {
+                    HStack(spacing: 8) {
+                        Text(String(appLocalized: "Reps"))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondaryText)
+                        Spacer()
+                        repPresetButtons(
+                            dayIndex: dayIndex,
+                            exerciseIndex: exerciseIndex,
+                            range: range
                         )
                     }
-                ),
-                in: 1...50
-            )
-            .editorStepperRow()
+                }
 
-            Stepper(
-                String(appLocalized: "Max reps: \(range.max)"),
-                value: Binding(
-                    get: { draft.days[dayIndex].exercises[exerciseIndex].repRange.max },
-                    set: { newMax in
-                        let currentMin = draft.days[dayIndex].exercises[exerciseIndex].repRange.min
-                        draft.days[dayIndex].exercises[exerciseIndex].repRange = RepRange(
-                            min: min(currentMin, newMax),
-                            max: newMax
-                        )
-                    }
-                ),
-                in: 1...50
-            )
-            .editorStepperRow()
+                Stepper(
+                    String(appLocalized: "Min reps: \(range.min)"),
+                    value: Binding(
+                        get: { draft.days[dayIndex].exercises[exerciseIndex].repRange.min },
+                        set: { newMin in
+                            let currentMax = draft.days[dayIndex].exercises[exerciseIndex].repRange
+                                .max
+                            draft.days[dayIndex].exercises[exerciseIndex].repRange = RepRange(
+                                min: newMin,
+                                max: max(newMin, currentMax)
+                            )
+                        }
+                    ),
+                    in: 1...50
+                )
+                .editorStepperRow()
 
-            Stepper(
-                String(appLocalized: "Rest: \(rest) s"),
-                value: Binding(
-                    get: { draft.days[dayIndex].exercises[exerciseIndex].restSeconds ?? 90 },
-                    set: { draft.days[dayIndex].exercises[exerciseIndex].restSeconds = $0 }
-                ),
-                in: 0...300,
-                step: 15
-            )
-            .editorStepperRow()
+                Stepper(
+                    String(appLocalized: "Max reps: \(range.max)"),
+                    value: Binding(
+                        get: { draft.days[dayIndex].exercises[exerciseIndex].repRange.max },
+                        set: { newMax in
+                            let currentMin = draft.days[dayIndex].exercises[exerciseIndex].repRange
+                                .min
+                            draft.days[dayIndex].exercises[exerciseIndex].repRange = RepRange(
+                                min: min(currentMin, newMax),
+                                max: newMax
+                            )
+                        }
+                    ),
+                    in: 1...50
+                )
+                .editorStepperRow()
 
-            if exerciseIndex < draft.days[dayIndex].exercises.count - 1 {
-                supersetLinkButton(dayIndex: dayIndex, exerciseIndex: exerciseIndex)
+                Stepper(
+                    String(appLocalized: "Rest: \(rest) s"),
+                    value: Binding(
+                        get: { draft.days[dayIndex].exercises[exerciseIndex].restSeconds ?? 90 },
+                        set: { draft.days[dayIndex].exercises[exerciseIndex].restSeconds = $0 }
+                    ),
+                    in: 0...300,
+                    step: 15
+                )
+                .editorStepperRow()
+
+                if exerciseIndex < draft.days[dayIndex].exercises.count - 1 {
+                    supersetLinkButton(dayIndex: dayIndex, exerciseIndex: exerciseIndex)
+                }
             }
         }
-        .padding(.vertical, 6)
     }
 
     /// Links or separates exactly this exercise and the one below it.
@@ -411,6 +487,7 @@ struct PlanEditorView: View {
                 .foregroundStyle(.secondaryText)
                 .frame(width: 44, height: 44)
         }
+        .buttonStyle(.borderless)
         .accessibilityLabel(String(appLocalized: "Actions"))
     }
 
@@ -449,6 +526,28 @@ struct PlanEditorView: View {
         }
         dismiss()
     }
+}
+
+/// An exercise of a day in the editor. Its position would change when exercises are moved, so exercises that are on the
+/// day more than once are told apart by their order.
+struct PlanEditorExerciseKey: Hashable {
+    let dayId: UUID
+    let exerciseId: UUID
+    let occurrence: Int
+
+    init(day: TrainingDay, index: Int) {
+        dayId = day.id
+        exerciseId = day.exercises[index].exerciseId
+        let id = exerciseId
+        occurrence = day.exercises.prefix(index).count { $0.exerciseId == id }
+    }
+}
+
+/// What is open in the editor. Any number of days and exercises can be open at the same time.
+struct PlanEditorOpenItems {
+    var details = false
+    var dayIds: Set<UUID> = []
+    var exercises: Set<PlanEditorExerciseKey> = []
 }
 
 private struct DayIndexWrapper: Identifiable {

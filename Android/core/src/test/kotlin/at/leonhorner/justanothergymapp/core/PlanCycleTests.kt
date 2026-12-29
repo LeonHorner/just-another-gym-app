@@ -181,6 +181,15 @@ class PlanCycleTests {
     }
 
     @Test
+    fun theDayOfTheRunningWorkoutIsRunningWhateverItsStateInTheCycle() {
+        val status = status(Step.Train(push), Step.Skip(legs))
+        listOf(push, legs, pull).forEach { day ->
+            assertEquals(PlanDayState.RUNNING, status.dayState(day.id, runningDayId = day.id))
+        }
+        assertEquals(PlanDayState.NEXT, status.dayState(pull.id, runningDayId = push.id))
+    }
+
+    @Test
     fun startingAnOpenDayNeedsNoNotice() {
         val status = status(Step.Train(push))
         assertNull(status.restart(legs.id))
