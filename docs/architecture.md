@@ -463,3 +463,10 @@ Dated entries; newest last. Each states the decision and its rationale.
   `alwaysAllowed` is the documented default, but on a locked iPhone the buttons asked for
   Face ID. The build marks in the metadata of an intent whether its policy is
   explicit, so all intents of the Live Activity set it. They only change the running workout.
+- **2026-12-29 — Plan versions are compared when they are shown.** Versions are
+  immutable, so their differences need no stored data and no migration, and versions
+  from backups have them as well. Days are matched by their id and, because an
+  applied AI proposal has new ids, then by their name. A removed and an added
+  exercise count as a replacement only when there is exactly one of each at the same
+  place; otherwise the pairing would be a guess. The AI preview keeps its own
+  comparison, because a proposal names exercises that may not exist yet.

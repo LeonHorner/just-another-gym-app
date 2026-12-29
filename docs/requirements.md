@@ -43,6 +43,14 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   one. "All plans" lists every plan with the active one marked. Each plan has its
   own page to view, edit and delete it without activating it; there, only "Use as
   active plan" switches. A newly created plan becomes active.
+- A plan and its editor list the training days with their number of exercises and
+  working sets. Tapping a day shows its exercises below it, and several days can
+  be open at the same time to compare them. At first only the day that matters now
+  is open: the one of the running workout, otherwise the next one of the active
+  plan. The editor starts with closed days and shows the settings of an exercise
+  once it is tapped. A plan with a single day starts with it open.
+- During a workout its day is marked "In progress" (German: *Läuft gerade*)
+  instead of "Next".
 - Editing a plan keeps its cycle, because unchanged days keep their identity.
 - Each plan exercise has an order, a number of warm-up sets (0 by default) and
   working sets, a repetition range (presets 6–10, 8–12, 10–15 or custom), a rest
@@ -55,6 +63,11 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - Plans are versioned. Every change, manual or from an AI suggestion, creates a
   new version with date and reason; past sessions keep their version. Saving
   without a change or with only a new duration keeps the current version.
+- The version history is in the menu of a plan. Each version lists what changed
+  since the one before: added, removed, renamed and moved days, added, removed,
+  replaced and moved exercises, and the old and new value of sets, warm-up sets,
+  repetitions, rest, notes and supersets. Exercises that only shifted because of
+  another change are not listed.
 - After a workout that changed its plan day, the completion summary offers to
   **update the plan**. It compares added, removed and substituted exercises, the
   order, the number of working sets and supersets; warm-ups, weights, repetitions

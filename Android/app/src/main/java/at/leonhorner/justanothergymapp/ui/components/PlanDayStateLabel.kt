@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ fun PlanDayStateLabel(state: PlanDayState) {
             PlanDayState.TRAINED -> Icons.Filled.CheckCircle to R.string.plans_day_done
             PlanDayState.SKIPPED -> Icons.Filled.SkipNext to R.string.workout_skipped
             PlanDayState.NEXT -> Icons.AutoMirrored.Filled.ArrowForward to R.string.plans_day_next
+            PlanDayState.RUNNING -> Icons.Filled.PlayCircle to R.string.plans_day_running
             PlanDayState.OPEN -> return
         }
     Row(
