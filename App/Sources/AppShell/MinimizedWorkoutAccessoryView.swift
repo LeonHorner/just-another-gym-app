@@ -3,8 +3,12 @@ import SwiftUI
 
 /// Interactive minimized workout pill floating above the tab bar (or inline when collapsed).
 /// Covers the full width and height with `.contentShape(Rectangle())` so tapping anywhere opens the workout.
+///
+/// The system gives the pill a fixed height, whatever the text size. Large text therefore grows only as far as one
+/// line fits, and the second line and the symbols make room for the title.
 struct MinimizedWorkoutAccessoryView: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let vm: ActiveWorkoutViewModel
     let restTimer: RestTimerController
     let subtitle: String
@@ -27,16 +31,33 @@ struct MinimizedWorkoutAccessoryView: View {
                 }
             }
             .padding(.horizontal, placement == .inline ? 10 : 12)
-            .padding(.vertical, 6)
+            .padding(.vertical, 2)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
         .buttonStyle(.plain)
+        .accessibilityShowsLargeContentViewer {
+            Label(vm.title, systemImage: "figure.strengthtraining.traditional")
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(String(appLocalized: "Resume \(vm.title)"))
         .accessibilityValue(isRestFinished ? String(appLocalized: "Rest finished") : "")
         .accessibilityHint(String(appLocalized: "Opens the active workout"))
         .accessibilityAddTraits(.isButton)
+    }
+
+    private var isLargeText: Bool { dynamicTypeSize.isAccessibilitySize }
+
+    /// Two lines, or only the first one when the second does not fit into the height of the pill.
+    private func lines(_ first: some View, _ second: some View) -> some View {
+        ViewThatFits(in: .vertical) {
+            VStack(alignment: .leading, spacing: 1) {
+                first
+                second
+            }
+            first
+        }
     }
 
     /// Replaces title and badge so that "Rest finished" has the full width in every language.
@@ -45,16 +66,19 @@ struct MinimizedWorkoutAccessoryView: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.tint)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(String(appLocalized: "Rest finished"))
-                    .font((placement == .inline ? Font.caption : Font.subheadline).weight(.bold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                if placement != .inline {
+            let finished = Text(String(appLocalized: "Rest finished"))
+                .font((placement == .inline ? Font.caption : Font.subheadline).weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            if placement == .inline {
+                finished
+            } else {
+                lines(
+                    finished,
                     Text(subtitle.isEmpty ? vm.title : subtitle)
                         .font(.caption2)
                         .lineLimit(1)
-                }
+                )
             }
             Spacer(minLength: 0)
         }
@@ -64,9 +88,11 @@ struct MinimizedWorkoutAccessoryView: View {
 
     private var inlineContent: some View {
         HStack(spacing: 6) {
-            Image(systemName: "figure.strengthtraining.traditional")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.tint)
+            if !isLargeText {
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.tint)
+            }
             Text(vm.title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.primary)
@@ -79,25 +105,30 @@ struct MinimizedWorkoutAccessoryView: View {
 
     private var expandedContent: some View {
         HStack(spacing: 10) {
-            Image(systemName: "figure.strengthtraining.traditional")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.white)
-                .frame(width: 28, height: 28)
-                .background(Circle().fill(Color.accentColor))
+            if !isLargeText {
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .background(Circle().fill(Color.accentColor))
+            }
 
-            VStack(alignment: .leading, spacing: 1) {
-                Text(vm.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                if !subtitle.isEmpty {
+            let title = Text(vm.title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            if subtitle.isEmpty {
+                title
+            } else {
+                lines(
+                    title,
                     Text(subtitle)
                         .font(.caption2)
                         .foregroundStyle(.secondaryText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
-                }
+                )
             }
 
             Spacer(minLength: 8)
@@ -133,7 +164,9 @@ struct MinimizedWorkoutAccessoryView: View {
         switch restTimer.state {
         case .running:
             HStack(spacing: 4) {
-                Image(systemName: "timer")
+                if !isLargeText {
+                    Image(systemName: "timer")
+                }
                 Text(AppFormatting.formatCountdown(seconds: restTimer.remainingSeconds))
                     .monospacedDigit()
                     .lineLimit(1)
@@ -146,8 +179,10 @@ struct MinimizedWorkoutAccessoryView: View {
             .background(Capsule().fill(AppTheme.solidGreen))
         case .idle, .finished:
             HStack(spacing: 4) {
-                Image(systemName: "play.fill")
-                    .font(.caption2)
+                if !isLargeText {
+                    Image(systemName: "play.fill")
+                        .font(.caption2)
+                }
                 Text("\(vm.completedWorkingSetCount)/\(vm.totalWorkingSetCount)")
                     .monospacedDigit()
                     .lineLimit(1)

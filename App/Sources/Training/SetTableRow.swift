@@ -363,8 +363,13 @@ struct SetTableRow: View {
 
     private var checkOffButton: some View {
         Button(action: onCheckOff) {
-            SetCheckOffBadge(isCompleted: row.isCompleted, isNext: isNext)
-                .frame(width: 44, height: 44)
+            SetCheckOffBadge(
+                isCompleted: row.isCompleted,
+                isNext: isNext,
+                // The column of the table is 44 points wide. Stacked rows have room for more.
+                maxSize: layout == .stacked ? 56 : 44
+            )
+            .frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.plain)
         .disabled(!viewModel.canCheckOff(exerciseIndex: exerciseIndex, setIndex: setIndex))
