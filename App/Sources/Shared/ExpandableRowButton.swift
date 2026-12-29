@@ -20,7 +20,8 @@ struct ExpandableRowButton<Accessory: View>: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(titleFont)
-                        .foregroundStyle(.primary)
+                        // The hierarchical style would take the tint of the button.
+                        .foregroundStyle(Color.primary)
                     Text(summary)
                         .font(.caption)
                         .foregroundStyle(.secondaryText)
@@ -62,5 +63,12 @@ extension ExpandableRowButton where Accessory == EmptyView {
             titleFont: titleFont,
             toggle: toggle
         ) { EmptyView() }
+    }
+}
+
+extension View {
+    /// Takes back most of the row padding of a list around controls that are already 44 points high.
+    func compactListRow(top: Bool = true, bottom: Bool = true) -> some View {
+        padding(.top, top ? -7 : 0).padding(.bottom, bottom ? -7 : 0)
     }
 }

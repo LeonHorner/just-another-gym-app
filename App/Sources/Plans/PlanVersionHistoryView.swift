@@ -78,6 +78,7 @@ struct PlanVersionHistoryView: View {
                 expandedVersionIds.insert(version.id)
             }
         }
+        .compactListRow()
         if isExpanded {
             ForEach(version.days) { day in
                 VStack(alignment: .leading, spacing: 2) {

@@ -12,7 +12,7 @@ struct TmpRenderTests {
     private func shoot(_ n: Int) async throws {
         try await Task.sleep(for: .seconds(2))
         try Data().write(to: URL(fileURLWithPath: "/tmp/shot\(n).req"))
-        for _ in 0..<40 where !FileManager.default.fileExists(atPath: "/tmp/shot\(n).done") {
+        for _ in 0..<240 where !FileManager.default.fileExists(atPath: "/tmp/shot\(n).done") {
             try await Task.sleep(for: .milliseconds(500))
         }
     }

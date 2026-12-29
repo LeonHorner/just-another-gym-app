@@ -185,6 +185,7 @@ struct PlanEditorView: View {
             ) {
                 openItems.details.toggle()
             }
+            .compactListRow()
             if openItems.details {
                 LabeledTextField(
                     title: String(appLocalized: "Plan name"),
@@ -240,6 +241,7 @@ struct PlanEditorView: View {
             .accessibilityAddTraits(.isHeader)
             dayActionsMenu(dayIdx, day: day)
         }
+        .compactListRow()
     }
 
     @ViewBuilder
@@ -435,6 +437,7 @@ struct PlanEditorView: View {
                 }
             }
         }
+        .compactListRow(bottom: !isExpanded)
     }
 
     /// Links or separates exactly this exercise and the one below it.

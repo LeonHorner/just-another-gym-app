@@ -441,6 +441,7 @@ private struct PlanContentView: View {
             }
         }
         .accessibilityAddTraits(.isHeader)
+        .compactListRow()
     }
 
     @ViewBuilder
