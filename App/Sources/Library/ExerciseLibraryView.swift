@@ -93,7 +93,7 @@ struct ExerciseLibraryView: View {
                             NoExerciseFoundView(searchText: searchText, filter: $filter)
                         }
                     }
-                    .safeAreaInset(edge: .top, spacing: 0) {
+                    .safeAreaBar(edge: .top, spacing: 0) {
                         ExerciseFilterBar(
                             filter: $filter,
                             exercises: store.snapshot.exercises,

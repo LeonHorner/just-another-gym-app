@@ -1,7 +1,7 @@
 import GymCore
 import SwiftUI
 
-/// Filters for muscle, equipment and gym above a list of exercises. When an exercise is being substituted, a
+/// Filters for muscle, equipment and gym above a list of exercises, for use in a `safeAreaBar`. When an exercise is being substituted, a
 /// switch between its muscles and all exercises comes first.
 struct ExerciseFilterBar: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -54,8 +54,6 @@ struct ExerciseFilterBar: View {
             .scrollIndicators(.hidden)
         }
         .padding(.vertical, 4)
-        // Opaque, so that the list does not show through while it scrolls below.
-        .background(Color(.systemGroupedBackground))
         .onChange(of: gym?.id) { _, gymId in
             if filter.gymId != nil {
                 filter.gymId = gymId

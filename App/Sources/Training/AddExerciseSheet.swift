@@ -82,7 +82,7 @@ struct AddExerciseSheet: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .top, spacing: 0) {
+            .safeAreaBar(edge: .top, spacing: 0) {
                 if !store.snapshot.exercises.isEmpty {
                     ExerciseFilterBar(
                         filter: $filter,
@@ -104,6 +104,7 @@ struct AddExerciseSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(
                 text: $searchText,
                 prompt: String(appLocalized: "Search exercises or muscles")
