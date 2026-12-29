@@ -298,10 +298,6 @@
     <string name="settings_rest_notification_standard">Standard</string>
     <string name="settings_rest_notification_bell">Glocke</string>
     <string name="settings_rest_notification_gong">Gong</string>
-    <string name="settings_rest_notification_boxing">Boxring</string>
-    <string name="settings_rest_notification_whistle">Pfiff</string>
-    <string name="settings_rest_notification_countdown">Countdown</string>
-    <string name="settings_rest_notification_soft">Sanft</string>
     <string name="settings_rest_notification_choose">Eigenen Ton wählen</string>
     <string name="settings_rest_notification_choose_hint">Eine Audiodatei, von der bis zu 30 Sekunden abgespielt werden</string>
     <string name="settings_rest_notification_import_failed">Ton nicht geändert</string>

@@ -114,10 +114,6 @@ class WorkoutNotificationServiceTests {
             listOf(
                 RestNotificationSound.BELL,
                 RestNotificationSound.GONG,
-                RestNotificationSound.BOXING,
-                RestNotificationSound.WHISTLE,
-                RestNotificationSound.COUNTDOWN,
-                RestNotificationSound.SOFT,
             )
         val resolver = RuntimeEnvironment.getApplication().contentResolver
         own.forEach { sound ->

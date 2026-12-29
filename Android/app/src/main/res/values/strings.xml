@@ -297,10 +297,6 @@
     <string name="settings_rest_notification_standard">Default</string>
     <string name="settings_rest_notification_bell">Bell</string>
     <string name="settings_rest_notification_gong">Gong</string>
-    <string name="settings_rest_notification_boxing">Boxing bell</string>
-    <string name="settings_rest_notification_whistle">Whistle</string>
-    <string name="settings_rest_notification_countdown">Countdown</string>
-    <string name="settings_rest_notification_soft">Soft</string>
     <string name="settings_rest_notification_choose">Choose own sound</string>
     <string name="settings_rest_notification_choose_hint">An audio file, of which up to 30 seconds are played</string>
     <string name="settings_rest_notification_import_failed">Sound not changed</string>

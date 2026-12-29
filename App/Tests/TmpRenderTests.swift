@@ -36,7 +36,7 @@ struct TmpRenderTests {
         defer { AppLocalization.shared.update(to: old) }
         let defaults = UserDefaults(suiteName: "tmp.render")!
         let preferences = AppPreferences(userDefaults: defaults, defaultsDomain: "tmp.render")
-        preferences.restNotification = RestNotificationSettings(sound: .boxing)
+        preferences.restNotification = RestNotificationSettings(sound: .gong)
         let store = GymStore.makePreviewStore(populated: true)
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)

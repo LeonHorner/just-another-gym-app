@@ -14,10 +14,6 @@ fun RestNotificationSettings.title(sound: RestNotificationSound, context: Contex
         RestNotificationSound.STANDARD -> R.string.settings_rest_notification_standard
         RestNotificationSound.BELL -> R.string.settings_rest_notification_bell
         RestNotificationSound.GONG -> R.string.settings_rest_notification_gong
-        RestNotificationSound.BOXING -> R.string.settings_rest_notification_boxing
-        RestNotificationSound.WHISTLE -> R.string.settings_rest_notification_whistle
-        RestNotificationSound.COUNTDOWN -> R.string.settings_rest_notification_countdown
-        RestNotificationSound.SOFT -> R.string.settings_rest_notification_soft
         RestNotificationSound.SILENT -> R.string.settings_rest_notification_silent
         RestNotificationSound.CUSTOM -> null
     }?.let(context::getString)
@@ -30,10 +26,6 @@ fun RestNotificationSettings.soundUri(context: Context): Uri? =
         RestNotificationSound.STANDARD -> Settings.System.DEFAULT_NOTIFICATION_URI
         RestNotificationSound.BELL -> context.rawUri(R.raw.rest_bell)
         RestNotificationSound.GONG -> context.rawUri(R.raw.rest_gong)
-        RestNotificationSound.BOXING -> context.rawUri(R.raw.rest_boxing)
-        RestNotificationSound.WHISTLE -> context.rawUri(R.raw.rest_whistle)
-        RestNotificationSound.COUNTDOWN -> context.rawUri(R.raw.rest_countdown)
-        RestNotificationSound.SOFT -> context.rawUri(R.raw.rest_soft)
         RestNotificationSound.SILENT -> null
         RestNotificationSound.CUSTOM ->
             customSound?.let { CustomRestSounds.uri(context, it) }

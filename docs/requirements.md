@@ -537,7 +537,7 @@ them:
   a pending rest notification; a running workout continues unchanged. System
   follows the language chosen for the app in the iPhone settings.
 - The notification at the end of a rest can be turned off. Its sound is the
-  default one (at first), one of six sounds of the app, silent, or an audio file
+  default one (at first), a bell, a gong, silent, or an audio file
   of the user. Choosing a sound plays it once. Only the start of a longer file is
   used (up to 30 seconds, a limit of iOS). The copy of the file stays on the
   device and is not part of a backup. A change

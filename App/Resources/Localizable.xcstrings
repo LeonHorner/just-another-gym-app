@@ -1361,16 +1361,6 @@
         }
       }
     },
-    "Boxing bell": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Boxring"
-          }
-        }
-      }
-    },
     "BW": {
       "localizations": {
         "de": {
@@ -1917,16 +1907,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anzahl"
-          }
-        }
-      }
-    },
-    "Countdown": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Countdown"
           }
         }
       }
@@ -2597,16 +2577,6 @@
         }
       }
     },
-    "Soft": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sanft"
-          }
-        }
-      }
-    },
     "Sound": {
       "localizations": {
         "de": {
@@ -3043,16 +3013,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Welche sind dasselbe Gerät?"
-          }
-        }
-      }
-    },
-    "Whistle": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pfiff"
           }
         }
       }

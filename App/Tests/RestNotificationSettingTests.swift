@@ -141,9 +141,7 @@ struct RestNotificationSettingTests {
 
     @Test(
         "every other sound is a file of the app",
-        arguments: [
-            RestNotificationSound.bell, .gong, .boxing, .whistle, .countdown, .soft,
-        ]
+        arguments: [RestNotificationSound.bell, .gong]
     )
     func soundFiles(chosen: RestNotificationSound) throws {
         let settings = RestNotificationSettings(sound: chosen)

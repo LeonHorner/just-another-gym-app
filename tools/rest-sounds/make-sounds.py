@@ -13,8 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS = [ROOT / "App/Resources/Sounds", ROOT / "Android/app/src/main/res/raw"]
 RATE = 44_100
-LOUD = 0.89
-QUIET = 0.4
+PEAK = 0.89
 ATTACK = 0.003
 RELEASE = 0.03
 
@@ -27,30 +26,6 @@ def strike(frequency, partials, seconds):
             level * math.exp(-t / decay) * math.sin(2 * math.pi * frequency * ratio * t)
             for ratio, level, decay in partials
         )
-
-    return seconds, sample
-
-
-def beep(frequency, seconds):
-    """A steady tone with two overtones, so that it stands out from noise."""
-
-    def sample(t):
-        return sum(
-            level * math.sin(2 * math.pi * frequency * ratio * t)
-            for ratio, level in ((1, 1.0), (2, 0.35), (3, 0.2))
-        )
-
-    return seconds, sample
-
-
-def whistle(seconds):
-    """A referee whistle: a high tone that the ball inside makes flutter."""
-
-    def sample(t):
-        flutter = math.sin(2 * math.pi * 38 * t)
-        phase = 2 * math.pi * 2_850 * t + 1.6 * flutter
-        level = 0.72 + 0.28 * flutter
-        return level * (math.sin(phase) + 0.3 * math.sin(2 * math.pi * 3_020 * t + flutter))
 
     return seconds, sample
 
@@ -68,32 +43,15 @@ GONG = strike(
     ),
     2.6,
 )
-RING_BELL = strike(
-    760.0,
-    ((1, 0.7, 0.5), (1.19, 0.6, 0.45), (2.0, 0.9, 0.35), (2.74, 0.7, 0.25), (4.1, 0.5, 0.12)),
-    1.4,
-)
 
-
-def soft(frequency):
-    return strike(frequency, ((1, 1.0, 0.45), (2, 0.12, 0.2)), 1.3)
-
-
-# Name: loudness and (start in seconds, tone) of every tone.
+# Name: (start in seconds, tone) of every tone.
 SOUNDS = {
-    "rest_bell": (LOUD, [(0.0, BELL), (0.28, BELL)]),
-    "rest_gong": (LOUD, [(0.0, GONG)]),
-    "rest_boxing": (LOUD, [(0.0, RING_BELL), (0.22, RING_BELL), (0.44, RING_BELL)]),
-    "rest_whistle": (LOUD, [(0.0, whistle(0.18)), (0.28, whistle(0.65))]),
-    "rest_countdown": (
-        LOUD,
-        [(0.0, beep(880.0, 0.14)), (0.5, beep(880.0, 0.14)), (1.0, beep(1760.0, 0.6))],
-    ),
-    "rest_soft": (QUIET, [(0.0, soft(523.25)), (0.32, soft(783.99))]),
+    "rest_bell": [(0.0, BELL), (0.28, BELL)],
+    "rest_gong": [(0.0, GONG)],
 }
 
 
-def render(peak, tones):
+def render(tones):
     total = max(start + seconds for start, (seconds, _) in tones)
     samples = [0.0] * int(total * RATE)
     for start, (seconds, sample) in tones:
@@ -103,13 +61,13 @@ def render(peak, tones):
             # Without soft edges a tone starts and ends with a click.
             edge = min(1.0, t / ATTACK, (seconds - t) / RELEASE)
             samples[offset + i] += edge * sample(t)
-    scale = peak * 32_767 / max(abs(value) for value in samples)
+    scale = PEAK * 32_767 / max(abs(value) for value in samples)
     return struct.pack(f"<{len(samples)}h", *(round(value * scale) for value in samples))
 
 
 def main():
-    for name, (peak, tones) in SOUNDS.items():
-        data = render(peak, tones)
+    for name, tones in SOUNDS.items():
+        data = render(tones)
         for target in TARGETS:
             target.mkdir(parents=True, exist_ok=True)
             with wave.open(str(target / f"{name}.wav"), "wb") as file:

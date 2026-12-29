@@ -5,10 +5,6 @@ enum RestNotificationSound: String, CaseIterable, Identifiable, Sendable {
     case standard
     case bell
     case gong
-    case boxing
-    case whistle
-    case countdown
-    case soft
     case silent
     /// The audio file in `RestNotificationSettings.customSound`.
     case custom
@@ -20,10 +16,6 @@ enum RestNotificationSound: String, CaseIterable, Identifiable, Sendable {
         case .standard: return String(appLocalized: "Default")
         case .bell: return String(appLocalized: "Bell")
         case .gong: return String(appLocalized: "Gong")
-        case .boxing: return String(appLocalized: "Boxing bell")
-        case .whistle: return String(appLocalized: "Whistle")
-        case .countdown: return String(appLocalized: "Countdown")
-        case .soft: return String(appLocalized: "Soft")
         case .silent: return String(appLocalized: "Silent")
         case .custom: return String(appLocalized: "Own sound")
         }
@@ -35,10 +27,6 @@ enum RestNotificationSound: String, CaseIterable, Identifiable, Sendable {
         case .standard, .silent, .custom: return nil
         case .bell: return "rest_bell.wav"
         case .gong: return "rest_gong.wav"
-        case .boxing: return "rest_boxing.wav"
-        case .whistle: return "rest_whistle.wav"
-        case .countdown: return "rest_countdown.wav"
-        case .soft: return "rest_soft.wav"
         }
     }
 }

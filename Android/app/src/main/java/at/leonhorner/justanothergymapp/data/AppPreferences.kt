@@ -33,10 +33,6 @@ enum class RestNotificationSound(val rawValue: String) {
     STANDARD("standard"),
     BELL("bell"),
     GONG("gong"),
-    BOXING("boxing"),
-    WHISTLE("whistle"),
-    COUNTDOWN("countdown"),
-    SOFT("soft"),
     SILENT("silent"),
     /** The audio file in [RestNotificationSettings.customSound]. */
     CUSTOM("custom");
