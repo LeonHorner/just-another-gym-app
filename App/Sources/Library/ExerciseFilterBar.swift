@@ -45,7 +45,7 @@ struct ExerciseFilterBar: View {
                         selection: $filter.equipment,
                         localized: AppFormatting.localizedEquipment
                     )
-                    if let gym = gym ?? Gym(name: "City Gym") as Gym? {
+                    if let gym {
                         gymButton(gym)
                     }
                 }
