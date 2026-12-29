@@ -6,6 +6,7 @@ struct ExerciseLibraryView: View {
     @Environment(GymStore.self) private var store
     @State private var searchText = ""
     @State private var filter = ExerciseFilter()
+    @State private var isScrolledToTop = true
     @State private var showAddExercise = false
     @State private var exerciseToDelete: Exercise?
 
@@ -93,6 +94,13 @@ struct ExerciseLibraryView: View {
                             NoExerciseFoundView(searchText: searchText, filter: $filter)
                         }
                     }
+                    // At the top, the blur behind the filters would also cover the large title.
+                    .onScrollGeometryChange(for: Bool.self) {
+                        $0.contentOffset.y + $0.contentInsets.top <= 1
+                    } action: { _, isAtTop in
+                        isScrolledToTop = isAtTop
+                    }
+                    .scrollEdgeEffectHidden(isScrolledToTop, for: .top)
                     .safeAreaBar(edge: .top, spacing: 0) {
                         ExerciseFilterBar(
                             filter: $filter,
