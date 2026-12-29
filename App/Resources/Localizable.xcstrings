@@ -1049,6 +1049,16 @@
         }
       }
     },
+    "An audio file, of which up to 30 seconds are played": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Audiodatei, von der bis zu 30 Sekunden abgespielt werden"
+          }
+        }
+      }
+    },
     "An empty field shows the default text.": {
       "localizations": {
         "de": {
@@ -1251,6 +1261,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hinten"
+          }
+        }
+      }
+    },
+    "Bell": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glocke"
           }
         }
       }
@@ -1709,6 +1729,16 @@
         }
       }
     },
+    "Choose own sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenen Ton wählen"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "de": {
@@ -2135,6 +2165,16 @@
         }
       }
     },
+    "Gong": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gong"
+          }
+        }
+      }
+    },
     "History": {
       "localizations": {
         "de": {
@@ -2371,6 +2411,16 @@
         }
       }
     },
+    "Notifications are not allowed for this app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitteilungen sind für diese App nicht erlaubt."
+          }
+        }
+      }
+    },
     "Off": {
       "localizations": {
         "de": {
@@ -2401,6 +2451,26 @@
         }
       }
     },
+    "Open iPhone Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone-Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "Own sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigener Ton"
+          }
+        }
+      }
+    },
     "Photo %lld of %lld": {
       "localizations": {
         "de": {
@@ -2417,6 +2487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plan aktualisiert"
+          }
+        }
+      }
+    },
+    "Rest notification": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausen-Benach­richtigung"
           }
         }
       }
@@ -2457,6 +2537,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeigt, wie viele Wdh. noch möglich gewesen wären, wenn du es einträgst."
+          }
+        }
+      }
+    },
+    "Silent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lautlos"
+          }
+        }
+      }
+    },
+    "Sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton"
+          }
+        }
+      }
+    },
+    "Sound not changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton nicht geändert"
           }
         }
       }
@@ -2561,6 +2671,16 @@
         }
       }
     },
+    "Tells you when a rest ends while the app is not open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meldet das Ende der Pause, wenn die App nicht offen ist"
+          }
+        }
+      }
+    },
     "The app could not start with empty data.": {
       "localizations": {
         "de": {
@@ -2637,6 +2757,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Datei lässt sich nicht anzeigen."
+          }
+        }
+      }
+    },
+    "This file cannot be used as a sound. Choose an audio file, for example MP3, M4A or WAV.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei lässt sich nicht als Ton verwenden. Wähl eine Audiodatei, zum Beispiel MP3, M4A oder WAV."
           }
         }
       }

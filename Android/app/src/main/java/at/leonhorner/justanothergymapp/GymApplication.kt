@@ -79,6 +79,7 @@ class GymApplication : Application() {
                 context = this,
                 store = store,
                 draftStore = draftStore,
+                restNotification = { preferences.state.value.restNotification },
             )
     }
 

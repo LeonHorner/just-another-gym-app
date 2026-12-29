@@ -2,4 +2,6 @@
 <paths>
     <cache-path name="backup" path="backup/" />
     <cache-path name="camera" path="camera/" />
+    <!-- Lets the system play an own sound of the rest notification. -->
+    <files-path name="rest-sounds" path="rest-sounds/" />
 </paths>

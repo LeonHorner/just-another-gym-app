@@ -58,6 +58,8 @@ description: Structure and conventions for app code in Just Another Gym App - Ap
 
 - The rest timer schedules a local notification and updates a Live Activity;
   both are cancelled when the set is logged early or the session ends.
+- The rest notification can be turned off or silent (`RestNotificationSettings`);
+  schedule it only through `RestTimerController`.
 - Request notification permission when the user first starts a rest timer,
   with an explanation; the app works without it.
 

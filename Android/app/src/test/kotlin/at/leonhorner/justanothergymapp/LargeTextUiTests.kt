@@ -1,6 +1,7 @@
 package at.leonhorner.justanothergymapp
 
 import android.app.Application
+import android.app.NotificationManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
@@ -53,6 +54,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -190,8 +192,12 @@ class LargeTextUiTests {
 
     @Test
     fun theSettingsAreNotCutOff() {
+        val notifications = compose.activity.getSystemService(NotificationManager::class.java)
+        shadowOf(notifications).setNotificationsEnabled(false)
+        store.markNotificationPermissionRequested()
         openTab("Mehr")
         compose.onNodeWithText("Backup importieren").assertExists()
+        compose.onNodeWithText("Android-Einstellungen öffnen").assertExists()
         assertTextsAreWhole()
     }
 

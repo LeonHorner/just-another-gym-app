@@ -58,6 +58,22 @@ struct AppPreferencesTests {
         #expect(!makePreferences(defaults, suiteName).tracksBodyWeight)
     }
 
+    @Test("the rest notification is on with the default sound until that is changed")
+    func restNotification() {
+        let (defaults, suiteName) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let prefs = makePreferences(defaults, suiteName)
+        #expect(prefs.restNotification == RestNotificationSettings(isOn: true, sound: .standard))
+
+        prefs.restNotification.sound = .silent
+        prefs.restNotification.isOn = false
+        #expect(
+            makePreferences(defaults, suiteName).restNotification
+                == RestNotificationSettings(isOn: false, sound: .silent)
+        )
+    }
+
     @Test("a shared backup is written to a file with its date")
     func backupFile() throws {
         let savedAt = Date(timeIntervalSince1970: 1_800_000_000)
