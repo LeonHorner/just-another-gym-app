@@ -236,7 +236,7 @@ struct ActiveWorkoutView: View {
                 }
             }
             .sheet(isPresented: $showAddExercise) {
-                AddExerciseSheet { exerciseId in
+                AddExerciseSheet(gymId: viewModel.gymId) { exerciseId in
                     viewModel.addExercise(exerciseId: exerciseId, store: store)
                 }
             }
@@ -246,7 +246,13 @@ struct ActiveWorkoutView: View {
                     set: { if !$0 { substitutingItemId = nil } }
                 )
             ) {
-                AddExerciseSheet(title: String(appLocalized: "Substitute exercise")) { exerciseId in
+                AddExerciseSheet(
+                    gymId: viewModel.gymId,
+                    substituting: viewModel.exercises.first { $0.id == substitutingItemId }
+                        .flatMap { item in
+                            store.snapshot.exercises.first { $0.id == item.exerciseId }
+                        }
+                ) { exerciseId in
                     if let index = viewModel.exercises.firstIndex(where: {
                         $0.id == substitutingItemId
                     }) {

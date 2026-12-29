@@ -10,8 +10,8 @@ import java.util.UUID
 data class ExerciseFilter(
     /** Primary muscle groups of which an exercise trains at least one. Empty for every muscle. */
     val muscles: Set<String> = emptySet(),
-    /** Type of equipment that a variant has to use. */
-    val equipment: String? = null,
+    /** Types of equipment of which a variant has to use one. Empty for every equipment. */
+    val equipment: Set<String> = emptySet(),
     /** Gym in which a variant has to be available. */
     val gymId: UUID? = null,
 ) {
@@ -27,9 +27,10 @@ data class ExerciseFilter(
         equipmentType: (String) -> String,
     ): Boolean {
         if (muscles.isNotEmpty() && exercise.primaryMuscles.none { it in muscles }) return false
-        if (equipment == null && gymId == null) return true
+        if (equipment.isEmpty() && gymId == null) return true
         return variants.any {
-            it.isAvailable(gymId) && (equipment == null || equipmentType(it.equipment) == equipment)
+            it.isAvailable(gymId) &&
+                (equipment.isEmpty() || equipmentType(it.equipment) in equipment)
         }
     }
 

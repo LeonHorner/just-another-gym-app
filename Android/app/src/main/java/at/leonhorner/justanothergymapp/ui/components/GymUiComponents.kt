@@ -292,6 +292,7 @@ fun GymFilterChip(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     FilterChip(
         selected = selected,
@@ -299,6 +300,7 @@ fun GymFilterChip(
         label = label,
         modifier = modifier,
         leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
         border =
             FilterChipDefaults.filterChipBorder(
                 enabled = true,

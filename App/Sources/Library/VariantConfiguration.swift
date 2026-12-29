@@ -65,6 +65,12 @@ enum EquipmentCatalog {
         return base.isEmpty ? resolved : baseType(base)
     }
 
+    /// Types to filter by: only those behind `used`, presets first.
+    static func filterOptions(used: [String]) -> [String] {
+        let types = used.map(baseType)
+        return presets.filter(types.contains) + customTypes(used: types)
+    }
+
     private static func isSame(_ lhs: String, _ rhs: String) -> Bool {
         lhs.localizedCaseInsensitiveCompare(rhs) == .orderedSame
     }

@@ -78,10 +78,12 @@ class ExerciseSearchTests {
 
     @Test
     fun theEquipmentFilterComparesTheTypeOfTheEquipment() {
-        fun of(equipment: String) = find(filter = ExerciseFilter(equipment = equipment))
+        fun of(vararg equipment: String) =
+            find(filter = ExerciseFilter(equipment = equipment.toSet()))
 
         assertEquals(listOf("Bench Press", "Chest Fly"), of("Machine"))
         assertEquals(listOf("Pushdown"), of("Cable"))
+        assertEquals(listOf("Bench Press", "Pushdown"), of("Cable", "Barbell"))
         assertEquals(emptyList<String>(), of("Kettlebell"))
     }
 
@@ -96,7 +98,7 @@ class ExerciseSearchTests {
 
     @Test
     fun equipmentAndGymHaveToApplyToTheSameVariant() {
-        val filter = ExerciseFilter(equipment = "Machine", gymId = cityGym)
+        val filter = ExerciseFilter(equipment = setOf("Machine"), gymId = cityGym)
 
         assertEquals(listOf("Chest Fly"), find(filter = filter))
     }
@@ -107,7 +109,10 @@ class ExerciseSearchTests {
 
         assertEquals(listOf("Chest Fly"), find("fly", chest))
         assertEquals(listOf("Bench Press"), find("triceps", chest))
-        assertEquals(listOf("Bench Press"), find("brust", ExerciseFilter(equipment = "Barbell")))
+        assertEquals(
+            listOf("Bench Press"),
+            find("brust", ExerciseFilter(equipment = setOf("Barbell"))),
+        )
         assertEquals(emptyList<String>(), find("pushdown", chest))
     }
 

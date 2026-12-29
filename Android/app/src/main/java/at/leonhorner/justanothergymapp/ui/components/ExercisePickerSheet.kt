@@ -27,24 +27,53 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
+import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
+import at.leonhorner.justanothergymapp.core.search.ExerciseFilter
 import at.leonhorner.justanothergymapp.core.search.ExerciseSearch
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.filter
+import java.util.UUID
 
-/** Searchable list of all exercises. An unknown name can be created directly from the search. */
+/**
+ * Searchable list of all exercises. An unknown name can be created directly from the search.
+ *
+ * @param gymId The gym to offer as a filter.
+ * @param substituted The exercise that is replaced. It is not offered itself, and its muscles are
+ *   the first filter.
+ */
 @Composable
 fun ExercisePickerSheet(
-    exercises: List<Exercise>,
+    snapshot: GymDataSnapshot,
+    gymId: UUID?,
     onPick: (Exercise) -> Unit,
     onCreateNew: (String) -> Unit,
     onDismiss: () -> Unit,
-    title: String = stringResource(R.string.plans_add_exercise),
+    substituted: Exercise? = null,
 ) {
     val isGerman = AppFormatting.isGermanLocale()
+    val exercises = snapshot.exercises
     var query by remember { mutableStateOf("") }
+    var filter by remember {
+        mutableStateOf(substituted?.let(ExerciseFilter::substituteFor) ?: ExerciseFilter())
+    }
     val name = query.trim()
-    val filtered = remember(exercises, name) { ExerciseSearch.filter(exercises, name, isGerman) }
+    val filtered =
+        remember(snapshot, name, filter, isGerman) {
+            ExerciseSearch.filter(
+                exercises,
+                name,
+                isGerman,
+                variants = snapshot.variants,
+                filter = filter,
+                excludedId = substituted?.id,
+            )
+        }
     val canCreate = name.isNotEmpty() && exercises.none { it.name.equals(name, ignoreCase = true) }
+    val title =
+        stringResource(
+            if (substituted == null) R.string.plans_add_exercise
+            else R.string.workout_substitute_title
+        )
 
     GymFullScreenSheet(title = title, onDismiss = onDismiss) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
@@ -53,7 +82,19 @@ fun ExercisePickerSheet(
                 onValueChange = { query = it },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(16.dp)) {
+            if (exercises.isNotEmpty()) {
+                ExerciseFilterBar(
+                    filter = filter,
+                    onFilterChange = { filter = it },
+                    snapshot = snapshot,
+                    gym = snapshot.gyms.firstOrNull { it.id == gymId },
+                    substituted = substituted,
+                )
+            }
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            ) {
                 if (canCreate) {
                     item {
                         Button(
@@ -78,6 +119,18 @@ fun ExercisePickerSheet(
                         )
                     }
                 }
+                if (exercises.isNotEmpty()) {
+                    item {
+                        ExerciseResultHeader(
+                            count = filtered.size,
+                            filter = filter,
+                            onClear = { filter = ExerciseFilter() },
+                        )
+                    }
+                }
+                if (filtered.isEmpty() && filter.isActive) {
+                    item { NoFilteredExerciseCard(onClear = { filter = ExerciseFilter() }) }
+                }
                 items(filtered, key = { it.id }) { exercise ->
                     GymSectionCard(
                         modifier = Modifier.padding(bottom = 8.dp),
@@ -86,9 +139,11 @@ fun ExercisePickerSheet(
                         GymListRow(
                             title = exercise.name,
                             subtitle =
-                                exercise.primaryMuscles.joinToString(", ") {
-                                    AppFormatting.localizedMuscle(it, isGerman)
-                                },
+                                AppFormatting.exerciseDetails(
+                                    exercise,
+                                    snapshot.variants,
+                                    isGerman,
+                                ),
                             onClick = { onPick(exercise) },
                             trailing = {
                                 Icon(

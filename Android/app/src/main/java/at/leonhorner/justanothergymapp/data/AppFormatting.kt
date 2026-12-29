@@ -1,5 +1,6 @@
 package at.leonhorner.justanothergymapp.data
 
+import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.KILOGRAMS_PER_POUND
 import at.leonhorner.justanothergymapp.core.model.PlateBreakdown
 import at.leonhorner.justanothergymapp.core.model.PlateLoading
@@ -424,6 +425,28 @@ object AppFormatting {
     fun variantDescription(variant: Variant, isGerman: Boolean): String =
         listOfNotNull(variant.name, localizedEquipment(variant.equipment, isGerman))
             .joinToString(" · ")
+
+    /** Primary muscles and types of equipment, for example "Chest · Cable, Machine". */
+    fun exerciseDetails(exercise: Exercise, variants: List<Variant>, isGerman: Boolean): String {
+        val types =
+            EquipmentCatalog.filterOptions(
+                variants.filter { it.exerciseId == exercise.id }.map { it.equipment }
+            )
+        return listOf(
+                exercise.primaryMuscles.joinToString { localizedMuscle(it, isGerman) },
+                types.joinToString { localizedEquipment(it, isGerman) },
+            )
+            .filter { it.isNotEmpty() }
+            .joinToString(" · ")
+    }
+
+    /** The first selected value and the number of further ones, for example "Cable +1". */
+    fun filterTitle(selected: List<String>, placeholder: String): String =
+        when (selected.size) {
+            0 -> placeholder
+            1 -> selected.first()
+            else -> "${selected.first()} +${selected.size - 1}"
+        }
 
     fun localizedMuscle(raw: String, isGerman: Boolean): String {
         if (!isGerman) return raw

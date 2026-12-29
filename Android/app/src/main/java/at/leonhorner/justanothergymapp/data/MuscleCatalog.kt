@@ -25,6 +25,9 @@ object MuscleCatalog {
             "Abs",
         )
 
+    /** Groups to filter by: only those that [used] contains, in the order of the catalog. */
+    fun filterOptions(used: List<String>): List<String> = including(used).filter { it in used }
+
     /** Keeps imported or formerly typed groups selectable that are not part of the catalog. */
     fun including(used: List<String>): List<String> = (all + used).distinct()
 }

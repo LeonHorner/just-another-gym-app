@@ -6,8 +6,11 @@ import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
+import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.search.ExerciseSearch
+import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.AttachmentDraft
+import at.leonhorner.justanothergymapp.data.EquipmentCatalog
 import at.leonhorner.justanothergymapp.data.MuscleCatalog
 import at.leonhorner.justanothergymapp.data.PlanDraft
 import at.leonhorner.justanothergymapp.data.VariantOption
@@ -203,6 +206,45 @@ class PlanAndLibraryEditingTests {
             MuscleCatalog.all + "Neck",
             MuscleCatalog.including(listOf("Chest", "Neck", "Neck")),
         )
+    }
+
+    @Test
+    fun filtersOfferOnlyWhatOccursInTheOrderOfTheCatalog() {
+        assertEquals(
+            listOf("Chest", "Biceps", "Neck"),
+            MuscleCatalog.filterOptions(listOf("Neck", "Biceps", "Chest", "Biceps")),
+        )
+        assertEquals(
+            listOf("Machine", "Cable", "Sled"),
+            EquipmentCatalog.filterOptions(
+                listOf("Sled", "Kabelzug", "Machine (Hall 2)", "Machine")
+            ),
+        )
+    }
+
+    @Test
+    fun aFilterNamesTheFirstValueAndCountsTheOthers() {
+        assertEquals("Equipment", AppFormatting.filterTitle(emptyList(), "Equipment"))
+        assertEquals("Cable", AppFormatting.filterTitle(listOf("Cable"), "Equipment"))
+        assertEquals(
+            "Cable +2",
+            AppFormatting.filterTitle(listOf("Cable", "Machine", "Sled"), "Equipment"),
+        )
+    }
+
+    @Test
+    fun anExerciseIsListedWithItsMusclesAndEquipment() {
+        val fly = Exercise(name = "Butterfly", primaryMuscles = listOf("Chest"))
+        val variants =
+            listOf("Machine", "Machine (Hall 2)", "Dumbbell").map {
+                Variant(exerciseId = fly.id, equipment = it)
+            } + Variant(exerciseId = UUID.randomUUID(), equipment = "Barbell")
+
+        fun details(exercise: Exercise) =
+            AppFormatting.exerciseDetails(exercise, variants, isGerman = true)
+
+        assertEquals("Brust · Kurzhantel, Maschine", details(fly))
+        assertEquals("", details(Exercise(name = "Stretching")))
     }
 
     @Test

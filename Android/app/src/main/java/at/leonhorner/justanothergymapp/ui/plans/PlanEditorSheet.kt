@@ -302,7 +302,8 @@ fun PlanEditorSheet(
             pickExerciseForDayIndex = null
         }
         ExercisePickerSheet(
-            exercises = state.snapshot.exercises,
+            snapshot = state.snapshot,
+            gymId = state.lastSelectedGymId,
             onPick = ::add,
             onCreateNew = { name -> add(store.saveExercise(Exercise(name = name.trim()))) },
             onDismiss = { pickExerciseForDayIndex = null },

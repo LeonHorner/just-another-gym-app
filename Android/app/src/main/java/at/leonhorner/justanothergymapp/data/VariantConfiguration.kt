@@ -54,6 +54,12 @@ object EquipmentCatalog {
             .distinctBy { it.lowercase() }
             .sortedBy { it.lowercase() }
 
+    /** Types to filter by: only those behind [used], presets first. */
+    fun filterOptions(used: List<String>): List<String> {
+        val types = used.map(::baseType)
+        return presets.filter { it in types } + customTypes(types)
+    }
+
     /**
      * Maps typed or imported text to the preset or the [existing] custom type with the same name,
      * otherwise trims it.

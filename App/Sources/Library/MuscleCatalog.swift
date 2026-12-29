@@ -8,6 +8,11 @@ enum MuscleCatalog {
         "Quads", "Hamstrings", "Glutes", "Adductors", "Lower Back", "Calves", "Abs",
     ]
 
+    /// Groups to filter by: only those that `used` contains, in the order of the catalog.
+    static func filterOptions(used: [String]) -> [String] {
+        including(used).filter(used.contains)
+    }
+
     /// Keeps imported or formerly typed groups selectable that are not part of the catalog.
     static func including(_ used: [String]) -> [String] {
         used.reduce(into: all) { result, muscle in

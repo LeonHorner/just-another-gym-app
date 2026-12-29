@@ -63,9 +63,14 @@ struct ExerciseSearchTests {
 
     @Test("the equipment filter compares the type of the equipment")
     func equipment() {
-        #expect(find(by: ExerciseFilter(equipment: "Machine")) == ["Bench Press", "Chest Fly"])
-        #expect(find(by: ExerciseFilter(equipment: "Cable")) == ["Pushdown"])
-        #expect(find(by: ExerciseFilter(equipment: "Kettlebell")).isEmpty)
+        #expect(find(by: ExerciseFilter(equipment: ["Machine"])) == ["Bench Press", "Chest Fly"])
+        #expect(find(by: ExerciseFilter(equipment: ["Cable"])) == ["Pushdown"])
+        #expect(
+            find(by: ExerciseFilter(equipment: ["Cable", "Barbell"])) == [
+                "Bench Press", "Pushdown",
+            ]
+        )
+        #expect(find(by: ExerciseFilter(equipment: ["Kettlebell"])).isEmpty)
     }
 
     @Test("the gym filter keeps exercises with a variant for this gym or for all gyms")
@@ -77,7 +82,7 @@ struct ExerciseSearchTests {
 
     @Test("equipment and gym have to apply to the same variant")
     func equipmentInGym() {
-        let filter = ExerciseFilter(equipment: "Machine", gymId: cityGym)
+        let filter = ExerciseFilter(equipment: ["Machine"], gymId: cityGym)
         #expect(find(by: filter) == ["Chest Fly"])
     }
 
@@ -86,7 +91,7 @@ struct ExerciseSearchTests {
         let chest = ExerciseFilter(muscles: ["Chest"])
         #expect(find("fly", by: chest) == ["Chest Fly"])
         #expect(find("triceps", by: chest) == ["Bench Press"])
-        #expect(find("brust", by: ExerciseFilter(equipment: "Barbell")) == ["Bench Press"])
+        #expect(find("brust", by: ExerciseFilter(equipment: ["Barbell"])) == ["Bench Press"])
         #expect(find("pushdown", by: chest).isEmpty)
     }
 

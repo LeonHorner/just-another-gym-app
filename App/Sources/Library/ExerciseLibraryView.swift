@@ -5,11 +5,17 @@ import SwiftUI
 struct ExerciseLibraryView: View {
     @Environment(GymStore.self) private var store
     @State private var searchText = ""
+    @State private var filter = ExerciseFilter()
     @State private var showAddExercise = false
     @State private var exerciseToDelete: Exercise?
 
     private var filteredExercises: [Exercise] {
-        ExerciseSearch.filter(store.snapshot.exercises, query: searchText)
+        ExerciseSearch.filter(
+            store.snapshot.exercises,
+            variants: store.snapshot.variants,
+            query: searchText,
+            by: filter
+        )
     }
 
     var body: some View {
@@ -28,73 +34,67 @@ struct ExerciseLibraryView: View {
                     }
                 } else {
                     List {
-                        ForEach(filteredExercises) { exercise in
-                            NavigationLink {
-                                ExerciseDetailView(exerciseId: exercise.id)
-                            } label: {
-                                let variantCount = store.snapshot.variants.filter {
-                                    $0.exerciseId == exercise.id
-                                }.count
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(exercise.name)
-                                        .font(.body.weight(.medium))
-                                    HStack(spacing: 8) {
-                                        if !exercise.primaryMuscles.isEmpty {
-                                            Text(
-                                                AppFormatting.localizedMusclesJoined(
-                                                    exercise.primaryMuscles
-                                                )
-                                            )
-                                            .font(.caption)
-                                            .foregroundStyle(.secondaryText)
-                                        }
-                                        Text("·")
-                                            .font(.caption)
-                                            .foregroundStyle(.tertiary)
-                                        Text(AppFormatting.formatVariantCount(variantCount))
-                                            .font(.caption)
-                                            .foregroundStyle(.secondaryText)
-                                    }
-                                }
-                                .padding(.vertical, 2)
-                            }
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                // Without the destructive role the row stays in place until the deletion is confirmed.
-                                Button {
-                                    exerciseToDelete = exercise
+                        Section {
+                            ForEach(filteredExercises) { exercise in
+                                NavigationLink {
+                                    ExerciseDetailView(exerciseId: exercise.id)
                                 } label: {
-                                    Label(String(appLocalized: "Delete"), systemImage: "trash")
-                                }
-                                .tint(.red)
-                            }
-                            // On the row, because the dialog points at the view it is attached to.
-                            .confirmationDialog(
-                                String(appLocalized: "Delete this exercise?"),
-                                isPresented: Binding(
-                                    get: { exerciseToDelete?.id == exercise.id },
-                                    set: { if !$0 { exerciseToDelete = nil } }
-                                ),
-                                titleVisibility: .visible
-                            ) {
-                                Button(String(appLocalized: "Delete exercise"), role: .destructive)
-                                {
-                                    store.deleteExercise(id: exercise.id)
-                                }
-                                Button(String(appLocalized: "Cancel"), role: .cancel) {}
-                            } message: {
-                                Text(
-                                    String(
-                                        appLocalized:
-                                            "The exercise and all its variants will be permanently removed. Logged sets stay in your history without the exercise name."
+                                    ExerciseRowLabel(
+                                        exercise: exercise,
+                                        variants: store.snapshot.variants
                                     )
-                                )
+                                    .padding(.vertical, 2)
+                                }
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    // Without the destructive role the row stays in place until the deletion is confirmed.
+                                    Button {
+                                        exerciseToDelete = exercise
+                                    } label: {
+                                        Label(String(appLocalized: "Delete"), systemImage: "trash")
+                                    }
+                                    .tint(.red)
+                                }
+                                // On the row, because the dialog points at the view it is attached to.
+                                .confirmationDialog(
+                                    String(appLocalized: "Delete this exercise?"),
+                                    isPresented: Binding(
+                                        get: { exerciseToDelete?.id == exercise.id },
+                                        set: { if !$0 { exerciseToDelete = nil } }
+                                    ),
+                                    titleVisibility: .visible
+                                ) {
+                                    Button(
+                                        String(appLocalized: "Delete exercise"),
+                                        role: .destructive
+                                    ) {
+                                        store.deleteExercise(id: exercise.id)
+                                    }
+                                    Button(String(appLocalized: "Cancel"), role: .cancel) {}
+                                } message: {
+                                    Text(
+                                        String(
+                                            appLocalized:
+                                                "The exercise and all its variants will be permanently removed. Logged sets stay in your history without the exercise name."
+                                        )
+                                    )
+                                }
                             }
+                        } header: {
+                            ExerciseResultHeader(count: filteredExercises.count, filter: $filter)
                         }
                     }
                     .overlay {
                         if filteredExercises.isEmpty {
-                            ContentUnavailableView.search(text: searchText)
+                            NoExerciseFoundView(searchText: searchText, filter: $filter)
                         }
+                    }
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        ExerciseFilterBar(
+                            filter: $filter,
+                            exercises: store.snapshot.exercises,
+                            variants: store.snapshot.variants,
+                            gym: store.snapshot.gyms.first { $0.id == store.lastSelectedGymId }
+                        )
                     }
                 }
             }

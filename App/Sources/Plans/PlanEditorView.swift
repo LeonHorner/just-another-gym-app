@@ -152,7 +152,7 @@ struct PlanEditorView: View {
                     set: { if $0 == nil { addExerciseForDayIndex = nil } }
                 )
             ) { wrapper in
-                AddExerciseSheet { exerciseId in
+                AddExerciseSheet(gymId: store.lastSelectedGymId) { exerciseId in
                     guard draft.days.indices.contains(wrapper.index) else { return }
                     draft.days[wrapper.index].exercises.append(
                         PlanExercise(

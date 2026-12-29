@@ -4,12 +4,12 @@ import Foundation
 public struct ExerciseFilter: Sendable, Equatable {
     /// Primary muscle groups of which an exercise trains at least one. Empty for every muscle.
     public var muscles: Set<String>
-    /// Type of equipment that a variant has to use.
-    public var equipment: String?
+    /// Types of equipment of which a variant has to use one. Empty for every equipment.
+    public var equipment: Set<String>
     /// Gym in which a variant has to be available.
     public var gymId: UUID?
 
-    public init(muscles: Set<String> = [], equipment: String? = nil, gymId: UUID? = nil) {
+    public init(muscles: Set<String> = [], equipment: Set<String> = [], gymId: UUID? = nil) {
         self.muscles = muscles
         self.equipment = equipment
         self.gymId = gymId
@@ -33,10 +33,10 @@ public struct ExerciseFilter: Sendable, Equatable {
         guard muscles.isEmpty || !muscles.isDisjoint(with: exercise.primaryMuscles) else {
             return false
         }
-        guard equipment != nil || gymId != nil else { return true }
+        guard !equipment.isEmpty || gymId != nil else { return true }
         return variants.contains { variant in
             variant.isAvailable(in: gymId)
-                && (equipment == nil || equipmentType(variant.equipment) == equipment)
+                && (equipment.isEmpty || equipment.contains(equipmentType(variant.equipment)))
         }
     }
 }

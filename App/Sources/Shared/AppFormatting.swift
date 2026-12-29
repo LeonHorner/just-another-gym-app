@@ -379,12 +379,6 @@ enum AppFormatting {
             : String(appLocalized: "\(count) exercises")
     }
 
-    static func formatVariantCount(_ count: Int) -> String {
-        count == 1
-            ? String(appLocalized: "1 variant")
-            : String(appLocalized: "\(count) variants")
-    }
-
     static func formatAvailableVariantCount(_ count: Int) -> String {
         count == 1
             ? String(appLocalized: "1 available variant")
@@ -500,6 +494,25 @@ enum AppFormatting {
 
     static func localizedMusclesJoined(_ muscles: [String]) -> String {
         muscles.map(localizedMuscle).joined(separator: ", ")
+    }
+
+    /// Primary muscles and types of equipment, for example "Chest · Cable, Machine".
+    static func exerciseDetails(_ exercise: Exercise, variants: [Variant]) -> String {
+        let types = EquipmentCatalog.filterOptions(
+            used: variants.filter { $0.exerciseId == exercise.id }.map(\.equipment)
+        )
+        return [
+            localizedMusclesJoined(exercise.primaryMuscles),
+            types.map(localizedEquipment).joined(separator: ", "),
+        ]
+        .filter { !$0.isEmpty }
+        .joined(separator: " · ")
+    }
+
+    /// The first selected value and the number of further ones, for example "Cable +1".
+    static func filterTitle(_ selected: [String], placeholder: String) -> String {
+        guard let first = selected.first else { return placeholder }
+        return selected.count == 1 ? first : "\(first) +\(selected.count - 1)"
     }
 
     static func decimalSeparator() -> String {
