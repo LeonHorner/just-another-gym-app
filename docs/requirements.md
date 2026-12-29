@@ -303,7 +303,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   bodyweight exercises and for unchanged values there is only one button, because
   it already logs the suggestion. Resting, rest finished and ready each have
   their own icon, label and badge, never only a different color. Only a running
-  rest and a finished workout have a green background. The background is always
+  rest and a finished workout have a green background. When a rest ends while the
+  app is suspended, iOS itself switches the Live Activity to "Rest finished"; it can do
+  this with a delay. The background is always
   opaque, so that the text stays readable on every wallpaper. The rest timer in the app
   is green while it runs, too. Android offers the same in the workout
   notification.

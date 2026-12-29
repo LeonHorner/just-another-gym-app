@@ -59,7 +59,7 @@ final class WorkoutLiveActivityManager {
     }
 
     /// Shows `state` in the single activity of `sessionId` and ends every other activity.
-    func upsert(sessionId: UUID, state: RestTimerAttributes.ContentState, staleDate: Date?) {
+    func upsert(sessionId: UUID, state: RestTimerAttributes.ContentState) {
         let host = host
         enqueue {
             let running = await host.runningActivities()
@@ -68,12 +68,12 @@ final class WorkoutLiveActivityManager {
                 await host.end(id: stray.id)
             }
             if let kept {
-                await host.update(id: kept.id, state: state, staleDate: staleDate)
+                await host.update(id: kept.id, state: state, staleDate: state.staleDate)
             } else {
                 await host.request(
                     sessionId: sessionId.uuidString,
                     state: state,
-                    staleDate: staleDate
+                    staleDate: state.staleDate
                 )
             }
         }

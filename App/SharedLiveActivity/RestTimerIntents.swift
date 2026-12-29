@@ -18,9 +18,13 @@ enum LiveActivityActionBridge {
     static var onUseSuggestion: (() -> Void)?
 }
 
+// The intents of the Live Activity are `alwaysAllowed`, so that the app itself never asks to unlock the device: they only
+// touch the running workout. iOS can still ask, depending on its own settings.
+
 /// Interactive Lock Screen / Dynamic Island intent to extend the rest timer by `+15 s` or `+30 s`.
 struct ExtendRestTimerIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Extend Rest Timer"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
     static let description = IntentDescription("Adds extra seconds to the active rest timer.")
 
     @Parameter(title: "Seconds")
@@ -55,9 +59,7 @@ struct ExtendRestTimerIntent: LiveActivityIntent {
                     Int(ceil(newEnd.timeIntervalSince(now)))
                 )
                 state.phase = .resting
-                await activity.update(
-                    ActivityContent(state: state, staleDate: newEnd.addingTimeInterval(60))
-                )
+                await activity.update(ActivityContent(state: state, staleDate: state.staleDate))
             }
         }
         UserDefaults.standard.set("extend", forKey: RestTimerCommandKeys.lastCommandType)
@@ -73,6 +75,7 @@ struct ExtendRestTimerIntent: LiveActivityIntent {
 /// Interactive Lock Screen / Dynamic Island intent to skip the rest timer while keeping the workout Live Activity visible.
 struct SkipRestTimerIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Skip Rest Timer"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
     static let description = IntentDescription(
         "Skips the current rest period while keeping the workout Live Activity active."
     )
@@ -91,7 +94,7 @@ struct SkipRestTimerIntent: LiveActivityIntent {
             for activity in Activity<RestTimerAttributes>.activities {
                 var state = activity.content.state
                 state.phase = .ready
-                await activity.update(ActivityContent(state: state, staleDate: nil))
+                await activity.update(ActivityContent(state: state, staleDate: state.staleDate))
             }
         }
         UserDefaults.standard.set("skip", forKey: RestTimerCommandKeys.lastCommandType)
@@ -106,6 +109,7 @@ struct SkipRestTimerIntent: LiveActivityIntent {
 /// Interactive Lock Screen / Dynamic Island intent to check off the current set using its suggested or selected values.
 struct CheckOffCurrentSetIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Check Off Set"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
     static let description = IntentDescription(
         "Logs the current set with its suggested or selected weight and reps."
     )
@@ -128,6 +132,7 @@ struct CheckOffCurrentSetIntent: LiveActivityIntent {
 /// Interactive Lock Screen / Dynamic Island intent to log the current set with the suggested instead of the entered values.
 struct UseSuggestionIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Use suggestion"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
     static let description = IntentDescription(
         "Logs the current set with its suggested weight and reps."
     )

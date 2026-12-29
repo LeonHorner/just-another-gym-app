@@ -34,6 +34,7 @@ actor FakeLiveActivityHost: WorkoutLiveActivityHosting {
     private(set) var running: [WorkoutLiveActivityReference]
     private(set) var requestCount = 0
     private(set) var latestState: RestTimerAttributes.ContentState?
+    private(set) var latestStaleDate: Date?
 
     init(running: [WorkoutLiveActivityReference] = []) {
         self.running = running
@@ -49,6 +50,7 @@ actor FakeLiveActivityHost: WorkoutLiveActivityHosting {
         await Task.yield()
         requestCount += 1
         latestState = state
+        latestStaleDate = staleDate
         running.append(
             WorkoutLiveActivityReference(id: "activity-\(requestCount)", sessionId: sessionId)
         )
@@ -57,6 +59,7 @@ actor FakeLiveActivityHost: WorkoutLiveActivityHosting {
     func update(id: String, state: RestTimerAttributes.ContentState, staleDate: Date?) async {
         await Task.yield()
         latestState = state
+        latestStaleDate = staleDate
     }
 
     func end(id: String) async {
@@ -483,6 +486,101 @@ struct RestTimerControllerTests {
         await controller.waitForLiveActivity()
 
         #expect(await host.running.isEmpty)
+    }
+
+    // MARK: - Rest that ends while the app is suspended
+
+    @Test("a Live Activity is out of date exactly at the end of a running rest and never otherwise")
+    func staleDateIsTheEndOfTheRest() async {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let clock = TestClock(start)
+        let host = FakeLiveActivityHost()
+        let controller = RestTimerController(
+            now: { clock.now() },
+            scheduler: FakeNotificationScheduler(),
+            liveActivityHost: host
+        )
+        let sessionId = UUID()
+
+        controller.startTimer(sessionId: sessionId, context: restContext, seconds: 60)
+        await controller.waitForLiveActivity()
+        #expect(await host.latestStaleDate == start.addingTimeInterval(60))
+
+        controller.adjust(by: 15, sessionId: sessionId)
+        await controller.waitForLiveActivity()
+        #expect(await host.latestStaleDate == start.addingTimeInterval(75))
+
+        controller.syncWorkoutLiveActivity(sessionId: sessionId, snapshot: snapshot())
+        await controller.waitForLiveActivity()
+        #expect(await host.latestStaleDate == start.addingTimeInterval(75))
+
+        clock.advance(by: 75)
+        controller.evaluateTick()
+        await controller.waitForLiveActivity()
+        #expect(await host.latestState?.phase == .restFinished)
+        #expect(await host.latestStaleDate == nil)
+
+        controller.cancelAndDismiss()
+        await controller.waitForLiveActivity()
+        #expect(await host.latestState?.phase == .ready)
+        #expect(await host.latestStaleDate == nil)
+    }
+
+    @Test(
+        "only a running rest that is out of date is shown as finished",
+        arguments: [
+            (LiveActivityPhase.resting, false, LiveActivityPhase.resting),
+            (.resting, true, .restFinished),
+            (.ready, true, .ready),
+            (.restFinished, true, .restFinished),
+            (.workoutComplete, true, .workoutComplete),
+        ]
+    )
+    func displayedPhase(
+        phase: LiveActivityPhase,
+        isStale: Bool,
+        expected: LiveActivityPhase
+    ) {
+        let state = RestTimerAttributes.ContentState(
+            exerciseName: "Row",
+            setLabel: "Set 1/3",
+            targetSummary: "60 kg × 10",
+            completedSets: 1,
+            totalSets: 3,
+            canCheckOff: true,
+            phase: phase,
+            endDate: Date(timeIntervalSince1970: 1_800_000_000),
+            totalSeconds: 60
+        )
+        var expectedState = state
+        expectedState.phase = expected
+
+        #expect(state.displayed(isStale: isStale) == expectedState)
+    }
+
+    @Test(
+        "extending a rest that ended while the app was suspended starts a new one",
+        arguments: [60.0, 200.0]
+    )
+    func extendAfterUnnoticedEnd(elapsed: TimeInterval) async {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let clock = TestClock(start)
+        let host = FakeLiveActivityHost()
+        let controller = RestTimerController(
+            now: { clock.now() },
+            scheduler: FakeNotificationScheduler(),
+            liveActivityHost: host
+        )
+        let sessionId = UUID()
+        controller.startTimer(sessionId: sessionId, context: restContext, seconds: 60)
+
+        clock.advance(by: elapsed)
+        controller.adjust(by: 15, sessionId: sessionId)
+        await controller.waitForLiveActivity()
+
+        #expect(controller.remainingSeconds == 15)
+        #expect(await host.latestState?.phase == .resting)
+        #expect(await host.latestState?.endDate == start.addingTimeInterval(elapsed + 15))
     }
 
     // MARK: - Restart and announcement
