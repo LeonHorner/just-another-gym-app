@@ -662,7 +662,7 @@ internal fun SettingsSwitchRow(
 }
 
 @Composable
-private fun SettingsActionRow(
+internal fun SettingsActionRow(
     label: String,
     icon: ImageVector,
     subtitle: String? = null,

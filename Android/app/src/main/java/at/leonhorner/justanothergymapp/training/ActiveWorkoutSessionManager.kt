@@ -176,9 +176,9 @@ class ActiveWorkoutSessionManager(
             notifSnap,
             timerSnap.state,
             finishedAlert =
-                restNotification()
-                    .takeIf { it.isOn && hasNewlyFinished && !isAppInForeground }
-                    ?.sound,
+                restNotification().takeIf {
+                    it.isOn && hasNewlyFinished && !isAppInForeground
+                },
         )
     }
 

@@ -45,6 +45,10 @@ class RestNotificationSettingUiTests {
         show(isAllowed = true)
         compose.onNodeWithText(BLOCKED).assertDoesNotExist()
 
+        compose.onNodeWithText("Sound").performClick()
+        compose.onNodeWithText("Gong").performClick()
+        assertEquals(RestNotificationSound.GONG, settings.sound)
+        compose.onNodeWithText("Sound").performClick()
         compose.onNodeWithText("Silent").performClick()
         compose.onNodeWithText("Rest notification").performClick()
         compose.waitForIdle()

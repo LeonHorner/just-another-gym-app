@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Testing
 import UserNotifications
@@ -35,7 +36,7 @@ struct RestNotificationSettingTests {
 
     @Test(
         "a rest schedules its notification with the chosen sound",
-        arguments: RestNotificationSound.allCases
+        arguments: [RestNotificationSound.standard, .bell, .silent]
     )
     func schedulesWithSound(sound: RestNotificationSound) async {
         let controller = makeController(RestNotificationSettings(sound: sound))
@@ -128,15 +129,108 @@ struct RestNotificationSettingTests {
         #expect(controller.remainingSeconds == 90)
     }
 
+    private func sound(_ settings: RestNotificationSettings) -> UNNotificationSound? {
+        LiveRestNotificationScheduler.content(exerciseName: "Row", settings: settings).sound
+    }
+
     @Test("only the silent notification has no sound")
     func contentSound() {
-        #expect(
-            LiveRestNotificationScheduler.content(exerciseName: "Row", sound: .standard).sound
-                == .default
+        #expect(sound(RestNotificationSettings(sound: .standard)) == .default)
+        #expect(sound(RestNotificationSettings(sound: .silent)) == nil)
+    }
+
+    @Test(
+        "every other sound is a file of the app",
+        arguments: [
+            RestNotificationSound.bell, .gong, .boxing, .whistle, .countdown, .soft,
+        ]
+    )
+    func soundFiles(chosen: RestNotificationSound) throws {
+        let settings = RestNotificationSettings(sound: chosen)
+        let fileName = try #require(settings.soundFileName)
+        #expect(Bundle.main.url(forResource: fileName, withExtension: nil) != nil)
+        #expect(sound(settings) != nil)
+        #expect(sound(settings) != .default)
+    }
+
+    @Test("the own sound can be chosen once there is one, and is kept with its name")
+    func customSoundIsStored() throws {
+        let suiteName = "test.restSound.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        #expect(!RestNotificationSettings.stored(in: defaults).sounds.contains(.custom))
+
+        let settings = RestNotificationSettings(
+            sound: .custom,
+            customSound: CustomRestSound(fileName: "copy.caf", title: "Airhorn")
         )
-        #expect(
-            LiveRestNotificationScheduler.content(exerciseName: "Row", sound: .silent).sound == nil
+        settings.store(in: defaults)
+        let restored = RestNotificationSettings.stored(in: defaults)
+        #expect(restored == settings)
+        #expect(restored.sounds.contains(.custom))
+        #expect(restored.soundFileName == "copy.caf")
+        #expect(sound(restored) != .default)
+    }
+
+    /// Writes a tone as compressed audio, which iOS does not accept for a notification.
+    private func writeTone(seconds: Double, to url: URL) throws {
+        let file = try AVAudioFile(
+            forWriting: url,
+            settings: [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: 22_050,
+                AVNumberOfChannelsKey: 1,
+            ]
         )
+        defer { file.close() }
+        let frames = AVAudioFrameCount(seconds * 22_050)
+        let buffer = try #require(
+            AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: frames)
+        )
+        buffer.frameLength = frames
+        let samples = try #require(buffer.floatChannelData?[0])
+        for index in 0..<Int(frames) { samples[index] = sin(Float(index) * 0.1) * 0.5 }
+        try file.write(from: buffer)
+    }
+
+    @Test(
+        "an own sound becomes a file below 30 seconds that iOS accepts and replaces the earlier one",
+        arguments: [(2.0, 2.0), (40.0, 29.0)]
+    )
+    func importsSound(seconds: Double, expected: Double) throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let target = folder.appending(path: "Sounds")
+        try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data("old".utf8).write(to: target.appending(path: "old.caf"))
+        let source = folder.appending(path: "Air horn.m4a")
+        try writeTone(seconds: seconds, to: source)
+
+        let sound = try CustomRestSound.importing(source, into: target)
+
+        #expect(sound.title == "Air horn")
+        #expect(
+            try FileManager.default.contentsOfDirectory(atPath: target.path()) == [sound.fileName]
+        )
+        let file = try AVAudioFile(forReading: target.appending(path: sound.fileName))
+        #expect(file.fileFormat.streamDescription.pointee.mFormatID == kAudioFormatLinearPCM)
+        #expect(abs(Double(file.length) / file.fileFormat.sampleRate - expected) < 0.2)
+    }
+
+    @Test("a file that is no audio is refused and the earlier sound stays")
+    func refusesOtherFiles() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let target = folder.appending(path: "Sounds")
+        try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data("old".utf8).write(to: target.appending(path: "old.caf"))
+        let source = folder.appending(path: "text.mp3")
+        try Data("no audio".utf8).write(to: source)
+
+        #expect(throws: (any Error).self) {
+            try CustomRestSound.importing(source, into: target)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: target.path()) == ["old.caf"])
     }
 
     @Test(

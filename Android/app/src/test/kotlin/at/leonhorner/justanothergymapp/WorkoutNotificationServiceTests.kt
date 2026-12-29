@@ -4,18 +4,24 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
+import android.provider.Settings
+import at.leonhorner.justanothergymapp.data.CustomRestSound
+import at.leonhorner.justanothergymapp.data.CustomRestSounds
+import at.leonhorner.justanothergymapp.data.RestNotificationSettings
 import at.leonhorner.justanothergymapp.data.RestNotificationSound
 import at.leonhorner.justanothergymapp.training.RestTimerContext
 import at.leonhorner.justanothergymapp.training.RestTimerState
 import at.leonhorner.justanothergymapp.training.WorkoutNotificationBridge
 import at.leonhorner.justanothergymapp.training.WorkoutNotificationService
 import at.leonhorner.justanothergymapp.training.WorkoutNotificationSnapshot
+import java.io.File
 import java.time.Instant
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -103,6 +109,26 @@ class WorkoutNotificationServiceTests {
     }
 
     @Test
+    fun everySoundOfTheAppHasAChannelThatPlaysItsFile() {
+        val own =
+            listOf(
+                RestNotificationSound.BELL,
+                RestNotificationSound.GONG,
+                RestNotificationSound.BOXING,
+                RestNotificationSound.WHISTLE,
+                RestNotificationSound.COUNTDOWN,
+                RestNotificationSound.SOFT,
+            )
+        val resolver = RuntimeEnvironment.getApplication().contentResolver
+        own.forEach { sound ->
+            val channel = channel(finishedAlerts(sound).last())
+            assertEquals("rest_finished_${sound.rawValue}", channel.id)
+            assertTrue(channel.sound.path!!.endsWith("/raw/rest_${sound.rawValue}"))
+            resolver.openInputStream(channel.sound)!!.use { assertTrue(it.read() >= 0) }
+        }
+    }
+
+    @Test
     fun withoutAnAlertOnlyTheWorkoutNotificationShowsTheEndOfTheRest() {
         assertEquals(emptyList<Notification>(), finishedAlerts(null))
     }
@@ -114,9 +140,52 @@ class WorkoutNotificationServiceTests {
     private fun channel(notification: Notification) =
         notificationManager.getNotificationChannel(notification.channelId)
 
-    private fun finishedAlerts(sound: RestNotificationSound?): List<Notification> {
+    private fun finishedAlerts(sound: RestNotificationSound?) =
+        alerts(sound?.let { RestNotificationSettings(sound = it) })
+
+    @Test
+    fun anOwnSoundHasAChannelForItsFileAndReplacesTheEarlierOne() {
         val application = RuntimeEnvironment.getApplication()
-        WorkoutNotificationService.update(application, snapshot, finished, finishedAlert = sound)
+        val directory = CustomRestSounds.directory(application)
+        directory.mkdirs()
+        val ids =
+            listOf("a.mp3" to "Airhorn", "b.mp3" to "Song").map { (file, title) ->
+                File(directory, file).writeText(title)
+                val settings =
+                    RestNotificationSettings(
+                        sound = RestNotificationSound.CUSTOM,
+                        customSound = CustomRestSound(file, title),
+                    )
+                val alert = alerts(settings).last()
+                val channel = channel(alert)
+                assertEquals("Pausentimer-Hinweise: $title", channel.name)
+                assertEquals("content", channel.sound.scheme)
+                val content = application.contentResolver.openInputStream(channel.sound)!!
+                assertEquals(title, content.use { it.readBytes().toString(Charsets.UTF_8) })
+                assertEquals(30_000L, alert.timeoutAfter)
+                channel.id
+            }
+        val remaining = notificationManager.notificationChannels.map { it.id }
+        assertFalse(ids.first() in remaining)
+        assertTrue(ids.last() in remaining)
+    }
+
+    @Test
+    fun aMissingOwnFileFallsBackToTheDefaultSound() {
+        val settings =
+            RestNotificationSettings(
+                sound = RestNotificationSound.CUSTOM,
+                customSound = CustomRestSound("gone.mp3", "Gone"),
+            )
+        assertEquals(
+            Settings.System.DEFAULT_NOTIFICATION_URI,
+            channel(alerts(settings).single()).sound,
+        )
+    }
+
+    private fun alerts(settings: RestNotificationSettings?): List<Notification> {
+        val application = RuntimeEnvironment.getApplication()
+        WorkoutNotificationService.update(application, snapshot, finished, finishedAlert = settings)
         startService(shadowOf(application).nextStartedService)
         return shadowOf(notificationManager).allNotifications.filter {
             it.channelId.startsWith("rest_finished")

@@ -12,7 +12,7 @@ private struct BlockedScheduler: RestNotificationScheduling {
         id: String,
         exerciseName: String,
         fireIn seconds: TimeInterval,
-        sound: RestNotificationSound
+        settings: RestNotificationSettings
     ) async {}
     func cancelRestNotification(id: String) async {}
     func obstacle(hasExplained: Bool) async -> RestNotificationObstacle? { .denied }
@@ -36,6 +36,7 @@ struct TmpRenderTests {
         defer { AppLocalization.shared.update(to: old) }
         let defaults = UserDefaults(suiteName: "tmp.render")!
         let preferences = AppPreferences(userDefaults: defaults, defaultsDomain: "tmp.render")
+        preferences.restNotification = RestNotificationSettings(sound: .boxing)
         let store = GymStore.makePreviewStore(populated: true)
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)

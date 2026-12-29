@@ -23,7 +23,7 @@ protocol RestNotificationScheduling: Sendable {
         id: String,
         exerciseName: String,
         fireIn seconds: TimeInterval,
-        sound: RestNotificationSound
+        settings: RestNotificationSettings
     ) async
     func cancelRestNotification(id: String) async
     /// Why iOS would not show the notification, or `nil`. Before the app has explained the
@@ -50,7 +50,7 @@ struct LiveRestNotificationScheduler: RestNotificationScheduling {
         id: String,
         exerciseName: String,
         fireIn seconds: TimeInterval,
-        sound: RestNotificationSound
+        settings: RestNotificationSettings
     ) async {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [id])
@@ -58,7 +58,7 @@ struct LiveRestNotificationScheduler: RestNotificationScheduling {
 
         let request = UNNotificationRequest(
             identifier: id,
-            content: Self.content(exerciseName: exerciseName, sound: sound),
+            content: Self.content(exerciseName: exerciseName, settings: settings),
             trigger: UNTimeIntervalNotificationTrigger(
                 timeInterval: max(1, seconds),
                 repeats: false
@@ -69,7 +69,7 @@ struct LiveRestNotificationScheduler: RestNotificationScheduling {
 
     static func content(
         exerciseName: String,
-        sound: RestNotificationSound
+        settings: RestNotificationSettings
     ) -> UNNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = String(appLocalized: "Rest finished")
@@ -77,9 +77,10 @@ struct LiveRestNotificationScheduler: RestNotificationScheduling {
             exerciseName.isEmpty
             ? String(appLocalized: "Time for your next set.")
             : String(appLocalized: "Next up: \(exerciseName)")
-        switch sound {
-        case .standard: content.sound = .default
-        case .silent: content.sound = nil
+        if let fileName = settings.soundFileName {
+            content.sound = UNNotificationSound(named: UNNotificationSoundName(fileName))
+        } else {
+            content.sound = settings.sound == .silent ? nil : .default
         }
         return content
     }
@@ -430,7 +431,7 @@ final class RestTimerController {
             id: Self.notificationID,
             exerciseName: exerciseName,
             fireIn: seconds,
-            sound: notificationSettings.sound
+            settings: notificationSettings
         )
     }
 

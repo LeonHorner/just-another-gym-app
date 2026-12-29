@@ -296,6 +296,16 @@
     <string name="settings_rest_notification_hint">Meldet das Ende der Pause, wenn die App nicht offen ist</string>
     <string name="settings_rest_notification_sound">Ton</string>
     <string name="settings_rest_notification_standard">Standard</string>
+    <string name="settings_rest_notification_bell">Glocke</string>
+    <string name="settings_rest_notification_gong">Gong</string>
+    <string name="settings_rest_notification_boxing">Boxring</string>
+    <string name="settings_rest_notification_whistle">Pfiff</string>
+    <string name="settings_rest_notification_countdown">Countdown</string>
+    <string name="settings_rest_notification_soft">Sanft</string>
+    <string name="settings_rest_notification_choose">Eigenen Ton wählen</string>
+    <string name="settings_rest_notification_choose_hint">Eine Audiodatei, von der bis zu 30 Sekunden abgespielt werden</string>
+    <string name="settings_rest_notification_import_failed">Ton nicht geändert</string>
+    <string name="settings_rest_notification_import_failed_msg">Diese Datei lässt sich nicht als Ton verwenden. Wähl eine Audiodatei, zum Beispiel MP3, M4A oder WAV.</string>
     <string name="settings_rest_notification_silent">Lautlos</string>
     <string name="settings_rest_notification_blocked">Benach\u00ADrichtigungen sind für diese App nicht erlaubt.</string>
     <string name="settings_rest_notification_open_settings">Android-Einstellungen öffnen</string>
@@ -500,7 +510,7 @@
     <string name="workout_weight">Gewicht</string>
 
     <string name="notif_channel_alert">Pausentimer-Hinweise</string>
-    <string name="notif_channel_alert_silent">Pausentimer-Hinweise (lautlos)</string>
+    <string name="notif_channel_alert_sound">Pausentimer-Hinweise: %1$s</string>
     <string name="notif_channel_ongoing">Aktives Training</string>
     <string name="notif_check_off">Abhaken</string>
     <string name="notif_perm_allow">Erlauben</string>

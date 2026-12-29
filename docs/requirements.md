@@ -527,8 +527,11 @@ them:
   immediately to all texts, dates and numbers, to a running Live Activity and to
   a pending rest notification; a running workout continues unchanged. System
   follows the language chosen for the app in the iPhone settings.
-- The notification at the end of a rest can be turned off, and its sound can be
-  the default one or silent (on with the default sound at first). A change
+- The notification at the end of a rest can be turned off. Its sound is the
+  default one (at first), one of six sounds of the app, silent, or an audio file
+  of the user. Choosing a sound plays it once. Only the start of a longer file is
+  used (up to 30 seconds, a limit of iOS). The copy of the file stays on the
+  device and is not part of a backup. A change
   applies to a running rest. The rest timer, the Live Activity, the Android
   workout notification and the feedback in the open app do not depend on it. If
   the system does not allow notifications, the settings say so and lead to the

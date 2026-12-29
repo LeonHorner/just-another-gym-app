@@ -20,10 +20,10 @@ actor FakeNotificationScheduler: RestNotificationScheduling {
         id: String,
         exerciseName: String,
         fireIn seconds: TimeInterval,
-        sound: RestNotificationSound
+        settings: RestNotificationSettings
     ) async {
         scheduledEvents.append((id, exerciseName, seconds))
-        scheduledSounds.append(sound)
+        scheduledSounds.append(settings.sound)
     }
 
     func obstacle(hasExplained: Bool) async -> RestNotificationObstacle? { nil }

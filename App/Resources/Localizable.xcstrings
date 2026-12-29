@@ -1075,6 +1075,16 @@
         }
       }
     },
+    "An audio file, of which up to 30 seconds are played": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Audiodatei, von der bis zu 30 Sekunden abgespielt werden"
+          }
+        }
+      }
+    },
     "An empty field shows the default text.": {
       "localizations": {
         "de": {
@@ -1281,6 +1291,16 @@
         }
       }
     },
+    "Bell": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glocke"
+          }
+        }
+      }
+    },
     "Best": {
       "localizations": {
         "de": {
@@ -1337,6 +1357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Körpergewicht: %@"
+          }
+        }
+      }
+    },
+    "Boxing bell": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boxring"
           }
         }
       }
@@ -1735,6 +1765,16 @@
         }
       }
     },
+    "Choose own sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenen Ton wählen"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "de": {
@@ -1877,6 +1917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anzahl"
+          }
+        }
+      }
+    },
+    "Countdown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Countdown"
           }
         }
       }
@@ -2157,6 +2207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vorne"
+          }
+        }
+      }
+    },
+    "Gong": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gong"
           }
         }
       }
@@ -2447,6 +2507,16 @@
         }
       }
     },
+    "Own sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigener Ton"
+          }
+        }
+      }
+    },
     "Photo %lld of %lld": {
       "localizations": {
         "de": {
@@ -2527,12 +2597,32 @@
         }
       }
     },
+    "Soft": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sanft"
+          }
+        }
+      }
+    },
     "Sound": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ton"
+          }
+        }
+      }
+    },
+    "Sound not changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton nicht geändert"
           }
         }
       }
@@ -2723,6 +2813,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Datei lässt sich nicht anzeigen."
+          }
+        }
+      }
+    },
+    "This file cannot be used as a sound. Choose an audio file, for example MP3, M4A or WAV.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei lässt sich nicht als Ton verwenden. Wähl eine Audiodatei, zum Beispiel MP3, M4A oder WAV."
           }
         }
       }
@@ -2943,6 +3043,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Welche sind dasselbe Gerät?"
+          }
+        }
+      }
+    },
+    "Whistle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfiff"
           }
         }
       }

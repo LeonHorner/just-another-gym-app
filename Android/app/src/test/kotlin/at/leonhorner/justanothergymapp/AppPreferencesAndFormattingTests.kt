@@ -10,6 +10,7 @@ import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.AppLanguage
 import at.leonhorner.justanothergymapp.data.AppPreferences
 import at.leonhorner.justanothergymapp.data.BackupSharing
+import at.leonhorner.justanothergymapp.data.CustomRestSound
 import at.leonhorner.justanothergymapp.data.InMemoryPreferenceBackend
 import at.leonhorner.justanothergymapp.data.RestNotificationSettings
 import at.leonhorner.justanothergymapp.data.RestNotificationSound
@@ -77,7 +78,12 @@ class AppPreferencesAndFormattingTests {
             AppPreferences(backend).state.value.restNotification,
         )
 
-        val changed = RestNotificationSettings(isOn = false, sound = RestNotificationSound.SILENT)
+        val changed =
+            RestNotificationSettings(
+                isOn = false,
+                sound = RestNotificationSound.CUSTOM,
+                customSound = CustomRestSound("copy.mp3", "Airhorn"),
+            )
         AppPreferences(backend).setRestNotification(changed)
         assertEquals(changed, AppPreferences(backend).state.value.restNotification)
     }
