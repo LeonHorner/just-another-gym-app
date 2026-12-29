@@ -36,7 +36,8 @@ local app storage.
   app takes the picture, so the app itself needs none of these permissions.
   External video URLs are stored as links only and are not fetched or copied.
 - **Notifications:** Requested once when you first start a rest timer, after an
-  in-app explanation. Local notifications are scheduled solely on your device
+  in-app explanation. Notifications for the end of a rest can be turned off in the
+  settings. Local notifications are scheduled solely on your device
   to alert you when a rest period ends. The app works without notifications if
   declined.
 - **Apple Health (iOS) and Health Connect (Android):** Off by default. Each part

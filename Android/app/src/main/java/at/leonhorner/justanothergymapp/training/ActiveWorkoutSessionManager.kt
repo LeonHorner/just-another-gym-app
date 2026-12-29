@@ -5,6 +5,7 @@ import android.os.Build
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.GymStoreState
+import at.leonhorner.justanothergymapp.data.RestNotificationSettings
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,7 @@ class ActiveWorkoutSessionManager(
     private val context: Context,
     private val store: GymStore,
     private val draftStore: ActiveWorkoutDraftStore,
+    private val restNotification: () -> RestNotificationSettings = { RestNotificationSettings() },
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val restTimer = RestTimerController(now = store.now, scope = scope)
@@ -173,7 +175,10 @@ class ActiveWorkoutSessionManager(
             context,
             notifSnap,
             timerSnap.state,
-            playFinishedAlert = hasNewlyFinished && !isAppInForeground,
+            finishedAlert =
+                restNotification().takeIf {
+                    it.isOn && hasNewlyFinished && !isAppInForeground
+                },
         )
     }
 

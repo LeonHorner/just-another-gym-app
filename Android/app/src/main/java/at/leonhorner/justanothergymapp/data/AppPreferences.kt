@@ -28,6 +28,40 @@ enum class AppLanguage(val rawValue: String, val languageTag: String?) {
     }
 }
 
+/** How the alert at the end of a rest sounds. */
+enum class RestNotificationSound(val rawValue: String) {
+    STANDARD("standard"),
+    BELL("bell"),
+    GONG("gong"),
+    SILENT("silent"),
+    /** The audio file in [RestNotificationSettings.customSound]. */
+    CUSTOM("custom");
+
+    companion object {
+        fun fromRaw(raw: String?): RestNotificationSound =
+            entries.firstOrNull { it.rawValue == raw } ?: STANDARD
+    }
+}
+
+/**
+ * Whether and how the end of a rest is announced while the app is not open. The rest timer, the
+ * workout notification and the feedback in the open app do not depend on it.
+ */
+data class RestNotificationSettings(
+    val isOn: Boolean = true,
+    /** Kept while the alert is off. */
+    val sound: RestNotificationSound = RestNotificationSound.STANDARD,
+    /** Kept while another sound is chosen. */
+    val customSound: CustomRestSound? = null,
+) {
+    /** The sounds to choose from. */
+    val sounds: List<RestNotificationSound>
+        get() =
+            RestNotificationSound.entries.filter {
+                it != RestNotificationSound.CUSTOM || customSound != null
+            }
+}
+
 interface PreferenceBackend {
     fun getString(key: String): String?
 
@@ -63,6 +97,7 @@ data class AppPreferencesState(
     val lastBackupAt: Instant? = null,
     /** Without it the app shows nothing about body weight; logged entries can still exist. */
     val tracksBodyWeight: Boolean = true,
+    val restNotification: RestNotificationSettings = RestNotificationSettings(),
 )
 
 /** Persists appearance, language and the time of the last backup locally. */
@@ -78,6 +113,19 @@ class AppPreferences(
                 lastBackupAt =
                     backend.getString(LAST_BACKUP_KEY)?.toLongOrNull()?.let(Instant::ofEpochSecond),
                 tracksBodyWeight = backend.getString(BODY_WEIGHT_KEY) != "off",
+                restNotification =
+                    RestNotificationSettings(
+                        isOn = backend.getString(REST_NOTIFICATION_KEY) != "off",
+                        sound =
+                            RestNotificationSound.fromRaw(
+                                backend.getString(REST_NOTIFICATION_SOUND_KEY)
+                            ),
+                        customSound =
+                            backend.getString(REST_NOTIFICATION_CUSTOM_FILE_KEY)?.let { file ->
+                                val title = backend.getString(REST_NOTIFICATION_CUSTOM_TITLE_KEY)
+                                CustomRestSound(file, title ?: file)
+                            },
+                    ),
             )
         )
     val state: StateFlow<AppPreferencesState> = _state.asStateFlow()
@@ -104,7 +152,19 @@ class AppPreferences(
         _state.value = _state.value.copy(tracksBodyWeight = isOn)
     }
 
+    fun setRestNotification(settings: RestNotificationSettings) {
+        backend.putString(REST_NOTIFICATION_KEY, if (settings.isOn) null else "off")
+        backend.putString(REST_NOTIFICATION_SOUND_KEY, settings.sound.rawValue)
+        backend.putString(REST_NOTIFICATION_CUSTOM_FILE_KEY, settings.customSound?.fileName)
+        backend.putString(REST_NOTIFICATION_CUSTOM_TITLE_KEY, settings.customSound?.title)
+        _state.value = _state.value.copy(restNotification = settings)
+    }
+
     companion object {
+        const val REST_NOTIFICATION_KEY = "app.restNotification"
+        const val REST_NOTIFICATION_SOUND_KEY = "app.restNotificationSound"
+        const val REST_NOTIFICATION_CUSTOM_FILE_KEY = "app.restNotificationCustomFile"
+        const val REST_NOTIFICATION_CUSTOM_TITLE_KEY = "app.restNotificationCustomTitle"
         const val BODY_WEIGHT_KEY = "app.bodyWeight"
         const val LAST_BACKUP_KEY = "backup.last"
         const val APPEARANCE_KEY = "app.appearance"

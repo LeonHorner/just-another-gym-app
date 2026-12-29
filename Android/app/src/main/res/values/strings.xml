@@ -320,6 +320,19 @@
     <string name="settings_suggest_weights_hint">When off, sets start with the values from your last workout</string>
     <string name="settings_heavier_start">Suggest a heavier start</string>
     <string name="settings_heavier_start_hint">If a later set was heavier and better than your first one, you start with its weight next time</string>
+    <string name="settings_rest_notification">Rest notification</string>
+    <string name="settings_rest_notification_hint">Tells you when a rest ends while the app is not open</string>
+    <string name="settings_rest_notification_sound">Sound</string>
+    <string name="settings_rest_notification_standard">Default</string>
+    <string name="settings_rest_notification_bell">Bell</string>
+    <string name="settings_rest_notification_gong">Gong</string>
+    <string name="settings_rest_notification_choose">Choose own sound</string>
+    <string name="settings_rest_notification_choose_hint">An audio file, of which up to 30 seconds are played</string>
+    <string name="settings_rest_notification_import_failed">Sound not changed</string>
+    <string name="settings_rest_notification_import_failed_msg">This file cannot be used as a sound. Choose an audio file, for example MP3, M4A or WAV.</string>
+    <string name="settings_rest_notification_silent">Silent</string>
+    <string name="settings_rest_notification_blocked">Notifications are not allowed for this app.</string>
+    <string name="settings_rest_notification_open_settings">Open Android settings</string>
     <string name="settings_workout_column">Additional column in workout</string>
     <string name="workout_column_none">Off</string>
     <string name="workout_column_rir">RIR</string>
@@ -521,6 +534,7 @@
     <string name="workout_weight">Weight</string>
 
     <string name="notif_channel_alert">Rest timer alerts</string>
+    <string name="notif_channel_alert_sound">Rest timer alerts: %1$s</string>
     <string name="notif_channel_ongoing">Active workout</string>
     <string name="notif_check_off">Check off</string>
     <string name="notif_perm_allow">Allow</string>
