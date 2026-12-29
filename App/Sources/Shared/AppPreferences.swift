@@ -106,6 +106,12 @@ final class AppPreferences {
         }
     }
 
+    var restNotification: RestNotificationSettings {
+        didSet {
+            restNotification.store(in: userDefaults)
+        }
+    }
+
     /// `defaultsDomain` is the domain that `userDefaults` writes to.
     init(
         userDefaults: UserDefaults = .standard,
@@ -126,6 +132,7 @@ final class AppPreferences {
         self.appearance = storedAppearance
         self.language = storedLanguage
         self.tracksBodyWeight = userDefaults.object(forKey: Self.bodyWeightKey) as? Bool ?? true
+        self.restNotification = .stored(in: userDefaults)
         self.lastBackupAt = userDefaults.object(forKey: Self.lastBackupKey) as? Date
     }
 

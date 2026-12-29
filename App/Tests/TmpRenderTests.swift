@@ -32,6 +32,10 @@ struct TmpRenderTests {
             + view.subviews.flatMap { buttons(in: $0) }
     }
 
+    private func rowButtons(in view: UIView) -> [UIButton] {
+        (view as? UIButton).map { $0.bounds.width == 44 ? [$0] : [] } ?? view.subviews.flatMap { rowButtons(in: $0) }
+    }
+
     @Test func render() async throws {
         let old = AppLocalization.shared.current
         AppLocalization.shared.update(to: ResolvedLanguage(language: .german, preferredLanguages: ["de"]))
@@ -64,7 +68,8 @@ struct TmpRenderTests {
         show(PlansView())
         try await shoot(0)
         print("TMP buttons \(buttons(in: window))")
-        menuButton(in: window, "Weitere Planaktionen")?.performPrimaryAction()
+        let more = try #require(rowButtons(in: window).max { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX })
+        more.performPrimaryAction()
         try await shoot(1)
         show(PlansView().environment(\.runningTrainingDayId, pull.id))
         try await shoot(2)

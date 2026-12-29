@@ -41,6 +41,8 @@ struct ExpandableRowButton<Accessory: View>: View {
         }
         // Without this the whole row of the list would act as the button.
         .buttonStyle(.borderless)
+        // Otherwise the line below the row starts at the text of the accessory.
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         .accessibilityElement(children: .combine)
         .accessibilityValue(
             isExpanded ? String(appLocalized: "Expanded") : String(appLocalized: "Collapsed")
