@@ -271,8 +271,9 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - Day overview (`List`) with all exercises in the session; reorder by drag and
   drop, choose "next" when a machine is taken, add an extra exercise, or
   substitute, skip or remove one. Exercises can also be reordered in the strip
-  (long press and drag, the others move aside) and removed from the actions
-  menu of the current exercise. Removing can be undone. Sets already logged are
+  (long press and drag, the others move aside; near an edge the strip scrolls
+  evenly, at a speed that allows a drop between exercises that were not visible)
+  and removed from the actions menu of the current exercise. Removing can be undone. Sets already logged are
   kept when an exercise is skipped or substituted. The plan itself does not
   change. The overview also offers finishing the workout at any time.
 - Moving an exercise during a session follows the same rule as in the plan
