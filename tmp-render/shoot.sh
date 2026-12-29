@@ -1,0 +1,17 @@
+# name lang look size mode y title
+A=$(find build/DerivedData/Build/Products -name JustAnotherGymApp.app -maxdepth 2 | head -1)
+xcrun simctl boot "$SIM_UDID" 2>/dev/null; xcrun simctl bootstatus "$SIM_UDID" >/dev/null
+xcrun simctl install "$SIM_UDID" "$A"
+ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$A/Info.plist")
+first=1
+while read -r n lang look size mode y title; do
+  [ -z "$n" ] && continue
+  xcrun simctl ui "$SIM_UDID" appearance $look
+  xcrun simctl ui "$SIM_UDID" content_size $size
+  SIMCTL_CHILD_TMP_SHOT=$mode SIMCTL_CHILD_TMP_Y=$y SIMCTL_CHILD_TMP_NAME="$title" \
+    xcrun simctl launch --terminate-running-process "$SIM_UDID" "$ID" -AppleLanguages "($lang)" -AppleLocale $lang </dev/null >/dev/null
+  sleep $([ $first = 1 ] && echo 15 || echo 4); first=0
+  xcrun simctl io "$SIM_UDID" screenshot --type=png /tmp/s.png </dev/null 2>/dev/null
+  sips -s format jpeg -s formatOptions 60 -Z 1600 /tmp/s.png --out /tmp/s.jpg >/dev/null
+  echo "IMG-START $n"; base64 -b 200 -i /tmp/s.jpg; echo "IMG-END"
+done < "$1"

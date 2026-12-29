@@ -1,0 +1,8 @@
+L-idle de light large idle 0 Pull
+L-finished de light large finished 0 Pull
+XL-idle de light extra-large idle 0 Pull
+AX5-idle de light accessibility-extra-extra-extra-large idle 0 Pull
+AX5-rest de light accessibility-extra-extra-extra-large rest 0 Pull
+AX5-finished de light accessibility-extra-extra-extra-large finished 0 Pull
+L-table de light large table 0 Pull
+AX5-table de light accessibility-extra-extra-extra-large table 0.5 Pull
