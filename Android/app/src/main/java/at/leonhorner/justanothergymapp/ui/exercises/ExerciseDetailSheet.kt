@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.ReferenceVideoLink
+import at.leonhorner.justanothergymapp.core.model.RestDuration
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.mergeCandidates
 import at.leonhorner.justanothergymapp.core.model.weightUnitForVariant
@@ -57,6 +58,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionTitle
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
+import at.leonhorner.justanothergymapp.ui.components.RestChoice
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -75,6 +77,8 @@ fun ExerciseDetailSheet(
     var secondaryMuscles by
         remember(exercise.id) { mutableStateOf(exercise.secondaryMuscles.toSet()) }
 
+    var defaultRest by remember(exercise.id) { mutableStateOf(exercise.defaultRestSeconds) }
+
     var editingVariant by remember { mutableStateOf<Variant?>(null) }
     var showCreateVariant by remember { mutableStateOf(false) }
     var showMerge by remember { mutableStateOf(false) }
@@ -87,6 +91,7 @@ fun ExerciseDetailSheet(
     val hasUnsavedChanges =
         name != exercise.name ||
             description != exercise.description ||
+            defaultRest != exercise.defaultRestSeconds ||
             primaryMuscles != exercise.primaryMuscles.toSet() ||
             secondaryMuscles != exercise.secondaryMuscles.toSet()
 
@@ -109,6 +114,7 @@ fun ExerciseDetailSheet(
                         exercise.copy(
                             name = name.trim(),
                             description = description.trim(),
+                            defaultRestSeconds = defaultRest,
                             primaryMuscles = primaryMuscles.toList(),
                             secondaryMuscles = secondaryMuscles.filter { it !in primaryMuscles },
                         )
@@ -298,6 +304,23 @@ fun ExerciseDetailSheet(
                         label = { Text(stringResource(R.string.exercises_description_label)) },
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            item {
+                GymSectionCard(header = stringResource(R.string.exercises_default_rest)) {
+                    RestChoice(
+                        inheritedLabel =
+                            stringResource(R.string.rest_app, RestDuration.APP_DEFAULT_SECONDS),
+                        inheritedSeconds = RestDuration.APP_DEFAULT_SECONDS,
+                        seconds = defaultRest,
+                        onChange = { defaultRest = it },
+                    )
+                    Text(
+                        text = stringResource(R.string.exercises_default_rest_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

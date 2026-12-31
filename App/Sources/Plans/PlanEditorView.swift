@@ -158,8 +158,7 @@ struct PlanEditorView: View {
                         PlanExercise(
                             exerciseId: exerciseId,
                             sets: 3,
-                            repRange: .hypertrophy,
-                            restSeconds: 90
+                            repRange: .hypertrophy
                         )
                     )
                     // A new exercise usually needs its sets and repetitions adjusted.
@@ -318,14 +317,16 @@ struct PlanEditorView: View {
         let warmUpCount = draft.days[dayIndex].exercises[exerciseIndex].warmUpSets
         let setCount = draft.days[dayIndex].exercises[exerciseIndex].sets
         let range = draft.days[dayIndex].exercises[exerciseIndex].repRange
-        let rest = draft.days[dayIndex].exercises[exerciseIndex].restSeconds ?? 90
+        let defaultRest = store.snapshot.exercises.defaultRestSeconds(of: exId)
+        let defaultRestText = "\(defaultRest) s"
 
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 ExpandableRowButton(
                     title: "\(label). \(exerciseName)",
                     summary: AppFormatting.formatPlanExercise(
-                        draft.days[dayIndex].exercises[exerciseIndex]
+                        draft.days[dayIndex].exercises[exerciseIndex],
+                        exercises: store.snapshot.exercises
                     ),
                     isExpanded: isExpanded,
                     titleFont: .subheadline.weight(.medium)
@@ -421,16 +422,11 @@ struct PlanEditorView: View {
                 )
                 .editorStepperRow()
 
-                Stepper(
-                    String(appLocalized: "Rest: \(rest) s"),
-                    value: Binding(
-                        get: { draft.days[dayIndex].exercises[exerciseIndex].restSeconds ?? 90 },
-                        set: { draft.days[dayIndex].exercises[exerciseIndex].restSeconds = $0 }
-                    ),
-                    in: 0...300,
-                    step: 15
+                RestChoiceRows(
+                    inheritedLabel: String(appLocalized: "Default (\(defaultRestText))"),
+                    inheritedSeconds: defaultRest,
+                    seconds: $draft.days[dayIndex].exercises[exerciseIndex].restSeconds
                 )
-                .editorStepperRow()
 
                 if exerciseIndex < draft.days[dayIndex].exercises.count - 1 {
                     supersetLinkButton(dayIndex: dayIndex, exerciseIndex: exerciseIndex)

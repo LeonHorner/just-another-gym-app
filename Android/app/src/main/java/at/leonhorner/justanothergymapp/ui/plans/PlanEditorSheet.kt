@@ -64,6 +64,7 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.RepRange
+import at.leonhorner.justanothergymapp.core.model.defaultRestSecondsOf
 import at.leonhorner.justanothergymapp.core.model.isLinkedToNext
 import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -78,6 +79,7 @@ import at.leonhorner.justanothergymapp.ui.components.GymOutlinedButton
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymSectionTitle
+import at.leonhorner.justanothergymapp.ui.components.RestChoice
 import at.leonhorner.justanothergymapp.ui.components.UndoBanner
 import java.util.UUID
 
@@ -240,6 +242,8 @@ fun PlanEditorSheet(
                             state.snapshot.exercises
                                 .firstOrNull { it.id == exercise.exerciseId }
                                 ?.name ?: "—"
+                        val defaultRest =
+                            state.snapshot.exercises.defaultRestSecondsOf(exercise.exerciseId)
                         val key = exerciseKey(day, exerciseIndex)
                         val isExerciseOpen = key in openExercises || exercise.repRange == null
                         GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
@@ -251,7 +255,7 @@ fun PlanEditorSheet(
                                         exercise.sets,
                                         exercise.repRange?.let(AppFormatting::formatRepRange)
                                             ?: "—",
-                                        exercise.restSecondsText.toIntOrNull(),
+                                        exercise.restSeconds ?: defaultRest,
                                         exercise.warmUpSets,
                                     ),
                                 isExpanded = isExerciseOpen,
@@ -289,7 +293,7 @@ fun PlanEditorSheet(
                                     Modifier.padding(start = 28.dp, end = 16.dp, bottom = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                PlanExerciseFields(exercise) { changed ->
+                                PlanExerciseFields(exercise, defaultRest) { changed ->
                                     draft =
                                         draft.updateExercise(dayIndex, exerciseIndex) { changed }
                                 }
@@ -559,6 +563,7 @@ private fun MoveAndRemoveMenu(
 @Composable
 private fun PlanExerciseFields(
     exercise: PlanDraft.Exercise,
+    defaultRest: Int,
     onChange: (PlanDraft.Exercise) -> Unit,
 ) {
     SetCountRow(
@@ -624,12 +629,11 @@ private fun PlanExerciseFields(
         )
     }
 
-    NumberTextField(
-        value = exercise.restSecondsText,
-        label = stringResource(R.string.plans_rest_seconds),
-        isError = false,
-        modifier = Modifier.fillMaxWidth(),
-        onValueChange = { onChange(exercise.copy(restSecondsText = it)) },
+    RestChoice(
+        inheritedLabel = stringResource(R.string.rest_default, defaultRest),
+        inheritedSeconds = defaultRest,
+        seconds = exercise.restSeconds,
+        onChange = { onChange(exercise.copy(restSeconds = it)) },
     )
 
     OutlinedTextField(

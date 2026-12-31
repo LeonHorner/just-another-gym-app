@@ -97,7 +97,12 @@
         "name": { "type": "string", "minLength": 1 },
         "primaryMuscles": { "type": "array", "items": { "type": "string" } },
         "secondaryMuscles": { "type": "array", "items": { "type": "string" } },
-        "description": { "type": "string" }
+        "description": { "type": "string" },
+        "defaultRestSeconds": {
+          "description": "Rest after a set where the plan sets none. Absent if the default of the app applies and in older exports.",
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "variant": {
@@ -196,7 +201,11 @@
             "max": { "type": "integer", "minimum": 1 }
           }
         },
-        "restSeconds": { "type": "integer", "minimum": 0 },
+        "restSeconds": {
+          "description": "Rest after a set. Absent if the entry follows defaultRestSeconds of its exercise.",
+          "type": "integer",
+          "minimum": 0
+        },
         "supersetGroup": { "type": "integer", "minimum": 1 },
         "note": { "type": "string" },
         "warmUpSets": {

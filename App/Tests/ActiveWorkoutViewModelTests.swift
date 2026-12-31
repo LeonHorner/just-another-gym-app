@@ -1090,6 +1090,80 @@ struct ActiveWorkoutViewModelTests {
         #expect(vm.exercises.first?.variantId == machine.id)
     }
 
+    @Test("a plan day starts with the own rest of an entry or the default of its exercise")
+    func planDayResolvesRests() throws {
+        let (store, gym, press, row, _, _) = try makeFixture()
+        var pressWithRest = press
+        pressWithRest.defaultRestSeconds = 150
+        store.saveExercise(pressWithRest)
+        let entries = [(press.id, nil), (press.id, 60), (row.id, nil)] as [(UUID, Int?)]
+        let day = TrainingDay(
+            name: "Upper",
+            exercises: entries.map {
+                PlanExercise(exerciseId: $0, sets: 1, repRange: .hypertrophy, restSeconds: $1)
+            }
+        )
+
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: day,
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
+
+        #expect(vm.exercises.map(\.restSeconds) == [150, 60, 90])
+    }
+
+    @Test("a rest changed in the workout applies to its next rests, not to the exercise")
+    func restChangeStaysInTheWorkout() throws {
+        let (store, gym, press, _, pressVariant, _) = try makeFixture()
+        var pressWithRest = press
+        pressWithRest.defaultRestSeconds = 150
+        store.saveExercise(pressWithRest)
+        let vm = ActiveWorkoutViewModel.startFreeWorkout(gymId: gym.id, store: store)
+        vm.addExercise(exerciseId: press.id, store: store)
+        #expect(vm.exercises[0].restSeconds == 150)
+        var rests: [Int] = []
+        vm.onSetRestEvent = { rests.append($0.restSeconds) }
+
+        vm.updateRest(exerciseIndex: 0, seconds: 180)
+        vm.refreshVariant(pressVariant, forExerciseAt: 0, store: store)
+        vm.toggleCheckOff(exerciseIndex: 0, setIndex: 0, store: store)
+
+        #expect(rests == [180])
+        #expect(store.snapshot.exercises.first { $0.id == press.id } == pressWithRest)
+    }
+
+    @Test(
+        "a substitute rests as long as the plan or the user says, otherwise by its own default",
+        arguments: [(nil, nil, 45), (60, nil, 60), (nil, 180, 180), (60, 180, 180)]
+            as [(Int?, Int?, Int)]
+    )
+    func substituteResolvesItsRest(plan: Int?, changed: Int?, expected: Int) throws {
+        let (store, gym, press, row, _, _) = try makeFixture()
+        var rowWithRest = row
+        rowWithRest.defaultRestSeconds = 45
+        store.saveExercise(rowWithRest)
+        let entry = PlanExercise(
+            exerciseId: press.id,
+            sets: 2,
+            repRange: .hypertrophy,
+            restSeconds: plan
+        )
+        let vm = ActiveWorkoutViewModel.startPlanDay(
+            day: TrainingDay(name: "Upper", exercises: [entry]),
+            planVersionId: UUID(),
+            gymId: gym.id,
+            store: store
+        )
+        if let changed { vm.updateRest(exerciseIndex: 0, seconds: changed) }
+
+        vm.substituteExercise(at: 0, with: row.id, store: store)
+
+        #expect(vm.exercises.map(\.exerciseId) == [row.id])
+        #expect(vm.exercises.map(\.restSeconds) == [expected])
+    }
+
     @Test("a manual rest uses the rest duration of the current exercise, also after the last set")
     func manualRestUsesCurrentExercise() throws {
         let (store, gym, press, row, _, _) = try makeFixture()

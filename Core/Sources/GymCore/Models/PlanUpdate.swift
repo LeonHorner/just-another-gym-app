@@ -9,7 +9,6 @@ public struct WorkoutLayoutEntry: Codable, Sendable, Equatable {
     public var workingSets: Int
     public var hasLoggedWorkingSet: Bool
     public var repRange: RepRange
-    public var restSeconds: Int?
     public var supersetGroup: Int?
 
     public init(
@@ -18,7 +17,6 @@ public struct WorkoutLayoutEntry: Codable, Sendable, Equatable {
         workingSets: Int,
         hasLoggedWorkingSet: Bool,
         repRange: RepRange,
-        restSeconds: Int?,
         supersetGroup: Int? = nil
     ) {
         self.planIndex = planIndex
@@ -26,7 +24,6 @@ public struct WorkoutLayoutEntry: Codable, Sendable, Equatable {
         self.workingSets = workingSets
         self.hasLoggedWorkingSet = hasLoggedWorkingSet
         self.repRange = repRange
-        self.restSeconds = restSeconds
         self.supersetGroup = supersetGroup
     }
 }
@@ -194,12 +191,12 @@ public struct PlanUpdate: Sendable, Equatable {
         entries.compactMap(\.element.supersetGroup).last
     }
 
+    /// Without a rest of its own, because a rest changed in the workout applies only there.
     private static func planExercise(_ entry: WorkoutLayoutEntry) -> PlanExercise {
         PlanExercise(
             exerciseId: entry.exerciseId,
             sets: entry.workingSets,
             repRange: entry.repRange,
-            restSeconds: entry.restSeconds,
             supersetGroup: entry.supersetGroup
         )
     }

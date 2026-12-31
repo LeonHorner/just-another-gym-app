@@ -104,7 +104,11 @@ struct PlanVersionHistoryView: View {
         let name =
             store.snapshot.exercises.first { $0.id == exercise.exerciseId }?.name
             ?? String(appLocalized: "Exercise")
-        return "\(label). \(name) · \(AppFormatting.formatPlanExercise(exercise))"
+        let summary = AppFormatting.formatPlanExercise(
+            exercise,
+            exercises: store.snapshot.exercises
+        )
+        return "\(label). \(name) · \(summary)"
     }
 }
 
@@ -153,13 +157,13 @@ struct PlanChangeRow: Equatable {
                     PlanChangeRow(
                         kind: .added,
                         title: name(exercise.exerciseId),
-                        details: [AppFormatting.formatPlanExercise(exercise)]
+                        details: [AppFormatting.formatPlanExercise(exercise, exercises: exercises)]
                     )
                 case .removed(let exercise):
                     PlanChangeRow(
                         kind: .removed,
                         title: name(exercise.exerciseId),
-                        details: [AppFormatting.formatPlanExercise(exercise)]
+                        details: [AppFormatting.formatPlanExercise(exercise, exercises: exercises)]
                     )
                 case .changed(let id, let replacedId, let fields, let move):
                     PlanChangeRow(
@@ -200,8 +204,9 @@ struct PlanChangeRow: Equatable {
             let new = AppFormatting.formatRepRange(new)
             return String(appLocalized: "Reps: \(old) → \(new)")
         case .rest(let old, let new):
-            let old = old.map { "\($0) s" } ?? none
-            let new = new.map { "\($0) s" } ?? none
+            let inherited = String(appLocalized: "Default")
+            let old = old.map { "\($0) s" } ?? inherited
+            let new = new.map { "\($0) s" } ?? inherited
             return String(appLocalized: "Rest: \(old) → \(new)")
         case .note(let old, let new):
             return String(appLocalized: "Note: \(old ?? none) → \(new ?? none)")

@@ -61,6 +61,7 @@ class SetTableUiTests {
                     onAddWarmUp = {},
                     onAddSet = {},
                     onRemoveSet = {},
+                    onEditRest = {},
                 )
             }
         }

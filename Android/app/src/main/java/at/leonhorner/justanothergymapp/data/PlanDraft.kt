@@ -35,7 +35,8 @@ data class PlanDraft(
         val sets: Int = 3,
         val repMinText: String = "8",
         val repMaxText: String = "12",
-        val restSecondsText: String = "90",
+        /** Null follows the default rest of the exercise. */
+        val restSeconds: Int? = null,
         override val supersetGroup: Int? = null,
         val note: String = "",
         val warmUpSets: Int = 0,
@@ -133,7 +134,7 @@ data class PlanDraft(
                                         requireNotNull(exercise.repRange) {
                                             "Only a valid draft can be saved"
                                         },
-                                    restSeconds = exercise.restSecondsText.toIntOrNull(),
+                                    restSeconds = exercise.restSeconds,
                                     supersetGroup = exercise.supersetGroup,
                                     note = exercise.note.trim().ifEmpty { null },
                                     warmUpSets = exercise.warmUpSets,
@@ -160,7 +161,7 @@ data class PlanDraft(
                                     sets = exercise.sets,
                                     repMinText = exercise.repRange.min.toString(),
                                     repMaxText = exercise.repRange.max.toString(),
-                                    restSecondsText = exercise.restSeconds?.toString().orEmpty(),
+                                    restSeconds = exercise.restSeconds,
                                     supersetGroup = exercise.supersetGroup,
                                     note = exercise.note.orEmpty(),
                                     warmUpSets = exercise.warmUpSets,

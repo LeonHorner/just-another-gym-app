@@ -36,7 +36,7 @@ spec/ (platform-neutral contracts)
 
 ## Data model (outline)
 
-Gym (plate sets, plate set per variant) · Exercise (muscle groups, description) · Variant (exercise, gym
+Gym (plate sets, plate set per variant) · Exercise (muscle groups, description, optional default rest) · Variant (exercise, gym
 availability `allGyms`/`selectedGyms`, gyms, equipment, weight kind, weight
 step or available weights, settings, media) · Plan → PlanVersion → TrainingDay
 → PlanExercise (sets, rep range, rest, superset group) · Session (optional plan
@@ -478,3 +478,13 @@ Dated entries; newest last. Each states the decision and its rationale.
   exercise count as a replacement only when there is exactly one of each at the same
   place; otherwise the pairing would be a guess. The AI preview keeps its own
   comparison, because a proposal names exercises that may not exist yet.
+- **2026-12-31 — A plan entry without a rest follows its exercise.** The missing
+  `restSeconds` of a plan entry already meant the 90 seconds of the app, so it now means
+  the default of the exercise, without a new field or format version. The default is
+  the optional field `defaultRestSeconds` of an exercise in exports. `SchemaV11` stores
+  it in a model of its own, because a new property would change the `SchemaV1` models.
+  Existing entries keep their rest as an own one: the editor always wrote 90 seconds,
+  so an intended value cannot be told from an untouched one. `RestDuration` in both cores
+  decides which rest applies. A workout reads it when an exercise is added, and a later
+  change of the default does not affect it. Updating the plan after a workout never takes over a
+  rest from the workout.

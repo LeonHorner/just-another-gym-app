@@ -139,6 +139,7 @@ fun ExercisePage(
                         onAddWarmUp = { controller.addWarmUpSet(pageIdx, store) },
                         onAddSet = { controller.addWorkingSet(pageIdx, store) },
                         onRemoveSet = { controller.deleteLastOpenWorkingSet(pageIdx, store) },
+                        onEditRest = { dialogs.restEditingIndex = pageIdx },
                     )
                 }
             }

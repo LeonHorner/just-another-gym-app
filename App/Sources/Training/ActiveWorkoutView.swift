@@ -37,6 +37,8 @@ struct ActiveWorkoutView: View {
     @State private var showPlateSets = false
     /// The variant whose machine settings are being edited.
     @State private var settingsVariant: Variant?
+    /// The exercise whose rest is being changed.
+    @State private var restItem: ActiveExerciseItem?
     @State private var hapticSuccessCount = 0
 
     /// Unit of the gym of this workout.
@@ -91,7 +93,8 @@ struct ActiveWorkoutView: View {
                                             exerciseIndex: index,
                                             weightUnit: weightUnit,
                                             onEdit: { editSet($0, ofExerciseAt: index, field: $1) },
-                                            onCheckOff: { checkOffSet($0, of: item, at: index) }
+                                            onCheckOff: { checkOffSet($0, of: item, at: index) },
+                                            onEditRest: { restItem = item }
                                         )
                                     }
                                 }
@@ -229,6 +232,17 @@ struct ActiveWorkoutView: View {
                     exerciseName: store.snapshot.exercises.first { $0.id == variant.exerciseId }?
                         .name
                 )
+            }
+            .sheet(item: $restItem) { item in
+                ExerciseRestSheet(
+                    exerciseName: store.snapshot.exercises.first { $0.id == item.exerciseId }?.name
+                        ?? String(appLocalized: "Exercise"),
+                    seconds: item.restSeconds
+                ) { seconds in
+                    if let index = viewModel.exercises.firstIndex(where: { $0.id == item.id }) {
+                        viewModel.updateRest(exerciseIndex: index, seconds: seconds)
+                    }
+                }
             }
             .sheet(isPresented: $showDayOverview, onDismiss: showFinishSheetIfRequested) {
                 DayOverviewSheet(viewModel: viewModel) {

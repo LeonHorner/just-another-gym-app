@@ -49,7 +49,6 @@ struct PlanUpdateTests {
                 workingSets: characters[2].wholeNumberValue ?? 0,
                 hasLoggedWorkingSet: characters.last != "-",
                 repRange: addedRange,
-                restSeconds: 90,
                 supersetGroup: group(part.last == "-" ? part.dropLast() : part)
             )
         }
@@ -170,7 +169,7 @@ struct PlanUpdateTests {
                     note: "note a",
                     warmUpSets: 2
                 ),
-                PlanExercise(exerciseId: id("y"), sets: 2, repRange: addedRange, restSeconds: 90),
+                PlanExercise(exerciseId: id("y"), sets: 2, repRange: addedRange),
             ]
         )
     }

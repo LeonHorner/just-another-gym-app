@@ -55,6 +55,10 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - Each plan exercise has an order, a number of warm-up sets (0 by default) and
   working sets, a repetition range (presets 6–10, 8–12, 10–15 or custom), a rest
   duration and an optional note.
+- The rest of a plan exercise is either the **default** of its exercise, shown with
+  its value, or an own one. New entries use the default. The default rest is set on
+  the exercise and is 90 seconds if it is unset. Changing it changes every plan entry
+  that uses it, but no own rest.
 - Exercises can be grouped into supersets by linking an exercise with the next
   one in the plan editor. Moving always takes only one exercise. Another
   exercise between linked ones dissolves the link there and does not join the
@@ -268,6 +272,11 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   weight far above the usual one has to be confirmed.
 - Target repetitions and rest of an exercise can be changed for the running
   workout. A rest of 0 seconds starts no timer.
+- The set list shows the rest of the exercise. Tapping it changes the rest from the
+  next one on, for this workout only; plan and exercise keep theirs. The most specific
+  rest applies: running workout, plan, exercise, 90 seconds. Exercises added during a
+  workout use the default of the exercise, and so does a substitute unless the plan
+  or the user set a rest.
 - Extra working sets and notes per exercise are supported.
 - Settings offer one additional column in the set list: **Off** (default), **RIR**
   or **10RM**. RIR can always be entered in the input overlay and may stay empty.

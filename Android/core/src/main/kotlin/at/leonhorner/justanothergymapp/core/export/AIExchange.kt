@@ -10,6 +10,7 @@ import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.fromKilograms
+import at.leonhorner.justanothergymapp.core.model.restSecondsOf
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -267,6 +268,7 @@ object AIExporter {
         lines.add(
             """{"formatVersion":1,"summary":"Short rationale","days":[{"name":"Day name","exercises":[{"exerciseName":"Name","sets":3,"repMin":8,"repMax":12,"restSeconds":90,"supersetGroup":null,"note":null,"reason":"Why this exercise is kept, changed, added, or removed"}]}]}"""
         )
+        lines.add("Use \"restSeconds\": null to keep the default rest of the exercise.")
         lines.add("")
         lines.add("## Progression Rules")
         lines.add(
@@ -327,7 +329,9 @@ object AIExporter {
                 day.exercises.forEachIndexed { index, ex ->
                     val name = exerciseById[ex.exerciseId]?.name ?: "Unknown"
                     val superset = ex.supersetGroup?.let { " [Superset $it]" } ?: ""
-                    val rest = ex.restSeconds?.let { ", rest ${it}s" } ?: ""
+                    val rest =
+                        ex.restSeconds?.let { ", rest ${it}s" }
+                            ?: ", default rest ${snapshot.exercises.restSecondsOf(ex)}s"
                     lines.add(
                         "${index + 1}. $name: ${ex.sets}×${ex.repRange.min}-${ex.repRange.max}$rest$superset"
                     )

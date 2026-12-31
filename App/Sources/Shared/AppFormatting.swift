@@ -440,11 +440,12 @@ enum AppFormatting {
     }
 
     /// Sets, repetitions, rest and warm-up sets, for example "3×8–12 · 90 s".
-    static func formatPlanExercise(_ exercise: PlanExercise) -> String {
-        var parts = ["\(exercise.sets)×\(formatRepRange(exercise.repRange))"]
-        if let rest = exercise.restSeconds {
-            parts.append("\(rest) s")
-        }
+    /// Takes the rest from `exercises` if the plan sets none.
+    static func formatPlanExercise(_ exercise: PlanExercise, exercises: [Exercise]) -> String {
+        var parts = [
+            "\(exercise.sets)×\(formatRepRange(exercise.repRange))",
+            "\(exercises.restSeconds(of: exercise)) s",
+        ]
         if exercise.warmUpSets > 0 {
             parts.append(String(appLocalized: "Warm-up sets: \(exercise.warmUpSets)"))
         }

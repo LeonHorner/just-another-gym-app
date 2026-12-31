@@ -261,6 +261,11 @@ final class GymStore {
                     )
                 )
             }
+            try GymCoreMapper.saveDefaultRest(
+                exercise.defaultRestSeconds,
+                ofExercise: exercise.id,
+                in: context
+            )
             try context.save()
         }
         return exercise
@@ -272,6 +277,7 @@ final class GymStore {
             if let target = exercises.first(where: { $0.id == id }) {
                 context.delete(target)
             }
+            try GymCoreMapper.deleteDefaultRests(ofExercises: [id], from: context)
             let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
             let removed = variants.filter { $0.exerciseId == id }
             try GymCoreMapper.deleteDetails(ofVariants: Set(removed.map(\.id)), from: context)
@@ -725,6 +731,9 @@ final class GymStore {
             }
             for exercise in try context.fetch(FetchDescriptor<SchemaV1.SDExercise>()) {
                 context.delete(exercise)
+            }
+            for rest in try context.fetch(FetchDescriptor<SchemaV11.SDExerciseRest>()) {
+                context.delete(rest)
             }
             for gym in try context.fetch(FetchDescriptor<SchemaV1.SDGym>()) {
                 context.delete(gym)

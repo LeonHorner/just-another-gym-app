@@ -11,8 +11,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
+import at.leonhorner.justanothergymapp.core.model.restSecondsOf
 import at.leonhorner.justanothergymapp.data.AppFormatting
 
 /** Exercises and working sets of a training day, for example "5 exercises · 15 sets". */
@@ -26,13 +28,16 @@ internal fun daySummary(exerciseCount: Int, setCount: Int): String =
 internal fun daySummary(day: TrainingDay): String =
     daySummary(day.exercises.size, day.exercises.sumOf { it.sets })
 
-/** Sets, repetitions, rest and warm-up sets, for example "3×8–12 · 90 s". */
+/**
+ * Sets, repetitions, rest and warm-up sets, for example "3×8–12 · 90 s". Takes the rest from
+ * [exercises] if the plan sets none.
+ */
 @Composable
-internal fun planExerciseSummary(exercise: PlanExercise): String =
+internal fun planExerciseSummary(exercise: PlanExercise, exercises: List<Exercise>): String =
     planExerciseSummary(
         exercise.sets,
         AppFormatting.formatRepRange(exercise.repRange),
-        exercise.restSeconds,
+        exercises.restSecondsOf(exercise),
         exercise.warmUpSets,
     )
 
@@ -40,12 +45,12 @@ internal fun planExerciseSummary(exercise: PlanExercise): String =
 internal fun planExerciseSummary(
     sets: Int,
     reps: String,
-    restSeconds: Int?,
+    restSeconds: Int,
     warmUpSets: Int,
 ): String =
     listOfNotNull(
             "$sets×$reps",
-            restSeconds?.let { "$it s" },
+            "$restSeconds s",
             warmUpSets
                 .takeIf { it > 0 }
                 ?.let { pluralStringResource(R.plurals.plans_warmup_sets_count, it, it) },
