@@ -280,6 +280,25 @@ class PlansScreenUiTests {
     }
 
     @Test
+    fun theEditorShowsTheMusclesOfTheUnsavedPlan() {
+        showTwoDayPlan(pressMuscles = listOf("Chest"))
+        compose.onNodeWithContentDescription("Edit plan").performClick()
+        compose.onNodeWithText("Push").performClick()
+        compose.onNodeWithText("1. Press").performClick()
+        compose.onNodeWithContentDescription("More sets").performClick()
+        // An incomplete range blocks saving, but not the overview.
+        compose.onNode(hasSetTextAction() and hasText("Min reps")).performTextReplacement("")
+
+        compose.onNode(hasText("Chest") and hasClickAction()).performClick()
+
+        compose.onNode(hasText("Push") and isSelected()).assertExists()
+        compose.onNode(hasText("Chest") and hasText("4 sets")).assertExists()
+
+        compose.onAllNodesWithContentDescription("Close").onLast().performClick()
+        compose.onNode(hasSetTextAction() and hasText("Min reps")).assertExists()
+    }
+
+    @Test
     fun aDayWithoutMuscleGroupsSaysSo() {
         showTwoDayPlan(pressMuscles = listOf("Chest"))
         compose.onNodeWithText("1 of 16 muscle groups").performClick()

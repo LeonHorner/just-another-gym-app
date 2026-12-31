@@ -23,10 +23,10 @@ extension TrainingDay {
     }
 }
 
-extension PlanVersion {
-    /// The muscle groups of all days together, each day trained once. Most working sets first.
+extension [TrainingDay] {
+    /// The muscle groups of all days of a plan together, each day trained once. Most working sets first.
     public func plannedMuscles(exercises library: [Exercise]) -> [PlannedMuscle] {
-        GymCore.plannedMuscles(of: days.flatMap(\.exercises), library: library)
+        GymCore.plannedMuscles(of: flatMap(\.exercises), library: library)
     }
 }
 

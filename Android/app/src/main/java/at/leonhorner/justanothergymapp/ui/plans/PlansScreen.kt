@@ -456,7 +456,7 @@ private fun PlanContent(
                             onOpenExercise,
                             onOpenMuscles = {
                                 plan.latestVersion?.let {
-                                    screenState.musclesPage = PlanMusclesPage(it, day.id)
+                                    screenState.musclesPage = PlanMusclesPage(it.days, day.id)
                                 }
                             },
                         )
@@ -536,13 +536,13 @@ private fun PlanCard(
                 }
         }
         if (version != null) {
-            val muscles = remember(version, exercises) { version.plannedMuscles(exercises) }
+            val muscles = remember(version, exercises) { version.days.plannedMuscles(exercises) }
             if (muscles.isNotEmpty()) {
                 GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
                 PlanMusclesRow(
                     muscles = muscles,
                     summary = planMusclesSummary(muscles),
-                    onClick = { onOpenMuscles(PlanMusclesPage(version, dayId = null)) },
+                    onClick = { onOpenMuscles(PlanMusclesPage(version.days, dayId = null)) },
                 )
             }
         }

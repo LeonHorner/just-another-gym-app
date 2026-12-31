@@ -2,12 +2,10 @@ package at.leonhorner.justanothergymapp.core
 
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.PlanExercise
-import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.statistics.PlannedMuscle
 import at.leonhorner.justanothergymapp.core.statistics.plannedMuscles
-import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -101,23 +99,19 @@ class PlannedMusclesTests {
         assertEquals(nothing, muscles(planned(unlabeled, 3)))
         assertEquals(nothing, muscles(planned(row, 0)))
         assertEquals(nothing, muscles(planned(Exercise(name = "Deleted"), 3)))
-        assertEquals(nothing, PlanVersion(createdAt = Instant.EPOCH).plannedMuscles(library))
+        assertEquals(nothing, emptyList<TrainingDay>().plannedMuscles(library))
     }
 
     @Test
     fun `the plan adds up all days, including an empty one`() {
-        val version =
-            PlanVersion(
-                createdAt = Instant.EPOCH,
-                days =
-                    listOf(
-                        TrainingDay(name = "Push", exercises = listOf(planned(benchPress, 3))),
-                        TrainingDay(name = "Rest"),
-                        TrainingDay(
-                            name = "Arms",
-                            exercises = listOf(planned(pushdown, 2), planned(benchPress, 1)),
-                        ),
-                    ),
+        val days =
+            listOf(
+                TrainingDay(name = "Push", exercises = listOf(planned(benchPress, 3))),
+                TrainingDay(name = "Rest"),
+                TrainingDay(
+                    name = "Arms",
+                    exercises = listOf(planned(pushdown, 2), planned(benchPress, 1)),
+                ),
             )
         assertEquals(
             listOf(
@@ -125,7 +119,7 @@ class PlannedMusclesTests {
                 PlannedMuscle("Triceps", 4.0, isPrimary = true),
                 PlannedMuscle("Front Delts", 2.0, isPrimary = false),
             ),
-            version.plannedMuscles(library),
+            days.plannedMuscles(library),
         )
     }
 }
