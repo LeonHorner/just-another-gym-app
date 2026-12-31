@@ -50,6 +50,8 @@ struct PlanMusclesView: View {
             }
         }
         .navigationTitle(String(appLocalized: "Muscles"))
+        // The bar with the days would blur a large title.
+        .navigationBarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .top, spacing: 0) {
             // A single day is the whole plan.
             if version.days.count > 1 {
@@ -94,6 +96,7 @@ struct PlanMusclesView: View {
             MuscleFigures(muscles: muscles)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 4)
+                .listRowSeparator(.hidden)
             // A day is not meant to train everything, so only the plan names what is missing.
             let missing = MuscleCatalog.missing(in: muscles)
             if day == nil, !missing.isEmpty {
