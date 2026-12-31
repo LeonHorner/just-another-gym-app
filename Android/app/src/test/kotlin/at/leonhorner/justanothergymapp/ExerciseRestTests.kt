@@ -114,7 +114,8 @@ class ExerciseRestTests {
     @Test
     fun aNewPlanEntryFollowsItsExerciseAndAnOwnRestIsKept() {
         val added = PlanDraft.Exercise(exerciseId = UUID.randomUUID())
-        val day = PlanDraft.Day(name = "Push", exercises = listOf(added, added.copy(restSeconds = 60)))
+        val day =
+            PlanDraft.Day(name = "Push", exercises = listOf(added, added.copy(restSeconds = 60)))
         val version =
             PlanDraft(name = "Plan", days = listOf(day)).toVersion(fixedNow, "New") { "Day" }
         assertEquals(listOf(null, 60), version.days[0].exercises.map { it.restSeconds })
