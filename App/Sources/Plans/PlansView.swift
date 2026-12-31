@@ -328,6 +328,8 @@ private struct PlanContentView: View {
                     }
                     .padding(.vertical, 2)
 
+                    PlanMusclesRow(version: version)
+
                     if !isActive {
                         Button {
                             store.setActivePlan(plan.id)
@@ -350,6 +352,8 @@ private struct PlanContentView: View {
                         )
                         dayRow(day, isExpanded: isExpanded, cycle: cycle, isActive: isActive)
                         if isExpanded {
+                            PlanMusclesRow(version: version, day: day)
+                                .padding(.leading, 12)
                             exerciseRows(day)
                         }
                     }

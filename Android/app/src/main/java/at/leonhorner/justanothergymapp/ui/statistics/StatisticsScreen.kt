@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -344,21 +345,7 @@ fun StatisticsScreen(
                                     )
                                 }
                                 Spacer(Modifier.height(4.dp))
-                                Box(
-                                    modifier =
-                                        Modifier.fillMaxWidth()
-                                            .height(8.dp)
-                                            .clip(RoundedCornerShape(999.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                                ) {
-                                    Box(
-                                        modifier =
-                                            Modifier.fillMaxWidth(fraction)
-                                                .fillMaxHeight()
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(MaterialTheme.colorScheme.primary)
-                                    )
-                                }
+                                MuscleVolumeBar(fraction)
                             }
                         }
                     }
@@ -670,8 +657,29 @@ fun StatisticsScreen(
     }
 }
 
+/** The sets of a muscle group in relation to the group with the most. The numbers say the same. */
 @Composable
-private fun setCountText(sets: Double): String {
+fun MuscleVolumeBar(fraction: Float, color: Color = MaterialTheme.colorScheme.primary) {
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Box(
+            modifier =
+                Modifier.fillMaxWidth(fraction)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(color)
+        )
+    }
+}
+
+/** Sets with one decimal, because secondary muscles count half. */
+@Composable
+fun setCountText(sets: Double): String {
     val shown = AppFormatting.roundSetCount(sets)
     return if (shown == 1.0) {
         stringResource(R.string.stats_one_set)

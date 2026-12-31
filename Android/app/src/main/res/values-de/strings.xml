@@ -111,6 +111,11 @@
     <string name="common_collapsed">Zugeklappt</string>
     <string name="plans_day_running">Läuft gerade</string>
     <string name="plans_training_days">Trainingstage</string>
+    <string name="plans_muscles_covered">%1$d von %2$d Muskelgruppen</string>
+    <string name="plans_muscles_missing">Nicht im Plan: %1$s</string>
+    <string name="plans_whole">Ganzer Plan</string>
+    <string name="plans_muscles_empty">Für diese Übungen sind keine Muskelgruppen hinterlegt.</string>
+    <string name="plans_muscles_counting">Jeder Arbeitssatz zählt für Hauptmuskeln ganz und für Hilfsmuskeln halb.</string>
     <string name="plans_details">Plandetails</string>
     <string name="plans_details_summary">Name, Änderungsgrund, Laufzeit</string>
     <string name="plans_details_summary_new">Name, Laufzeit</string>

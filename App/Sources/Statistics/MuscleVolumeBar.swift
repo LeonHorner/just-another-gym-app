@@ -9,8 +9,13 @@ struct MuscleVolumeBar: View {
 
     /// The working sets of `entry` as a share of the most sets of an entry in `entries`.
     nonisolated static func share(of entry: MuscleVolume, in entries: [MuscleVolume]) -> Double {
-        guard let most = entries.map(\.workingSets).max(), most > 0 else { return 0 }
-        return min(max(entry.workingSets / most, 0), 1)
+        share(of: entry.workingSets, in: entries.map(\.workingSets))
+    }
+
+    /// `sets` as a share of the most sets in `all`.
+    nonisolated static func share(of sets: Double, in all: [Double]) -> Double {
+        guard let most = all.max(), most > 0 else { return 0 }
+        return min(max(sets / most, 0), 1)
     }
 
     var body: some View {

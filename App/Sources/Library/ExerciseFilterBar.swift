@@ -180,7 +180,7 @@ private struct FilterMenu: View {
     }
 }
 
-private struct FilterChipLabel: View {
+struct FilterChipLabel: View {
     let title: String
     let isActive: Bool
     var leadingImage: String?

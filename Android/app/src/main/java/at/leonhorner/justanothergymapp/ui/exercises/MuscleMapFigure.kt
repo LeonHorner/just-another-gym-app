@@ -53,7 +53,7 @@ fun TrainedMuscles(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Figures(primary, secondary, Modifier.width(180.dp))
+            MuscleFigures(primary, secondary, Modifier.width(180.dp))
             MuscleLegend(primary, secondary, Modifier.weight(1f))
         }
     } else {
@@ -61,24 +61,29 @@ fun TrainedMuscles(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Figures(primary, secondary, Modifier.fillMaxWidth())
+            MuscleFigures(primary, secondary, Modifier.fillMaxWidth())
             MuscleLegend(primary, secondary)
         }
     }
 }
 
 @Composable
-private fun secondaryMuscleColor(): Color =
+fun secondaryMuscleColor(): Color =
     if (isDarkTheme()) GymThemeTokens.MuscleSecondaryDark else GymThemeTokens.MuscleSecondaryLight
 
 @Composable
 private fun isDarkTheme(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
+/**
+ * The body from the front and the back with the trained muscles in color. TalkBack skips it, so the
+ * muscles must also be named next to it. As a thumbnail it has no captions and needs a width.
+ */
 @Composable
-private fun Figures(
+fun MuscleFigures(
     primary: Collection<String>,
     secondary: Collection<String>,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
+    isThumbnail: Boolean = false,
 ) {
     val isDark = isDarkTheme()
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -90,21 +95,21 @@ private fun Figures(
             else -> if (isDark) GymThemeTokens.MuscleIdleDark else GymThemeTokens.MuscleIdleLight
         }
     }
-    // The names say the same, so TalkBack skips the figure.
     Row(
         modifier = modifier.clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        horizontalArrangement =
+            Arrangement.spacedBy(if (isThumbnail) 4.dp else 8.dp, Alignment.CenterHorizontally),
     ) {
         Figure(
             MuscleMap.bundled.front,
-            stringResource(R.string.muscles_front),
+            stringResource(R.string.muscles_front).takeUnless { isThumbnail },
             isDark,
             color,
             Modifier.weight(1f, fill = false),
         )
         Figure(
             MuscleMap.bundled.back,
-            stringResource(R.string.muscles_back),
+            stringResource(R.string.muscles_back).takeUnless { isThumbnail },
             isDark,
             color,
             Modifier.weight(1f, fill = false),
@@ -135,7 +140,7 @@ private fun MuscleLegend(
 @Composable
 private fun Figure(
     side: MuscleMap.Side,
-    label: String,
+    label: String?,
     isDark: Boolean,
     color: (muscle: String) -> Color,
     modifier: Modifier,
@@ -154,13 +159,15 @@ private fun Figure(
                 muscles.forEach { (muscle, outline) -> drawPath(outline, color(muscle)) }
             }
         }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (label != null) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
@@ -172,10 +179,7 @@ private fun MuscleNames(title: String, muscles: Collection<String>, color: Color
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            modifier =
-                Modifier.padding(top = 4.dp).size(12.dp).background(color, RoundedCornerShape(4.dp))
-        )
+        MuscleSwatch(color, Modifier.padding(top = 4.dp))
         Column {
             Text(
                 text = title,
@@ -187,4 +191,10 @@ private fun MuscleNames(title: String, muscles: Collection<String>, color: Color
             )
         }
     }
+}
+
+/** The color of a kind of muscle, next to its name. */
+@Composable
+fun MuscleSwatch(color: Color, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.size(12.dp).background(color, RoundedCornerShape(4.dp)))
 }
