@@ -50,7 +50,7 @@ struct PlansAndStatisticsTests {
             PlanChangeRow.rows(for: $0, exercises: [press, row])
         }
 
-        let none = String(appLocalized: "none")
+        let inherited = String(appLocalized: "Default")
         #expect(
             rows == [
                 PlanChangeRow(kind: .renamed, title: "Push → Chest"),
@@ -59,7 +59,7 @@ struct PlansAndStatisticsTests {
                     title: "Bench Press",
                     details: [
                         String(appLocalized: "Sets: \(3) → \(4)"),
-                        String(appLocalized: "Rest: \(none) → \("120 s")"),
+                        String(appLocalized: "Rest: \(inherited) → \("120 s")"),
                     ]
                 ),
                 PlanChangeRow(kind: .removed, title: "Row", details: ["3×8–12 · 90 s"]),
