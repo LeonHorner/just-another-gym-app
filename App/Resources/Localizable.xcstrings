@@ -9381,6 +9381,62 @@
           }
         }
       }
+    },
+    "%lld of %lld muscle groups": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Muskelgruppen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld muscle groups"
+          }
+        }
+      }
+    },
+    "Each working set counts fully for primary muscles and half for secondary muscles.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Arbeitssatz zählt für Hauptmuskeln ganz und für Nebenmuskeln halb."
+          }
+        }
+      }
+    },
+    "No muscle groups are stored for these exercises.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diese Übungen sind keine Muskelgruppen hinterlegt."
+          }
+        }
+      }
+    },
+    "Not in the plan: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht im Plan: %@"
+          }
+        }
+      }
+    },
+    "Whole plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzer Plan"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

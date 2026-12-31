@@ -63,6 +63,12 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - Plans are versioned. Every change, manual or from an AI suggestion, creates a
   new version with date and reason; past sessions keep their version. Saving
   without a change or with only a new duration keeps the current version.
+- A plan and each open day have a row with a small muscle figure. It opens the
+  **muscle overview** with the figure from both sides and the planned working sets
+  per muscle group, for the whole plan or one day; primary muscles count fully,
+  secondary half, warm-up sets not at all. For the whole plan it also shows how many
+  groups of the fixed list are trained and names the others. The row is missing when
+  no exercise has a muscle group.
 - The version history is in the menu of a plan. Each version lists what changed
   since the one before: added, removed, renamed and moved days, added, removed,
   replaced and moved exercises, and the old and new value of sets, warm-up sets,

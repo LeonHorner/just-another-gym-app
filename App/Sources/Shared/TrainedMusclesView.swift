@@ -16,15 +16,11 @@ struct TrainedMusclesView: View {
             ? AnyLayout(HStackLayout(spacing: 16))
             : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
         layout {
-            if let map = MuscleMap.bundled {
-                HStack(spacing: 8) {
-                    figure(.front, title: String(appLocalized: "Front view"), map: map)
-                    figure(.back, title: String(appLocalized: "Back view"), map: map)
-                }
-                .frame(maxWidth: isBeside ? 180 : .infinity)
-                // The names below say the same.
-                .accessibilityHidden(true)
-            }
+            MuscleFigures(
+                primary: Set(exercise.primaryMuscles),
+                secondary: Set(exercise.secondaryMuscles)
+            )
+            .frame(maxWidth: isBeside ? 180 : .infinity)
             VStack(alignment: .leading, spacing: 10) {
                 names(
                     String(appLocalized: "Primary muscles"),
@@ -41,6 +37,53 @@ struct TrainedMusclesView: View {
         .padding(.vertical, 4)
     }
 
+    @ViewBuilder
+    private func names(_ title: String, muscles: [String], color: Color) -> some View {
+        if !muscles.isEmpty {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                MuscleSwatch(color: color)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                    Text(AppFormatting.localizedMusclesJoined(muscles))
+                        .font(.subheadline)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// The color of a kind of muscle, next to its name.
+struct MuscleSwatch: View {
+    let color: Color
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 3, style: .continuous)
+            .fill(color)
+            .frame(width: 12, height: 12)
+    }
+}
+
+/// The body from the front and the back with the trained muscles in color. VoiceOver skips it, so the muscles must
+/// also be named next to it.
+struct MuscleFigures: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let primary: Set<String>
+    let secondary: Set<String>
+    /// Without captions, for use as an icon.
+    var isThumbnail = false
+
+    var body: some View {
+        if let map = MuscleMap.bundled {
+            HStack(spacing: isThumbnail ? 4 : 8) {
+                figure(.front, title: String(appLocalized: "Front view"), map: map)
+                figure(.back, title: String(appLocalized: "Back view"), map: map)
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
     private func figure(_ side: MuscleOutlines.Side, title: String, map: MuscleMap) -> some View {
         let size = CGSize(width: map.width, height: map.height)
         let outlines = MuscleOutlines.outlines(of: side)
@@ -54,35 +97,29 @@ struct TrainedMusclesView: View {
                 }
             }
             .aspectRatio(size, contentMode: .fit)
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondaryText)
+            if !isThumbnail {
+                Text(title)
+                    .font(.caption)
+                    .foregroundStyle(.secondaryText)
+            }
         }
-        .frame(maxWidth: 160)
+        .frame(maxWidth: isThumbnail ? nil : 160)
     }
 
     private func color(of muscle: String) -> Color {
-        if exercise.primaryMuscles.contains(muscle) { return .accentColor }
-        return exercise.secondaryMuscles.contains(muscle)
+        if primary.contains(muscle) { return .accentColor }
+        return secondary.contains(muscle)
             ? AppTheme.secondaryMuscle(for: colorScheme) : AppTheme.idleMuscle(for: colorScheme)
     }
+}
 
-    @ViewBuilder
-    private func names(_ title: String, muscles: [String], color: Color) -> some View {
-        if !muscles.isEmpty {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .fill(color)
-                    .frame(width: 12, height: 12)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.subheadline.weight(.semibold))
-                    Text(AppFormatting.localizedMusclesJoined(muscles))
-                        .font(.subheadline)
-                }
-            }
-            .accessibilityElement(children: .combine)
-        }
+extension MuscleFigures {
+    init(muscles: [PlannedMuscle], isThumbnail: Bool = false) {
+        self.init(
+            primary: Set(muscles.filter(\.isPrimary).map(\.muscle)),
+            secondary: Set(muscles.filter { !$0.isPrimary }.map(\.muscle)),
+            isThumbnail: isThumbnail
+        )
     }
 }
 

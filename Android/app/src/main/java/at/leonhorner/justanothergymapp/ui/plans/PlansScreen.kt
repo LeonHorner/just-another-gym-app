@@ -48,12 +48,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
+import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanCycleStatus
 import at.leonhorner.justanothergymapp.core.model.PlanDayState
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.supersetLabels
+import at.leonhorner.justanothergymapp.core.statistics.plannedMuscles
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.GymStoreState
 import at.leonhorner.justanothergymapp.ui.components.CycleProgress
@@ -82,6 +84,7 @@ class PlansScreenState {
     var editingPlan by mutableStateOf<Plan?>(null)
     var historyPlan by mutableStateOf<Plan?>(null)
     var aiPlan by mutableStateOf<Plan?>(null)
+    var musclesPage by mutableStateOf<PlanMusclesPage?>(null)
     var planToDelete by mutableStateOf<Plan?>(null)
 }
 
@@ -303,6 +306,14 @@ fun PlansScreen(store: GymStore, screenState: PlansScreenState, runningDayId: UU
         )
     }
 
+    screenState.musclesPage?.let { page ->
+        PlanMusclesSheet(
+            page = page,
+            exercises = state.snapshot.exercises,
+            onDismiss = { screenState.musclesPage = null },
+        )
+    }
+
     screenState.aiPlan?.let { plan ->
         AIExchangeSheet(
             store = store,
@@ -387,10 +398,6 @@ private fun PlanContent(
     isInPlansTab: Boolean = false,
 ) {
     val state by store.state.collectAsState()
-    val exerciseNames =
-        remember(state.snapshot.exercises) {
-            state.snapshot.exercises.associate { it.id to it.name }
-        }
     val cycle =
         remember(plan, state.snapshot.sessions) { PlanCycle.status(plan, state.snapshot.sessions) }
     val isActive = plan.id == state.activePlanId
@@ -410,12 +417,14 @@ private fun PlanContent(
         item(key = "plan") {
             PlanCard(
                 plan = plan,
+                exercises = state.snapshot.exercises,
                 cycle = cycle,
                 isActive = isActive,
                 switchablePlans =
                     state.snapshot.plans.takeIf { isInPlansTab && it.size > 1 }.orEmpty(),
                 screenState = screenState.takeIf { isInPlansTab },
                 onActivate = { store.setActivePlan(it) },
+                onOpenMuscles = { screenState.musclesPage = it },
             )
         }
         item(key = "days") {
@@ -440,7 +449,18 @@ private fun PlanContent(
                                 ?.let { PlanDayStateLabel(it) }
                         },
                     )
-                    if (isExpanded) PlanDayExercises(day, exerciseNames, onOpenExercise)
+                    if (isExpanded) {
+                        PlanDayExercises(
+                            day,
+                            state.snapshot.exercises,
+                            onOpenExercise,
+                            onOpenMuscles = {
+                                plan.latestVersion?.let {
+                                    screenState.musclesPage = PlanMusclesPage(it, day.id)
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -451,11 +471,13 @@ private fun PlanContent(
 @Composable
 private fun PlanCard(
     plan: Plan,
+    exercises: List<Exercise>,
     cycle: PlanCycleStatus?,
     isActive: Boolean,
     switchablePlans: List<Plan>,
     screenState: PlansScreenState?,
     onActivate: (UUID) -> Unit,
+    onOpenMuscles: (PlanMusclesPage) -> Unit,
 ) {
     val version = plan.latestVersion
     val dateFormatter = remember {
@@ -513,6 +535,17 @@ private fun PlanCard(
                     )
                 }
         }
+        if (version != null) {
+            val muscles = remember(version, exercises) { version.plannedMuscles(exercises) }
+            if (muscles.isNotEmpty()) {
+                GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
+                PlanMusclesRow(
+                    muscles = muscles,
+                    summary = planMusclesSummary(muscles),
+                    onClick = { onOpenMuscles(PlanMusclesPage(version, dayId = null)) },
+                )
+            }
+        }
         if (!isActive) {
             GymSectionDivider(inset = 60.dp, verticalPadding = 0.dp)
             GymListRow(
@@ -546,9 +579,12 @@ private fun ActivePlanLabel() {
 @Composable
 private fun PlanDayExercises(
     day: TrainingDay,
-    exerciseNames: Map<UUID, String>,
+    exercises: List<Exercise>,
     onOpenExercise: (UUID) -> Unit,
+    onOpenMuscles: () -> Unit,
 ) {
+    val exerciseNames = remember(exercises) { exercises.associate { it.id to it.name } }
+    val muscles = remember(day, exercises) { day.plannedMuscles(exercises) }
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
         if (day.exercises.isEmpty()) {
             Text(
@@ -556,6 +592,15 @@ private fun PlanDayExercises(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 16.dp),
+            )
+        }
+        if (muscles.isNotEmpty()) {
+            GymSectionDivider(inset = 28.dp, verticalPadding = 0.dp)
+            PlanMusclesRow(
+                muscles = muscles,
+                summary = dayMusclesSummary(muscles),
+                onClick = onOpenMuscles,
+                modifier = Modifier.padding(start = 12.dp),
             )
         }
         val labels = day.exercises.supersetLabels()

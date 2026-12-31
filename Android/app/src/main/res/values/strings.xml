@@ -111,6 +111,11 @@
     <string name="common_collapsed">Collapsed</string>
     <string name="plans_day_running">In progress</string>
     <string name="plans_training_days">Training days</string>
+    <string name="plans_muscles_covered">%1$d of %2$d muscle groups</string>
+    <string name="plans_muscles_missing">Not in the plan: %1$s</string>
+    <string name="plans_whole">Whole plan</string>
+    <string name="plans_muscles_empty">No muscle groups are stored for these exercises.</string>
+    <string name="plans_muscles_counting">Each working set counts fully for primary muscles and half for secondary muscles.</string>
     <string name="plans_details">Plan details</string>
     <string name="plans_details_summary">Name, reason for change, duration</string>
     <string name="plans_details_summary_new">Name, duration</string>

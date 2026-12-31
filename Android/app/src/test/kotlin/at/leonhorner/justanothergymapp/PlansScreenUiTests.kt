@@ -6,6 +6,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -252,15 +254,53 @@ class PlansScreenUiTests {
         compose.onNode(hasSetTextAction() and hasText("Min reps")).assertExists()
     }
 
+    @Test
+    fun withoutMuscleGroupsThereIsNoOverview() {
+        showTwoDayPlan()
+
+        compose.onAllNodesWithText("Muscles").assertCountEquals(0)
+    }
+
+    @Test
+    fun theMusclesOfAnOpenDayLeadToThoseOfThePlan() {
+        showTwoDayPlan(pressMuscles = listOf("Chest"), pressSecondaryMuscles = listOf("Triceps"))
+        compose.onNodeWithText("2 of 16 muscle groups").assertExists()
+
+        // The next day is open and names its primary muscles.
+        compose.onNode(hasText("Chest") and hasClickAction()).performClick()
+
+        compose.onNode(hasText("Push") and isSelected()).assertExists()
+        compose.onNode(hasText("Chest") and hasText("3 sets")).assertExists()
+        compose.onNode(hasText("Triceps") and hasText("1.5 sets")).assertExists()
+        compose.onNodeWithText("Not in the plan", substring = true).assertDoesNotExist()
+
+        compose.onNodeWithText("Whole plan").performClick()
+
+        compose.onNodeWithText("Not in the plan: Back, Biceps", substring = true).assertExists()
+    }
+
+    @Test
+    fun aDayWithoutMuscleGroupsSaysSo() {
+        showTwoDayPlan(pressMuscles = listOf("Chest"))
+        compose.onNodeWithText("1 of 16 muscle groups").performClick()
+
+        compose.onNode(hasText("Pull") and isSelectable()).performClick()
+
+        compose.onNodeWithText("No muscle groups are stored for these exercises.").assertExists()
+    }
+
     /** The active plan with Push (Press, 3 sets) and Pull (Row, 4 sets) in the plans tab. */
-    private fun showTwoDayPlan(): PlanVersion {
-        fun day(name: String, exercise: String, sets: Int) =
+    private fun showTwoDayPlan(
+        pressMuscles: List<String> = emptyList(),
+        pressSecondaryMuscles: List<String> = emptyList(),
+    ): PlanVersion {
+        fun day(name: String, exercise: Exercise, sets: Int) =
             TrainingDay(
                 name = name,
                 exercises =
                     listOf(
                         PlanExercise(
-                            store.saveExercise(Exercise(name = exercise)).id,
+                            store.saveExercise(exercise).id,
                             sets,
                             RepRange.HYPERTROPHY,
                         )
@@ -269,7 +309,19 @@ class PlansScreenUiTests {
         val version =
             PlanVersion(
                 createdAt = store.now(),
-                days = listOf(day("Push", "Press", 3), day("Pull", "Row", 4)),
+                days =
+                    listOf(
+                        day(
+                            "Push",
+                            Exercise(
+                                name = "Press",
+                                primaryMuscles = pressMuscles,
+                                secondaryMuscles = pressSecondaryMuscles,
+                            ),
+                            3,
+                        ),
+                        day("Pull", Exercise(name = "Row"), 4),
+                    ),
             )
         store.setActivePlan(store.createPlan("Split", version).id)
         closeAllPlans()
