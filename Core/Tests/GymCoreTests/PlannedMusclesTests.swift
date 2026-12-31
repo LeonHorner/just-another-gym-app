@@ -95,24 +95,21 @@ struct PlannedMusclesTests {
         #expect(muscles(planned(unlabeled, sets: 3)).isEmpty)
         #expect(muscles(planned(row, sets: 0)).isEmpty)
         #expect(muscles(planned(Exercise(name: "Deleted"), sets: 3)).isEmpty)
-        #expect(PlanVersion(createdAt: .distantPast).plannedMuscles(exercises: library).isEmpty)
+        #expect([TrainingDay]().plannedMuscles(exercises: library).isEmpty)
     }
 
     @Test("the plan adds up all days, including an empty one")
     func wholePlan() {
-        let version = PlanVersion(
-            createdAt: .distantPast,
-            days: [
-                TrainingDay(name: "Push", exercises: [planned(benchPress, sets: 3)]),
-                TrainingDay(name: "Rest"),
-                TrainingDay(
-                    name: "Arms",
-                    exercises: [planned(pushdown, sets: 2), planned(benchPress, sets: 1)]
-                ),
-            ]
-        )
+        let days = [
+            TrainingDay(name: "Push", exercises: [planned(benchPress, sets: 3)]),
+            TrainingDay(name: "Rest"),
+            TrainingDay(
+                name: "Arms",
+                exercises: [planned(pushdown, sets: 2), planned(benchPress, sets: 1)]
+            ),
+        ]
         #expect(
-            version.plannedMuscles(exercises: library) == [
+            days.plannedMuscles(exercises: library) == [
                 PlannedMuscle(muscle: "Chest", workingSets: 4, isPrimary: true),
                 PlannedMuscle(muscle: "Triceps", workingSets: 4, isPrimary: true),
                 PlannedMuscle(muscle: "Front Delts", workingSets: 2, isPrimary: false),

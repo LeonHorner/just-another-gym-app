@@ -2,7 +2,6 @@ package at.leonhorner.justanothergymapp.core.statistics
 
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.PlanExercise
-import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 
 /** A muscle group with the working sets that a training day or plan provides for it. */
@@ -16,13 +15,15 @@ data class PlannedMuscle(
 
 /** The muscle groups of this day, most working sets first. */
 fun TrainingDay.plannedMuscles(library: List<Exercise>): List<PlannedMuscle> =
-    plannedMuscles(exercises, library)
+    addUp(exercises, library)
 
-/** The muscle groups of all days together, each day trained once. Most working sets first. */
-fun PlanVersion.plannedMuscles(library: List<Exercise>): List<PlannedMuscle> =
-    plannedMuscles(days.flatMap { it.exercises }, library)
+/**
+ * The muscle groups of all days of a plan together, each day trained once. Most working sets first.
+ */
+fun List<TrainingDay>.plannedMuscles(library: List<Exercise>): List<PlannedMuscle> =
+    addUp(flatMap { it.exercises }, library)
 
-private fun plannedMuscles(
+private fun addUp(
     planned: List<PlanExercise>,
     library: List<Exercise>,
 ): List<PlannedMuscle> {

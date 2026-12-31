@@ -33,7 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
-import at.leonhorner.justanothergymapp.core.model.PlanVersion
+import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.statistics.PlannedMuscle
 import at.leonhorner.justanothergymapp.core.statistics.plannedMuscles
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -50,17 +50,17 @@ import at.leonhorner.justanothergymapp.ui.statistics.setCountText
 import java.util.UUID
 
 /** The opened muscle overview. Without [dayId] it starts with the whole plan. */
-data class PlanMusclesPage(val version: PlanVersion, val dayId: UUID?)
+data class PlanMusclesPage(val days: List<TrainingDay>, val dayId: UUID?)
 
 /** Which muscle groups a plan and each of its days train, with the planned working sets. */
 @Composable
 fun PlanMusclesSheet(page: PlanMusclesPage, exercises: List<Exercise>, onDismiss: () -> Unit) {
     var dayId by remember(page) { mutableStateOf(page.dayId) }
-    val days = page.version.days
+    val days = page.days
     val day = days.firstOrNull { it.id == dayId }
     val muscles =
         remember(page, day, exercises) {
-            day?.plannedMuscles(exercises) ?: page.version.plannedMuscles(exercises)
+            day?.plannedMuscles(exercises) ?: page.days.plannedMuscles(exercises)
         }
 
     GymFullScreenSheet(

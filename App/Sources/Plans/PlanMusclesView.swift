@@ -5,21 +5,21 @@ import SwiftUI
 struct PlanMusclesView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
-    let version: PlanVersion
+    let days: [TrainingDay]
     /// The shown day, or nil for the whole plan.
     @State private var dayId: UUID?
 
-    init(version: PlanVersion, dayId: UUID? = nil) {
-        self.version = version
+    init(days: [TrainingDay], dayId: UUID? = nil) {
+        self.days = days
         _dayId = State(initialValue: dayId)
     }
 
-    private var day: TrainingDay? { version.days.first { $0.id == dayId } }
+    private var day: TrainingDay? { days.first { $0.id == dayId } }
 
     var body: some View {
         let library = store.snapshot.exercises
         let muscles =
-            day?.plannedMuscles(exercises: library) ?? version.plannedMuscles(exercises: library)
+            day?.plannedMuscles(exercises: library) ?? days.plannedMuscles(exercises: library)
         List {
             if muscles.isEmpty {
                 Text(String(appLocalized: "No muscle groups are stored for these exercises."))
@@ -54,7 +54,7 @@ struct PlanMusclesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .top, spacing: 0) {
             // A single day is the whole plan.
-            if version.days.count > 1 {
+            if days.count > 1 {
                 scopeChips
             }
         }
@@ -65,7 +65,7 @@ struct PlanMusclesView: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     chip(String(appLocalized: "Whole plan"), id: nil)
-                    ForEach(version.days) { day in
+                    ForEach(days) { day in
                         chip(day.name, id: day.id)
                     }
                 }
@@ -163,16 +163,16 @@ struct PlanMusclesView: View {
 /// exercise has a muscle group.
 struct PlanMusclesRow: View {
     @Environment(GymStore.self) private var store
-    let version: PlanVersion
+    let days: [TrainingDay]
     var day: TrainingDay?
 
     var body: some View {
         let library = store.snapshot.exercises
         let muscles =
-            day?.plannedMuscles(exercises: library) ?? version.plannedMuscles(exercises: library)
+            day?.plannedMuscles(exercises: library) ?? days.plannedMuscles(exercises: library)
         if !muscles.isEmpty {
             NavigationLink {
-                PlanMusclesView(version: version, dayId: day?.id)
+                PlanMusclesView(days: days, dayId: day?.id)
             } label: {
                 HStack(spacing: 12) {
                     MuscleFigures(muscles: muscles, isThumbnail: true)
@@ -207,8 +207,8 @@ struct PlanMusclesRow: View {
 #Preview {
     let store = GymStore.makePreviewStore(populated: true)
     NavigationStack {
-        if let version = store.activePlan?.latestVersion {
-            PlanMusclesView(version: version)
+        if let days = store.activePlan?.latestVersion?.days {
+            PlanMusclesView(days: days)
         }
     }
     .environment(store)
