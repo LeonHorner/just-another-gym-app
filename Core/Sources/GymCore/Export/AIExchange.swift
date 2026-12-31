@@ -310,6 +310,9 @@ public enum AIExporter {
             {"formatVersion":1,"summary":"Short rationale","days":[{"name":"Day name","exercises":[{"exerciseName":"Name","sets":3,"repMin":8,"repMax":12,"restSeconds":90,"supersetGroup":null,"note":null,"reason":"Why this exercise is kept, changed, added, or removed"}]}]}
             """
         )
+        lines.append(
+            "Use \"restSeconds\": null to keep the default rest of the exercise."
+        )
         lines.append("")
         lines.append("## Progression Rules")
         lines.append(
@@ -367,7 +370,9 @@ public enum AIExporter {
                 for (index, ex) in day.exercises.enumerated() {
                     let name = exerciseById[ex.exerciseId]?.name ?? "Unknown"
                     let superset = ex.supersetGroup.map { " [Superset \($0)]" } ?? ""
-                    let rest = ex.restSeconds.map { ", rest \($0)s" } ?? ""
+                    let rest =
+                        ex.restSeconds.map { ", rest \($0)s" }
+                        ?? ", default rest \(snapshot.exercises.restSeconds(of: ex))s"
                     lines.append(
                         "\(index + 1). \(name): \(ex.sets)×\(ex.repRange.min)-\(ex.repRange.max)\(rest)\(superset)"
                     )

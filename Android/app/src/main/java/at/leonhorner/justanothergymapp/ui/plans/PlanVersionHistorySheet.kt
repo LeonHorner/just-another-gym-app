@@ -91,7 +91,7 @@ fun PlanVersionHistorySheet(
                             date = dateFormatter.format(version.createdAt),
                             isLatest = entry.number == plan.versions.size,
                         )
-                        VersionChanges(entry.changes, nameOf)
+                        VersionChanges(entry.changes, exercises, nameOf)
                     }
                     GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
                     val isOpen = version.id in openVersions
@@ -104,7 +104,7 @@ fun PlanVersionHistorySheet(
                         },
                         titleStyle = MaterialTheme.typography.titleSmall,
                     )
-                    if (isOpen) WholePlan(version, nameOf)
+                    if (isOpen) WholePlan(version, exercises, nameOf)
                 }
             }
         }
@@ -137,7 +137,11 @@ private fun VersionHeader(entry: PlanHistoryEntry, date: String, isLatest: Boole
 
 /** [changes] is null for the initial version. */
 @Composable
-private fun VersionChanges(changes: List<PlanDayDiff>?, nameOf: (UUID) -> String) {
+private fun VersionChanges(
+    changes: List<PlanDayDiff>?,
+    exercises: List<Exercise>,
+    nameOf: (UUID) -> String,
+) {
     if (changes == null) {
         ChangeRow(Icons.Outlined.Flag, stringResource(R.string.plans_reason_initial_version))
         return
@@ -153,13 +157,17 @@ private fun VersionChanges(changes: List<PlanDayDiff>?, nameOf: (UUID) -> String
             is PlanDayDiff.Added ->
                 AddedRow(R.string.plans_change_new_day, day.day.name, daySummary(day.day))
             is PlanDayDiff.Removed -> RemovedRow(day.day.name, daySummary(day.day))
-            is PlanDayDiff.Changed -> DayChanges(day, nameOf)
+            is PlanDayDiff.Changed -> DayChanges(day, exercises, nameOf)
         }
     }
 }
 
 @Composable
-private fun DayChanges(day: PlanDayDiff.Changed, nameOf: (UUID) -> String) {
+private fun DayChanges(
+    day: PlanDayDiff.Changed,
+    exercises: List<Exercise>,
+    nameOf: (UUID) -> String,
+) {
     val primary = MaterialTheme.colorScheme.primary
     Text(
         day.name,
@@ -188,12 +196,12 @@ private fun DayChanges(day: PlanDayDiff.Changed, nameOf: (UUID) -> String) {
                 AddedRow(
                     R.string.plans_change_new,
                     nameOf(change.exercise.exerciseId),
-                    planExerciseSummary(change.exercise),
+                    planExerciseSummary(change.exercise, exercises),
                 )
             is PlanExerciseDiff.Removed ->
                 RemovedRow(
                     nameOf(change.exercise.exerciseId),
-                    planExerciseSummary(change.exercise),
+                    planExerciseSummary(change.exercise, exercises),
                 )
             is PlanExerciseDiff.Changed -> {
                 val name = nameOf(change.exerciseId)
@@ -302,6 +310,7 @@ private fun moveText(move: PlanMove) =
 @Composable
 private fun fieldText(change: PlanFieldChange): String {
     val none = stringResource(R.string.plans_change_none)
+    val inherited = stringResource(R.string.plans_change_rest_default)
     return when (change) {
         is PlanFieldChange.WorkingSets ->
             stringResource(R.string.plans_change_sets, change.old, change.new)
@@ -316,8 +325,8 @@ private fun fieldText(change: PlanFieldChange): String {
         is PlanFieldChange.Rest ->
             stringResource(
                 R.string.plans_change_rest,
-                change.old?.let { "$it s" } ?: none,
-                change.new?.let { "$it s" } ?: none,
+                change.old?.let { "$it s" } ?: inherited,
+                change.new?.let { "$it s" } ?: inherited,
             )
         is PlanFieldChange.Note ->
             stringResource(R.string.plans_change_note, change.old ?: none, change.new ?: none)
@@ -325,7 +334,7 @@ private fun fieldText(change: PlanFieldChange): String {
 }
 
 @Composable
-private fun WholePlan(version: PlanVersion, nameOf: (UUID) -> String) {
+private fun WholePlan(version: PlanVersion, exercises: List<Exercise>, nameOf: (UUID) -> String) {
     Column(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -336,7 +345,7 @@ private fun WholePlan(version: PlanVersion, nameOf: (UUID) -> String) {
                 val labels = day.exercises.supersetLabels()
                 val lines =
                     day.exercises.mapIndexed { index, exercise ->
-                        "${labels[index]}. ${nameOf(exercise.exerciseId)} · ${planExerciseSummary(exercise)}"
+                        "${labels[index]}. ${nameOf(exercise.exerciseId)} · ${planExerciseSummary(exercise, exercises)}"
                     }
                 lines
                     .ifEmpty { listOf(stringResource(R.string.plans_day_empty)) }

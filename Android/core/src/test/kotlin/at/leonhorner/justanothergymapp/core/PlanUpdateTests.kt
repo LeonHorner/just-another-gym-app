@@ -54,7 +54,6 @@ class PlanUpdateTests {
                 workingSets = it[2].digitToInt(),
                 hasLoggedWorkingSet = !it.endsWith("-"),
                 repRange = addedRange,
-                restSeconds = 90,
                 supersetGroup = it.removeSuffix("-").substringAfter('/', "").toIntOrNull(),
             )
         }

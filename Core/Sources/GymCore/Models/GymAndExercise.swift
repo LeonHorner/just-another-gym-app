@@ -52,19 +52,23 @@ public struct Exercise: Codable, Sendable, Equatable, Identifiable, Hashable {
     public var primaryMuscles: [String]
     public var secondaryMuscles: [String]
     public var description: String
+    /// Rest after a set in free workouts and plan entries without their own rest, or nil for the app default.
+    public var defaultRestSeconds: Int?
 
     public init(
         id: UUID = UUID(),
         name: String,
         primaryMuscles: [String] = [],
         secondaryMuscles: [String] = [],
-        description: String = ""
+        description: String = "",
+        defaultRestSeconds: Int? = nil
     ) {
         self.id = id
         self.name = name
         self.primaryMuscles = primaryMuscles
         self.secondaryMuscles = secondaryMuscles
         self.description = description
+        self.defaultRestSeconds = defaultRestSeconds
     }
 
     /// Only the id and the name are required by `spec/export.schema.json`.
@@ -76,6 +80,7 @@ public struct Exercise: Codable, Sendable, Equatable, Identifiable, Hashable {
         secondaryMuscles =
             try container.decodeIfPresent([String].self, forKey: .secondaryMuscles) ?? []
         description = try container.decodeIfPresent(String.self, forKey: .description) ?? ""
+        defaultRestSeconds = try container.decodeIfPresent(Int.self, forKey: .defaultRestSeconds)
     }
 }
 

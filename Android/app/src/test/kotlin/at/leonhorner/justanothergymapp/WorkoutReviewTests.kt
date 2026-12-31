@@ -238,7 +238,6 @@ class WorkoutReviewTests {
                 workingSets = 3,
                 hasLoggedWorkingSet = true,
                 repRange = RepRange(8, 12),
-                restSeconds = 90,
             )
         )
 

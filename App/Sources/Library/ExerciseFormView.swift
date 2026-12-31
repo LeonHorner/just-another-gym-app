@@ -1,7 +1,7 @@
 import GymCore
 import SwiftUI
 
-/// Creates an exercise or edits name, muscle groups and description of an existing one.
+/// Creates an exercise or edits name, muscle groups, default rest and description of an existing one.
 struct ExerciseFormView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -21,6 +21,7 @@ struct ExerciseFormView: View {
         draft.name != original.name || draft.description != original.description
             || draft.primaryMuscles != original.primaryMuscles
             || draft.secondaryMuscles != original.secondaryMuscles
+            || draft.defaultRestSeconds != original.defaultRestSeconds
     }
 
     var body: some View {
@@ -42,6 +43,25 @@ struct ExerciseFormView: View {
                         selection: $draft.secondaryMuscles,
                         excluded: draft.primaryMuscles
                     )
+                }
+                Section {
+                    RestChoiceRows(
+                        inheritedLabel: String(
+                            appLocalized: "App (\(RestDuration.appDefaultSeconds) s)"
+                        ),
+                        inheritedSeconds: RestDuration.appDefaultSeconds,
+                        seconds: $draft.defaultRestSeconds
+                    )
+                } header: {
+                    Text(String(appLocalized: "Default rest"))
+                } footer: {
+                    Text(
+                        String(
+                            appLocalized:
+                                "Applies to free workouts and to all plans that use the default for this exercise."
+                        )
+                    )
+                    .foregroundStyle(.secondaryText)
                 }
                 Section(String(appLocalized: "Description")) {
                     LabeledTextField(

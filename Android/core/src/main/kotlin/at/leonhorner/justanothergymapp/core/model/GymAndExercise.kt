@@ -32,6 +32,11 @@ data class Exercise(
     val primaryMuscles: List<String> = emptyList(),
     val secondaryMuscles: List<String> = emptyList(),
     val description: String = "",
+    /**
+     * Rest after a set in free workouts and plan entries without their own rest, or `null` for the
+     * app default.
+     */
+    val defaultRestSeconds: Int? = null,
 )
 
 /** Whether a variant applies automatically to every gym or only to explicitly selected gyms. */

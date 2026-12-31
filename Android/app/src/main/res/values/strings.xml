@@ -88,7 +88,6 @@
     <string name="plans_rep_max">Max reps</string>
     <string name="plans_rep_min">Min reps</string>
     <string name="plans_rep_range_error">Enter at least 1 repetition and a maximum that is not below the minimum.</string>
-    <string name="plans_rest_seconds">Rest (s)</string>
     <string name="plans_fewer_sets">Fewer sets</string>
     <string name="plans_more_sets">More sets</string>
     <string name="plans_switch_active">Switch active plan</string>
@@ -742,4 +741,13 @@
     <string name="filter_clear">Clear filters</string>
     <string name="filter_no_matches_title">No matches</string>
     <string name="filter_no_matches_subtitle">No exercise matches the search and the filters.</string>
+    <string name="rest_label">Rest</string>
+    <string name="rest_own">Custom</string>
+    <string name="rest_default">Default (%1$d s)</string>
+    <string name="rest_app">App (%1$d s)</string>
+    <string name="exercises_default_rest">Default rest</string>
+    <string name="exercises_default_rest_hint">Applies to free workouts and to all plans that use the default for this exercise.</string>
+    <string name="workout_rest_value">Rest %1$s</string>
+    <string name="workout_rest_hint">Applies from the next rest and only to this workout. Plan and exercise stay as they are.</string>
+    <string name="plans_change_rest_default">Default</string>
 </resources>

@@ -684,6 +684,75 @@ struct PersistenceTests {
         #expect(store.snapshot.gyms.map(\.isInactive) == [true])
     }
 
+    @Test("A store created with SchemaV10 keeps its exercises and lets them have a default rest")
+    func migratesFromSchemaV10() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let gym = Gym(name: "North", isInactive: true)
+        var exercise = Exercise(
+            name: "Leg Press",
+            primaryMuscles: ["Quads"],
+            description: "Slow"
+        )
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV10.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url)]
+            )
+            let context = container.mainContext
+            context.insert(SchemaV1.SDGym(id: gym.id, name: gym.name, createdAt: fixedNow))
+            context.insert(SchemaV10.SDInactiveGym(gymId: gym.id))
+            context.insert(GymCoreMapper.makeExerciseModel(exercise))
+            try context.save()
+        }
+
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(storeURL: url),
+            now: { fixedNow }
+        )
+        #expect(store.snapshot.gyms == [gym])
+        #expect(store.snapshot.exercises == [exercise])
+
+        exercise.defaultRestSeconds = 150
+        store.saveExercise(exercise)
+        #expect(store.lastError == nil)
+        #expect(store.snapshot.exercises == [exercise])
+    }
+
+    @Test(
+        "The default rest is changed, cleared, restored from a backup and removed with the exercise"
+    )
+    func defaultRestFollowsItsExercise() throws {
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
+        let context = store.modelContainer.mainContext
+        var exercise = store.saveExercise(Exercise(name: "Leg Press", defaultRestSeconds: 120))
+        exercise.defaultRestSeconds = 0
+        store.saveExercise(exercise)
+        #expect(store.snapshot.exercises == [exercise])
+
+        let backup = try store.previewBackup(store.exportBackupJSON()).document.snapshot
+        store.deleteAllData()
+        #expect(try context.fetch(FetchDescriptor<SchemaV11.SDExerciseRest>()).isEmpty)
+        store.mergeImportedSnapshot(backup)
+        #expect(store.snapshot.exercises == [exercise])
+
+        exercise.defaultRestSeconds = nil
+        store.saveExercise(exercise)
+        #expect(store.snapshot.exercises == [exercise])
+
+        exercise.defaultRestSeconds = 60
+        store.saveExercise(exercise)
+        store.deleteExercise(id: exercise.id)
+        #expect(try context.fetch(FetchDescriptor<SchemaV11.SDExerciseRest>()).isEmpty)
+    }
+
     @Test("An inactive gym is not selected, keeps its data and comes back from a backup")
     func inactiveGym() throws {
         let container = try ModelContainerFactory.makeContainer(inMemory: true)

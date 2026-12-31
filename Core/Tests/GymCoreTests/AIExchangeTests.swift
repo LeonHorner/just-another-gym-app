@@ -114,6 +114,33 @@ struct AIExchangeTests {
         #expect(!text.contains("\"weight\":40"))
     }
 
+    @Test("AI export names the own rest of a plan entry and otherwise the default of its exercise")
+    func exportNamesTheRest() {
+        let exercise = Exercise(name: "Bench Press", defaultRestSeconds: 150)
+        let entries = [nil, 60].map {
+            PlanExercise(exerciseId: exercise.id, sets: 3, repRange: .hypertrophy, restSeconds: $0)
+        }
+        let plan = Plan(
+            name: "Push",
+            versions: [
+                PlanVersion(
+                    createdAt: fixedNow,
+                    reason: "",
+                    days: [TrainingDay(name: "Push", exercises: entries)]
+                )
+            ]
+        )
+
+        let text = AIExporter.buildExportText(
+            snapshot: GymDataSnapshot(exercises: [exercise], plans: [plan]),
+            activePlan: plan,
+            now: fixedNow
+        )
+
+        #expect(text.contains("1. Bench Press: 3×8-12, default rest 150s"))
+        #expect(text.contains("2. Bench Press: 3×8-12, rest 60s"))
+    }
+
     @Test(
         "validator parses valid proposal (including code fences), diffs all change kinds and applies new PlanVersion"
     )

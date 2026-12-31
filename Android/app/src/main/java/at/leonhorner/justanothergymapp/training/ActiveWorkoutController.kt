@@ -1,6 +1,7 @@
 package at.leonhorner.justanothergymapp.training
 
 import at.leonhorner.justanothergymapp.core.model.RepRange
+import at.leonhorner.justanothergymapp.core.model.RestDuration
 import at.leonhorner.justanothergymapp.core.model.SessionExercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
@@ -11,9 +12,11 @@ import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutLayoutEntry
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.core.model.WorkoutSet
+import at.leonhorner.justanothergymapp.core.model.defaultRestSecondsOf
 import at.leonhorner.justanothergymapp.core.model.gatheringSupersets
 import at.leonhorner.justanothergymapp.core.model.linkingSuperset
 import at.leonhorner.justanothergymapp.core.model.movingExercise
+import at.leonhorner.justanothergymapp.core.model.restSecondsOf
 import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import at.leonhorner.justanothergymapp.core.model.unlinkingSeparatedExercises
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
@@ -204,12 +207,18 @@ class ActiveWorkoutController(
      */
     fun updateTarget(exerciseIndex: Int, repRange: RepRange, restSeconds: Int, store: GymStore) {
         val item = _state.value.exercises.getOrNull(exerciseIndex) ?: return
-        if (repRange == item.repRange) {
-            mutateExercise(exerciseIndex) { it.copy(restSeconds = restSeconds) }
-            return
-        }
-        refillOpenSets(exerciseIndex, repRange, store)
-        mutateExercise(exerciseIndex) { it.copy(restSeconds = restSeconds) }
+        if (repRange != item.repRange) refillOpenSets(exerciseIndex, repRange, store)
+        updateRest(exerciseIndex, restSeconds)
+    }
+
+    /**
+     * Changes the rest of the exercise for this session only, from the next rest on. Plan and
+     * exercise stay as they are.
+     */
+    fun updateRest(exerciseIndex: Int, seconds: Int) {
+        val item = _state.value.exercises.getOrNull(exerciseIndex) ?: return
+        if (item.restSeconds == seconds) return
+        mutateExercise(exerciseIndex) { it.copy(restSeconds = seconds, restOverride = seconds) }
     }
 
     /**
@@ -673,6 +682,14 @@ class ActiveWorkoutController(
     ) {
         val current = _state.value
         val item = current.exercises.getOrNull(exerciseIndex) ?: return
+        val restSeconds =
+            if (exerciseId == item.exerciseId) item.restSeconds
+            else
+                RestDuration.resolve(
+                    sessionOverride = item.restOverride,
+                    exerciseDefault =
+                        store.state.value.snapshot.exercises.defaultRestSecondsOf(exerciseId),
+                )
         val logged = item.sets.filter { it.isCompleted }
         val loggedWorkingCount = logged.count { it.type == SetType.working }
         val replacement =
@@ -681,7 +698,7 @@ class ActiveWorkoutController(
                     variant = variant,
                     setsCount = item.plannedSets - loggedWorkingCount,
                     repRange = item.repRange,
-                    restSeconds = item.restSeconds,
+                    restSeconds = restSeconds,
                     supersetGroup = item.supersetGroup,
                     note = if (logged.isEmpty()) item.note else "",
                     isPlanned = item.isPlanned,
@@ -689,7 +706,7 @@ class ActiveWorkoutController(
                     trainingDayId = _state.value.trainingDayId,
                     store = store,
                 )
-                .copy(planIndex = item.planIndex)
+                .copy(planIndex = item.planIndex, restOverride = item.restOverride)
                 .addingWarmUpSets(
                     item.openPlannedWarmUpCount,
                     isPlanned = true,
@@ -747,7 +764,7 @@ class ActiveWorkoutController(
                 variant = preferredVariant(exerciseId, current.gymId, current.trainingDayId, store),
                 setsCount = 3,
                 repRange = RepRange.HYPERTROPHY,
-                restSeconds = 90,
+                restSeconds = store.state.value.snapshot.exercises.defaultRestSecondsOf(exerciseId),
                 supersetGroup = null,
                 note = "",
                 isPlanned = false,
@@ -947,7 +964,6 @@ class ActiveWorkoutController(
                 workingSets = workingSets.size,
                 hasLoggedWorkingSet = workingSets.any { it.isCompleted },
                 repRange = item.repRange,
-                restSeconds = item.restSeconds,
                 supersetGroup = item.supersetGroup,
             )
         }
@@ -1167,7 +1183,7 @@ class ActiveWorkoutController(
                             variant = preferredVariant(ex.exerciseId, gymId, day.id, store),
                             setsCount = ex.sets,
                             repRange = ex.repRange,
-                            restSeconds = ex.restSeconds ?: 90,
+                            restSeconds = store.state.value.snapshot.exercises.restSecondsOf(ex),
                             supersetGroup = ex.supersetGroup,
                             note = ex.note ?: "",
                             isPlanned = true,
@@ -1175,7 +1191,7 @@ class ActiveWorkoutController(
                             trainingDayId = day.id,
                             store = store,
                         )
-                        .copy(planIndex = index)
+                        .copy(planIndex = index, restOverride = ex.restSeconds)
                         .addingWarmUpSets(
                             ex.warmUpSets,
                             isPlanned = true,

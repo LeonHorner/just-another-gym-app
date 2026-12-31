@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -101,6 +102,7 @@ fun SetTable(
     onAddWarmUp: () -> Unit,
     onAddSet: () -> Unit,
     onRemoveSet: () -> Unit,
+    onEditRest: () -> Unit,
 ) {
     val rows = setRowTexts(item, weightKind, weightUnit)
     val equalText = stringResource(R.string.workout_comparison_equal)
@@ -465,6 +467,20 @@ fun SetTable(
             onClick = onAddSet,
             iconFrame = Modifier.size(widths.label, 34.dp).dashedFrame(),
         )
+        TextButton(
+            onClick = onEditRest,
+            contentPadding = PaddingValues(horizontal = CELL_PADDING),
+            modifier = Modifier.heightIn(min = MIN_TARGET),
+        ) {
+            Icon(Icons.Filled.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(CELL_GAP))
+            Text(
+                stringResource(
+                    R.string.workout_rest_value,
+                    AppFormatting.formatCountdown(item.restSeconds),
+                )
+            )
+        }
         // Logged sets are only deleted one by one, in their input.
         IconButton(
             onClick = onRemoveSet,

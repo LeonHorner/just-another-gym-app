@@ -45,6 +45,7 @@ class ActiveWorkoutDialogState {
     var noteEditingIndex by mutableStateOf<Int?>(null)
     var noteDraft by mutableStateOf("")
     var targetEditingIndex by mutableStateOf<Int?>(null)
+    var restEditingIndex by mutableStateOf<Int?>(null)
     /** Exercise index and id of the exercise. */
     var createVariantForExercise by mutableStateOf<Pair<Int, UUID>?>(null)
     /** Exercise index and variant id waiting for the decision about the sets already logged. */
@@ -261,6 +262,22 @@ fun ActiveWorkoutDialogs(
                     dialogs.targetEditingIndex = null
                 },
                 onDismiss = { dialogs.targetEditingIndex = null },
+            )
+        }
+    }
+
+    dialogs.restEditingIndex?.let { idx ->
+        workout.exercises.getOrNull(idx)?.let { item ->
+            ExerciseRestDialog(
+                exerciseName =
+                    storeState.snapshot.exercises.firstOrNull { it.id == item.exerciseId }?.name
+                        ?: "—",
+                initialSeconds = item.restSeconds,
+                onSave = { seconds ->
+                    controller.updateRest(idx, seconds)
+                    dialogs.restEditingIndex = null
+                },
+                onDismiss = { dialogs.restEditingIndex = null },
             )
         }
     }

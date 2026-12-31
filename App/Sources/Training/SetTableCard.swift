@@ -30,6 +30,7 @@ struct SetTableCard: View {
     let weightUnit: WeightUnit
     let onEdit: (_ setIndex: Int, _ field: SetInputContext.Field) -> Void
     let onCheckOff: (_ setIndex: Int) -> Void
+    let onEditRest: () -> Void
 
     /// Column widths of the set table, growing with Dynamic Type so header and cells stay aligned.
     @ScaledMetric(relativeTo: .body) private var weightColumnWidth: CGFloat = 64
@@ -83,10 +84,22 @@ struct SetTableCard: View {
                 }
             }
 
-            HStack(spacing: 8) {
-                addSetButton
-                Spacer(minLength: 8)
-                removeSetButton
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    addSetButton
+                    Spacer(minLength: 8)
+                    restButton
+                    Spacer(minLength: 8)
+                    removeSetButton
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        addSetButton
+                        Spacer(minLength: 8)
+                        removeSetButton
+                    }
+                    restButton
+                }
             }
             // The same as in a set row, so that the frame lines up with the set numbers.
             .padding(.horizontal, 6)
@@ -195,6 +208,11 @@ struct SetTableCard: View {
             .contentShape(Rectangle())
         }
         .accessibilityLabel(String(appLocalized: "Add set"))
+    }
+
+    private var restButton: some View {
+        ExerciseRestButton(seconds: item.restSeconds, action: onEditRest)
+            .lineLimit(1)
     }
 
     /// Takes away the last open working set. Logged sets are only deleted one by one.

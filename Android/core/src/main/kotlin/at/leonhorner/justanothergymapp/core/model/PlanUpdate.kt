@@ -20,7 +20,6 @@ data class WorkoutLayoutEntry(
     val workingSets: Int,
     val hasLoggedWorkingSet: Boolean,
     val repRange: RepRange,
-    val restSeconds: Int?,
     val supersetGroup: Int? = null,
 )
 
@@ -248,7 +247,8 @@ data class PlanUpdate(
         }
             .lastOrNull()
 
+        /** Without a rest of its own, because a rest changed in the workout applies only there. */
         private fun WorkoutLayoutEntry.asPlanExercise() =
-            PlanExercise(exerciseId, workingSets, repRange, restSeconds, supersetGroup)
+            PlanExercise(exerciseId, workingSets, repRange, supersetGroup = supersetGroup)
     }
 }

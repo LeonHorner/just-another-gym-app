@@ -95,6 +95,11 @@ data class ActiveExerciseItem(
     val repRange: RepRange,
     val plannedSets: Int,
     val restSeconds: Int,
+    /**
+     * The rest of the plan, or the one set during this workout. Null if [restSeconds] came from the
+     * exercise, and in drafts of older app versions.
+     */
+    val restOverride: Int? = null,
     override val supersetGroup: Int? = null,
     val note: String = "",
     val isSkipped: Boolean = false,

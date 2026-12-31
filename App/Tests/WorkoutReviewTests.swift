@@ -276,7 +276,6 @@ struct WorkoutReviewTests {
             workingSets: 3,
             hasLoggedWorkingSet: true,
             repRange: .hypertrophy,
-            restSeconds: 90,
             supersetGroup: 1
         )
         let sessionIds = (0...RecentWorkoutLayouts.limit).map { _ in UUID() }

@@ -38,6 +38,12 @@ enum GymCoreMapper {
         }
         let gymsWithPlates = try addPlates(to: gyms, from: context)
 
+        let defaultRests = Dictionary(
+            try context.fetch(FetchDescriptor<SchemaV11.SDExerciseRest>()).map {
+                ($0.exerciseId, $0.seconds)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
         let exercises = try context.fetch(
             FetchDescriptor<SchemaV1.SDExercise>(sortBy: [SortDescriptor(\.name)])
         )
@@ -47,7 +53,8 @@ enum GymCoreMapper {
                 name: $0.name,
                 primaryMuscles: $0.primaryMuscles,
                 secondaryMuscles: $0.secondaryMuscles,
-                description: $0.exerciseDescription
+                description: $0.exerciseDescription,
+                defaultRestSeconds: defaultRests[$0.id]
             )
         }
 
@@ -396,6 +403,28 @@ enum GymCoreMapper {
         }
     }
 
+    /// Stores the default rest of the exercise, or removes it with nil. The caller saves.
+    static func saveDefaultRest(
+        _ seconds: Int?,
+        ofExercise exerciseId: UUID,
+        in context: ModelContext
+    ) throws {
+        try deleteDefaultRests(ofExercises: [exerciseId], from: context)
+        if let seconds {
+            context.insert(SchemaV11.SDExerciseRest(exerciseId: exerciseId, seconds: seconds))
+        }
+    }
+
+    /// The caller saves.
+    static func deleteDefaultRests(ofExercises exerciseIds: Set<UUID>, from context: ModelContext)
+        throws
+    {
+        for model in try context.fetch(FetchDescriptor<SchemaV11.SDExerciseRest>())
+        where exerciseIds.contains(model.exerciseId) {
+            context.delete(model)
+        }
+    }
+
     /// Stores the plate sets of the gym and their assignments in place of the former ones. The caller saves.
     static func savePlates(of gym: Gym, in context: ModelContext) throws {
         try deletePlates(ofGym: gym.id, from: context)
@@ -682,6 +711,7 @@ enum GymCoreMapper {
         where exerciseIds.contains(model.id) {
             context.delete(model)
         }
+        try deleteDefaultRests(ofExercises: exerciseIds, from: context)
         let variantIds = Set(current.variants.map(\.id)).subtracting(base.variants.map(\.id))
         for model in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
         where variantIds.contains(model.id) {
@@ -717,6 +747,9 @@ enum GymCoreMapper {
         )
         for ex in snapshot.exercises where !existingExerciseIds.contains(ex.id) {
             context.insert(makeExerciseModel(ex))
+            if ex.defaultRestSeconds != nil {
+                try saveDefaultRest(ex.defaultRestSeconds, ofExercise: ex.id, in: context)
+            }
         }
 
         let existingVariantIds = Set(

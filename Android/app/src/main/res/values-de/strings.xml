@@ -88,7 +88,6 @@
     <string name="plans_rep_max">Max. Wdh.</string>
     <string name="plans_rep_min">Min. Wdh.</string>
     <string name="plans_rep_range_error">Gib mindestens 1 Wiederholung an und ein Maximum, das nicht unter dem Minimum liegt.</string>
-    <string name="plans_rest_seconds">Pause (s)</string>
     <string name="plans_fewer_sets">Weniger Sätze</string>
     <string name="plans_more_sets">Mehr Sätze</string>
     <string name="plans_switch_active">Aktiven Plan wechseln</string>
@@ -743,4 +742,13 @@
     <string name="filter_clear">Filter zurücksetzen</string>
     <string name="filter_no_matches_title">Keine Treffer</string>
     <string name="filter_no_matches_subtitle">Keine Übung passt zur Suche und den Filtern.</string>
+    <string name="rest_label">Pause</string>
+    <string name="rest_own">Eigene</string>
+    <string name="rest_default">Standard (%1$d s)</string>
+    <string name="rest_app">App (%1$d s)</string>
+    <string name="exercises_default_rest">Standardpause</string>
+    <string name="exercises_default_rest_hint">Gilt in freien Trainings und in allen Plänen, die für diese Übung „Standard“ verwenden.</string>
+    <string name="workout_rest_value">Pause %1$s</string>
+    <string name="workout_rest_hint">Gilt ab der nächsten Pause und nur für dieses Training. Plan und Übung bleiben, wie sie sind.</string>
+    <string name="plans_change_rest_default">Standard</string>
 </resources>

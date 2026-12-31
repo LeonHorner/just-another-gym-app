@@ -91,6 +91,30 @@ class AIExchangeTests {
     }
 
     @Test
+    fun exportNamesTheOwnRestOfAPlanEntryAndOtherwiseTheDefaultOfItsExercise() {
+        val now = Instant.parse("2026-12-20T12:00:00Z")
+        val exercise = Exercise(name = "Bench Press", defaultRestSeconds = 150)
+        val entries =
+            listOf(null, 60).map { PlanExercise(exercise.id, 3, RepRange.HYPERTROPHY, it) }
+        val day = TrainingDay(name = "Push", exercises = entries)
+        val plan =
+            Plan(
+                name = "Push",
+                versions = listOf(PlanVersion(createdAt = now, days = listOf(day))),
+            )
+
+        val text =
+            AIExporter.buildExportText(
+                GymDataSnapshot(exercises = listOf(exercise), plans = listOf(plan)),
+                plan,
+                now,
+            )
+
+        assertTrue(text.contains("1. Bench Press: 3×8-12, default rest 150s"))
+        assertTrue(text.contains("2. Bench Press: 3×8-12, rest 60s"))
+    }
+
+    @Test
     fun validatorParsesCodeFencesDiffsChangesAndAppliesNewVersion() {
         val now = Instant.parse("2026-12-20T12:00:00Z")
         val bench = Exercise(name = "Bench Press")

@@ -97,6 +97,9 @@ struct ActiveExerciseItem: Identifiable, Codable, Equatable, Sendable, SupersetM
     var repRange: RepRange
     var plannedSets: Int
     var restSeconds: Int
+    /// The rest of the plan, or the one set during this workout. Nil if `restSeconds` came from the exercise, and in
+    /// drafts of older app versions.
+    var restOverride: Int?
     var supersetGroup: Int?
     var note: String?
     var isSkipped: Bool
@@ -382,7 +385,7 @@ final class ActiveWorkoutViewModel {
                 exerciseId: planEx.exerciseId,
                 repRange: planEx.repRange,
                 plannedSets: planEx.sets,
-                restSeconds: planEx.restSeconds ?? 90,
+                restSeconds: store.snapshot.exercises.restSeconds(of: planEx),
                 supersetGroup: planEx.supersetGroup,
                 note: planEx.note,
                 isPlanned: true,
@@ -391,6 +394,7 @@ final class ActiveWorkoutViewModel {
                 store: store
             )
             item.planIndex = index
+            item.restOverride = planEx.restSeconds
             addPlannedWarmUps(planEx.warmUpSets, to: &item, gymId: gymId, store: store)
             return item
         }
@@ -435,7 +439,7 @@ final class ActiveWorkoutViewModel {
         exerciseId: UUID,
         repRange: RepRange = .hypertrophy,
         plannedSets: Int = 3,
-        restSeconds: Int = 90,
+        restSeconds: Int,
         supersetGroup: Int? = nil,
         note: String? = nil,
         isPlanned: Bool,
@@ -1061,6 +1065,7 @@ final class ActiveWorkoutViewModel {
             store: store
         )
         exercises[index].planIndex = current.planIndex
+        exercises[index].restOverride = current.restOverride
         Self.addPlannedWarmUps(
             current.openPlannedWarmUpCount,
             to: &exercises[index],
@@ -1154,9 +1159,18 @@ final class ActiveWorkoutViewModel {
     /// Changes target and rest for this session only. Open sets that were not edited get the new suggestion.
     func updateTarget(exerciseIndex: Int, repRange: RepRange, restSeconds: Int, store: GymStore) {
         guard exercises.indices.contains(exerciseIndex) else { return }
-        exercises[exerciseIndex].restSeconds = restSeconds
+        updateRest(exerciseIndex: exerciseIndex, seconds: restSeconds)
         guard repRange != exercises[exerciseIndex].repRange else { return }
         refillOpenSets(exerciseIndex: exerciseIndex, repRange: repRange, store: store)
+    }
+
+    /// Changes the rest of the exercise for this session only, from the next rest on. Plan and exercise stay as they are.
+    func updateRest(exerciseIndex: Int, seconds: Int) {
+        guard exercises.indices.contains(exerciseIndex),
+            exercises[exerciseIndex].restSeconds != seconds
+        else { return }
+        exercises[exerciseIndex].restSeconds = seconds
+        exercises[exerciseIndex].restOverride = seconds
     }
 
     /// Applies the setting for suggestions to the running workout. Open sets that were not edited switch between
@@ -1333,7 +1347,7 @@ final class ActiveWorkoutViewModel {
             variant: variant,
             repRange: .hypertrophy,
             plannedSets: 3,
-            restSeconds: 90,
+            restSeconds: store.snapshot.exercises.defaultRestSeconds(of: exerciseId),
             supersetGroup: nil,
             note: nil,
             isPlanned: false,
@@ -1354,7 +1368,10 @@ final class ActiveWorkoutViewModel {
             exerciseId: newExerciseId,
             repRange: current.repRange,
             plannedSets: max(1, current.plannedSets - loggedWorkingCount),
-            restSeconds: current.restSeconds,
+            restSeconds: RestDuration.resolve(
+                sessionOverride: current.restOverride,
+                exerciseDefault: store.snapshot.exercises.defaultRestSeconds(of: newExerciseId)
+            ),
             supersetGroup: current.supersetGroup,
             note: hasLoggedSets(exerciseIndex: index) ? nil : current.note,
             isPlanned: current.isPlanned,
@@ -1373,6 +1390,7 @@ final class ActiveWorkoutViewModel {
     ) {
         var newItem = newItem
         newItem.planIndex = exercises[index].planIndex
+        newItem.restOverride = exercises[index].restOverride
         Self.addPlannedWarmUps(
             exercises[index].openPlannedWarmUpCount,
             to: &newItem,
@@ -1610,7 +1628,6 @@ final class ActiveWorkoutViewModel {
                 workingSets: workingSets.count,
                 hasLoggedWorkingSet: workingSets.contains(where: \.isCompleted),
                 repRange: item.repRange,
-                restSeconds: item.restSeconds,
                 supersetGroup: item.supersetGroup
             )
         }

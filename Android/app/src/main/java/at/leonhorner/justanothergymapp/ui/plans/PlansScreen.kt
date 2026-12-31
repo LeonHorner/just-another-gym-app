@@ -609,7 +609,7 @@ private fun PlanDayExercises(
             GymSectionDivider(inset = 28.dp, verticalPadding = 0.dp)
             GymListRow(
                 title = "${labels[index]}. ${name ?: "—"}",
-                subtitle = planExerciseSummary(exercise),
+                subtitle = planExerciseSummary(exercise, exercises),
                 onClick = if (name != null) ({ onOpenExercise(exercise.exerciseId) }) else null,
                 trailing = {
                     if (labels[index].last().isLetter()) SupersetIcon()

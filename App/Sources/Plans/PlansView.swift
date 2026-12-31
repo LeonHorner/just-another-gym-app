@@ -468,9 +468,14 @@ private struct PlanContentView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(labels[index]). \(name)")
                             .font(.subheadline.weight(.medium))
-                        Text(AppFormatting.formatPlanExercise(exercise))
-                            .font(.caption)
-                            .foregroundStyle(.secondaryText)
+                        Text(
+                            AppFormatting.formatPlanExercise(
+                                exercise,
+                                exercises: store.snapshot.exercises
+                            )
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondaryText)
                     }
                     Spacer()
                     if labels[index].last?.isLetter == true {
