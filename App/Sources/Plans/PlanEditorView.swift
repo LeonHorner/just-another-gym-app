@@ -42,6 +42,9 @@ struct PlanEditorView: View {
             Form {
                 detailsSection
 
+                // Follows the draft, so that gaps show before the plan is saved.
+                PlanMusclesRow(days: draft.days)
+
                 Section {
                     ForEach(Array(draft.days.enumerated()), id: \.element.id) { dayIdx, day in
                         dayRow(dayIdx, day: day)
@@ -169,6 +172,8 @@ struct PlanEditorView: View {
                 }
             }
         }
+        // Also while the page with the muscles covers the form.
+        .interactiveDismissDisabled(draft.hasChanges(from: original))
     }
 
     // MARK: - Plan details
@@ -245,6 +250,9 @@ struct PlanEditorView: View {
 
     @ViewBuilder
     private func exerciseRows(_ dayIdx: Int, day: TrainingDay) -> some View {
+        PlanMusclesRow(days: draft.days, day: day)
+            .padding(.leading, 12)
+
         ForEach(day.exercises.indices, id: \.self) { exIdx in
             exerciseEditorRow(dayIndex: dayIdx, exerciseIndex: exIdx)
                 .padding(.leading, 12)

@@ -72,7 +72,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   per muscle group, for the whole plan or one day; primary muscles count fully,
   secondary half, warm-up sets not at all. For the whole plan it also shows how many
   groups of the fixed list are trained and names the others. The row is missing when
-  no exercise has a muscle group.
+  no exercise has a muscle group. The plan editor has the same rows and shows the
+  muscles of the unsaved plan.
 - The version history is in the menu of a plan. Each version lists what changed
   since the one before: added, removed, renamed and moved days, added, removed,
   replaced and moved exercises, and the old and new value of sets, warm-up sets,

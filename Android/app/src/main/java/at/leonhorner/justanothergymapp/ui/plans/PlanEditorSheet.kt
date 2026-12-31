@@ -67,6 +67,7 @@ import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.defaultRestSecondsOf
 import at.leonhorner.justanothergymapp.core.model.isLinkedToNext
 import at.leonhorner.justanothergymapp.core.model.supersetLabels
+import at.leonhorner.justanothergymapp.core.statistics.plannedMuscles
 import at.leonhorner.justanothergymapp.data.AppFormatting
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.PlanDraft
@@ -114,6 +115,9 @@ fun PlanEditorSheet(
     val openDays = remember {
         mutableStateSetOf<UUID>().apply { initial.days.singleOrNull()?.let { add(it.id) } }
     }
+    var musclesPage by remember { mutableStateOf<PlanMusclesPage?>(null) }
+    // Follow the draft, so that gaps show before the plan is saved.
+    val muscleDays = remember(draft.days) { draft.daysForMuscles() }
     val openExercises = remember { mutableStateSetOf<ExerciseKey>() }
 
     fun remove(messageId: Int, changed: PlanDraft) {
@@ -197,6 +201,19 @@ fun PlanEditorSheet(
                 }
             }
 
+            val planMuscles = muscleDays.plannedMuscles(state.snapshot.exercises)
+            if (planMuscles.isNotEmpty()) {
+                item(key = "muscles") {
+                    GymSectionCard(contentPadding = PaddingValues(0.dp)) {
+                        PlanMusclesRow(
+                            muscles = planMuscles,
+                            summary = planMusclesSummary(planMuscles),
+                            onClick = { musclesPage = PlanMusclesPage(muscleDays, dayId = null) },
+                        )
+                    }
+                }
+            }
+
             item(key = "days") {
                 GymSectionTitle(stringResource(R.string.plans_training_days)) {
                     TextButton(onClick = { isAddingDay = true }) {
@@ -235,6 +252,17 @@ fun PlanEditorSheet(
                         )
                     }
                     if (!isExpanded) return@GymSectionCard
+
+                    val dayMuscles = muscleDays[dayIndex].plannedMuscles(state.snapshot.exercises)
+                    if (dayMuscles.isNotEmpty()) {
+                        GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
+                        PlanMusclesRow(
+                            muscles = dayMuscles,
+                            summary = dayMusclesSummary(dayMuscles),
+                            onClick = { musclesPage = PlanMusclesPage(muscleDays, day.id) },
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
+                    }
 
                     val labels = day.exercises.supersetLabels()
                     day.exercises.forEachIndexed { exerciseIndex, exercise ->
@@ -327,6 +355,10 @@ fun PlanEditorSheet(
                 }
             }
         }
+    }
+
+    musclesPage?.let { page ->
+        PlanMusclesSheet(page, state.snapshot.exercises, onDismiss = { musclesPage = null })
     }
 
     if (isAddingDay) {

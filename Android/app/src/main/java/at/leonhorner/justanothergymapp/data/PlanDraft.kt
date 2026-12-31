@@ -109,6 +109,21 @@ data class PlanDraft(
     ): PlanDraft = updateDay(dayIndex) { it.copy(exercises = change(it.exercises)) }
 
     /**
+     * The days as they are now, to show their muscles. Unlike [toVersion] this also works while a
+     * repetition range is incomplete, because the range does not matter for them.
+     */
+    fun daysForMuscles(): List<TrainingDay> = days.map { day ->
+        TrainingDay(
+            id = day.id,
+            name = day.name,
+            exercises =
+                day.exercises.map {
+                    PlanExercise(it.exerciseId, it.sets, it.repRange ?: RepRange.HYPERTROPHY)
+                },
+        )
+    }
+
+    /**
      * [dayFallback] names days whose name was left empty, so that their exercises are never
      * dropped.
      */
