@@ -49,7 +49,10 @@ struct MissingVariantCard: View {
                         store: store
                     )
                 } label: {
-                    HStack {
+                    HStack(spacing: 12) {
+                        if let mainImage = store.mainImage(of: variant.id) {
+                            MainImageThumbnail(mainImage: mainImage)
+                        }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(
                                 String(

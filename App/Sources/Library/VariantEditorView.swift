@@ -41,6 +41,7 @@ struct VariantEditorView: View {
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showPhotoLibrary = false
     @State private var showCamera = false
+    @State private var showCrop = false
     /// Runs while a chosen file is copied, which takes a moment for a video.
     @State private var mediaImport: Task<Void, Never>?
     @State private var attachments = AttachmentDraft()
@@ -212,8 +213,24 @@ struct VariantEditorView: View {
                 if !attachments.current.isEmpty {
                     VariantMediaStrip(
                         files: attachments.current.map(VariantMediaFile.init(stored:)),
-                        onDelete: { attachments.remove($0) }
+                        onDelete: { attachments.remove($0) },
+                        mainImageFilename: attachments.mainImage?.filename,
+                        onToggleMainImage: { attachments.toggleMainImage($0) }
                     )
+                    if let mainImage = attachments.mainImage {
+                        cropButton(mainImage)
+                    } else if attachments.current.contains(where: {
+                        !VariantMediaFile(filename: $0, url: nil).isVideo
+                    }) {
+                        Text(
+                            String(
+                                appLocalized:
+                                    "Tap the star on a photo to make it the main image. It shows you the variant in the exercise and in the workout."
+                            )
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(.secondaryText)
+                    }
                 }
 
                 addMediaButton
@@ -313,8 +330,10 @@ struct VariantEditorView: View {
                 externalURLText = existing.externalVideoURL?.absoluteString ?? ""
                 gymAvailability = existing.gymAvailability
                 selectedGymIds = Set(existing.gymIds)
+                let media = store.localMediaByVariant[existing.id]
                 attachments = AttachmentDraft(
-                    saved: store.localMediaByVariant[existing.id]?.localFilenames ?? []
+                    saved: media?.localFilenames ?? [],
+                    mainImage: media?.mainImage
                 )
             } else {
                 weightIncrement = WeightIncrementForm(weightStep: unit.step(fromKilograms: 2.5))
@@ -694,6 +713,33 @@ struct VariantEditorView: View {
         }
     }
 
+    private func cropButton(_ mainImage: MainImage) -> some View {
+        Button {
+            showCrop = true
+        } label: {
+            HStack(spacing: 12) {
+                MainImageThumbnail(mainImage: mainImage)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(appLocalized: "Adjust image section"))
+                        .foregroundStyle(.primary)
+                    Text(String(appLocalized: "Zoom and position of the main image"))
+                        .font(.caption)
+                        .foregroundStyle(.secondaryText)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fullScreenCover(isPresented: $showCrop) {
+            MainImageCropView(mainImage: mainImage) { attachments.cropMainImage($0) }
+        }
+    }
+
     private var addMediaLabel: some View {
         Label(
             String(appLocalized: "Add photo or video"),
@@ -757,7 +803,11 @@ struct VariantEditorView: View {
             name: name
         )
         .stored(from: unit, original: existingVariant)
-        store.saveVariant(variant, localMediaFilenames: attachments.current)
+        store.saveVariant(
+            variant,
+            localMediaFilenames: attachments.current,
+            mainImage: attachments.mainImage
+        )
         attachments.obsoleteAfterSaving.forEach(LocalMediaStorage.delete(filename:))
         onSaved?(variant)
         dismiss()

@@ -14,11 +14,13 @@ struct MediaBackupArchiveTests {
     private var exportFolder: URL { folder.appending(path: "export") }
     private var importFolder: URL { folder.appending(path: "import") }
 
-    private func makePhoto(_ content: String = "a photo") throws -> StoredMediaFile {
+    private func makePhoto(_ content: String = "a photo", mainImage: ImageCrop? = nil) throws
+        -> StoredMediaFile
+    {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appending(path: "\(photoId.uuidString).jpg")
         try Data(content.utf8).write(to: url)
-        return StoredMediaFile(variantId: variantId, url: url)
+        return StoredMediaFile(variantId: variantId, url: url, mainImage: mainImage)
     }
 
     private func makeArchive(of media: [StoredMediaFile]) async throws -> URL {
@@ -54,7 +56,8 @@ struct MediaBackupArchiveTests {
     @Test("an exported file is unpacked with its content, id and variant")
     func roundTrip() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
-        let archive = try await makeArchive(of: [makePhoto()])
+        let crop = ImageCrop(zoom: 2)
+        let archive = try await makeArchive(of: [makePhoto(mainImage: crop)])
 
         let result = try await MediaBackupArchive.unpack(
             archive,
@@ -66,6 +69,7 @@ struct MediaBackupArchiveTests {
         #expect(result.document == Data("{}".utf8))
         #expect(result.files.map(\.id) == [photoId])
         #expect(result.files.map(\.variantId) == [variantId])
+        #expect(result.files.map(\.mainImage) == [crop])
         let unpacked = importFolder.appending(path: "\(photoId.uuidString).jpg")
         #expect(try Data(contentsOf: unpacked) == Data("a photo".utf8))
     }
@@ -252,5 +256,56 @@ struct MediaImportTests {
         #expect(store.localMediaByVariant[variant.id]?.localFilenames == [name])
         #expect(store.storedMediaIds == [file.id])
         #expect(LocalMediaStorage.url(for: LocalMediaStorage.filename(for: other)) == nil)
+    }
+
+    @Test("an imported main image is only taken over by a variant without one")
+    func importsMainImage() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true)
+        )
+        let exercise = store.saveExercise(Exercise(name: "Chest Press"))
+        let without = store.saveVariant(Variant(exerciseId: exercise.id, equipment: "Machine"))
+        let own = MainImage(filename: "own.jpg")
+        let with = store.saveVariant(
+            Variant(exerciseId: exercise.id, equipment: "Cable"),
+            localMediaFilenames: [own.filename],
+            mainImage: own
+        )
+        let crop = ImageCrop(zoom: 2, centerX: 0.25, centerY: 0.75)
+        let files = try [without, with].map {
+            try #require(
+                MediaBackupFile(
+                    id: UUID(),
+                    variantId: $0.id,
+                    fileExtension: "jpg",
+                    mainImage: crop
+                )
+            )
+        }
+        let names = files.map(LocalMediaStorage.filename(for:))
+        defer { names.forEach(LocalMediaStorage.delete(filename:)) }
+        for name in names {
+            try Data("photo".utf8).write(to: folder.appending(path: name))
+        }
+
+        let count = store.importBackup(
+            store.snapshot,
+            media: UnpackedMediaBackup(
+                document: Data(),
+                files: files,
+                skippedCount: 0,
+                directory: folder
+            )
+        )
+
+        #expect(count == 2)
+        #expect(store.mainImage(of: without.id) == MainImage(filename: names[0], crop: crop))
+        #expect(store.localMediaByVariant[with.id]?.mainImage == own)
+        #expect(
+            store.storedMediaFiles.first { $0.variantId == without.id }?.mainImage == crop
+        )
     }
 }

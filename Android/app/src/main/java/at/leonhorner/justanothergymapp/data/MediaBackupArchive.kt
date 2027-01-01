@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp.data
 
 import at.leonhorner.justanothergymapp.core.export.MediaBackup
 import at.leonhorner.justanothergymapp.core.export.MediaBackupFile
+import at.leonhorner.justanothergymapp.core.model.ImageCrop
 import java.io.File
 import java.io.InputStream
 import java.time.Instant
@@ -14,7 +15,12 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 
 /** A photo or video on the device, with the variant it belongs to. */
-data class StoredMediaFile(val variantId: UUID, val file: File)
+data class StoredMediaFile(
+    val variantId: UUID,
+    val file: File,
+    /** Set for the main image of the variant. */
+    val mainImage: ImageCrop? = null,
+)
 
 /**
  * The checked content of a backup with photos and videos that waits for the confirmation of the
@@ -58,7 +64,7 @@ object MediaBackupArchive {
                     val source = convert(item.file, copies) ?: item.file
                     onProgress((index + 1f) / media.size)
                     val id = MediaBackupFile.idOfStoredFile(item.file.name) ?: UUID.randomUUID()
-                    MediaBackupFile.of(id, item.variantId, source.extension)?.also {
+                    MediaBackupFile.of(id, item.variantId, source.extension, item.mainImage)?.also {
                         sources[id] = source
                     }
                 }

@@ -314,12 +314,18 @@ final class GymStore {
         return name.isEmpty ? nil : name
     }
 
+    /// Without `localMediaFilenames` the photos, videos and main image of the variant stay.
     @discardableResult
-    func saveVariant(_ variant: Variant, localMediaFilenames: [String]? = nil) -> Variant {
+    func saveVariant(
+        _ variant: Variant,
+        localMediaFilenames: [String]? = nil,
+        mainImage: MainImage? = nil
+    ) -> Variant {
         perform { context in
             try GymCoreMapper.saveVariant(
                 variant,
                 localMediaFilenames: localMediaFilenames,
+                mainImage: mainImage,
                 in: context
             )
             try context.save()
@@ -336,10 +342,12 @@ final class GymStore {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !name.isEmpty { kept.name = name }
         let removedIds = ids.subtracting([keptId])
-        let filenames = snapshot.variants
+        let media = snapshot.variants
             .filter { ids.contains($0.id) }
             .sorted { $0.id == keptId && $1.id != keptId }
-            .flatMap { localMediaByVariant[$0.id]?.localFilenames ?? [] }
+            .compactMap { localMediaByVariant[$0.id] }
+        let filenames = media.flatMap(\.localFilenames)
+        let mainImage = media.lazy.compactMap(\.mainImage).first
         lastError = nil
         perform { context in
             do {
@@ -352,7 +360,12 @@ final class GymStore {
                     context.delete(model)
                 }
                 try GymCoreMapper.deleteDetails(ofVariants: removedIds, from: context)
-                try GymCoreMapper.saveVariant(kept, localMediaFilenames: filenames, in: context)
+                try GymCoreMapper.saveVariant(
+                    kept,
+                    localMediaFilenames: filenames,
+                    mainImage: mainImage,
+                    in: context
+                )
                 for (gym, former) in zip(merged.gyms, snapshot.gyms)
                 where gym.plateSetAssignments != former.plateSetAssignments {
                     try GymCoreMapper.savePlates(of: gym, in: context)
@@ -753,6 +766,9 @@ final class GymStore {
             for name in try context.fetch(FetchDescriptor<SchemaV9.SDVariantName>()) {
                 context.delete(name)
             }
+            for mainImage in try context.fetch(FetchDescriptor<SchemaV12.SDMainImage>()) {
+                context.delete(mainImage)
+            }
             for loading in try context.fetch(FetchDescriptor<SchemaV6.SDVariantPlateLoading>()) {
                 context.delete(loading)
             }
@@ -808,12 +824,26 @@ final class GymStore {
             .filter { $0.url != nil }
     }
 
+    /// The main image of a variant, or nil if none is chosen or its file is missing.
+    func mainImage(of variantId: UUID?) -> MainImage? {
+        guard let variantId, let mainImage = localMediaByVariant[variantId]?.mainImage,
+            LocalMediaStorage.url(for: mainImage.filename) != nil
+        else { return nil }
+        return mainImage
+    }
+
     /// All photos and videos that exist on the device, in the order of the variants.
     var storedMediaFiles: [StoredMediaFile] {
         snapshot.variants.flatMap { variant in
-            (localMediaByVariant[variant.id]?.localFilenames ?? []).compactMap { filename in
+            let media = localMediaByVariant[variant.id]
+            return (media?.localFilenames ?? []).compactMap { filename in
                 LocalMediaStorage.url(for: filename).map {
-                    StoredMediaFile(variantId: variant.id, url: $0)
+                    StoredMediaFile(
+                        variantId: variant.id,
+                        url: $0,
+                        mainImage: media?.mainImage?.filename == filename
+                            ? media?.mainImage?.crop : nil
+                    )
                 }
             }
         }
@@ -827,10 +857,12 @@ final class GymStore {
         )
     }
 
-    /// Adds media files that are already in the media folder to their variants. Returns the number of files whose
-    /// variant exists; the others are left out.
+    /// Adds media files that are already in the media folder to their variants. A main image is only taken over by a
+    /// variant without one. Returns the number of files whose variant exists; the others are left out.
     @discardableResult
-    func attachMedia(_ filenamesByVariant: [UUID: [String]]) -> Int {
+    func attachMedia(_ filenamesByVariant: [UUID: [String]], mainImages: [UUID: MainImage] = [:])
+        -> Int
+    {
         var count = 0
         perform { context in
             for variant in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()) {
@@ -839,6 +871,11 @@ final class GymStore {
                 }
                 variant.localMediaFilenames += new
                 count += new.count
+                if let mainImage = mainImages[variant.id], new.contains(mainImage.filename),
+                    self.localMediaByVariant[variant.id]?.mainImage == nil
+                {
+                    try GymCoreMapper.saveMainImage(mainImage, ofVariant: variant.id, in: context)
+                }
             }
             try context.save()
         }
@@ -853,12 +890,16 @@ final class GymStore {
         guard let media else { return 0 }
         let variantIds = Set(snapshot.variants.map(\.id))
         var filenames: [UUID: [String]] = [:]
+        var mainImages: [UUID: MainImage] = [:]
         for file in media.files where variantIds.contains(file.variantId) {
             if let filename = LocalMediaStorage.adopt(file, from: media.directory) {
                 filenames[file.variantId, default: []].append(filename)
+                if let crop = file.mainImage, mainImages[file.variantId] == nil {
+                    mainImages[file.variantId] = MainImage(filename: filename, crop: crop)
+                }
             }
         }
-        let count = attachMedia(filenames)
+        let count = attachMedia(filenames, mainImages: mainImages)
         guard lastError == nil else {
             filenames.values.joined().forEach(LocalMediaStorage.delete(filename:))
             return nil

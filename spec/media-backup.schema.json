@@ -37,6 +37,35 @@
             "description": "Format of the file, for example jpg, heic, mov or mp4.",
             "type": "string",
             "pattern": "^[a-z0-9]{1,10}$"
+          },
+          "mainImage": {
+            "description": "Present if this photo is the main image of the variant, which at most one photo of a variant is. States the part that is shown where the whole photo does not fit; the file itself is not cropped. An import keeps the main image that a variant has on the device. Absent in older backups.",
+            "type": "object",
+            "required": [
+              "zoom",
+              "centerX",
+              "centerY"
+            ],
+            "properties": {
+              "zoom": {
+                "description": "1 shows as much as fits into the frame.",
+                "type": "number",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "centerX": {
+                "description": "Middle of the shown part, from 0 at the left to 1 at the right.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "centerY": {
+                "description": "Middle of the shown part, from 0 at the top to 1 at the bottom.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
           }
         }
       }

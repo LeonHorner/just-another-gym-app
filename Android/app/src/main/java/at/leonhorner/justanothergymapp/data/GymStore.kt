@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.asStateFlow
 data class GymStoreState(
     val snapshot: GymDataSnapshot = GymDataSnapshot(),
     val localMediaByVariant: Map<UUID, List<String>> = emptyMap(),
+    /** Each is one of the files in [localMediaByVariant]. */
+    val mainImageByVariant: Map<UUID, MainImage> = emptyMap(),
     val workoutColumn: WorkoutColumn = WorkoutColumn.None,
     /** Without suggestions, sets start with the values of the last session. */
     val suggestsWeights: Boolean = true,
@@ -126,6 +128,11 @@ class GymStore(
                 _state.value.copy(
                     snapshot = snapshot,
                     localMediaByVariant = mediaMap,
+                    mainImageByVariant =
+                        meta.mainImageByVariant.entries
+                            .mapNotNull { (key, image) -> parseUuidOrNull(key)?.let { it to image } }
+                            .filter { (id, image) -> image.filename in mediaMap[id].orEmpty() }
+                            .toMap(),
                     workoutColumn =
                         WorkoutColumn.fromStored(meta.workoutColumn, meta.showRIRColumn),
                     suggestsWeights = meta.suggestsWeights,
@@ -316,11 +323,17 @@ class GymStore(
                     ),
                 localMediaByVariant =
                     current.localMediaByVariant.filterKeys { it !in removedVariantIds },
+                mainImageByVariant = current.mainImageByVariant - removedVariantIds,
             )
         }
     }
 
-    fun saveVariant(variant: Variant, localMediaFilenames: List<String>? = null): Variant {
+    /** Without [localMediaFilenames] the photos, videos and main image of the variant stay. */
+    fun saveVariant(
+        variant: Variant,
+        localMediaFilenames: List<String>? = null,
+        mainImage: MainImage? = null,
+    ): Variant {
         val normalized = variant.normalized()
         updateState { current ->
             val existing = current.snapshot.variants
@@ -339,6 +352,12 @@ class GymStore(
             current.copy(
                 snapshot = current.snapshot.copy(variants = updated),
                 localMediaByVariant = updatedMedia,
+                mainImageByVariant =
+                    if (localMediaFilenames != null) {
+                        current.mainImageByVariant.with(normalized.id, mainImage)
+                    } else {
+                        current.mainImageByVariant
+                    },
             )
         }
         return normalized
@@ -390,7 +409,9 @@ class GymStore(
         val merged = _state.value.snapshot.mergingVariants(ids, keptId) ?: return false
         updateState { current ->
             val media = current.localMediaByVariant
-            val filenames = (listOf(keptId) + (ids - keptId)).flatMap { media[it].orEmpty() }
+            val orderedIds = listOf(keptId) + (ids - keptId)
+            val filenames = orderedIds.flatMap { media[it].orEmpty() }
+            val mainImage = orderedIds.firstNotNullOfOrNull { current.mainImageByVariant[it] }
             current.copy(
                 snapshot =
                     merged.copy(
@@ -407,6 +428,7 @@ class GymStore(
                     (media - ids).let {
                         if (filenames.isEmpty()) it else it + (keptId to filenames)
                     },
+                mainImageByVariant = (current.mainImageByVariant - ids).with(keptId, mainImage),
             )
         }
         return _state.value.lastError == null
@@ -422,6 +444,7 @@ class GymStore(
                         gyms = current.snapshot.gyms.withoutPlatesOf(setOf(id)),
                     ),
                 localMediaByVariant = current.localMediaByVariant - id,
+                mainImageByVariant = current.mainImageByVariant - id,
             )
         }
     }
@@ -718,12 +741,25 @@ class GymStore(
             mediaStorage.fileFor(it) != null
         }
 
+    /** The main image of a variant, or `null` if none is chosen or its file is missing. */
+    fun mainImageOf(variantId: UUID?): MainImage? =
+        _state.value.mainImageByVariant[variantId]?.takeIf {
+            mediaStorage.fileFor(it.filename) != null
+        }
+
     /** All photos and videos that exist on the device, in the order of the variants. */
     val storedMediaFiles: List<StoredMediaFile>
         get() =
             _state.value.snapshot.variants.flatMap { variant ->
                 _state.value.localMediaByVariant[variant.id].orEmpty().mapNotNull { filename ->
-                    mediaStorage.fileFor(filename)?.let { StoredMediaFile(variant.id, it) }
+                    val mainImage = _state.value.mainImageByVariant[variant.id]
+                    mediaStorage.fileFor(filename)?.let {
+                        StoredMediaFile(
+                            variant.id,
+                            it,
+                            mainImage = mainImage?.takeIf { it.filename == filename }?.crop,
+                        )
+                    }
                 }
             }
 
@@ -732,7 +768,8 @@ class GymStore(
 
     /**
      * Imports a backup and the media that was unpacked from it. Media whose variant does not exist
-     * afterwards is left out. Returns the number of added media files, or `null` when the import
+     * afterwards is left out. A main image is only taken over by a variant without one. Returns the
+     * number of added media files, or `null` when the import
      * failed.
      */
     fun importBackup(imported: GymDataSnapshot, media: UnpackedMediaBackup?): Int? {
@@ -744,15 +781,20 @@ class GymStore(
             media.files
                 .filter { it.variantId in variantIds }
                 .mapNotNull { file ->
-                    mediaStorage.adopt(file, media.directory)?.let { file.variantId to it }
+                    mediaStorage.adopt(file, media.directory)?.let { file to it }
                 }
         if (adopted.isEmpty()) return 0
         updateState { current ->
             val merged = current.localMediaByVariant.toMutableMap()
-            for ((variantId, filename) in adopted) {
-                merged[variantId] = (merged[variantId].orEmpty() + filename).distinct()
+            val mainImages = current.mainImageByVariant.toMutableMap()
+            for ((file, filename) in adopted) {
+                merged[file.variantId] =
+                    (merged[file.variantId].orEmpty() + filename).distinct()
+                file.mainImage?.let {
+                    mainImages.putIfAbsent(file.variantId, MainImage(filename, it))
+                }
             }
-            current.copy(localMediaByVariant = merged)
+            current.copy(localMediaByVariant = merged, mainImageByVariant = mainImages)
         }
         if (_state.value.lastError != null) {
             adopted.forEach { (_, filename) -> mediaStorage.delete(filename) }
@@ -847,6 +889,7 @@ class GymStore(
                     activePlanId = next.activePlanId?.toString(),
                     hasRequestedNotificationPermission = next.hasRequestedNotificationPermission,
                     localMediaByVariant = next.localMediaByVariant.mapKeys { it.key.toString() },
+                    mainImageByVariant = next.mainImageByVariant.mapKeys { it.key.toString() },
                     offeredStandardExerciseIds =
                         next.offeredStandardExerciseIds.map { it.toString() },
                     recentWorkoutLayouts = next.recentWorkoutLayouts,
@@ -859,6 +902,9 @@ class GymStore(
         }
         change?.let { onChange?.invoke(it) }
     }
+
+    private fun Map<UUID, MainImage>.with(variantId: UUID, image: MainImage?) =
+        if (image == null) this - variantId else this + (variantId to image)
 
     private fun parseUuidOrNull(raw: String): UUID? =
         try {

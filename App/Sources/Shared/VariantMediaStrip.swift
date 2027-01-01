@@ -2,9 +2,16 @@ import SwiftUI
 
 /// The photos and videos of a variant as a row of previews. A tap opens them in full size.
 struct VariantMediaStrip: View {
+    /// The accent color of the light appearance: the white star needs it in the dark one as well.
+    private static let mainImageColor = Color(red: 0, green: 0.341, blue: 0.851)
+
     let files: [VariantMediaFile]
     /// Shows a delete button on every preview.
     var onDelete: ((String) -> Void)?
+    /// Marks the main image, if `onToggleMainImage` is set.
+    var mainImageFilename: String?
+    /// Shows a button on every photo that makes it the main image or takes that back.
+    var onToggleMainImage: ((String) -> Void)?
 
     @State private var opened: VariantMediaFile?
 
@@ -23,6 +30,16 @@ struct VariantMediaStrip: View {
                             deleteButton(label: label) { onDelete(file.filename) }
                         }
                     }
+                    .overlay(alignment: .bottomLeading) {
+                        if let onToggleMainImage, !file.isVideo {
+                            mainImageButton(
+                                label: label,
+                                isMainImage: file.filename == mainImageFilename
+                            ) {
+                                onToggleMainImage(file.filename)
+                            }
+                        }
+                    }
                 }
             }
             // Each button of a form row reacts on its own.
@@ -32,6 +49,30 @@ struct VariantMediaStrip: View {
         .fullScreenCover(item: $opened) { file in
             VariantMediaViewer(files: files, initial: file)
         }
+    }
+
+    private func mainImageButton(
+        label: String,
+        isMainImage: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: isMainImage ? "star.fill" : "star")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(
+                    isMainImage
+                        ? AnyShapeStyle(Self.mainImageColor) : AnyShapeStyle(.black.opacity(0.65)),
+                    in: Circle()
+                )
+                .padding([.leading, .bottom], 5)
+                .frame(width: 48, height: 48, alignment: .bottomLeading)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(String(appLocalized: "Main image"))
+        .accessibilityValue(label)
+        .accessibilityAddTraits(isMainImage ? .isSelected : [])
     }
 
     private func deleteButton(label: String, action: @escaping () -> Void) -> some View {

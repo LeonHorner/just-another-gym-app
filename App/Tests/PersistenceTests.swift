@@ -753,6 +753,121 @@ struct PersistenceTests {
         #expect(try context.fetch(FetchDescriptor<SchemaV11.SDExerciseRest>()).isEmpty)
     }
 
+    @Test("A store created with SchemaV11 keeps its photos and lets one become the main image")
+    func migratesFromSchemaV11() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let exercise = Exercise(name: "Leg Press", defaultRestSeconds: 150)
+        let variant = Variant(exerciseId: exercise.id, equipment: "Machine")
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV11.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url)]
+            )
+            let context = container.mainContext
+            context.insert(GymCoreMapper.makeExerciseModel(exercise))
+            context.insert(SchemaV11.SDExerciseRest(exerciseId: exercise.id, seconds: 150))
+            let model = GymCoreMapper.makeVariantModel(variant)
+            model.localMediaFilenames = ["a.jpg", "b.jpg"]
+            context.insert(model)
+            try context.save()
+        }
+
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(storeURL: url),
+            now: { fixedNow }
+        )
+        #expect(store.snapshot.exercises == [exercise])
+        #expect(
+            store.localMediaByVariant[variant.id]
+                == VariantLocalMedia(localFilenames: ["a.jpg", "b.jpg"])
+        )
+
+        let mainImage = MainImage(filename: "b.jpg", crop: ImageCrop(zoom: 2, centerX: 0.25))
+        store.saveVariant(
+            variant,
+            localMediaFilenames: ["a.jpg", "b.jpg"],
+            mainImage: mainImage
+        )
+        #expect(store.lastError == nil)
+        #expect(store.localMediaByVariant[variant.id]?.mainImage == mainImage)
+    }
+
+    @Test("The main image survives other changes and is removed with its photo or variant")
+    func mainImageFollowsItsVariant() throws {
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
+        let context = store.modelContainer.mainContext
+        let exercise = store.saveExercise(Exercise(name: "Leg Press"))
+        let variant = Variant(exerciseId: exercise.id, equipment: "Machine")
+        func chooseMainImage() {
+            store.saveVariant(
+                variant,
+                localMediaFilenames: ["a.jpg", "b.jpg"],
+                mainImage: MainImage(filename: "a.jpg")
+            )
+        }
+        func storedCount() throws -> Int {
+            try context.fetchCount(FetchDescriptor<SchemaV12.SDMainImage>())
+        }
+
+        chooseMainImage()
+        store.saveSettings("Seat 4", ofVariant: variant.id)
+        #expect(store.localMediaByVariant[variant.id]?.mainImage?.filename == "a.jpg")
+        #expect(try storedCount() == 1)
+
+        store.saveVariant(variant, localMediaFilenames: ["b.jpg"])
+        #expect(store.localMediaByVariant[variant.id]?.mainImage == nil)
+        #expect(try storedCount() == 0)
+
+        chooseMainImage()
+        store.deleteVariant(id: variant.id)
+        #expect(try storedCount() == 0)
+
+        chooseMainImage()
+        store.deleteAllData()
+        #expect(try storedCount() == 0)
+    }
+
+    @Test(
+        "Combined variants keep the main image of the remaining one, or else get another one",
+        arguments: [("kept.jpg", "kept.jpg"), (nil, "other.jpg")]
+    )
+    func mergedMainImage(ofKept filename: String?, expected: String) throws {
+        let store = GymStore(
+            modelContainer: try ModelContainerFactory.makeContainer(inMemory: true),
+            now: { fixedNow }
+        )
+        let exercise = store.saveExercise(Exercise(name: "Leg Press"))
+        let other = store.saveVariant(
+            Variant(exerciseId: exercise.id, equipment: "Machine"),
+            localMediaFilenames: ["other.jpg"],
+            mainImage: MainImage(filename: "other.jpg")
+        )
+        let kept = store.saveVariant(
+            Variant(exerciseId: exercise.id, equipment: "Machine"),
+            localMediaFilenames: ["kept.jpg"],
+            mainImage: filename.map { MainImage(filename: $0) }
+        )
+
+        #expect(store.mergeVariants([kept.id, other.id], into: kept.id, name: ""))
+
+        #expect(
+            store.localMediaByVariant == [
+                kept.id: VariantLocalMedia(
+                    localFilenames: ["kept.jpg", "other.jpg"],
+                    mainImage: MainImage(filename: expected)
+                )
+            ]
+        )
+    }
+
     @Test("An inactive gym is not selected, keeps its data and comes back from a backup")
     func inactiveGym() throws {
         let container = try ModelContainerFactory.makeContainer(inMemory: true)

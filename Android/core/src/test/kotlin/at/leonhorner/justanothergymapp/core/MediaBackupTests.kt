@@ -4,6 +4,7 @@ import at.leonhorner.justanothergymapp.core.export.BackupCodec
 import at.leonhorner.justanothergymapp.core.export.MediaBackup
 import at.leonhorner.justanothergymapp.core.export.MediaBackupException
 import at.leonhorner.justanothergymapp.core.export.MediaBackupFile
+import at.leonhorner.justanothergymapp.core.model.ImageCrop
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -92,6 +93,21 @@ class MediaBackupTests {
             assertEquals(listOf(photo), backup.files)
             assertEquals("media/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.heic", photo.path)
             assertEquals("a photo", backup.text(photo))
+        }
+    }
+
+    @Test
+    fun theMainImageAndItsCropAreReadBack() {
+        val crop = ImageCrop(zoom = 2.0, centerX = 0.25, centerY = 0.75)
+        val photo = MediaBackupFile.of(photoId, variantId, "jpg", mainImage = crop)!!
+        val other = MediaBackupFile.of(videoId, variantId, "jpg")!!
+        val file = File(folder, "written.zip")
+        file.outputStream().use { output ->
+            MediaBackup.write("{}", listOf(other, photo), { "a photo".byteInputStream() }, output)
+        }
+
+        MediaBackup.open(file).use { backup ->
+            assertEquals(listOf(null, crop), backup.files.map { it.mainImage })
         }
     }
 

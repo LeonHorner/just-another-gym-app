@@ -20,10 +20,30 @@ struct ExerciseDetailView: View {
         store.snapshot.variants.filter { $0.exerciseId == exerciseId }
     }
 
+    private var mainImages: [MainImageBannerItem] {
+        variants.compactMap { variant in
+            store.mainImage(of: variant.id).map {
+                MainImageBannerItem(
+                    id: variant.id,
+                    title:
+                        "\(AppFormatting.variantName(variant)) · \(store.availabilitySummary(of: variant))",
+                    mainImage: $0
+                )
+            }
+        }
+    }
+
     var body: some View {
         Group {
             if let exercise {
                 List {
+                    if !mainImages.isEmpty {
+                        Section {
+                            MainImageBanner(items: mainImages)
+                                .listRowInsets(EdgeInsets())
+                        }
+                    }
+
                     if !exercise.primaryMuscles.isEmpty || !exercise.secondaryMuscles.isEmpty
                         || !exercise.description.isEmpty
                     {
@@ -61,7 +81,12 @@ struct ExerciseDetailView: View {
                                         existingVariant: variant
                                     )
                                 } label: {
-                                    variantRow(variant)
+                                    HStack(spacing: 12) {
+                                        if let mainImage = store.mainImage(of: variant.id) {
+                                            MainImageThumbnail(mainImage: mainImage)
+                                        }
+                                        variantRow(variant)
+                                    }
                                 }
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     // Without the destructive role the row stays in place until the deletion is confirmed.

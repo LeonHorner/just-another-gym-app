@@ -5,6 +5,8 @@ import SwiftData
 /// Metadata attached to a variant that lives only in the local iOS app store (not in `GymCore`).
 struct VariantLocalMedia: Equatable, Sendable {
     var localFilenames: [String]
+    /// One of `localFilenames`, or nil without a choice.
+    var mainImage: MainImage?
 }
 
 /// Bidirectional `@MainActor` mapper between SwiftData `SchemaV1` models and `GymCore` value types.
@@ -186,9 +188,30 @@ enum GymCoreMapper {
 
     static func loadLocalMedia(from context: ModelContext) throws -> [UUID: VariantLocalMedia] {
         let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+        let mainImages = Dictionary(
+            try context.fetch(FetchDescriptor<SchemaV12.SDMainImage>()).map {
+                (
+                    $0.variantId,
+                    MainImage(
+                        filename: $0.filename,
+                        crop: ImageCrop(
+                            zoom: $0.zoom,
+                            centerX: $0.centerX,
+                            centerY: $0.centerY
+                        )
+                    )
+                )
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
         var result: [UUID: VariantLocalMedia] = [:]
         for variant in variants where !variant.localMediaFilenames.isEmpty {
-            result[variant.id] = VariantLocalMedia(localFilenames: variant.localMediaFilenames)
+            result[variant.id] = VariantLocalMedia(
+                localFilenames: variant.localMediaFilenames,
+                mainImage: mainImages[variant.id].flatMap {
+                    variant.localMediaFilenames.contains($0.filename) ? $0 : nil
+                }
+            )
         }
         return result
     }
@@ -488,10 +511,11 @@ enum GymCoreMapper {
     }
 
     /// Creates or changes the variant with everything stored besides its own model. Without `localMediaFilenames` its
-    /// photos and videos stay. The caller saves.
+    /// photos, videos and main image stay. The caller saves.
     static func saveVariant(
         _ variant: Variant,
         localMediaFilenames: [String]?,
+        mainImage: MainImage? = nil,
         in context: ModelContext
     ) throws {
         let existing = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
@@ -531,6 +555,39 @@ enum GymCoreMapper {
         try saveInstructions(of: variant, in: context)
         try savePlateLoading(of: variant, in: context)
         try saveName(of: variant, in: context)
+        if localMediaFilenames != nil {
+            try saveMainImage(mainImage, ofVariant: variant.id, in: context)
+        }
+    }
+
+    /// Stores the main image of the variant, or removes it with nil. The caller saves.
+    static func saveMainImage(
+        _ mainImage: MainImage?,
+        ofVariant variantId: UUID,
+        in context: ModelContext
+    ) throws {
+        try deleteMainImages(ofVariants: [variantId], from: context)
+        if let mainImage {
+            context.insert(
+                SchemaV12.SDMainImage(
+                    variantId: variantId,
+                    filename: mainImage.filename,
+                    zoom: mainImage.crop.zoom,
+                    centerX: mainImage.crop.centerX,
+                    centerY: mainImage.crop.centerY
+                )
+            )
+        }
+    }
+
+    /// The caller saves.
+    static func deleteMainImages(ofVariants variantIds: Set<UUID>, from context: ModelContext)
+        throws
+    {
+        for model in try context.fetch(FetchDescriptor<SchemaV12.SDMainImage>())
+        where variantIds.contains(model.variantId) {
+            context.delete(model)
+        }
     }
 
     /// Stores the name of the variant, or removes it without one. The caller saves.
@@ -554,6 +611,7 @@ enum GymCoreMapper {
         try deleteInstructions(ofVariants: variantIds, from: context)
         try deletePlateLoadings(ofVariants: variantIds, from: context)
         try deleteNames(ofVariants: variantIds, from: context)
+        try deleteMainImages(ofVariants: variantIds, from: context)
         for model in try context.fetch(FetchDescriptor<SchemaV6.SDPlateSetAssignment>())
         where variantIds.contains(model.variantId) {
             context.delete(model)
@@ -720,6 +778,7 @@ enum GymCoreMapper {
         try deleteInstructions(ofVariants: variantIds, from: context)
         try deletePlateLoadings(ofVariants: variantIds, from: context)
         try deleteNames(ofVariants: variantIds, from: context)
+        try deleteMainImages(ofVariants: variantIds, from: context)
     }
 
     /// Merges a `GymDataSnapshot` into the context strictly by UUID (never overwriting existing records by name).
