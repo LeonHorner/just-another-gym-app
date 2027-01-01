@@ -15,3 +15,6 @@ sub(S,'''            .background(Color(.systemGroupedBackground))
             .onAppear { if path.isEmpty { path = TmpSeed.path(store) } }
             .background(Color(.systemGroupedBackground))
             .navigationTitle(String(appLocalized: "Statistics"))''')
+V='App/Sources/Statistics/VariantStatisticsView.swift'
+sub(V,'.navigationSubtitle(variant.map(AppFormatting.variantName) ?? "")','.navigationSubtitle(ProcessInfo.processInfo.environment["TMP_OFF"] == "sub" ? "" : variant.map(AppFormatting.variantName) ?? "")')
+sub(V,'            } else if !points.isEmpty {','            } else if !points.isEmpty, ProcessInfo.processInfo.environment["TMP_OFF"] != "chart" {')
