@@ -86,6 +86,7 @@ fun ExerciseDetailSheet(
     var variantToDelete by remember { mutableStateOf<Variant?>(null) }
 
     val variants = state.snapshot.variants.filter { it.exerciseId == exercise.id }
+    val mainImages = rememberMainImages(store)
     val muscles = MuscleCatalog.including(exercise.primaryMuscles + exercise.secondaryMuscles)
 
     val hasUnsavedChanges =
@@ -131,6 +132,21 @@ fun ExerciseDetailSheet(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (variants.any { it.id in mainImages }) {
+                item {
+                    MainImageBanner(
+                        store.mediaStorage,
+                        variants.mapNotNull { variant ->
+                            mainImages[variant.id]?.let {
+                                val name = AppFormatting.variantName(variant, isGerman)
+                                val gyms = state.snapshot.availabilityName(variant)
+                                MainImageBannerItem(variant.id, "$name · $gyms", it)
+                            }
+                        },
+                    )
+                }
+            }
+
             if (primaryMuscles.isNotEmpty() || secondaryMuscles.isNotEmpty()) {
                 item {
                     GymSectionCard(header = stringResource(R.string.exercises_muscles)) {
@@ -159,6 +175,10 @@ fun ExerciseDetailSheet(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        mainImages[variant.id]?.let {
+                            MainImageThumbnail(store.mediaStorage, it)
+                            Spacer(Modifier.width(12.dp))
+                        }
                         Text(
                             text = AppFormatting.variantName(variant, isGerman),
                             style =

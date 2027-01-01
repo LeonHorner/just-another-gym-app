@@ -54,6 +54,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -82,9 +83,13 @@ import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 import at.leonhorner.justanothergymapp.ui.components.UndoBanner
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseHistoryCard
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseInstructionsText
+import at.leonhorner.justanothergymapp.ui.exercises.MainImageBanner
+import at.leonhorner.justanothergymapp.ui.exercises.MainImageBannerItem
+import at.leonhorner.justanothergymapp.ui.exercises.MainImageThumbnail
 import at.leonhorner.justanothergymapp.ui.exercises.TrainedMuscles
 import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
 import at.leonhorner.justanothergymapp.ui.exercises.VariantMediaStrip
+import at.leonhorner.justanothergymapp.ui.exercises.rememberMainImages
 import java.time.Duration
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -105,6 +110,8 @@ fun ActiveExerciseDetailSheet(
 
     val mediaFiles =
         remember(variant?.id, state) { variant?.let { store.mediaFilesOf(it.id) }.orEmpty() }
+
+    val mainImage = rememberMainImages(store)[variant?.id]
 
     var showVariantEditor by remember { mutableStateOf(false) }
 
@@ -146,6 +153,15 @@ fun ActiveExerciseDetailSheet(
                         icon = Icons.Outlined.Info,
                         title = stringResource(R.string.exercise_no_details_title),
                         subtitle = stringResource(R.string.exercise_no_details_subtitle),
+                    )
+                }
+            }
+            if (variant != null && mainImage != null) {
+                item {
+                    val name = AppFormatting.variantName(variant, AppFormatting.isGermanLocale())
+                    MainImageBanner(
+                        store.mediaStorage,
+                        listOf(MainImageBannerItem(variant.id, name, mainImage)),
                     )
                 }
             }
@@ -237,6 +253,7 @@ fun DayOverviewSheet(
     val workout by controller.state.collectAsState()
     val storeState by store.state.collectAsState()
     val exerciseNameById = storeState.snapshot.exercises.associate { it.id to it.name }
+    val mainImages = rememberMainImages(store)
 
     GymFullScreenSheet(
         title = stringResource(R.string.workout_overview_title),
@@ -306,6 +323,14 @@ fun DayOverviewSheet(
                         ) {
                             GymTagPill(text = controller.pillLabel(idx))
                             Spacer(Modifier.width(8.dp))
+                            mainImages[item.variantId]?.let {
+                                MainImageThumbnail(
+                                    store.mediaStorage,
+                                    it,
+                                    Modifier.alpha(if (item.isSkipped) 0.5f else 1f),
+                                )
+                                Spacer(Modifier.width(10.dp))
+                            }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = exerciseNameById[item.exerciseId] ?: "—",

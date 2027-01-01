@@ -12,12 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,6 +49,7 @@ import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
 import at.leonhorner.justanothergymapp.data.MediaPreview
 import at.leonhorner.justanothergymapp.ui.components.BarFontScale
+import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.Duration
 import java.util.Locale
 
@@ -90,6 +94,10 @@ fun VariantMediaStrip(
     modifier: Modifier = Modifier,
     /** Shows a delete button on every preview. */
     onDelete: ((String) -> Unit)? = null,
+    /** Marks the main image, if [onToggleMainImage] is set. */
+    mainImage: String? = null,
+    /** Shows a button on every photo that makes it the main image or takes that back. */
+    onToggleMainImage: ((String) -> Unit)? = null,
 ) {
     var opened by remember { mutableStateOf<String?>(null) }
     Row(
@@ -121,12 +129,52 @@ fun VariantMediaStrip(
                             )
                         }
                     }
+                    if (onToggleMainImage != null && !LocalMediaStorage.isVideo(filename)) {
+                        MainImageStar(
+                            label = label,
+                            isMainImage = filename == mainImage,
+                            onClick = { onToggleMainImage(filename) },
+                            modifier = Modifier.align(Alignment.BottomStart),
+                        )
+                    }
                 }
             }
         }
     }
     opened?.let { filename ->
         VariantMediaViewer(storage, filenames, filename, onDismiss = { opened = null })
+    }
+}
+
+@Composable
+private fun MainImageStar(
+    label: String,
+    isMainImage: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        contentAlignment = Alignment.BottomStart,
+        modifier =
+            modifier
+                .size(48.dp)
+                .toggleable(isMainImage, role = Role.Checkbox, onValueChange = { onClick() })
+                .padding(5.dp),
+    ) {
+        Icon(
+            if (isMainImage) Icons.Filled.Star else Icons.Filled.StarBorder,
+            contentDescription = stringResource(R.string.main_image_choose, label),
+            tint = Color.White,
+            modifier =
+                Modifier.size(28.dp)
+                    .background(
+                        // The white star needs the darker blue in the dark appearance as well.
+                        if (isMainImage) GymThemeTokens.AlphaBlueLight
+                        else Color.Black.copy(alpha = 0.65f),
+                        CircleShape,
+                    )
+                    .padding(4.dp),
+        )
     }
 }
 

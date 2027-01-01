@@ -45,8 +45,7 @@ class ImageCropTests {
 
     @Test
     fun draggingToTheRightShowsMoreOfTheLeftSide() {
-        val crop =
-            ImageCrop.Default.adjusted(zoom = 2.0, draggedX = 0.25, imageAspectRatio = 1.0)
+        val crop = ImageCrop.Default.adjusted(zoom = 2.0, draggedX = 0.25, imageAspectRatio = 1.0)
 
         assertEquals(ImageCrop(zoom = 2.0, centerX = 0.375, centerY = 0.5), crop)
     }

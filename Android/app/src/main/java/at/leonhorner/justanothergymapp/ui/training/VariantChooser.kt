@@ -29,6 +29,10 @@ import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymAvailability
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.data.AppFormatting
+import at.leonhorner.justanothergymapp.data.LocalMediaStorage
+import at.leonhorner.justanothergymapp.data.MainImage
+import at.leonhorner.justanothergymapp.ui.exercises.MainImageThumbnail
+import java.util.UUID
 
 /** Shows the variant of an exercise and offers the others of the gym of the workout. */
 @Composable
@@ -40,6 +44,8 @@ fun VariantChooser(
     gyms: List<Gym>,
     matchingVariants: List<Variant>,
     otherGymVariants: List<Variant>,
+    mediaStorage: LocalMediaStorage,
+    mainImages: Map<UUID, MainImage>,
     onChoose: (Variant) -> Unit,
     onCreate: () -> Unit,
 ) {
@@ -86,6 +92,10 @@ fun VariantChooser(
                             gyms = gyms.takeIf { !hasGym },
                         )
                     },
+                    leadingIcon =
+                        mainImages[v.id]?.let {
+                            { MainImageThumbnail(mediaStorage, it, size = 40.dp) }
+                        },
                     onClick = {
                         showVariantMenu = false
                         onChoose(v)

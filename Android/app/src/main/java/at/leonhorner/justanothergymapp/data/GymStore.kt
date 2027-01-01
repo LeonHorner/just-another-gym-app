@@ -130,7 +130,9 @@ class GymStore(
                     localMediaByVariant = mediaMap,
                     mainImageByVariant =
                         meta.mainImageByVariant.entries
-                            .mapNotNull { (key, image) -> parseUuidOrNull(key)?.let { it to image } }
+                            .mapNotNull { (key, image) ->
+                                parseUuidOrNull(key)?.let { it to image }
+                            }
                             .filter { (id, image) -> image.filename in mediaMap[id].orEmpty() }
                             .toMap(),
                     workoutColumn =
@@ -741,11 +743,9 @@ class GymStore(
             mediaStorage.fileFor(it) != null
         }
 
-    /** The main image of a variant, or `null` if none is chosen or its file is missing. */
-    fun mainImageOf(variantId: UUID?): MainImage? =
-        _state.value.mainImageByVariant[variantId]?.takeIf {
-            mediaStorage.fileFor(it.filename) != null
-        }
+    /** The main images of all variants that have one whose file exists on the device. */
+    fun availableMainImages(): Map<UUID, MainImage> =
+        _state.value.mainImageByVariant.filterValues { mediaStorage.fileFor(it.filename) != null }
 
     /** All photos and videos that exist on the device, in the order of the variants. */
     val storedMediaFiles: List<StoredMediaFile>
@@ -769,8 +769,7 @@ class GymStore(
     /**
      * Imports a backup and the media that was unpacked from it. Media whose variant does not exist
      * afterwards is left out. A main image is only taken over by a variant without one. Returns the
-     * number of added media files, or `null` when the import
-     * failed.
+     * number of added media files, or `null` when the import failed.
      */
     fun importBackup(imported: GymDataSnapshot, media: UnpackedMediaBackup?): Int? {
         mergeImportedSnapshot(imported)
@@ -788,8 +787,7 @@ class GymStore(
             val merged = current.localMediaByVariant.toMutableMap()
             val mainImages = current.mainImageByVariant.toMutableMap()
             for ((file, filename) in adopted) {
-                merged[file.variantId] =
-                    (merged[file.variantId].orEmpty() + filename).distinct()
+                merged[file.variantId] = (merged[file.variantId].orEmpty() + filename).distinct()
                 file.mainImage?.let {
                     mainImages.putIfAbsent(file.variantId, MainImage(filename, it))
                 }

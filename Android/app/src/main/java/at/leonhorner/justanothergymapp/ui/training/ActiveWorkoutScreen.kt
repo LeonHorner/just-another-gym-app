@@ -47,6 +47,7 @@ import at.leonhorner.justanothergymapp.ui.components.BarFontScale
 import at.leonhorner.justanothergymapp.ui.components.GymEmptyStateCard
 import at.leonhorner.justanothergymapp.ui.components.UndoBanner
 import at.leonhorner.justanothergymapp.ui.components.gymTopBarColors
+import at.leonhorner.justanothergymapp.ui.exercises.rememberMainImages
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.Duration
 import java.time.Instant
@@ -218,6 +219,8 @@ fun ActiveWorkoutScreen(
                     controller = controller,
                     exerciseNames = exerciseNames,
                     variantLabel = { storeState.variantLabel(it, isGerman) },
+                    mediaStorage = store.mediaStorage,
+                    mainImages = rememberMainImages(store),
                     completedBackground = completedBg,
                     completedForeground = completedFg,
                     onSelect = controller::selectExercise,

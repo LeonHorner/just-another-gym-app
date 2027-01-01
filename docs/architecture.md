@@ -38,7 +38,7 @@ spec/ (platform-neutral contracts)
 
 Gym (plate sets, plate set per variant) · Exercise (muscle groups, description, optional default rest) · Variant (exercise, gym
 availability `allGyms`/`selectedGyms`, gyms, equipment, weight kind, weight
-step or available weights, settings, media) · Plan → PlanVersion → TrainingDay
+step or available weights, settings, media, optional main image) · Plan → PlanVersion → TrainingDay
 → PlanExercise (sets, rep range, rest, superset group) · Session (optional plan
 version and day, optional gym, start, duration) → SessionExercise (variant,
 optional session superset group) → Set (type, weight, reps or distance and
@@ -488,3 +488,12 @@ Dated entries; newest last. Each states the decision and its rationale.
   decides which rest applies. A workout reads it when an exercise is added, and a later
   change of the default does not affect it. Updating the plan after a workout never takes over a
   rest from the workout.
+- **2027-01-01 — The main image of a variant is stored next to its media.** The choice
+  refers to a file on the device, so it belongs to the media and neither to the variant
+  in the core nor to the JSON backup. `SchemaV12` stores it in a model of its own, and a
+  ZIP backup marks the file with the optional field `mainImage` in `media.json` (format
+  version unchanged). The section is a zoom and a center as shares of the photo and
+  not a cropped copy: it can be changed at any time, the whole photo stays available, and
+  one choice fits the square tile as well as the wide banner. `ImageCrop` in both cores
+  calculates the visible part. An import never replaces a main image on the device, and
+  combined variants keep the one of the kept variant or otherwise take the next.

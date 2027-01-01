@@ -23,6 +23,7 @@ import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutState
 import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
+import at.leonhorner.justanothergymapp.ui.exercises.rememberMainImages
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.util.UUID
 
@@ -66,6 +67,8 @@ fun ExercisePage(
     // The variant in use can belong to another gym only.
     val otherGymVariants = adoptableVariants.filter { it.id != item.variantId }
 
+    val mainImages = rememberMainImages(store)
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -98,6 +101,8 @@ fun ExercisePage(
                         gyms = storeState.snapshot.gyms,
                         matchingVariants = matchingVariants,
                         otherGymVariants = otherGymVariants,
+                        mediaStorage = store.mediaStorage,
+                        mainImages = mainImages,
                         onChoose = { onChooseVariant(pageIdx, it.id) },
                         onCreate = {
                             dialogs.createVariantForExercise = pageIdx to item.exerciseId
@@ -115,6 +120,8 @@ fun ExercisePage(
                     // Without a gym every variant matches, for example after the chosen one was
                     // deleted.
                     choices = matchingVariants + adoptableVariants,
+                    mediaStorage = store.mediaStorage,
+                    mainImages = mainImages,
                     onChoose = { onChooseVariant(pageIdx, it.id) },
                     onCreate = { dialogs.createVariantForExercise = pageIdx to item.exerciseId },
                 )
