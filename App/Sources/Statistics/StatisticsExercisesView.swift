@@ -63,6 +63,8 @@ struct StatisticsExercisesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(
             text: $searchText,
+            // Otherwise the field is hidden until the list is pulled down.
+            placement: .navigationBarDrawer(displayMode: .always),
             prompt: String(appLocalized: "Search exercises or muscles")
         )
     }
