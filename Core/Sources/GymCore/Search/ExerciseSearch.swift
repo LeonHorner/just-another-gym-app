@@ -34,10 +34,12 @@ public struct ExerciseFilter: Sendable, Equatable {
             return false
         }
         guard !equipment.isEmpty || gymId != nil else { return true }
-        return variants.contains { variant in
-            variant.isAvailable(in: gymId)
-                && (equipment.isEmpty || equipment.contains(equipmentType(variant.equipment)))
-        }
+        return variants.contains { matches($0, equipmentType: equipmentType) }
+    }
+
+    private func matches(_ variant: Variant, equipmentType: (String) -> String) -> Bool {
+        variant.isAvailable(in: gymId)
+            && (equipment.isEmpty || equipment.contains(equipmentType(variant.equipment)))
     }
 }
 
@@ -72,6 +74,42 @@ public enum ExerciseSearch {
                     && matches(exercise, term: term, localizedMuscle: localizedMuscle)
             }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    /// Returns the variants that match the text and the filter, sorted by exercise. Every word of the text has to occur
+    /// in the name of the exercise, its muscles or the description of the variant, so that "bench dumb" finds the
+    /// dumbbell bench press. Variants without a stored exercise are left out.
+    ///
+    /// - Parameter describe: The displayed name of a variant.
+    public static func filterVariants(
+        _ variants: [Variant],
+        exercises: [Exercise],
+        query: String,
+        by filter: ExerciseFilter = ExerciseFilter(),
+        localizedMuscle: (String) -> String,
+        describe: (Variant) -> String,
+        equipmentType: (String) -> String = { $0 }
+    ) -> [Variant] {
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        let exerciseById = Dictionary(
+            exercises.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        return
+            variants
+            .compactMap { variant -> (variant: Variant, name: String)? in
+                guard let exercise = exerciseById[variant.exerciseId],
+                    filter.matches(exercise, variants: [variant], equipmentType: equipmentType)
+                else { return nil }
+                let description = describe(variant)
+                let isFound = words.allSatisfy { word in
+                    contains(description, word)
+                        || matches(exercise, term: word, localizedMuscle: localizedMuscle)
+                }
+                return isFound ? (variant, "\(exercise.name) · \(description)") : nil
+            }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            .map(\.variant)
     }
 
     private static func matches(

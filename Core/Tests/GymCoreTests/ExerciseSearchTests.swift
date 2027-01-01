@@ -111,4 +111,51 @@ struct ExerciseSearchTests {
             find(by: filter, excluding: stretching.id) == ["Bench Press", "Chest Fly", "Pushdown"]
         )
     }
+
+    private func findVariants(
+        _ query: String = "",
+        by filter: ExerciseFilter = ExerciseFilter()
+    ) -> [String] {
+        ExerciseSearch.filterVariants(
+            variants,
+            exercises: exercises,
+            query: query,
+            by: filter,
+            localizedMuscle: { ["Chest": "Brust"][$0] ?? $0 },
+            describe: \.equipment,
+            equipmentType: { $0.hasPrefix("Machine") ? "Machine" : $0 }
+        )
+        .map { variant in
+            let name = exercises.first { $0.id == variant.exerciseId }?.name ?? ""
+            return "\(name) \(variant.equipment)"
+        }
+    }
+
+    @Test(
+        "every word finds a variant by exercise, muscle or equipment",
+        arguments: [
+            (
+                "",
+                [
+                    "Bench Press Barbell", "Bench Press Machine", "Chest Fly Machine (Hall 2)",
+                    "Pushdown Cable",
+                ]
+            ),
+            ("bench mach", ["Bench Press Machine"]),
+            ("brust hall", ["Chest Fly Machine (Hall 2)"]),
+            ("bench cable", []),
+        ]
+    )
+    func variantsByText(query: String, expected: [String]) {
+        #expect(findVariants(query) == expected)
+    }
+
+    @Test("equipment and gym narrow the variants of an exercise down")
+    func variantsByFilter() {
+        #expect(
+            findVariants(by: ExerciseFilter(equipment: ["Machine"], gymId: homeGym))
+                == ["Bench Press Machine"]
+        )
+        #expect(findVariants(by: ExerciseFilter(muscles: ["Triceps"])) == ["Pushdown Cable"])
+    }
 }

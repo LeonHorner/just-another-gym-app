@@ -42,15 +42,42 @@ enum AppFormatting {
         "\(formatNumber(roundedToTenth(kilograms, unit: unit))) \(unit.rawValue)"
     }
 
+    private static func formatSigned(_ value: Double) -> String {
+        let sign = value > 0 ? "+" : value < 0 ? "−" : "±"
+        return "\(sign)\(formatNumber(abs(value)))"
+    }
+
+    /// Development of a variant, for example "+2.5 kg" or "+2 reps". Nil without two sessions to compare.
+    static func formatTrendChange(_ trend: VariantTrend, unit: WeightUnit) -> String? {
+        trend.change.map { change in
+            trend.metric == .reps
+                ? String(appLocalized: "\(formatSigned(change)) reps")
+                : "\(formatSigned(roundedToTenth(change, unit: unit))) \(unit.rawValue)"
+        }
+    }
+
+    /// Weight and repetitions of the last top set, for example "80 kg × 8".
+    static func formatTopSet(_ trend: VariantTrend, variant: Variant?, unit: WeightUnit) -> String {
+        let weight = formatWeight(
+            trend.topSetWeight,
+            kind: variant?.weightKind ?? .absolute,
+            unit: unit
+        )
+        return "\(weight) × \(trend.topSetReps)"
+    }
+
+    /// Explains the line and the change next to an exercise in the statistics.
+    static var trendNote: String {
+        String(appLocalized: "Est. 1RM, last 12 weeks")
+    }
+
     /// Development of the body weight in the period, for example "−1.4 kg in 12 weeks".
     static func formatWeightChange(
         _ kilograms: Double,
         in period: BodyWeightPeriod,
         unit: WeightUnit
     ) -> String {
-        let value = roundedToTenth(kilograms, unit: unit)
-        let sign = value > 0 ? "+" : value < 0 ? "−" : "±"
-        let change = "\(sign)\(formatNumber(abs(value))) \(unit.rawValue)"
+        let change = "\(formatSigned(roundedToTenth(kilograms, unit: unit))) \(unit.rawValue)"
         switch period {
         case .fourWeeks: return String(appLocalized: "\(change) in 4 weeks")
         case .twelveWeeks: return String(appLocalized: "\(change) in 12 weeks")
