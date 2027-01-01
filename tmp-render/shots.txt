@@ -1,0 +1,7 @@
+oben de light large overview 0
+unten de light large overview 1
+variante de light large variant 0
+alle de light large all 0
+dunkel de dark large overview 0
+gross de light accessibility-extra-large overview 0
+gross-variante de light accessibility-extra-large variant 0
