@@ -3,6 +3,7 @@ package at.leonhorner.justanothergymapp.core.statistics
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
+import at.leonhorner.justanothergymapp.core.model.SessionExercise
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.Variant
@@ -234,32 +235,38 @@ object StatisticsEngine {
 
     /**
      * Returns chronological progress points (top set & Epley 1RM) for one variant across all
-     * history.
+     * history. With assistance, the top set is the one with the least of it, and there is no
+     * estimated 1RM.
      */
     fun progress(
         variantId: UUID,
         sessions: List<WorkoutSession>,
-    ): List<VariantProgressPoint> {
-        val sorted = sessions.sortedBy { it.startedAt }
-        val points = ArrayList<VariantProgressPoint>()
+        kind: WeightKind = WeightKind.absolute,
+    ): List<VariantProgressPoint> =
+        sessions
+            .sortedBy { it.startedAt }
+            .mapNotNull { session ->
+                progressPoint(session, session.exercises.filter { it.variantId == variantId }, kind)
+            }
 
-        for (session in sorted) {
-            val workingSets =
-                session.exercises
-                    .filter { it.variantId == variantId }
-                    .flatMap { ex -> ex.sets.filter { it.type == SetType.working } }
-            val topSet = bestSetByEstimated1RM(workingSets) ?: continue
-            points.add(
-                VariantProgressPoint(
-                    sessionId = session.id,
-                    date = session.startedAt,
-                    topSetWeight = WeightMath.normalized(topSet.first),
-                    topSetReps = topSet.second,
-                    estimated1RM = estimated1RM(topSet.first, topSet.second),
-                )
-            )
-        }
-        return points
+    /** [exercises] are the entries of one variant in [session]. */
+    internal fun progressPoint(
+        session: WorkoutSession,
+        exercises: List<SessionExercise>,
+        kind: WeightKind,
+    ): VariantProgressPoint? {
+        val workingSets = exercises.flatMap { ex -> ex.sets.filter { it.type == SetType.working } }
+        val isAssisted = kind == WeightKind.assisted
+        val (weight, reps) =
+            (if (isAssisted) setWithLeastAssistance(workingSets)
+            else bestSetByEstimated1RM(workingSets)) ?: return null
+        return VariantProgressPoint(
+            sessionId = session.id,
+            date = session.startedAt,
+            topSetWeight = WeightMath.normalized(weight),
+            topSetReps = reps,
+            estimated1RM = if (isAssisted) 0.0 else estimated1RM(weight, reps),
+        )
     }
 
     /** Computes all-time personal records for a single variant. */
@@ -433,6 +440,16 @@ object StatisticsEngine {
         )
     }
 
+    private fun setWithLeastAssistance(sets: List<WorkoutSet>): Pair<Double, Int>? =
+        sets
+            .mapNotNull { set ->
+                set.reps
+                    ?.takeIf { it > 0 }
+                    ?.let { WeightMath.normalized(max(0.0, set.weight ?: 0.0)) to it }
+            }
+            .minWithOrNull(compareBy<Pair<Double, Int>> { it.first }.thenByDescending { it.second })
+
+    /** Without weight, the set with the most repetitions. */
     private fun bestSetByEstimated1RM(sets: List<WorkoutSet>): Pair<Double, Int>? {
         var best: Triple<Double, Int, Double>? = null
         for (set in sets) {
@@ -444,7 +461,8 @@ object StatisticsEngine {
                 best == null ||
                     score > best.third + WeightMath.EPSILON ||
                     (WeightMath.areEqual(score, best.third) &&
-                        weight > best.first + WeightMath.EPSILON)
+                        (weight > best.first + WeightMath.EPSILON ||
+                            (WeightMath.areEqual(weight, best.first) && reps > best.second)))
             ) {
                 best = Triple(weight, reps, score)
             }

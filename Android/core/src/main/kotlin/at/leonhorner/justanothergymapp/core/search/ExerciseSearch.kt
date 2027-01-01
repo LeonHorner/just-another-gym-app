@@ -75,6 +75,40 @@ object ExerciseSearch {
             .sortedBy { it.name.lowercase() }
     }
 
+    /**
+     * Returns the variants that match the text and the filter, sorted by exercise. Every word of
+     * the text has to occur in the name of the exercise, its muscles or the description of the
+     * variant, so that "bench dumb" finds the dumbbell bench press. Variants without a stored
+     * exercise are left out.
+     *
+     * @param describe The displayed name of a variant.
+     */
+    fun filterVariants(
+        variants: List<Variant>,
+        exercises: List<Exercise>,
+        query: String,
+        filter: ExerciseFilter,
+        localizedMuscle: (String) -> String,
+        describe: (Variant) -> String,
+        equipmentType: (String) -> String,
+    ): List<Variant> {
+        val words = query.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val exerciseById = exercises.asReversed().associateBy { it.id }
+        return variants
+            .mapNotNull { variant ->
+                val exercise = exerciseById[variant.exerciseId] ?: return@mapNotNull null
+                val description = describe(variant)
+                val isFound =
+                    filter.matches(exercise, listOf(variant), equipmentType) &&
+                        words.all {
+                            contains(description, it) || matches(exercise, it, localizedMuscle)
+                        }
+                if (isFound) variant to "${exercise.name} · $description".lowercase() else null
+            }
+            .sortedBy { it.second }
+            .map { it.first }
+    }
+
     private fun matches(
         exercise: Exercise,
         term: String,

@@ -47,6 +47,8 @@ data class GymStoreState(
     val lastError: String? = null,
     /** Arrangements of the last workouts, oldest first. */
     val recentWorkoutLayouts: List<RecentWorkoutLayout> = emptyList(),
+    /** Variants that the statistics always show, in the order in which they were pinned. */
+    val pinnedVariantIds: List<UUID> = emptyList(),
     /**
      * Why the stored data could not be read, or `null`. While it is set, the state is empty and
      * nothing is saved, because saving would replace the stored data.
@@ -145,6 +147,7 @@ class GymStore(
                     offeredStandardExerciseIds =
                         meta.offeredStandardExerciseIds.mapNotNull(::parseUuidOrNull).toSet(),
                     recentWorkoutLayouts = meta.recentWorkoutLayouts,
+                    pinnedVariantIds = meta.pinnedVariantIds.mapNotNull(::parseUuidOrNull),
                     lastError = null,
                     loadFailure = null,
                 )
@@ -186,6 +189,13 @@ class GymStore(
     fun setWeightUnit(unit: WeightUnit) {
         updateState { current ->
             current.copy(snapshot = current.snapshot.copy(weightUnit = unit))
+        }
+    }
+
+    fun setPinned(isPinned: Boolean, variantId: UUID) {
+        updateState { current ->
+            val others = current.pinnedVariantIds - variantId
+            current.copy(pinnedVariantIds = if (isPinned) others + variantId else others)
         }
     }
 
@@ -431,6 +441,8 @@ class GymStore(
                         if (filenames.isEmpty()) it else it + (keptId to filenames)
                     },
                 mainImageByVariant = (current.mainImageByVariant - ids).with(keptId, mainImage),
+                pinnedVariantIds =
+                    current.pinnedVariantIds.map { if (it in ids) keptId else it }.distinct(),
             )
         }
         return _state.value.lastError == null
@@ -891,6 +903,7 @@ class GymStore(
                     offeredStandardExerciseIds =
                         next.offeredStandardExerciseIds.map { it.toString() },
                     recentWorkoutLayouts = next.recentWorkoutLayouts,
+                    pinnedVariantIds = next.pinnedVariantIds.map { it.toString() },
                 )
             )
             _state.value = next.copy(lastError = null)

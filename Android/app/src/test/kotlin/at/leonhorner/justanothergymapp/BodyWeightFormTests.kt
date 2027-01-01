@@ -98,5 +98,7 @@ class BodyWeightFormTests {
         assertEquals("−1.4 kg", AppFormatting.formatWeightChange(78.2 - 79.6, WeightUnit.kg))
         assertEquals("+2.2 lb", AppFormatting.formatWeightChange(1.0, WeightUnit.lb))
         assertEquals("±0 kg", AppFormatting.formatWeightChange(0.04, WeightUnit.kg))
+        assertEquals("+9.3 kg", AppFormatting.formatWeightChange(9.25, WeightUnit.kg))
+        assertEquals("−9.3 kg", AppFormatting.formatWeightChange(-9.25, WeightUnit.kg))
     }
 }

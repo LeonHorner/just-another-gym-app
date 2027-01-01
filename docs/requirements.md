@@ -484,10 +484,34 @@ them:
 | Statistic | Content | Period |
 |---|---|---|
 | Volume per muscle group | Working sets and tonnage per week, with a bar for the sets in relation to the group with the most; primary counts fully, secondary half | week, 4 and 12 weeks |
-| Progress per variant | Top set and estimated 1RM (Epley) | all history |
+| Progress per variant | Estimated 1RM (Epley) and top set; repetitions for variants without additional weight, the least assistance for assisted ones | all history |
 | Frequency | Sessions per week, days since each training day | 12 weeks |
 | Records | Best weight, repetitions at weight, estimated 1RM per variant | all history |
 | Stagnation | Variants without progress for n sessions, per day of the active plan | current |
+
+The statistics start with the exercises that matter now, in this order:
+
+1. A notice when variants stagnate. It opens the variant, or a list of several.
+2. **Pinned** variants, in the order in which they were pinned. Without one the
+   section is missing.
+3. **Exercises in the plan**, one day of the active plan at a time. The day trained
+   last is selected first. Each exercise stands for the variant that was last used on
+   that day, otherwise for the one trained last. Exercises without sets are listed as
+   not trained yet.
+4. **Recently trained** variants of the last 12 weeks that are not listed above, at
+   most six. Without a plan and pins, the last trained ones are listed even if they
+   are older.
+5. **All exercises**, a page with every variant that has sets, also of former plans,
+   with the search and filters of the exercise library.
+6. Muscles per week (the five with the most sets, and a page with all of them),
+   frequency and body weight.
+
+Each row shows the last top set or the time of the last session, a line and the change
+in the last 12 weeks, or a mark when the variant stagnates. The line shows the
+estimated 1RM, for variants without additional weight the repetitions and for assisted
+ones the assistance, where less is better. A row opens the page of the variant with
+its progress, its records and the button that pins it. Pins belong to the device and
+are not part of backups. Combined variants stay pinned as the kept one.
 
 ## Exercise library
 

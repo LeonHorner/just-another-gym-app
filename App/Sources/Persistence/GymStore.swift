@@ -20,6 +20,7 @@ final class GymStore {
     static let suggestsWeightsKey = "training.suggestsWeights"
     static let startsAtBestSetKey = "training.startsAtBestSet"
     static let workoutColumnKey = "training.workoutColumn"
+    static let pinnedVariantsKey = "statistics.pinnedVariants"
 
     let modelContainer: ModelContainer
     let now: @Sendable () -> Date
@@ -36,6 +37,8 @@ final class GymStore {
     private(set) var suggestsWeights: Bool
     /// How the suggestions are made while they are on.
     private(set) var progressionOptions: ProgressionOptions
+    /// Variants that the statistics always show, in the order in which they were pinned.
+    private(set) var pinnedVariantIds: [UUID]
     private(set) var lastSelectedGymId: UUID?
     private(set) var activePlanId: UUID?
     private(set) var hasRequestedNotificationPermission: Bool = false
@@ -54,6 +57,8 @@ final class GymStore {
         progressionOptions = ProgressionOptions(
             startsAtBestSet: userDefaults.object(forKey: Self.startsAtBestSetKey) as? Bool ?? true
         )
+        pinnedVariantIds = (userDefaults.stringArray(forKey: Self.pinnedVariantsKey) ?? [])
+            .compactMap(UUID.init(uuidString:))
         offeredStandardExercises = OfferedStandardExercises(userDefaults: userDefaults)
         recentWorkoutLayouts = RecentWorkoutLayouts(userDefaults: userDefaults)
         reload()
@@ -130,6 +135,16 @@ final class GymStore {
     func setStartsAtBestSet(_ starts: Bool) {
         userDefaults.set(starts, forKey: Self.startsAtBestSetKey)
         progressionOptions.startsAtBestSet = starts
+    }
+
+    func setPinned(_ isPinned: Bool, variantId: UUID) {
+        let others = pinnedVariantIds.filter { $0 != variantId }
+        savePinnedVariants(isPinned ? others + [variantId] : others)
+    }
+
+    private func savePinnedVariants(_ ids: [UUID]) {
+        userDefaults.set(ids.map(\.uuidString), forKey: Self.pinnedVariantsKey)
+        pinnedVariantIds = ids
     }
 
     func setLastSelectedGym(_ gymId: UUID?) {
@@ -377,7 +392,17 @@ final class GymStore {
                 throw error
             }
         }
-        return lastError == nil
+        guard lastError == nil else { return false }
+        if let index = pinnedVariantIds.firstIndex(where: ids.contains) {
+            var pinned = pinnedVariantIds
+            pinned[index] = keptId
+            savePinnedVariants(
+                pinned.enumerated()
+                    .filter { $0.offset == index || !ids.contains($0.element) }
+                    .map(\.element)
+            )
+        }
+        return true
     }
 
     /// Changes only the machine settings of a variant, for example during a workout.
@@ -781,6 +806,7 @@ final class GymStore {
             LocalMediaStorage.deleteAll()
             try context.save()
             offeredStandardExercises.reset()
+            savePinnedVariants([])
             dataResetCount += 1
         }
     }

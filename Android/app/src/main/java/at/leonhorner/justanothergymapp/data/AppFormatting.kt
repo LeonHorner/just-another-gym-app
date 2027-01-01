@@ -20,6 +20,7 @@ import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.round
+import kotlin.math.sign
 
 /** Locale-aware formatting helpers matching iOS `AppFormatting.swift`. */
 object AppFormatting {
@@ -157,14 +158,19 @@ object AppFormatting {
         locale: Locale = Locale.getDefault(),
     ): String {
         val value = if (unit == WeightUnit.kg) kilograms else kilograms / KILOGRAMS_PER_POUND
-        val rounded = round(value * 10) / 10
+        // A half is rounded away from zero, like on iOS.
+        val rounded = sign(value) * roundToTenth(abs(value))
+        return "${formatSigned(rounded, locale)} ${unit.rawValue}"
+    }
+
+    fun formatSigned(value: Double, locale: Locale = Locale.getDefault()): String {
         val sign =
             when {
-                rounded > 0 -> "+"
-                rounded < 0 -> "−"
+                value > 0 -> "+"
+                value < 0 -> "−"
                 else -> "±"
             }
-        return "$sign${formatNumber(abs(rounded), locale)} ${unit.rawValue}"
+        return "$sign${formatNumber(abs(value), locale)}"
     }
 
     fun formatNumber(value: Double, locale: Locale = Locale.getDefault()): String {

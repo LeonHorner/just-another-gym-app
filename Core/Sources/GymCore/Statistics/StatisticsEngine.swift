@@ -241,30 +241,44 @@ public enum StatisticsEngine {
             }
     }
 
-    /// Returns chronological progress points (top set & Epley 1RM) for one variant across all history.
+    /// Returns chronological progress points (top set & Epley 1RM) for one variant across all history. With assistance,
+    /// the top set is the one with the least of it, and there is no estimated 1RM.
     public static func progress(
         for variantId: UUID,
-        in sessions: [WorkoutSession]
+        in sessions: [WorkoutSession],
+        kind: WeightKind = .absolute
     ) -> [VariantProgressPoint] {
-        let sorted = sessions.sorted { $0.startedAt < $1.startedAt }
-        var points: [VariantProgressPoint] = []
-
-        for session in sorted {
-            let workingSets = session.exercises
-                .filter { $0.variantId == variantId }
-                .flatMap { $0.sets.filter { $0.type == .working } }
-            guard let topSet = bestSetByEstimated1RM(in: workingSets) else { continue }
-            points.append(
-                VariantProgressPoint(
-                    sessionId: session.id,
-                    date: session.startedAt,
-                    topSetWeight: WeightMath.normalized(topSet.weight),
-                    topSetReps: topSet.reps,
-                    estimated1RM: estimated1RM(weight: topSet.weight, reps: topSet.reps)
+        sessions
+            .sorted { $0.startedAt < $1.startedAt }
+            .compactMap { session in
+                progressPoint(
+                    of: session,
+                    exercises: session.exercises.filter { $0.variantId == variantId },
+                    kind: kind
                 )
+            }
+    }
+
+    /// `exercises` are the entries of one variant in `session`.
+    static func progressPoint(
+        of session: WorkoutSession,
+        exercises: [SessionExercise],
+        kind: WeightKind
+    ) -> VariantProgressPoint? {
+        let workingSets = exercises.flatMap { $0.sets.filter { $0.type == .working } }
+        let topSet =
+            kind == .assisted
+            ? setWithLeastAssistance(in: workingSets) : bestSetByEstimated1RM(in: workingSets)
+        return topSet.map { topSet in
+            VariantProgressPoint(
+                sessionId: session.id,
+                date: session.startedAt,
+                topSetWeight: WeightMath.normalized(topSet.weight),
+                topSetReps: topSet.reps,
+                estimated1RM: kind == .assisted
+                    ? 0 : estimated1RM(weight: topSet.weight, reps: topSet.reps)
             )
         }
-        return points
     }
 
     /// Computes all-time personal records for a single variant.
@@ -448,8 +462,21 @@ public enum StatisticsEngine {
         )
     }
 
-    private static func bestSetByEstimated1RM(in sets: [WorkoutSet]) -> (weight: Double, reps: Int)?
-    {
+    private static func setWithLeastAssistance(
+        in sets: [WorkoutSet]
+    ) -> (weight: Double, reps: Int)? {
+        sets
+            .compactMap { set in
+                set.reps.flatMap { $0 > 0 ? (weight: max(0, set.weight ?? 0), reps: $0) : nil }
+            }
+            .max {
+                WeightMath.areEqual($0.weight, $1.weight)
+                    ? $0.reps < $1.reps : $0.weight > $1.weight
+            }
+    }
+
+    /// Without weight, the set with the most repetitions.
+    static func bestSetByEstimated1RM(in sets: [WorkoutSet]) -> (weight: Double, reps: Int)? {
         var best: (weight: Double, reps: Int, e1rm: Double)?
         for set in sets {
             guard let reps = set.reps, reps > 0 else { continue }
@@ -458,7 +485,9 @@ public enum StatisticsEngine {
             if let current = best {
                 if score > current.e1rm + WeightMath.epsilon
                     || (WeightMath.areEqual(score, current.e1rm)
-                        && weight > current.weight + WeightMath.epsilon)
+                        && (weight > current.weight + WeightMath.epsilon
+                            || (WeightMath.areEqual(weight, current.weight)
+                                && reps > current.reps)))
                 {
                     best = (weight, reps, score)
                 }

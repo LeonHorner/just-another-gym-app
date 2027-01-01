@@ -32,13 +32,3 @@ fun List<VariantOption>.search(query: String): List<VariantOption> {
     val words = query.split(" ").filter { it.isNotBlank() }
     return filter { option -> words.all { ExerciseSearch.contains(option.displayName, it) } }
 }
-
-/** The variant that was trained last, which the statistics show first. */
-fun GymDataSnapshot.lastTrainedVariantId(): UUID? {
-    val known = variants.map { it.id }.toSet()
-    return sessions
-        .sortedByDescending { it.startedAt }
-        .firstNotNullOfOrNull { session ->
-            session.exercises.firstOrNull { it.variantId in known }?.variantId
-        }
-}

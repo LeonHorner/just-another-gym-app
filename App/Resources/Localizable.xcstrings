@@ -4352,22 +4352,6 @@
         }
       }
     },
-    "Load": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Load"
-          }
-        }
-      }
-    },
     "Load backup": {
       "localizations": {
         "de": {
@@ -7116,16 +7100,6 @@
         }
       }
     },
-    "Weekly muscle volume": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wöchentliches Muskelvolumen"
-          }
-        }
-      }
-    },
     "Weight": {
       "localizations": {
         "de": {
@@ -9696,6 +9670,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zoom und Position des Hauptbilds"
+          }
+        }
+      }
+    },
+    "Pinned": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angepinnt"
+          }
+        }
+      }
+    },
+    "Exercises in the plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übungen im Plan"
+          }
+        }
+      }
+    },
+    "Recently trained": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt trainiert"
+          }
+        }
+      }
+    },
+    "Search and filter, including older ones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen und filtern, auch ältere"
+          }
+        }
+      }
+    },
+    "Muscles per week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muskeln pro Woche"
+          }
+        }
+      }
+    },
+    "Stagnation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stagnation"
+          }
+        }
+      }
+    },
+    "Stagnation in 1 exercise": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stagnation bei 1 Übung"
+          }
+        }
+      }
+    },
+    "Stagnation in %lld exercises": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stagnation bei %lld Übungen"
+          }
+        }
+      }
+    },
+    "Not trained yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht trainiert"
+          }
+        }
+      }
+    },
+    "Est. 1RM, last 12 weeks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesch. 1RM, letzte 12 Wochen"
+          }
+        }
+      }
+    },
+    "Pin to statistics": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Statistik anpinnen"
+          }
+        }
+      }
+    },
+    "Unpin from statistics": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus der Statistik lösen"
+          }
+        }
+      }
+    },
+    "No working sets logged yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Arbeitssätze erfasst."
           }
         }
       }
