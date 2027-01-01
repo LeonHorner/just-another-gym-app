@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -31,9 +30,8 @@ import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.BodyWeightLog
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.data.AppFormatting
+import at.leonhorner.justanothergymapp.ui.components.ageText
 import java.time.Instant
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 
 /** Latest body weight with its age. The whole row logs a new one. */
 @Composable
@@ -82,7 +80,7 @@ internal fun BodyWeightRow(
                             MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     )
                     Text(
-                        text = bodyWeightAge(latest.measuredAt, now),
+                        text = ageText(latest.measuredAt, now),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -106,22 +104,5 @@ internal fun BodyWeightRow(
                 )
             }
         }
-    }
-}
-
-/** "Today", "Yesterday" or the number of calendar days since [measuredAt]. */
-@Composable
-private fun bodyWeightAge(measuredAt: Instant, now: Instant): String {
-    val zone = ZoneId.systemDefault()
-    val days =
-        ChronoUnit.DAYS.between(
-                measuredAt.atZone(zone).toLocalDate(),
-                now.atZone(zone).toLocalDate(),
-            )
-            .toInt()
-    return when {
-        days <= 0 -> stringResource(R.string.body_weight_today)
-        days == 1 -> stringResource(R.string.body_weight_yesterday)
-        else -> pluralStringResource(R.plurals.body_weight_days_ago, days, days)
     }
 }

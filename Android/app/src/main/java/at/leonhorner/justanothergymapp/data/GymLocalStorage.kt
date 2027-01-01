@@ -37,6 +37,7 @@ data class GymLocalMeta(
     val mainImageByVariant: Map<String, MainImage> = emptyMap(),
     val offeredStandardExerciseIds: List<String> = emptyList(),
     val recentWorkoutLayouts: List<RecentWorkoutLayout> = emptyList(),
+    val pinnedVariantIds: List<String> = emptyList(),
 ) {
     companion object {
         const val CURRENT_VERSION = 1

@@ -138,4 +138,36 @@ class ExerciseSearchTests {
             find(filter = filter, excludedId = stretching.id),
         )
     }
+
+    private fun findVariants(query: String = "", filter: ExerciseFilter = ExerciseFilter()) =
+        ExerciseSearch.filterVariants(
+                variants = variants,
+                exercises = listOf(stretching, pushdown, chestFly, benchPress),
+                query = query,
+                filter = filter,
+                localizedMuscle = { if (it == "Chest") "Brust" else it },
+                describe = { it.equipment },
+                equipmentType = { if (it.startsWith("Machine")) "Machine" else it },
+            )
+            .map { it.equipment }
+
+    @Test
+    fun everyWordFindsAVariantByExerciseMuscleOrEquipment() {
+        assertEquals(listOf("Barbell", "Machine", "Machine (Hall 2)", "Cable"), findVariants())
+        assertEquals(listOf("Machine"), findVariants("bench mach"))
+        assertEquals(listOf("Machine (Hall 2)"), findVariants(" brust  hall "))
+        assertEquals(emptyList<String>(), findVariants("bench cable"))
+    }
+
+    @Test
+    fun equipmentAndGymNarrowTheVariantsOfAnExerciseDown() {
+        assertEquals(
+            listOf("Machine"),
+            findVariants(filter = ExerciseFilter(equipment = setOf("Machine"), gymId = homeGym)),
+        )
+        assertEquals(
+            listOf("Cable"),
+            findVariants(filter = ExerciseFilter(muscles = setOf("Triceps"))),
+        )
+    }
 }

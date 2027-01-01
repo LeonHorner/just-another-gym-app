@@ -572,7 +572,6 @@
     <string name="notif_workout_complete">Alle geplanten Sätze erledigt</string>
 
     <string name="stats_chart_a11y">Fortschrittsdiagramm für %1$s mit %2$d Trainings</string>
-    <string name="stats_choose_variant">Übung auswählen</string>
     <string name="stats_days_ago">vor %1$d Tg.</string>
     <string name="stats_empty_subtitle">Schließe ein Training ab oder importiere deinen Verlauf, um Volumen, Fortschritt und Rekorde zu sehen.</string>
     <string name="stats_empty_title">Noch keine Statistiken</string>
@@ -581,7 +580,6 @@
     <string name="stats_frequency_title">Häufigkeit (12 Wochen)</string>
     <string name="stats_metric_1rm">Gesch. 1RM</string>
     <string name="stats_metric_top_set">Top-Satz</string>
-    <string name="stats_muscle_volume_title">Wöchentliches Muskelvolumen</string>
     <string name="stats_no_working_sets">In diesem Zeitraum wurden keine Arbeitssätze erfasst.</string>
     <string name="stats_not_yet">Noch nicht</string>
     <string name="stats_period_12_weeks">12 Wochen</string>
@@ -603,6 +601,25 @@
     <string name="stats_table_toggle">Tabelle</string>
     <string name="stats_total_sessions">Trainings gesamt</string>
     <string name="stats_variant_fallback">Variante</string>
+    <string name="stats_all_exercises">Alle Übungen</string>
+    <string name="stats_all_exercises_hint">Suchen und filtern, auch ältere</string>
+    <string name="stats_all_muscles">Alle Muskeln</string>
+    <string name="stats_metric_reps">Wdh.</string>
+    <string name="stats_muscles_title">Muskeln pro Woche</string>
+    <string name="stats_no_sets_logged">Noch keine Arbeitssätze erfasst.</string>
+    <string name="stats_not_trained">Noch nicht trainiert</string>
+    <string name="stats_pin">In der Statistik anpinnen</string>
+    <string name="stats_pinned_title">Angepinnt</string>
+    <string name="stats_plan_exercises_title">Übungen im Plan</string>
+    <string name="stats_recent_title">Zuletzt trainiert</string>
+    <string name="stats_reps_format">%1$s Wdh.</string>
+    <string name="stats_stagnation">Stagnation</string>
+    <string name="stats_trend_note">Gesch. 1RM, letzte 12 Wochen</string>
+    <string name="stats_unpin">Aus der Statistik lösen</string>
+    <plurals name="stats_stagnation_count">
+        <item quantity="one">Stagnation bei %1$d Übung</item>
+        <item quantity="other">Stagnation bei %1$d Übungen</item>
+    </plurals>
 
     <string name="summary_duration">Dauer</string>
     <string name="summary_first_time">Zum ersten Mal protokolliert</string>

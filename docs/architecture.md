@@ -497,3 +497,11 @@ Dated entries; newest last. Each states the decision and its rationale.
   one choice fits the square tile as well as the wide banner. `ImageCrop` in both cores
   calculates the visible part. An import never replaces a main image on the device, and
   combined variants keep the one of the kept variant or otherwise take the next.
+- **2027-01-01 — The statistics lead from the plan to single exercises.** The former page
+  started with one chart whose variant had to be picked from a long list, and did not say which
+  exercises need attention. `StatisticsEngine.exerciseOverview` in both cores now chooses the
+  listed exercises, so that the apps only display them. Progress and records moved to a page
+  per variant, because numbers of different variants are not comparable. Pins are a setting of the
+  app outside of the SwiftData schema and the export: they only arrange a page, are quickly set again, and
+  need no migration or format change. Hiding and reordering the sections is left out until there
+  is a need for it.

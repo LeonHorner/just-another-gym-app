@@ -157,14 +157,17 @@ object AppFormatting {
         locale: Locale = Locale.getDefault(),
     ): String {
         val value = if (unit == WeightUnit.kg) kilograms else kilograms / KILOGRAMS_PER_POUND
-        val rounded = round(value * 10) / 10
+        return "${formatSigned(round(value * 10) / 10, locale)} ${unit.rawValue}"
+    }
+
+    fun formatSigned(value: Double, locale: Locale = Locale.getDefault()): String {
         val sign =
             when {
-                rounded > 0 -> "+"
-                rounded < 0 -> "−"
+                value > 0 -> "+"
+                value < 0 -> "−"
                 else -> "±"
             }
-        return "$sign${formatNumber(abs(rounded), locale)} ${unit.rawValue}"
+        return "$sign${formatNumber(abs(value), locale)}"
     }
 
     fun formatNumber(value: Double, locale: Locale = Locale.getDefault()): String {
