@@ -263,6 +263,20 @@
     <string name="media_pause">Anhalten</string>
     <string name="media_video_position">Position im Video</string>
     <string name="media_not_readable">Diese Datei lässt sich nicht anzeigen.</string>
+    <string name="main_image_of">Hauptbild von %1$s</string>
+    <string name="main_image_choose">Hauptbild: %1$s</string>
+    <string name="main_image_hint">Tippe auf den Stern eines Fotos, um es zum Hauptbild zu machen. Es zeigt dir die Variante in der Übung und im Training.</string>
+    <string name="main_image_adjust">Ausschnitt anpassen</string>
+    <string name="main_image_adjust_hint">Zoom und Position des Hauptbilds</string>
+    <string name="main_image_section">Ausschnitt</string>
+    <string name="main_image_zoom">Zoom</string>
+    <string name="main_image_gesture_hint">Mit zwei Fingern zoomen, mit einem verschieben.</string>
+    <string name="main_image_preview">Vorschau</string>
+    <string name="main_image_reset">Zurücksetzen</string>
+    <string name="main_image_show_left">Mehr von links zeigen</string>
+    <string name="main_image_show_right">Mehr von rechts zeigen</string>
+    <string name="main_image_show_top">Mehr von oben zeigen</string>
+    <string name="main_image_show_bottom">Mehr von unten zeigen</string>
 
     <string name="settings_appearance">Erscheinungsbild</string>
     <string name="settings_backup_error">Backup-Fehler</string>

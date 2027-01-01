@@ -45,6 +45,20 @@ struct ActiveExerciseDetailSheet: View {
                 if let item, let exercise {
                     Form {
                         if let variant = activeVariant {
+                            if let mainImage = store.mainImage(of: variant.id) {
+                                Section {
+                                    MainImageBanner(
+                                        items: [
+                                            MainImageBannerItem(
+                                                id: variant.id,
+                                                title: AppFormatting.variantName(variant),
+                                                mainImage: mainImage
+                                            )
+                                        ]
+                                    )
+                                    .listRowInsets(EdgeInsets())
+                                }
+                            }
                             activeVariantSection(variant: variant)
                             if let instructions = store.instructions(for: variant) {
                                 Section(String(appLocalized: "Instructions")) {
@@ -306,7 +320,10 @@ struct ActiveExerciseDetailSheet: View {
                 Button {
                     switchVariant(to: variant)
                 } label: {
-                    HStack {
+                    HStack(spacing: 12) {
+                        if let mainImage = store.mainImage(of: variant.id) {
+                            MainImageThumbnail(mainImage: mainImage)
+                        }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(AppFormatting.variantName(variant))
                                 .font(.body.weight(.medium))

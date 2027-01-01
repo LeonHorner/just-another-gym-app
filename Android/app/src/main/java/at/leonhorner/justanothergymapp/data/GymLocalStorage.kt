@@ -34,6 +34,7 @@ data class GymLocalMeta(
     val activePlanId: String? = null,
     val hasRequestedNotificationPermission: Boolean = false,
     val localMediaByVariant: Map<String, List<String>> = emptyMap(),
+    val mainImageByVariant: Map<String, MainImage> = emptyMap(),
     val offeredStandardExerciseIds: List<String> = emptyList(),
     val recentWorkoutLayouts: List<RecentWorkoutLayout> = emptyList(),
 ) {

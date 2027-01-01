@@ -1,8 +1,8 @@
 import GymCore
 import SwiftUI
 
-/// The exercises of the running workout as pills: names visible, supersets visually linked, reordered by long
-/// press and drag.
+/// The exercises of the running workout as pills with their name, or as the main image of their variant. Supersets
+/// are visually linked. A long press and drag reorders.
 struct ExerciseStrip: View {
     @Environment(GymStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
@@ -11,6 +11,9 @@ struct ExerciseStrip: View {
     let viewModel: ActiveWorkoutViewModel
     let onAddExercise: () -> Void
     let onRemove: (_ index: Int) -> Void
+
+    /// Side of an exercise that is shown as an image.
+    @ScaledMetric(relativeTo: .caption) private var scaledImageSide: CGFloat = 52
 
     @State private var reorderHapticCount = 0
     @State private var reorderDrag: ExerciseReorderDrag?
@@ -96,6 +99,12 @@ struct ExerciseStrip: View {
     private func supersetPillGroup(members: [PagerMember]) -> some View {
         // While a pill is dragged the pills move independently, so the shared capsule is hidden.
         let isReordering = reorderDrag != nil
+        // The corners of an image would stick out of a capsule.
+        let hasImage = members.contains { store.mainImage(of: $0.item.variantId) != nil }
+        let shape =
+            hasImage
+            ? AnyShape(RoundedRectangle(cornerRadius: imageSide * 0.25 + 6, style: .continuous))
+            : AnyShape(Capsule())
         return HStack(spacing: 4) {
             ForEach(Array(members.enumerated()), id: \.element.index) { offset, member in
                 if offset > 0 {
@@ -108,11 +117,11 @@ struct ExerciseStrip: View {
                 singleExercisePill(member, insideGroup: true)
             }
         }
-        .padding(3)
+        .padding(hasImage ? 6 : 3)
         .background(
-            Capsule()
+            shape
                 .fill(Color.accentColor.opacity(0.12))
-                .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 1))
+                .overlay(shape.stroke(Color.accentColor.opacity(0.35), lineWidth: 1))
                 .opacity(isReordering ? 0 : 1)
         )
         // A pill dragged out of the superset stays above the others.
@@ -124,11 +133,122 @@ struct ExerciseStrip: View {
         let item = member.item
         let isSelected = idx == viewModel.selectedExerciseIndex
         let isDragged = reorderDrag?.exerciseId == item.id
+        let mainImage = store.mainImage(of: item.variantId)
+
+        return Group {
+            if let mainImage {
+                imagePill(mainImage, item: item, index: idx, isSelected: isSelected)
+            } else {
+                textPill(item, index: idx, isSelected: isSelected, insideGroup: insideGroup)
+            }
+        }
+        .contentShape(Rectangle())
+        .scaleEffect(isDragged && !reduceMotion ? 1.06 : 1)
+        .shadow(color: .black.opacity(isDragged ? 0.25 : 0), radius: 6, y: 3)
+        .offset(x: pillOffset(index: idx, isDragged: isDragged))
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .named(Self.stripSpace))
+        } action: {
+            pillFrames[item.id] = $0
+        }
+        .zIndex(isDragged ? 1 : 0)
+        .id(item.id)
+        .onTapGesture {
+            viewModel.selectedExerciseIndex = idx
+        }
+        .gesture(
+            ExerciseReorderGesture(viewport: Self.stripViewportSpace) { phase, fingerX in
+                handleReorder(exerciseId: item.id, phase: phase, fingerX: fingerX)
+            }
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction {
+            viewModel.selectedExerciseIndex = idx
+        }
+        .accessibilityLabel(pillAccessibilityLabel(item: item, hasImage: mainImage != nil))
+        .accessibilityHint(String(appLocalized: "Long-press and drag to reorder"))
+        .accessibilityActions {
+            if let earlier = viewModel.exercises.stepTarget(from: idx, later: false) {
+                Button(String(appLocalized: "Move earlier")) {
+                    viewModel.moveExercise(from: idx, to: earlier)
+                }
+            }
+            if let later = viewModel.exercises.stepTarget(from: idx, later: true) {
+                Button(String(appLocalized: "Move later")) {
+                    viewModel.moveExercise(from: idx, to: later)
+                }
+            }
+            Button(String(appLocalized: "Remove exercise")) {
+                onRemove(idx)
+            }
+        }
+    }
+
+    /// Selected, completed and skipped exercises differ by a frame or a symbol, not by color alone.
+    private func imagePill(
+        _ mainImage: MainImage,
+        item: ActiveExerciseItem,
+        index: Int,
+        isSelected: Bool
+    ) -> some View {
+        let isDone = allWorkingDone(item)
+        let shape = RoundedRectangle(cornerRadius: imageSide * 0.25, style: .continuous)
+        return MainImageView(mainImage: mainImage, maximumSide: imageSide)
+            .frame(width: imageSide, height: imageSide)
+            .opacity(item.isSkipped ? 0.45 : 1)
+            .clipShape(shape)
+            .overlay {
+                if isSelected {
+                    shape.inset(by: -3).stroke(Color.accentColor, lineWidth: 3)
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                Text(viewModel.pillLabel(for: index))
+                    .font(.caption2.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(isSelected ? Color(.systemBackground) : .primary)
+                    .padding(.horizontal, 5)
+                    .frame(minWidth: 20, minHeight: 20)
+                    .background(
+                        isSelected ? Color.accentColor : Color(.secondarySystemGroupedBackground),
+                        in: Capsule()
+                    )
+                    .overlay(Capsule().strokeBorder(Color(.separator), lineWidth: 0.5))
+                    .offset(x: -4, y: 4)
+            }
+            .overlay(alignment: .topTrailing) {
+                if isDone || item.isSkipped {
+                    Image(systemName: isDone ? "checkmark" : "forward.end.fill")
+                        .font(.caption2.weight(.heavy))
+                        .foregroundStyle(isDone ? Color(.systemBackground) : .white)
+                        .frame(minWidth: 20, minHeight: 20)
+                        .background(
+                            isDone
+                                ? AppTheme.completedAccentText(for: colorScheme) : Color(.darkGray),
+                            in: Circle()
+                        )
+                        .offset(x: 4, y: -4)
+                }
+            }
+            // Keeps the frame and the badges apart from the neighbors.
+            .padding(.horizontal, 3)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private var imageSide: CGFloat { min(scaledImageSide, 76) }
+
+    private func textPill(
+        _ item: ActiveExerciseItem,
+        index: Int,
+        isSelected: Bool,
+        insideGroup: Bool
+    ) -> some View {
         let isDone = allWorkingDone(item)
         let exerciseName =
             store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name
             ?? String(appLocalized: "Exercise")
-        let labelText = "\(viewModel.pillLabel(for: idx)). \(exerciseName)"
+        let labelText = "\(viewModel.pillLabel(for: index)). \(exerciseName)"
 
         let fgColor: Color =
             isSelected
@@ -176,51 +296,14 @@ struct ExerciseStrip: View {
                 Capsule().strokeBorder(Color.accentColor.opacity(0.55), lineWidth: 1.5)
             }
         }
-        .contentShape(Capsule())
-        .scaleEffect(isDragged && !reduceMotion ? 1.06 : 1)
-        .shadow(color: .black.opacity(isDragged ? 0.25 : 0), radius: 6, y: 3)
-        .offset(x: pillOffset(index: idx, isDragged: isDragged))
-        .onGeometryChange(for: CGRect.self) {
-            $0.frame(in: .named(Self.stripSpace))
-        } action: {
-            pillFrames[item.id] = $0
-        }
-        .zIndex(isDragged ? 1 : 0)
-        .id(item.id)
-        .onTapGesture {
-            viewModel.selectedExerciseIndex = idx
-        }
-        .gesture(
-            ExerciseReorderGesture(viewport: Self.stripViewportSpace) { phase, fingerX in
-                handleReorder(exerciseId: item.id, phase: phase, fingerX: fingerX)
-            }
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction {
-            viewModel.selectedExerciseIndex = idx
-        }
-        .accessibilityLabel(pillAccessibilityLabel(item: item))
-        .accessibilityHint(String(appLocalized: "Long-press and drag to reorder"))
-        .accessibilityActions {
-            if let earlier = viewModel.exercises.stepTarget(from: idx, later: false) {
-                Button(String(appLocalized: "Move earlier")) {
-                    viewModel.moveExercise(from: idx, to: earlier)
-                }
-            }
-            if let later = viewModel.exercises.stepTarget(from: idx, later: true) {
-                Button(String(appLocalized: "Move later")) {
-                    viewModel.moveExercise(from: idx, to: later)
-                }
-            }
-            Button(String(appLocalized: "Remove exercise")) {
-                onRemove(idx)
-            }
-        }
     }
 
-    private func pillAccessibilityLabel(item: ActiveExerciseItem) -> String {
-        let name = store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name ?? ""
+    private func pillAccessibilityLabel(item: ActiveExerciseItem, hasImage: Bool) -> String {
+        let exerciseName =
+            store.snapshot.exercises.first(where: { $0.id == item.exerciseId })?.name ?? ""
+        // An image shows neither of the names.
+        let variantName = hasImage ? store.variantLabel(id: item.variantId) : nil
+        let name = [exerciseName, variantName].compactMap(\.self).joined(separator: ", ")
         if allWorkingDone(item) {
             return String(appLocalized: "\(name), completed")
         }

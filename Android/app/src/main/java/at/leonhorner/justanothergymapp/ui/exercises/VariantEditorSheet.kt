@@ -190,9 +190,14 @@ fun VariantEditorSheet(
         }
     var attachments by remember {
         mutableStateOf(
-            AttachmentDraft(existingVariant?.let { state.localMediaByVariant[it.id] }.orEmpty())
+            AttachmentDraft(
+                existingVariant?.let { state.localMediaByVariant[it.id] }.orEmpty(),
+                existingVariant?.let { state.mainImageByVariant[it.id] },
+            )
         )
     }
+
+    var showCrop by remember { mutableStateOf(false) }
 
     // A video takes a moment to copy. Saving waits for it.
     var isAddingMedia by remember { mutableStateOf(false) }
@@ -304,7 +309,11 @@ fun VariantEditorSheet(
                             )
                             .storedFrom(unit, original = existingVariant)
                     val saved =
-                        store.saveVariant(variant, localMediaFilenames = attachments.current)
+                        store.saveVariant(
+                            variant,
+                            localMediaFilenames = attachments.current,
+                            mainImage = attachments.mainImage,
+                        )
                     attachments.obsoleteAfterSaving.forEach(store.mediaStorage::delete)
                     onSaved(saved)
                     onDismiss()
@@ -509,6 +518,13 @@ fun VariantEditorSheet(
                             storage = store.mediaStorage,
                             filenames = attachments.current,
                             onDelete = { attachments = attachments.remove(it) },
+                            mainImage = attachments.mainImage?.filename,
+                            onToggleMainImage = { attachments = attachments.toggleMainImage(it) },
+                        )
+                        MainImageRow(
+                            storage = store.mediaStorage,
+                            attachments = attachments,
+                            onAdjust = { showCrop = true },
                         )
                         Spacer(Modifier.height(10.dp))
                     }
@@ -522,6 +538,16 @@ fun VariantEditorSheet(
             }
         }
     }
+    attachments.mainImage
+        ?.takeIf { showCrop }
+        ?.let { mainImage ->
+            MainImageCropSheet(
+                storage = store.mediaStorage,
+                mainImage = mainImage,
+                onSave = { attachments = attachments.cropMainImage(it) },
+                onDismiss = { showCrop = false },
+            )
+        }
     if (showNewEquipmentDialog) {
         NewEquipmentDialog(
             onAdd = { newType ->

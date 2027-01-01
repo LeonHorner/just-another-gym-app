@@ -2,6 +2,7 @@
 
 package at.leonhorner.justanothergymapp.core.export
 
+import at.leonhorner.justanothergymapp.core.model.ImageCrop
 import at.leonhorner.justanothergymapp.core.model.UuidSerializer
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
@@ -50,6 +51,8 @@ data class MediaBackupFile(
     val variantId: UUID,
     /** Lower case and without a dot. */
     val fileExtension: String,
+    /** Set for the main image of the variant, with the part of it that is shown. */
+    val mainImage: ImageCrop? = null,
 ) {
     /**
      * Place of the file in the archive. It follows from the id, so an archive cannot name another
@@ -65,8 +68,15 @@ data class MediaBackupFile(
         private val validExtension = Regex("[a-z0-9]{1,10}")
 
         /** Returns `null` when the extension could not be part of a file name on every device. */
-        fun of(id: UUID, variantId: UUID, fileExtension: String): MediaBackupFile? =
-            MediaBackupFile(id, variantId, fileExtension.lowercase()).takeIf { it.isValid }
+        fun of(
+            id: UUID,
+            variantId: UUID,
+            fileExtension: String,
+            mainImage: ImageCrop? = null,
+        ): MediaBackupFile? =
+            MediaBackupFile(id, variantId, fileExtension.lowercase(), mainImage).takeIf {
+                it.isValid
+            }
 
         /** The id of a file that the app stored, which names its files `<id>.<extension>`. */
         fun idOfStoredFile(name: String): UUID? {

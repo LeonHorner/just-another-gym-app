@@ -211,6 +211,33 @@ struct MediaBackupTests {
         #expect(try content(of: photo, in: backup) == "a photo")
     }
 
+    @Test("the main image and its crop are read back")
+    func mainImage() throws {
+        let crop = ImageCrop(zoom: 2, centerX: 0.25, centerY: 0.75)
+        let photo = try #require(
+            MediaBackupFile(
+                id: Self.photoId,
+                variantId: Self.variantId,
+                fileExtension: "jpg",
+                mainImage: crop
+            )
+        )
+        let other = try #require(
+            MediaBackupFile(id: Self.videoId, variantId: Self.variantId, fileExtension: "jpg")
+        )
+        var output = Data()
+        try MediaBackup.write(
+            document: Data("{}".utf8),
+            files: [other, photo],
+            open: { _ in chunks(of: Data("a photo".utf8)) },
+            to: { output.append($0) }
+        )
+
+        let backup = try MediaBackup(archive: ZipArchiveReader(data: output))
+
+        #expect(backup.files.map(\.mainImage) == [nil, crop])
+    }
+
     @Test("an archive without a listed file, a list or a valid extension is incomplete")
     func reportsIncompleteBackup() throws {
         func manifest(_ fileExtension: String) -> String {

@@ -97,7 +97,7 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 |---|---|
 | Gym | Name, optional weight unit, optional plate sets, active or inactive |
 | Exercise | Name, primary and secondary muscle groups, description (movement, focus, common mistakes) |
-| Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, optional name, weight kind, either a weight step or a list of fixed weights, machine settings (free text), optional own setup and execution text, optional plate calculator, optional photo, video and external link |
+| Variant | Exercise, gym availability (`allGyms` or `selectedGyms`), zero or more gyms, equipment, optional name, weight kind, either a weight step or a list of fixed weights, machine settings (free text), optional own setup and execution text, optional plate calculator, optional photos with a main image, videos and external link |
 
 - A plan refers to exercises; a session uses a variant of each exercise.
 - History and progression belong to the variant, not to the gym.
@@ -252,6 +252,11 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   with a short rationale, machine settings (sliders icon) and the values of the
   last session of this variant on the same training day (see
   [weight suggestions](#weight-suggestions)) in a tabular set list.
+- The strip shows an exercise whose variant has a main image as that image with
+  its number instead of its name, other exercises by name. The selected exercise
+  has a frame, a completed one a check mark, a skipped one a skip symbol, and a
+  superset a link, so that no state depends on color alone. The screen reader
+  names the exercise and the variant.
 - The exercise details of the workout start with what is needed at the machine:
   machine settings and instructions. The trained muscles come next, with the
   names beside the figure, and the history of the variant follows.
@@ -529,6 +534,15 @@ them:
   names its length. A tap opens the file in full size, where swiping leads to the
   next one, photos can be enlarged and videos played. Playing a video does not stop
   music from other apps. Without photos and videos nothing is shown in the workout.
+- One of the photos of a variant can be its main image, chosen and cleared with a
+  star in the editor. Nothing is chosen automatically, and videos cannot be chosen.
+  The shown section is adjusted by zooming (1× to 5×) and moving, with a preview of
+  the small and the large image; the photo itself stays unchanged. Deleting the
+  photo clears the choice. Without a choice everything looks as it did before.
+- The main image is shown large at the top of the exercise details, one page per
+  variant that has one, and small in the strip of the workout, next to the variants
+  of an exercise, in the workout overview and where a variant is chosen in the
+  workout.
 
 ## AI plan suggestions
 

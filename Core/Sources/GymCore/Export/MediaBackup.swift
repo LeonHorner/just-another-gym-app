@@ -14,14 +14,17 @@ public struct MediaBackupFile: Codable, Sendable, Equatable, Identifiable {
     public let variantId: UUID
     /// Lower case and without a dot.
     public let fileExtension: String
+    /// Set for the main image of the variant, with the part of it that is shown.
+    public let mainImage: ImageCrop?
 
     /// Returns nil when the extension could not be part of a file name on every device.
-    public init?(id: UUID, variantId: UUID, fileExtension: String) {
+    public init?(id: UUID, variantId: UUID, fileExtension: String, mainImage: ImageCrop? = nil) {
         let fileExtension = fileExtension.lowercased()
         guard Self.isValid(fileExtension) else { return nil }
         self.id = id
         self.variantId = variantId
         self.fileExtension = fileExtension
+        self.mainImage = mainImage
     }
 
     /// Place of the file in the archive. It follows from the id, so an archive cannot name another place.

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
@@ -19,9 +20,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -29,6 +32,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -50,8 +54,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -61,6 +67,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -75,9 +83,14 @@ import androidx.compose.ui.zIndex
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.SetType
 import at.leonhorner.justanothergymapp.core.model.stepTarget
+import at.leonhorner.justanothergymapp.data.LocalMediaStorage
+import at.leonhorner.justanothergymapp.data.MainImage
 import at.leonhorner.justanothergymapp.training.ActiveWorkoutController
 import at.leonhorner.justanothergymapp.training.ExerciseReorderLayout
 import at.leonhorner.justanothergymapp.training.PillBounds
+import at.leonhorner.justanothergymapp.ui.components.BarFontScale
+import at.leonhorner.justanothergymapp.ui.exercises.MainImageView
+import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -86,6 +99,8 @@ import kotlinx.coroutines.launch
 private val PILL_SPACING = 8.dp
 private val PILL_MAX_WIDTH = 190.dp
 private val PILL_MAX_WIDTH_LARGE_FONT = 280.dp
+private val IMAGE_SIDE = 52.dp
+private val IMAGE_SIDE_MAXIMUM = 76.dp
 private val AUTO_SCROLL_EDGE = 48.dp
 private val AUTO_SCROLL_STEP = 6.dp
 private const val SHIFT_MILLIS = 180
@@ -103,15 +118,18 @@ private data class PillDrag(
 )
 
 /**
- * Exercises of the running workout by name. Tap selects, long press and drag reorders with a live
- * preview, long press without dragging opens the same actions as a menu. TalkBack offers them as
- * custom actions.
+ * Exercises of the running workout by name or main image. Tap selects, long press and drag reorders
+ * with a live preview, long press without dragging opens the same actions as a menu. TalkBack
+ * offers them as custom actions.
  */
 @Composable
 fun ExercisePillStrip(
     controller: ActiveWorkoutController,
     exerciseNames: Map<UUID, String>,
     variantLabel: (UUID?) -> String?,
+    mediaStorage: LocalMediaStorage,
+    /** Variants in here are shown by their image instead of their name. */
+    mainImages: Map<UUID, MainImage>,
     completedBackground: Color,
     completedForeground: Color,
     onSelect: (Int) -> Unit,
@@ -234,12 +252,24 @@ fun ExercisePillStrip(
                     item.supersetGroup != null &&
                         exercises.getOrNull(index - 1)?.supersetGroup == item.supersetGroup
 
+                val mainImage = mainImages[item.variantId]
+                val name =
+                    "${controller.pillLabel(index)}. ${exerciseNames[item.exerciseId] ?: "—"}"
                 val skippedText = stringResource(R.string.workout_skipped)
                 val earlier = exercises.stepTarget(index, later = false)
                 val later = exercises.stepTarget(index, later = true)
                 val moveEarlier = stringResource(R.string.workout_move_earlier)
                 val moveLater = stringResource(R.string.workout_move_later)
                 val superset = stringResource(R.string.workout_superset_title)
+                // An image shows neither of the names.
+                val imageDescription = mainImage?.let {
+                    listOfNotNull(
+                            superset.takeIf { isLinkedToPrevious },
+                            name,
+                            variantLabel(item.variantId),
+                        )
+                        .joinToString(", ")
+                }
                 val remove = stringResource(R.string.workout_remove_exercise)
 
                 Box(
@@ -263,9 +293,12 @@ fun ExercisePillStrip(
                 ) {
                     Row(
                         modifier =
-                            Modifier.clip(CircleShape)
+                            // The frame and the badges of an image reach into its corners.
+                            Modifier.clip(if (mainImage == null) CircleShape else RectangleShape)
                                 .clickable { onSelect(index) }
                                 .semantics {
+                                    if (imageDescription != null)
+                                        contentDescription = imageDescription
                                     selected = isSelected
                                     stateDescription =
                                         if (item.isSkipped) skippedText
@@ -322,52 +355,30 @@ fun ExercisePillStrip(
                                     scaleX = scale
                                     scaleY = scale
                                 }
-                                .background(background, CircleShape)
-                                .widthIn(max = pillMaxWidth)
-                                .heightIn(min = 48.dp)
-                                .padding(horizontal = 18.dp, vertical = 7.dp),
+                                .heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
-                        if (isLinkedToPrevious) {
-                            Icon(
-                                Icons.Filled.Link,
-                                contentDescription = superset,
-                                tint = foreground,
-                                modifier = Modifier.size(16.dp),
+                        if (mainImage != null) {
+                            ImagePillContent(
+                                storage = mediaStorage,
+                                mainImage = mainImage,
+                                label = controller.pillLabel(index),
+                                isSelected = isSelected,
+                                isDone = isDone,
+                                isSkipped = item.isSkipped,
+                                isLinkedToPrevious = isLinkedToPrevious,
                             )
-                        }
-                        if (isDone) {
-                            Icon(
-                                Icons.Filled.Check,
-                                contentDescription = null,
-                                tint = foreground,
-                                modifier = Modifier.size(16.dp),
+                        } else {
+                            TextPillContent(
+                                label = name,
+                                variantLabel = variantLabel(item.variantId),
+                                background = background,
+                                foreground = foreground,
+                                isDone = isDone,
+                                isSkipped = item.isSkipped,
+                                isLinkedToPrevious = isLinkedToPrevious,
+                                modifier = Modifier.widthIn(max = pillMaxWidth),
                             )
-                        }
-                        Column {
-                            Text(
-                                text =
-                                    "${controller.pillLabel(index)}. ${exerciseNames[item.exerciseId] ?: "—"}",
-                                style =
-                                    MaterialTheme.typography.labelLarge.copy(
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                color = foreground,
-                                textDecoration =
-                                    if (item.isSkipped) TextDecoration.LineThrough else null,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            variantLabel(item.variantId)?.let { label ->
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = foreground,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
                         }
                     }
 
@@ -422,6 +433,150 @@ fun ExercisePillStrip(
         }
         IconButton(onClick = onAddExercise) {
             Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.plans_add_exercise))
+        }
+    }
+}
+
+@Composable
+private fun TextPillContent(
+    label: String,
+    variantLabel: String?,
+    background: Color,
+    foreground: Color,
+    isDone: Boolean,
+    isSkipped: Boolean,
+    isLinkedToPrevious: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier =
+            Modifier.background(background, CircleShape)
+                .then(modifier)
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 18.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        if (isLinkedToPrevious) {
+            Icon(
+                Icons.Filled.Link,
+                contentDescription = stringResource(R.string.workout_superset_title),
+                tint = foreground,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        if (isDone) {
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = null,
+                tint = foreground,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = foreground,
+                textDecoration = if (isSkipped) TextDecoration.LineThrough else null,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (variantLabel != null) {
+                Text(
+                    text = variantLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = foreground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Selected, completed and skipped exercises differ by a frame or a symbol, not by color alone. The
+ * pill around it describes it for TalkBack.
+ */
+@Composable
+private fun ImagePillContent(
+    storage: LocalMediaStorage,
+    mainImage: MainImage,
+    label: String,
+    isSelected: Boolean,
+    isDone: Boolean,
+    isSkipped: Boolean,
+    isLinkedToPrevious: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.clearAndSetSemantics {},
+    ) {
+        if (isLinkedToPrevious) {
+            Icon(
+                Icons.Filled.Link,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.padding(end = 4.dp).size(18.dp),
+            )
+        }
+        val side =
+            (IMAGE_SIDE * LocalDensity.current.fontScale).coerceIn(IMAGE_SIDE, IMAGE_SIDE_MAXIMUM)
+        val frame = RoundedCornerShape(percent = 28)
+        Box {
+            MainImageView(
+                storage,
+                mainImage,
+                maximumSide = side,
+                modifier =
+                    Modifier.border(
+                            3.dp,
+                            if (isSelected) colors.primary else Color.Transparent,
+                            frame,
+                        )
+                        .padding(5.dp)
+                        .size(side)
+                        .alpha(if (isSkipped) 0.45f else 1f)
+                        .clip(RoundedCornerShape(percent = 25)),
+            )
+            // The image leaves no room for larger badges.
+            BarFontScale {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier.align(Alignment.BottomStart)
+                            .background(
+                                if (isSelected) colors.primary else colors.surface,
+                                CircleShape,
+                            )
+                            .sizeIn(minWidth = 20.dp, minHeight = 20.dp)
+                            .padding(horizontal = 5.dp),
+                ) {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isSelected) colors.onPrimary else colors.onSurface,
+                    )
+                }
+            }
+            if (isDone || isSkipped) {
+                Icon(
+                    if (isDone) Icons.Filled.Check else Icons.Filled.SkipNext,
+                    contentDescription = null,
+                    tint = if (isDone) Color.White else colors.surface,
+                    modifier =
+                        Modifier.align(Alignment.TopEnd)
+                            .size(20.dp)
+                            .background(
+                                if (isDone) GymThemeTokens.SolidGreen else colors.onSurfaceVariant,
+                                CircleShape,
+                            )
+                            .padding(3.dp),
+                )
+            }
         }
     }
 }

@@ -263,6 +263,20 @@
     <string name="media_pause">Pause</string>
     <string name="media_video_position">Position in the video</string>
     <string name="media_not_readable">This file cannot be shown.</string>
+    <string name="main_image_of">Main image of %1$s</string>
+    <string name="main_image_choose">Main image: %1$s</string>
+    <string name="main_image_hint">Tap the star on a photo to make it the main image. It shows you the variant in the exercise and in the workout.</string>
+    <string name="main_image_adjust">Adjust image section</string>
+    <string name="main_image_adjust_hint">Zoom and position of the main image</string>
+    <string name="main_image_section">Image section</string>
+    <string name="main_image_zoom">Zoom</string>
+    <string name="main_image_gesture_hint">Pinch to zoom, drag to move.</string>
+    <string name="main_image_preview">Preview</string>
+    <string name="main_image_reset">Reset</string>
+    <string name="main_image_show_left">Show more of the left</string>
+    <string name="main_image_show_right">Show more of the right</string>
+    <string name="main_image_show_top">Show more of the top</string>
+    <string name="main_image_show_bottom">Show more of the bottom</string>
 
     <string name="settings_appearance">Appearance</string>
     <string name="settings_backup_error">Backup error</string>

@@ -9549,6 +9549,156 @@
           }
         }
       }
+    },
+    "Main image of %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauptbild von %@"
+          }
+        }
+      }
+    },
+    "Main image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauptbild"
+          }
+        }
+      }
+    },
+    "The photo cannot be shown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Foto kann nicht angezeigt werden"
+          }
+        }
+      }
+    },
+    "Image section": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausschnitt"
+          }
+        }
+      }
+    },
+    "Pinch to zoom, drag to move.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit zwei Fingern zoomen, mit einem verschieben."
+          }
+        }
+      }
+    },
+    "Reset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen"
+          }
+        }
+      }
+    },
+    "Show more of the left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr von links zeigen"
+          }
+        }
+      }
+    },
+    "Show more of the right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr von rechts zeigen"
+          }
+        }
+      }
+    },
+    "Show more of the top": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr von oben zeigen"
+          }
+        }
+      }
+    },
+    "Show more of the bottom": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr von unten zeigen"
+          }
+        }
+      }
+    },
+    "Zoom": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom"
+          }
+        }
+      }
+    },
+    "Preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau"
+          }
+        }
+      }
+    },
+    "Tap the star on a photo to make it the main image. It shows you the variant in the exercise and in the workout.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf den Stern eines Fotos, um es zum Hauptbild zu machen. Es zeigt dir die Variante in der Übung und im Training."
+          }
+        }
+      }
+    },
+    "Adjust image section": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausschnitt anpassen"
+          }
+        }
+      }
+    },
+    "Zoom and position of the main image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom und Position des Hauptbilds"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

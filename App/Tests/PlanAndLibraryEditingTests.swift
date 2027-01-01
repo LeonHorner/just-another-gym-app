@@ -245,4 +245,36 @@ struct PlanAndLibraryEditingTests {
         #expect(draft.obsoleteAfterSaving == ["old.jpg", "mistake.jpg"])
         #expect(draft.obsoleteAfterDiscarding == ["new.jpg", "mistake.jpg"])
     }
+
+    @Test("A photo becomes the main image, another one replaces it, and a second tap clears it")
+    func choosesMainImage() {
+        var draft = AttachmentDraft(saved: ["a.jpg", "b.jpg"])
+
+        draft.toggleMainImage("a.jpg")
+        draft.cropMainImage(ImageCrop(zoom: 2))
+        #expect(draft.mainImage == MainImage(filename: "a.jpg", crop: ImageCrop(zoom: 2)))
+        #expect(draft.hasChanges)
+
+        draft.toggleMainImage("b.jpg")
+        #expect(draft.mainImage == MainImage(filename: "b.jpg"))
+
+        draft.toggleMainImage("b.jpg")
+        #expect(draft.mainImage == nil)
+        #expect(!draft.hasChanges)
+    }
+
+    @Test(
+        "Removing the main image clears the choice, removing another photo keeps it",
+        arguments: [("a.jpg", nil), ("b.jpg", "a.jpg")]
+    )
+    func removesMainImage(removed: String, remaining: String?) {
+        var draft = AttachmentDraft(
+            saved: ["a.jpg", "b.jpg"],
+            mainImage: MainImage(filename: "a.jpg")
+        )
+
+        draft.remove(removed)
+
+        #expect(draft.mainImage?.filename == remaining)
+    }
 }

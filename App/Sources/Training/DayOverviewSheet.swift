@@ -29,6 +29,11 @@ struct DayOverviewSheet: View {
                                 .foregroundStyle(.tint)
                                 .frame(minWidth: 28, alignment: .leading)
 
+                            if let mainImage = store.mainImage(of: item.variantId) {
+                                MainImageThumbnail(mainImage: mainImage)
+                                    .opacity(item.isSkipped ? 0.5 : 1)
+                            }
+
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(ex?.name ?? String(appLocalized: "Exercise"))
                                     .font(.body.weight(.medium))

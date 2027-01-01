@@ -32,6 +32,8 @@ enum MediaBackupProblem {
 struct StoredMediaFile: Equatable, Sendable {
     let variantId: UUID
     let url: URL
+    /// Set for the main image of the variant.
+    var mainImage: ImageCrop?
 }
 
 /// Creates and reads backups with photos and videos. Files are handled part by part, because videos can be larger
@@ -88,7 +90,8 @@ enum MediaBackupArchive {
                 if let file = MediaBackupFile(
                     id: id,
                     variantId: item.variantId,
-                    fileExtension: source.pathExtension
+                    fileExtension: source.pathExtension,
+                    mainImage: item.mainImage
                 ) {
                     sources[id] = source
                     files.append(file)
