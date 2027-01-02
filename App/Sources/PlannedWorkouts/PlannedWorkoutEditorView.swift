@@ -100,9 +100,9 @@ struct PlannedWorkoutEditorView: View {
                 }
             }
             .dismissibleKeyboard()
+            // Short, because the title stands between two buttons.
             .navigationTitle(
-                isStored
-                    ? String(appLocalized: "Edit workout") : String(appLocalized: "Plan workout")
+                isStored ? String(appLocalized: "Edit") : String(appLocalized: "Plan ahead")
             )
             .navigationBarTitleDisplayMode(.inline)
             .confirmsDiscardingChanges(draft.hasChanges(from: original)) { dismiss() }

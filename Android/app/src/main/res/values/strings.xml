@@ -781,4 +781,27 @@
     <string name="workout_rest_value">Rest %1$s</string>
     <string name="workout_rest_hint">Applies from the next rest and only to this workout. Plan and exercise stay as they are.</string>
     <string name="plans_change_rest_default">Default</string>
+    <string name="plans_section_plan">Training plan</string>
+    <string name="plans_section_single">Single workouts</string>
+    <string name="planned_title">Planned</string>
+    <string name="planned_workouts">Planned workouts</string>
+    <string name="planned_new">Plan workout</string>
+    <string name="planned_edit">Edit workout</string>
+    <string name="planned_delete">Delete workout</string>
+    <string name="planned_duplicate">Duplicate</string>
+    <string name="planned_again">Plan again</string>
+    <string name="planned_start_now">Start now</string>
+    <string name="planned_cycle_hint">Your training cycle stays unchanged.</string>
+    <string name="planned_empty_title">Nothing planned yet</string>
+    <string name="planned_empty_subtitle">Plan a single workout, with or without a date. It does not change your training plan.</string>
+    <string name="planned_dated">With a date</string>
+    <string name="planned_undated">Without a date</string>
+    <string name="planned_completed">Completed</string>
+    <string name="planned_completed_on">Completed on %1$s</string>
+    <string name="planned_no_exercises">No exercises yet.</string>
+    <string name="planned_name">Name</string>
+    <string name="planned_day">Day</string>
+    <string name="planned_gym">Gym</string>
+    <string name="planned_gym_at_start">Choose at the start</string>
+    <string name="calendar_planned_count">%1$d planned</string>
 </resources>

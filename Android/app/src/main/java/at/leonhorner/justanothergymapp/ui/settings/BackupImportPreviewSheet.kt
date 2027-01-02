@@ -62,6 +62,11 @@ fun BackupImportPreviewSheet(
                     preview.addedBodyWeights.size,
                     preview.skippedBodyWeightCount,
                 )
+                PreviewRow(
+                    stringResource(R.string.planned_workouts),
+                    preview.addedPlannedWorkouts.size,
+                    preview.skippedPlannedWorkoutCount,
+                )
 
                 media?.let {
                     PreviewRow(

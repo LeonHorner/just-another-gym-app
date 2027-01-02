@@ -2,6 +2,7 @@ package at.leonhorner.justanothergymapp.training
 
 import android.content.Context
 import android.os.Build
+import at.leonhorner.justanothergymapp.core.model.PlannedWorkout
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.GymStoreState
@@ -20,6 +21,8 @@ sealed class PendingWorkoutStart {
         PendingWorkoutStart()
 
     data class Free(val gymId: UUID?, val title: String) : PendingWorkoutStart()
+
+    data class Planned(val workout: PlannedWorkout, val gymId: UUID?) : PendingWorkoutStart()
 }
 
 /**
@@ -219,6 +222,12 @@ class ActiveWorkoutSessionManager(
                     )
                 is PendingWorkoutStart.Free ->
                     ActiveWorkoutController.startFreeWorkout(request.title, request.gymId, store)
+                is PendingWorkoutStart.Planned ->
+                    ActiveWorkoutController.startPlannedWorkout(
+                        request.workout,
+                        request.gymId,
+                        store,
+                    )
             }
         attach(controller)
         _activeController.value = controller

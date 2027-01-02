@@ -42,7 +42,8 @@ step or available weights, settings, media, optional main image) · Plan → Pla
 → PlanExercise (sets, rep range, rest, superset group) · Session (optional plan
 version and day, optional gym, start, duration) → SessionExercise (variant,
 optional session superset group) → Set (type, weight, reps or distance and
-time, RIR, note).
+time, RIR, note) · PlannedWorkout (name, optional day, gym and note, PlanExercises,
+optional completion).
 
 The SwiftData schema is versioned with `VersionedSchema` and a
 `SchemaMigrationPlan` from the first release on.
@@ -505,3 +506,13 @@ Dated entries; newest last. Each states the decision and its rationale.
   app outside of the SwiftData schema and the export: they only arrange a page, are quickly set again, and
   need no migration or format change. Hiding and reordering the sections is left out until there
   is a need for it.
+- **2027-01-02 — A planned single workout is an object of its own.** A plan with one day or a
+  session without sets would have needed exceptions wherever plans are listed, cycles are counted
+  or history is read. `PlannedWorkout` in both cores reuses `PlanExercise`, and its session has
+  neither a plan version nor a day, so cycles, suggestions and statistics treat it like a free
+  workout without a special case. The date is a calendar day without a time zone, so that it does
+  not move while traveling. The session stores the name instead of a reference, because the planned workout can be
+  renamed or deleted. `SchemaV13` adds the model and the optional name of a session in a lightweight
+  stage. The export gains both as optional fields and keeps its format version: older files stay
+  valid, and older app versions ignore them. There are no reminders, because the date is a plan and not an
+  appointment.

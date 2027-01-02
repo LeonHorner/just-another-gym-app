@@ -202,6 +202,8 @@ data class ActiveWorkoutDraft(
     val restTimerState: RestTimerState = RestTimerState.Idle,
     /** Missing in drafts of older app versions. */
     val continuedExerciseId: UUID? = null,
+    /** The planned single workout; null for other workouts and in drafts of older versions. */
+    val plannedWorkoutId: UUID? = null,
 ) {
     companion object {
         const val CURRENT_VERSION = 1

@@ -91,6 +91,37 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   can be made up for later. Editing the workout or a change of the day ends the
   offer.
 
+## Planned single workouts
+
+- A single workout can be **planned in advance** without belonging to a plan, for
+  example for a hotel gym or a makeup workout. It works with and without an active plan.
+- It has a name, an optional date without a time, an optional gym, an optional note
+  and the same exercise entries as a plan day: sets, warm-up sets, repetition range,
+  rest, note and supersets. Only the name is required.
+- The plans tab has two parts, "Training plan" and "Single workouts" (German:
+  *Trainingsplan* and *Einzelne*). The second one lists the workouts with a date,
+  without a date and the completed ones. There they are created, and their pages
+  offer to edit, duplicate and delete them.
+- While something is planned, the home screen has a "Planned" section (German:
+  *Geplant*) below the card of the plan with up to three workouts: today's and
+  upcoming ones first, then those without a date, then passed ones. A plus next to
+  the title plans another one. Without an open planned workout the section is missing.
+- The training calendar marks the date of an open planned workout with a hollow
+  square, so that it differs from a logged workout by its shape and not only by its
+  color. The selected day lists it, and a workout can be planned for today and later
+  days there.
+- A planned workout can be started from the home screen, the calendar, the plans tab
+  and its page, on any day. It starts in its own gym, otherwise in the one used last.
+  The workout is guided like any other and feeds history, weight suggestions and
+  statistics, but it never changes the cycle of a plan, just like a free workout.
+- Finishing the workout marks the planned one as completed. Its session keeps the
+  name, also after the planned workout was renamed or deleted. Discarding the workout
+  leaves it open.
+- A date that has passed has no consequence and no warning. The workout can still be
+  started, rescheduled or deleted.
+- Duplicating or planning a completed workout again opens the editor with a copy
+  without a date. Deleting asks first and never removes logged workouts.
+
 ## Gyms and exercise variants
 
 | Object | Content |
@@ -214,7 +245,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   - The training calendar marks days with a weight and lists them below the
     workouts of the selected day, where weights are added, changed and deleted.
     The calendar opens with today selected.
-    A legend above the calendar explains the dots for workouts and weights.
+    A legend above the calendar explains the marks for workouts, planned workouts
+    and weights.
   - A switch in the settings, on by default, hides all of this and turns off the
     parts of the health store that need the body weight. If weights exist, the
     app asks whether to keep them, delete them, or also delete the ones it wrote

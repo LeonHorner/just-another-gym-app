@@ -53,15 +53,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
             build-for-testing
-      - name: Test
-        run: |
-          xcodebuild \
-            -project App/JustAnotherGymApp.xcodeproj \
-            -scheme JustAnotherGymApp \
-            -destination "id=$SIM_UDID" \
-            -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
-            test-without-building 2>&1 | grep -E "error:|✘|failed|Test run|recorded an issue|TEST" | head -80
       - name: Shoot
         if: always()
         run: bash tmp-render/shoot.sh

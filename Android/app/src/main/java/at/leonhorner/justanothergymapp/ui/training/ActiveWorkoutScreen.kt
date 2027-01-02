@@ -252,7 +252,7 @@ fun ActiveWorkoutScreen(
                 // Free workout with no exercises yet
                 GymEmptyStateCard(
                     icon = Icons.Filled.FitnessCenter,
-                    title = stringResource(R.string.session_free_title),
+                    title = workout.title,
                     subtitle = stringResource(R.string.workout_free_empty),
                     actionLabel = stringResource(R.string.plans_add_exercise),
                     onAction = { dialogs.showAddExerciseSheet = true },

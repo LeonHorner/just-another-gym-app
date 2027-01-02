@@ -25,6 +25,7 @@ struct PlannedWorkoutRow: View {
                         Text(workout.name)
                             .font(.body.weight(.semibold))
                             .foregroundStyle(Color.primary)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(
                             AppFormatting.formatPlannedWorkout(
                                 workout,

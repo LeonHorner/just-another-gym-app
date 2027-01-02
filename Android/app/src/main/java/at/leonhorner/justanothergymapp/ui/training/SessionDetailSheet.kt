@@ -63,10 +63,13 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** Plan day name, or a neutral title for free workouts and deleted plans. */
+/**
+ * Name of the planned workout or plan day, or a neutral title for free workouts and deleted plans.
+ */
 @Composable
 fun workoutTitle(session: WorkoutSession, snapshot: GymDataSnapshot): String =
     when {
+        session.name != null -> session.name.orEmpty()
         session.isFreeWorkout -> stringResource(R.string.session_free_title)
         else -> snapshot.trainingDayName(session) ?: stringResource(R.string.session_generic_title)
     }

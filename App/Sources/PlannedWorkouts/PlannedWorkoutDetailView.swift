@@ -135,9 +135,14 @@ struct PlannedWorkoutDetailView: View {
             Button {
                 start(workout)
             } label: {
-                Label(String(appLocalized: "Start now"), systemImage: "play.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 50)
+                // A list would tint the icon of a label like the button behind it.
+                HStack(spacing: 8) {
+                    Image(systemName: "play.fill")
+                        .accessibilityHidden(true)
+                    Text(String(appLocalized: "Start now"))
+                }
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 50)
             }
             .buttonStyle(.borderedProminent)
         }

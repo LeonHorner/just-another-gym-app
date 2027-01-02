@@ -9904,6 +9904,16 @@
         }
       }
     },
+    "Plan ahead": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planen"
+          }
+        }
+      }
+    },
     "Plan workout": {
       "localizations": {
         "de": {

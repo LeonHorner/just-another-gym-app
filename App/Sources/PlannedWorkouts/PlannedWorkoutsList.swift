@@ -27,6 +27,7 @@ struct PlannedWorkoutsList: View {
                     }
                     .buttonStyle(.borderedProminent)
                 }
+                .background(Color(.systemGroupedBackground))
             } else {
                 List {
                     openSection(String(appLocalized: "With a date"), workouts: workouts.dated)
