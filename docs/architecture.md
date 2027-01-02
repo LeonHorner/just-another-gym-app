@@ -474,8 +474,8 @@ Dated entries; newest last. Each states the decision and its rationale.
   export, because it belongs to the device.
 - **2026-12-29 — Plan versions are compared when they are shown.** Versions are
   immutable, so their differences need no stored data and no migration, and versions
-  from backups have them as well. Days are matched by their id and, because an
-  applied AI proposal has new ids, then by their name. A removed and an added
+  from backups have them as well. Days are matched by their id and, because
+  applied AI proposals had new ids until 2027-01-02, then by their name. A removed and an added
   exercise count as a replacement only when there is exactly one of each at the same
   place; otherwise the pairing would be a guess. The AI preview keeps its own
   comparison, because a proposal names exercises that may not exist yet.
@@ -516,3 +516,9 @@ Dated entries; newest last. Each states the decision and its rationale.
   stage. The export gains both as optional fields and keeps its format version: older files stay
   valid, and older app versions ignore them. There are no reminders, because the date is a plan and not an
   appointment.
+- **2027-01-02 — An applied AI proposal keeps the ids of its days.** The cycle and the last
+  performance of a day refer to its id, so new ids reset both although nothing was
+  deleted. A proposal knows only names, so a day takes over the id of the day that the
+  preview compares it with: the same name, and equal names in their order. A renamed day counts as
+  a new one, because guessing could assign the history of another day. Versions that were applied
+  before keep their ids: changing them would rewrite plan versions, which are immutable.

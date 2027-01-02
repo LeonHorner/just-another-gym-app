@@ -100,8 +100,8 @@ fun PlanVersion.changesSince(old: PlanVersion): List<PlanDayDiff> {
 }
 
 /**
- * Old index for each new index. Days keep their id when a plan is edited, but an applied AI
- * proposal has new ids, so the remaining days are matched by their name in order.
+ * Old index for each new index. Days keep their id when a plan is changed. Applied AI proposals
+ * used to have new ids, so the remaining days are matched by their name in order.
  */
 private fun matchDays(old: List<TrainingDay>, new: List<TrainingDay>): Map<Int, Int> {
     val pairs = mutableMapOf<Int, Int>()

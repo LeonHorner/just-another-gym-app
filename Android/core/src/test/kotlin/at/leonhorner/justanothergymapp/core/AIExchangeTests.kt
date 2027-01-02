@@ -2,12 +2,16 @@ package at.leonhorner.justanothergymapp.core
 
 import at.leonhorner.justanothergymapp.core.export.AIExporter
 import at.leonhorner.justanothergymapp.core.export.AIPlanChangeKind
+import at.leonhorner.justanothergymapp.core.export.AIPlanProposal
+import at.leonhorner.justanothergymapp.core.export.AIPlanProposalDay
 import at.leonhorner.justanothergymapp.core.export.AIPlanProposalException
+import at.leonhorner.justanothergymapp.core.export.AIPlanProposalExercise
 import at.leonhorner.justanothergymapp.core.export.AIPlanProposalValidator
 import at.leonhorner.justanothergymapp.core.model.Exercise
 import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.Plan
+import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.RepRange
@@ -152,6 +156,81 @@ class AIExchangeTests {
         val applied = AIPlanProposalValidator.apply(proposal, current, listOf(bench), now)
         assertEquals("Add lateral raises", applied.planVersion.reason)
         assertEquals(listOf("Lateral Raise"), applied.newExercises.map { it.name })
+    }
+
+    /** A proposal with the same exercise on every day. The names may repeat. */
+    private fun proposal(days: List<String>) =
+        AIPlanProposal(
+            summary = "New order",
+            days =
+                days.map { name ->
+                    AIPlanProposalDay(
+                        name,
+                        listOf(AIPlanProposalExercise("Squat", 3, 6, 10, reason = "Strength")),
+                    )
+                },
+        )
+
+    @Test
+    fun `an applied proposal keeps the identity of days with the same name, in their order`() {
+        val now = Instant.parse("2026-12-20T12:00:00Z")
+        val current =
+            PlanVersion(
+                createdAt = now,
+                days =
+                    listOf("Push", "Pull", "Full Body", "Full Body").map { TrainingDay(name = it) },
+            )
+        val expectedOrigins =
+            mapOf(
+                // As in the diff, case and outer spaces do not matter.
+                listOf("Pull", " push ") to listOf(1, 0),
+                listOf("Push", "Legs") to listOf(0, -1),
+                listOf("Full Body", "Full Body", "Full Body") to listOf(2, 3, -1),
+            )
+
+        for ((proposed, expected) in expectedOrigins) {
+            val days =
+                AIPlanProposalValidator.apply(proposal(proposed), current, emptyList(), now)
+                    .planVersion
+                    .days
+
+            assertEquals(
+                expected,
+                days.map { day -> current.days.indexOfFirst { it.id == day.id } },
+                "origins of $proposed",
+            )
+            assertEquals(proposed.size, days.map { it.id }.toSet().size)
+        }
+    }
+
+    @Test
+    fun `accepting a proposal keeps the cycle and its trained days`() {
+        val now = Instant.parse("2026-12-20T12:00:00Z")
+        val days = listOf("Push", "Pull").map { TrainingDay(name = it) }
+        val version = PlanVersion(createdAt = now, days = days)
+        val sessions =
+            listOf(0, 1, 0).mapIndexed { offset, dayIndex ->
+                WorkoutSession(
+                    planVersionId = version.id,
+                    trainingDayId = days[dayIndex].id,
+                    startedAt = now.plusSeconds((offset + 1) * 86_400L),
+                )
+            }
+        val applied =
+            AIPlanProposalValidator.apply(
+                    proposal(listOf("Push", "Pull", "Legs")),
+                    version,
+                    emptyList(),
+                    now.plusSeconds(4 * 86_400L),
+                )
+                .planVersion
+
+        val status =
+            PlanCycle.status(Plan(name = "Split", versions = listOf(version, applied)), sessions)!!
+
+        assertEquals(2, status.number)
+        assertEquals(setOf(days[0].id), status.trainedDayIds)
+        assertEquals("Pull", status.nextDay.name)
     }
 
     @Test

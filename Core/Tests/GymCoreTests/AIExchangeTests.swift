@@ -208,6 +208,81 @@ struct AIExchangeTests {
         #expect(applied.planVersion.days[0].exercises[1].supersetGroup == 1)
     }
 
+    /// A proposal with the same exercise on every day. The names may repeat.
+    private func proposal(days: [String]) -> AIPlanProposal {
+        AIPlanProposal(
+            summary: "New order",
+            days: days.map { name in
+                AIPlanProposalDay(
+                    name: name,
+                    exercises: [
+                        AIPlanProposalExercise(
+                            exerciseName: "Squat",
+                            sets: 3,
+                            repMin: 6,
+                            repMax: 10,
+                            reason: "Strength"
+                        )
+                    ]
+                )
+            }
+        )
+    }
+
+    @Test(
+        "an applied proposal keeps the identity of days with the same name, in their order",
+        arguments: [
+            // As in the diff, case and outer spaces do not matter.
+            (["Pull", " push "], [1, 0]),
+            (["Push", "Legs"], [0, nil]),
+            (["Full Body", "Full Body", "Full Body"], [2, 3, nil]),
+        ] as [([String], [Int?])]
+    )
+    func appliedProposalKeepsDays(proposed: [String], expected: [Int?]) {
+        let current = PlanVersion(
+            createdAt: fixedNow,
+            days: ["Push", "Pull", "Full Body", "Full Body"].map { TrainingDay(name: $0) }
+        )
+
+        let applied = AIPlanProposalValidator.apply(
+            proposal: proposal(days: proposed),
+            to: current,
+            existingExercises: [],
+            createdAt: fixedNow
+        ).planVersion
+
+        let origins = applied.days.map { day in current.days.firstIndex { $0.id == day.id } }
+        #expect(origins == expected)
+        #expect(Set(applied.days.map(\.id)).count == proposed.count)
+    }
+
+    @Test("accepting a proposal keeps the cycle and its trained days")
+    func appliedProposalKeepsCycle() throws {
+        let days = ["Push", "Pull"].map { TrainingDay(name: $0) }
+        var plan = Plan(name: "Split", versions: [PlanVersion(createdAt: fixedNow, days: days)])
+        let sessions = [0, 1, 0].enumerated().map { offset, dayIndex in
+            WorkoutSession(
+                planVersionId: plan.versions[0].id,
+                trainingDayId: days[dayIndex].id,
+                startedAt: fixedNow.addingTimeInterval(Double(offset + 1) * 86_400)
+            )
+        }
+
+        plan.versions.append(
+            AIPlanProposalValidator.apply(
+                proposal: proposal(days: ["Push", "Pull", "Legs"]),
+                to: plan.latestVersion,
+                existingExercises: [],
+                createdAt: fixedNow.addingTimeInterval(4 * 86_400)
+            ).planVersion
+        )
+
+        let status = try #require(PlanCycle.status(of: plan, sessions: sessions))
+        #expect(status.number == 2)
+        #expect(status.trainedDayIds == [days[0].id])
+        #expect(status.nextDay.name == "Pull")
+    }
+
     @Test("validator rejects malformed, unsupported version, empty reason and invalid rep range")
     func rejectsInvalidProposals() {
         #expect(throws: AIPlanProposalError.self) {
