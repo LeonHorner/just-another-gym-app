@@ -33,6 +33,7 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -136,6 +137,37 @@ class GymStoreTests {
 
         restored.deleteVariant(variant.id)
         assertTrue(restored.state.value.snapshot.gyms.single().plateSetAssignments.isEmpty())
+    }
+
+    /** The additional data cannot be replaced while a directory has its name. */
+    private fun storeThatCannotSaveItsAdditionalData(dir: File): GymStore {
+        val store = makeStore(dir).apply { addGym("North") }
+        File(dir, "gym-meta-v1.json").delete()
+        File(dir, "gym-meta-v1.json/blocker").mkdirs()
+        return store
+    }
+
+    @Test
+    fun aChangeThatIsReportedAsFailedIsNotStored(@TempDir tempDir: File) {
+        val store = storeThatCannotSaveItsAdditionalData(tempDir)
+
+        store.addGym("South")
+
+        assertNotNull(store.state.value.lastError)
+        assertEquals(listOf("North"), store.state.value.snapshot.gyms.map { it.name })
+        assertEquals(listOf("North"), makeStore(tempDir).state.value.snapshot.gyms.map { it.name })
+    }
+
+    @Test
+    fun aFailedChangeLeavesNoTemporaryFiles(@TempDir tempDir: File) {
+        val store = storeThatCannotSaveItsAdditionalData(tempDir)
+
+        store.addGym("South")
+
+        assertEquals(
+            setOf("gym-data-v1.json", "gym-meta-v1.json"),
+            tempDir.list()!!.toSet(),
+        )
     }
 
     @Test
