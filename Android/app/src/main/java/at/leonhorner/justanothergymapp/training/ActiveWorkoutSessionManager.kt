@@ -124,9 +124,10 @@ class ActiveWorkoutSessionManager(
         persistDraft()
     }
 
+    /** The workout stays active when it cannot be stored. The app shows the error of the store. */
     fun finishWorkout() {
         val controller = _activeController.value ?: return
-        val session = controller.saveSession(store)
+        val session = controller.saveSession(store) ?: return
         clearActiveSession()
         _completedWorkout.value =
             CompletedWorkout.from(
