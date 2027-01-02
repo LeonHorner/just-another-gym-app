@@ -332,12 +332,10 @@ class GymStore(
     }
 
     fun deleteExercise(id: UUID) {
-        updateState { current ->
-            val removedVariantIds =
-                current.snapshot.variants.filter { it.exerciseId == id }.map { it.id }.toSet()
-            removedVariantIds.forEach { variantId ->
-                current.localMediaByVariant[variantId].orEmpty().forEach { mediaStorage.delete(it) }
-            }
+        val removedVariantIds =
+            _state.value.snapshot.variants.filter { it.exerciseId == id }.map { it.id }.toSet()
+        val media = removedVariantIds.flatMap { _state.value.localMediaByVariant[it].orEmpty() }
+        val isStored = updateState { current ->
             current.copy(
                 snapshot =
                     current.snapshot.copy(
@@ -350,6 +348,7 @@ class GymStore(
                 mainImageByVariant = current.mainImageByVariant - removedVariantIds,
             )
         }
+        if (isStored) media.forEach(mediaStorage::delete)
     }
 
     /** Without [localMediaFilenames] the photos, videos and main image of the variant stay. */
@@ -359,32 +358,52 @@ class GymStore(
         mainImage: MainImage? = null,
     ): Variant {
         val normalized = variant.normalized()
-        updateState { current ->
-            val existing = current.snapshot.variants
-            val updated =
-                if (existing.any { it.id == normalized.id }) {
-                    existing.map { if (it.id == normalized.id) normalized else it }
-                } else {
-                    existing + normalized
-                }
-            val updatedMedia =
-                if (localMediaFilenames != null) {
-                    current.localMediaByVariant + (normalized.id to localMediaFilenames)
-                } else {
-                    current.localMediaByVariant
-                }
-            current.copy(
-                snapshot = current.snapshot.copy(variants = updated),
-                localMediaByVariant = updatedMedia,
-                mainImageByVariant =
-                    if (localMediaFilenames != null) {
-                        current.mainImageByVariant.with(normalized.id, mainImage)
-                    } else {
-                        current.mainImageByVariant
-                    },
-            )
-        }
+        storeVariant(normalized, localMediaFilenames, mainImage)
         return normalized
+    }
+
+    /**
+     * Stores an edited variant and returns it, or `null` when that failed. Afterwards the files
+     * that the stored data does not refer to are deleted: those removed in the edit, or those added
+     * in it when storing failed.
+     */
+    fun saveVariant(variant: Variant, attachments: AttachmentDraft): Variant? {
+        val normalized = variant.normalized()
+        val isStored = storeVariant(normalized, attachments.current, attachments.mainImage)
+        val obsolete =
+            if (isStored) attachments.obsoleteAfterSaving else attachments.obsoleteAfterDiscarding
+        obsolete.forEach(mediaStorage::delete)
+        return normalized.takeIf { isStored }
+    }
+
+    private fun storeVariant(
+        normalized: Variant,
+        localMediaFilenames: List<String>?,
+        mainImage: MainImage?,
+    ): Boolean = updateState { current ->
+        val existing = current.snapshot.variants
+        val updated =
+            if (existing.any { it.id == normalized.id }) {
+                existing.map { if (it.id == normalized.id) normalized else it }
+            } else {
+                existing + normalized
+            }
+        val updatedMedia =
+            if (localMediaFilenames != null) {
+                current.localMediaByVariant + (normalized.id to localMediaFilenames)
+            } else {
+                current.localMediaByVariant
+            }
+        current.copy(
+            snapshot = current.snapshot.copy(variants = updated),
+            localMediaByVariant = updatedMedia,
+            mainImageByVariant =
+                if (localMediaFilenames != null) {
+                    current.mainImageByVariant.with(normalized.id, mainImage)
+                } else {
+                    current.mainImageByVariant
+                },
+        )
     }
 
     /** Changes only the machine settings of a variant, for example during a workout. */
@@ -461,8 +480,8 @@ class GymStore(
     }
 
     fun deleteVariant(id: UUID) {
-        updateState { current ->
-            current.localMediaByVariant[id].orEmpty().forEach { mediaStorage.delete(it) }
+        val media = _state.value.localMediaByVariant[id].orEmpty()
+        val isStored = updateState { current ->
             current.copy(
                 snapshot =
                     current.snapshot.copy(
@@ -473,6 +492,7 @@ class GymStore(
                 mainImageByVariant = current.mainImageByVariant - id,
             )
         }
+        if (isStored) media.forEach(mediaStorage::delete)
     }
 
     /**
@@ -785,13 +805,14 @@ class GymStore(
      * Permanently deletes all training data, body weights and local variant media on this device.
      */
     fun deleteAllData() {
-        mediaStorage.deleteAll()
-        updateState(GymStoreChange.AllDataDeleted) { current ->
-            GymStoreState(
-                snapshot = GymDataSnapshot(weightUnit = current.snapshot.weightUnit),
-                dataResetCount = current.dataResetCount + 1,
-            )
-        }
+        val isStored =
+            updateState(GymStoreChange.AllDataDeleted) { current ->
+                GymStoreState(
+                    snapshot = GymDataSnapshot(weightUnit = current.snapshot.weightUnit),
+                    dataResetCount = current.dataResetCount + 1,
+                )
+            }
+        if (isStored) mediaStorage.deleteAll()
     }
 
     // MARK: - Backup & Import
@@ -854,7 +875,9 @@ class GymStore(
             current.copy(localMediaByVariant = merged, mainImageByVariant = mainImages)
         }
         if (_state.value.lastError != null) {
-            adopted.forEach { (_, filename) -> mediaStorage.delete(filename) }
+            // A file that was on the device before is still in use.
+            val stored = _state.value.localMediaByVariant.values.flatten().toSet()
+            adopted.map { it.second }.filter { it !in stored }.forEach(mediaStorage::delete)
             return null
         }
         return adopted.size
@@ -931,13 +954,13 @@ class GymStore(
         )
     }
 
-    /** [change] is reported after the new state was saved. */
+    /** [change] is reported after the new state was saved. Returns whether it was. */
     private fun updateState(
         change: GymStoreChange? = null,
         transform: (GymStoreState) -> GymStoreState,
-    ) {
+    ): Boolean {
         // After a failed load the state is empty, and saving it would replace the stored data.
-        if (_state.value.loadFailure != null) return
+        if (_state.value.loadFailure != null) return false
         val next = transform(_state.value)
         try {
             storage.saveSnapshot(next.snapshot, now = now())
@@ -960,9 +983,10 @@ class GymStore(
             _state.value = next.copy(lastError = null)
         } catch (e: Exception) {
             _state.value = _state.value.copy(lastError = e.message ?: "Failed to save local data.")
-            return
+            return false
         }
         change?.let { onChange?.invoke(it) }
+        return true
     }
 
     private fun Map<UUID, MainImage>.with(variantId: UUID, image: MainImage?) =

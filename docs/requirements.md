@@ -160,7 +160,7 @@ cardio tracking UI, Apple Watch, sync between devices, web.
 - Deleting a plan, exercise, variant or gym asks for confirmation.
 - Closing an editor (plan, exercise, variant, logged workout, body weight on
   Android) with unsaved changes asks whether to discard them. Attachments are only deleted once the
-  edit is saved or discarded.
+  edit is saved or discarded. When saving fails, only those added in the edit are deleted.
 - Muscle groups are selected from a fixed list. Imported groups stay selectable.
 - The exercise search also finds muscle groups in the app language. Exercise and
   variant searches ignore case, accents and hyphens: "sit ups" and "situps" both

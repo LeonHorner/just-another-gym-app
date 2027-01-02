@@ -308,14 +308,7 @@ fun VariantEditorSheet(
                                 name = name,
                             )
                             .storedFrom(unit, original = existingVariant)
-                    val saved =
-                        store.saveVariant(
-                            variant,
-                            localMediaFilenames = attachments.current,
-                            mainImage = attachments.mainImage,
-                        )
-                    attachments.obsoleteAfterSaving.forEach(store.mediaStorage::delete)
-                    onSaved(saved)
+                    store.saveVariant(variant, attachments)?.let(onSaved)
                     onDismiss()
                 },
             ) {

@@ -803,13 +803,9 @@ struct VariantEditorView: View {
             name: name
         )
         .stored(from: unit, original: existingVariant)
-        store.saveVariant(
-            variant,
-            localMediaFilenames: attachments.current,
-            mainImage: attachments.mainImage
-        )
-        attachments.obsoleteAfterSaving.forEach(LocalMediaStorage.delete(filename:))
-        onSaved?(variant)
+        if let saved = store.saveVariant(variant, attachments: attachments) {
+            onSaved?(saved)
+        }
         dismiss()
     }
 }

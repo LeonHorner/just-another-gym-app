@@ -337,6 +337,30 @@ final class GymStore {
         localMediaFilenames: [String]? = nil,
         mainImage: MainImage? = nil
     ) -> Variant {
+        storeVariant(variant, localMediaFilenames: localMediaFilenames, mainImage: mainImage)
+        return variant
+    }
+
+    /// Stores an edited variant and returns it, or nil when that failed. Afterwards the files that the stored data does
+    /// not refer to are deleted: those removed in the edit, or those added in it when storing failed.
+    func saveVariant(_ variant: Variant, attachments: AttachmentDraft) -> Variant? {
+        let isStored = storeVariant(
+            variant,
+            localMediaFilenames: attachments.current,
+            mainImage: attachments.mainImage
+        )
+        let obsolete =
+            isStored ? attachments.obsoleteAfterSaving : attachments.obsoleteAfterDiscarding
+        obsolete.forEach(LocalMediaStorage.delete(filename:))
+        return isStored ? variant : nil
+    }
+
+    @discardableResult
+    private func storeVariant(
+        _ variant: Variant,
+        localMediaFilenames: [String]?,
+        mainImage: MainImage?
+    ) -> Bool {
         perform { context in
             try GymCoreMapper.saveVariant(
                 variant,
@@ -346,7 +370,6 @@ final class GymStore {
             )
             try context.save()
         }
-        return variant
     }
 
     /// Combines variants of one machine into `keptId`, see `GymDataSnapshot.mergingVariants(_:into:)`. A blank `name`
@@ -841,8 +864,8 @@ final class GymStore {
             let settings = try GymCoreMapper.fetchOrCreateSettings(in: context)
             settings.activePlanId = nil
             settings.lastSelectedGymId = nil
-            LocalMediaStorage.deleteAll()
             try context.save()
+            LocalMediaStorage.deleteAll()
             offeredStandardExercises.reset()
             savePinnedVariants([])
             dataResetCount += 1
@@ -965,7 +988,10 @@ final class GymStore {
         }
         let count = attachMedia(filenames, mainImages: mainImages)
         guard lastError == nil else {
-            filenames.values.joined().forEach(LocalMediaStorage.delete(filename:))
+            // A file that was on the device before is still in use.
+            let stored = Set(localMediaByVariant.values.flatMap(\.localFilenames))
+            filenames.values.joined().filter { !stored.contains($0) }
+                .forEach(LocalMediaStorage.delete(filename:))
             return nil
         }
         return count
@@ -1106,19 +1132,25 @@ final class GymStore {
 
     // MARK: - Private helper
 
-    /// `change` is reported after the work succeeded.
-    private func perform(_ change: GymStoreChange? = nil, _ work: (ModelContext) throws -> Void) {
+    /// `change` is reported after the work succeeded. Returns whether it did.
+    @discardableResult
+    private func perform(
+        _ change: GymStoreChange? = nil,
+        _ work: (ModelContext) throws -> Void
+    ) -> Bool {
         let context = modelContainer.mainContext
         do {
             try work(context)
             reload()
         } catch {
             lastError = error.localizedDescription
-            return
+            return false
         }
-        guard let change else { return }
-        forgetLayouts(after: change)
-        onChange?(change)
+        if let change {
+            forgetLayouts(after: change)
+            onChange?(change)
+        }
+        return true
     }
 
     private func forgetLayouts(after change: GymStoreChange) {

@@ -24,6 +24,7 @@ import at.leonhorner.justanothergymapp.core.model.assigningPlateSet
 import at.leonhorner.justanothergymapp.core.model.plateSetFor
 import at.leonhorner.justanothergymapp.core.model.savingPlateSet
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
+import at.leonhorner.justanothergymapp.data.AttachmentDraft
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
@@ -37,6 +38,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 class GymStoreTests {
     private val fixedNow = Instant.parse("2026-12-22T10:00:00Z")
@@ -392,6 +395,64 @@ class GymStoreTests {
         assertTrue(store.state.value.snapshot.exercises.isEmpty())
         assertEquals(1, store.state.value.dataResetCount)
         assertNull(store.mediaStorage.fileFor(mediaFile))
+    }
+
+    private class StoredMedia(val store: GymStore, val variant: Variant, val files: List<String>)
+
+    private fun storeWithMedia(dir: File): StoredMedia {
+        val store = makeStore(dir)
+        val exercise = store.saveExercise(Exercise(name = "Bench Press"))
+        val files = List(2) { store.mediaStorage.save(byteArrayOf(1).inputStream(), "jpg") }
+        val variant =
+            store.saveVariant(Variant(exerciseId = exercise.id, equipment = "Barbell"), files)
+        return StoredMedia(store, variant, files)
+    }
+
+    /** Storing fails while a directory is in the way. */
+    private fun blockStorage(dir: File) {
+        File(dir, "gym-data-v1.json.tmp/blocker").mkdirs()
+    }
+
+    private val deletions =
+        mapOf<String, (StoredMedia) -> Unit>(
+            "variant" to { it.store.deleteVariant(it.variant.id) },
+            "exercise" to { it.store.deleteExercise(it.variant.exerciseId) },
+            "all data" to { it.store.deleteAllData() },
+        )
+
+    @ParameterizedTest
+    @ValueSource(strings = ["variant", "exercise", "all data"])
+    fun aDeletionThatCannotBeStoredKeepsTheMedia(deleted: String, @TempDir tempDir: File) {
+        val media = storeWithMedia(tempDir)
+        blockStorage(tempDir)
+
+        deletions.getValue(deleted)(media)
+
+        assertEquals(media.files, media.store.mediaFilesOf(media.variant.id))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["variant", "exercise", "all data"])
+    fun aStoredDeletionRemovesTheMedia(deleted: String, @TempDir tempDir: File) {
+        val media = storeWithMedia(tempDir)
+
+        deletions.getValue(deleted)(media)
+
+        assertTrue(media.files.all { media.store.mediaStorage.fileFor(it) == null })
+    }
+
+    @Test
+    fun aFailedEditDeletesOnlyTheFileThatWasAddedInIt(@TempDir tempDir: File) {
+        val media = storeWithMedia(tempDir)
+        val added = media.store.mediaStorage.save(byteArrayOf(2).inputStream(), "jpg")
+        val attachments = AttachmentDraft(media.files).remove(media.files[0]).add(added)
+        blockStorage(tempDir)
+
+        val saved = media.store.saveVariant(media.variant, attachments)
+
+        assertNull(saved)
+        assertEquals(media.files, media.store.mediaFilesOf(media.variant.id))
+        assertNull(media.store.mediaStorage.fileFor(added))
     }
 
     @Test
