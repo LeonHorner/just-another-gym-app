@@ -49,6 +49,7 @@ class SpecAndBackupTests {
         assertEquals(1, document.plans.single().versions.single().days.single().exercises.size)
         assertEquals(1, document.sessions.single().exercises.single().sets.size)
         assertEquals(1, document.bodyWeights.size)
+        assertEquals(1, document.plannedWorkouts.single().exercises.size)
     }
 
     @Test

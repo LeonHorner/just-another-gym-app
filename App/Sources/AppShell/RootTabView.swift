@@ -14,6 +14,7 @@ enum AppTab: Hashable {
 private enum PendingWorkoutStart {
     case planDay(PlanVersion, TrainingDay, UUID?)
     case free(UUID?)
+    case planned(PlannedWorkout, UUID?)
 }
 
 /// Start of a day that was already trained or skipped, held while telling the user what it means for the cycle.
@@ -34,6 +35,7 @@ struct RootTabView: View {
     @State private var selectedTab: AppTab = .training
     @State private var openBackupImportFromEmpty = false
     @State private var openCreatePlanFromEmpty = false
+    @State private var plansSection: PlansSection = .trainingPlan
 
     @State private var activeWorkout: ActiveWorkoutViewModel?
     @State private var restTimer = RestTimerController()
@@ -75,7 +77,12 @@ struct RootTabView: View {
                     },
                     onOpenPlans: {
                         selectedTab = .plans
+                        plansSection = .trainingPlan
                         openCreatePlanFromEmpty = true
+                    },
+                    onOpenPlannedWorkouts: {
+                        plansSection = .singleWorkouts
+                        selectedTab = .plans
                     },
                     onOpenBackupImport: {
                         selectedTab = .settings
@@ -94,7 +101,10 @@ struct RootTabView: View {
             }
 
             Tab(String(appLocalized: "Plans"), systemImage: "list.clipboard", value: .plans) {
-                PlansView(openCreatePlanTrigger: $openCreatePlanFromEmpty)
+                PlansView(
+                    openCreatePlanTrigger: $openCreatePlanFromEmpty,
+                    section: $plansSection
+                )
             }
 
             Tab(
@@ -115,6 +125,10 @@ struct RootTabView: View {
         }
         .environment(\.isWorkoutRunning, activeWorkout != nil)
         .environment(\.runningTrainingDayId, activeWorkout?.trainingDayId)
+        .environment(\.runningPlannedWorkoutId, activeWorkout?.plannedWorkoutId)
+        .environment(\.startPlannedWorkout) { workout in
+            requestStart(.planned(workout, workout.gymId ?? store.lastSelectedGymId))
+        }
         .modifier(
             ConditionalTabBottomAccessory(isEnabled: activeWorkout != nil && !showWorkoutCover) {
                 if let vm = activeWorkout {
@@ -333,6 +347,8 @@ struct RootTabView: View {
                 gymId: gymId,
                 store: store
             )
+        case .planned(let workout, let gymId):
+            vm = ActiveWorkoutViewModel.startPlannedWorkout(workout, gymId: gymId, store: store)
         }
         attachRestTimerAndLiveActivity(to: vm)
         activeWorkout = vm

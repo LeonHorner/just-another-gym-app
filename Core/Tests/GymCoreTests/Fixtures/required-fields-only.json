@@ -72,5 +72,22 @@
       "measuredAt": "2026-12-19T08:00:00Z",
       "weight": 80
     }
+  ],
+  "plannedWorkouts": [
+    {
+      "id": "99999999-9999-9999-9999-999999999999",
+      "name": "Hotel",
+      "createdAt": "2026-12-19T08:00:00Z",
+      "exercises": [
+        {
+          "exerciseId": "22222222-2222-2222-2222-222222222222",
+          "sets": 3,
+          "repRange": {
+            "min": 8,
+            "max": 12
+          }
+        }
+      ]
+    }
   ]
 }

@@ -338,7 +338,7 @@ struct ActiveWorkoutView: View {
 
     private var emptyWorkoutPrompt: some View {
         ContentUnavailableView {
-            Label(String(appLocalized: "Free workout"), systemImage: "plus.circle")
+            Label(viewModel.title, systemImage: "plus.circle")
         } description: {
             Text(
                 String(

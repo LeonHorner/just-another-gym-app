@@ -8,6 +8,7 @@ import at.leonhorner.justanothergymapp.core.model.Gym
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.InstantIso8601Serializer
 import at.leonhorner.justanothergymapp.core.model.Plan
+import at.leonhorner.justanothergymapp.core.model.PlannedWorkout
 import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
 import at.leonhorner.justanothergymapp.core.model.Variant
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
@@ -50,6 +51,7 @@ data class BackupDocument(
     val plans: List<Plan> = emptyList(),
     val sessions: List<WorkoutSession> = emptyList(),
     val bodyWeights: List<BodyWeightEntry> = emptyList(),
+    val plannedWorkouts: List<PlannedWorkout> = emptyList(),
 ) {
     /** Converts this document into a [GymDataSnapshot]. */
     val snapshot: GymDataSnapshot
@@ -62,6 +64,7 @@ data class BackupDocument(
                 plans = plans,
                 sessions = sessions,
                 bodyWeights = bodyWeights,
+                plannedWorkouts = plannedWorkouts,
             )
 
     /**
@@ -76,6 +79,7 @@ data class BackupDocument(
             plans = plans.distinctBy { it.id },
             sessions = sessions.distinctBy { it.id },
             bodyWeights = bodyWeights.distinctBy { it.id },
+            plannedWorkouts = plannedWorkouts.distinctBy { it.id },
         )
 
     /** The same document with all weights in kilograms. */
@@ -108,6 +112,8 @@ data class BackupMergePreview(
     val skippedSessionCount: Int,
     val addedBodyWeights: List<BodyWeightEntry>,
     val skippedBodyWeightCount: Int,
+    val addedPlannedWorkouts: List<PlannedWorkout>,
+    val skippedPlannedWorkoutCount: Int,
 ) {
     val totalAdditions: Int
         get() =
@@ -116,7 +122,8 @@ data class BackupMergePreview(
                 addedVariants.size +
                 addedPlans.size +
                 addedSessions.size +
-                addedBodyWeights.size
+                addedBodyWeights.size +
+                addedPlannedWorkouts.size
 }
 
 /** Encodes, decodes, validates, and previews UUID-based merges for versioned JSON backups. */
@@ -153,6 +160,7 @@ object BackupCodec {
                 plans = snapshot.plans,
                 sessions = snapshot.sessions,
                 bodyWeights = snapshot.bodyWeights,
+                plannedWorkouts = snapshot.plannedWorkouts,
             )
         return encode(document, prettyPrinted)
     }
@@ -237,6 +245,10 @@ object BackupCodec {
         val addedSessions = document.sessions.filter { it.id !in existingSessionIds }
         val addedBodyWeights = document.bodyWeights.filter { it.id !in existingBodyWeightIds }
 
+        val existingPlannedWorkoutIds = existing.plannedWorkouts.map { it.id }.toSet()
+        val addedPlannedWorkouts =
+            document.plannedWorkouts.filter { it.id !in existingPlannedWorkoutIds }
+
         return BackupMergePreview(
             document = document,
             addedGyms = addedGyms,
@@ -251,6 +263,8 @@ object BackupCodec {
             skippedSessionCount = document.sessions.size - addedSessions.size,
             addedBodyWeights = addedBodyWeights,
             skippedBodyWeightCount = document.bodyWeights.size - addedBodyWeights.size,
+            addedPlannedWorkouts = addedPlannedWorkouts,
+            skippedPlannedWorkoutCount = document.plannedWorkouts.size - addedPlannedWorkouts.size,
         )
     }
 }

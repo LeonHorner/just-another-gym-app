@@ -85,7 +85,7 @@ final class GymStore {
     }
 
     var isEmptyFirstLaunch: Bool {
-        snapshot.plans.isEmpty && snapshot.sessions.isEmpty
+        snapshot.plans.isEmpty && snapshot.sessions.isEmpty && snapshot.plannedWorkouts.isEmpty
     }
 
     func reload() {
@@ -241,6 +241,7 @@ final class GymStore {
             try GymCoreMapper.saveWeightUnit(nil, ofGym: id, in: context)
             try GymCoreMapper.saveInactive(false, ofGym: id, in: context)
             try GymCoreMapper.deletePlates(ofGym: id, from: context)
+            try GymCoreMapper.removeGym(id, fromPlannedWorkoutsIn: context)
             let variants = try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
             for variant in variants where variant.gymIds.contains(id) {
                 variant.gymIds.removeAll { $0 == id }
@@ -647,8 +648,12 @@ final class GymStore {
     // MARK: - Sessions
 
     /// `layout` is only known right after the workout. Without it, as after editing, the workout is no longer compared
-    /// with its plan.
-    func saveSession(_ session: WorkoutSession, layout: [WorkoutLayoutEntry] = []) {
+    /// with its plan. `plannedWorkoutId` is the planned workout that the session completes.
+    func saveSession(
+        _ session: WorkoutSession,
+        layout: [WorkoutLayoutEntry] = [],
+        completing plannedWorkoutId: UUID? = nil
+    ) {
         let isNew = !snapshot.sessions.contains { $0.id == session.id }
         perform(.sessionSaved(session.id, isNew: isNew)) { context in
             let existing = try context.fetch(FetchDescriptor<SchemaV1.SDSession>())
@@ -657,6 +662,14 @@ final class GymStore {
                 context.delete(existing)
             }
             context.insert(GymCoreMapper.makeSessionModel(session))
+            try GymCoreMapper.saveName(of: session, in: context)
+            // The planned workout may have been deleted during the session.
+            if let planned = snapshot.plannedWorkouts.first(where: { $0.id == plannedWorkoutId }) {
+                try GymCoreMapper.savePlannedWorkout(
+                    planned.completed(with: session),
+                    in: context
+                )
+            }
             try context.save()
         }
         if lastError == nil, !session.isFreeWorkout {
@@ -675,8 +688,11 @@ final class GymStore {
         )
     }
 
-    /// Name of the trained plan day, looked up in all plan versions, or a neutral title.
+    /// Name of the planned workout or of the trained plan day, looked up in all plan versions, or a neutral title.
     func workoutTitle(for session: WorkoutSession) -> String {
+        if let name = session.name {
+            return name
+        }
         if session.isFreeWorkout {
             return String(appLocalized: "Free workout")
         }
@@ -694,6 +710,7 @@ final class GymStore {
                 .first(where: { $0.id == id })
             {
                 context.delete(existing)
+                try GymCoreMapper.deleteSessionName(id, from: context)
                 try context.save()
             }
         }
@@ -705,6 +722,25 @@ final class GymStore {
             for session in sessions {
                 context.delete(session)
             }
+            try GymCoreMapper.deleteAllSessionNames(from: context)
+            try context.save()
+        }
+    }
+
+    // MARK: - Planned workouts
+
+    /// Adds the workout or replaces the one with the same id.
+    func savePlannedWorkout(_ workout: PlannedWorkout) {
+        perform { context in
+            try GymCoreMapper.savePlannedWorkout(workout, in: context)
+            try context.save()
+        }
+    }
+
+    /// Sessions that were logged with the workout stay.
+    func deletePlannedWorkout(id: UUID) {
+        perform { context in
+            try GymCoreMapper.deletePlannedWorkouts([id], from: context)
             try context.save()
         }
     }
@@ -753,13 +789,15 @@ final class GymStore {
         }
     }
 
-    /// Permanently removes all user data (sessions, plans, variants, exercises, gyms, body weights, and local media).
+    /// Permanently removes all user data (sessions, plans, planned workouts, variants, exercises, gyms, body weights, and local media).
     func deleteAllData() {
         perform(.allDataDeleted) { context in
             for session in try context.fetch(FetchDescriptor<SchemaV1.SDSession>()) {
                 context.delete(session)
             }
+            try GymCoreMapper.deleteAllSessionNames(from: context)
             try GymCoreMapper.deleteAllPlans(from: context)
+            try GymCoreMapper.deleteAllPlannedWorkouts(from: context)
             for variant in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>()) {
                 context.delete(variant)
             }

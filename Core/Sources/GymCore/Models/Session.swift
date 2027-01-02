@@ -59,6 +59,8 @@ public struct WorkoutSession: Codable, Sendable, Equatable, Identifiable, Hashab
     public var planVersionId: UUID?
     public var trainingDayId: UUID?
     public var gymId: UUID?
+    /// Name of the planned single workout the session was started from, as it was called then.
+    public var name: String?
     public var startedAt: Date
     public var durationSeconds: Int?
     public var exercises: [SessionExercise]
@@ -68,6 +70,7 @@ public struct WorkoutSession: Codable, Sendable, Equatable, Identifiable, Hashab
         planVersionId: UUID? = nil,
         trainingDayId: UUID? = nil,
         gymId: UUID? = nil,
+        name: String? = nil,
         startedAt: Date,
         durationSeconds: Int? = nil,
         exercises: [SessionExercise] = []
@@ -76,12 +79,13 @@ public struct WorkoutSession: Codable, Sendable, Equatable, Identifiable, Hashab
         self.planVersionId = planVersionId
         self.trainingDayId = trainingDayId
         self.gymId = gymId
+        self.name = name
         self.startedAt = startedAt
         self.durationSeconds = durationSeconds
         self.exercises = exercises
     }
 
-    /// True when the session was logged freely without selecting a plan day.
+    /// True when the session was logged without a day of a plan, freely or as a planned single workout.
     public var isFreeWorkout: Bool {
         planVersionId == nil && trainingDayId == nil
     }
@@ -98,6 +102,7 @@ public struct GymDataSnapshot: Sendable, Equatable {
     public var plans: [Plan]
     public var sessions: [WorkoutSession]
     public var bodyWeights: [BodyWeightEntry]
+    public var plannedWorkouts: [PlannedWorkout]
 
     public init(
         weightUnit: WeightUnit = .kg,
@@ -106,7 +111,8 @@ public struct GymDataSnapshot: Sendable, Equatable {
         variants: [Variant] = [],
         plans: [Plan] = [],
         sessions: [WorkoutSession] = [],
-        bodyWeights: [BodyWeightEntry] = []
+        bodyWeights: [BodyWeightEntry] = [],
+        plannedWorkouts: [PlannedWorkout] = []
     ) {
         self.weightUnit = weightUnit
         self.gyms = gyms
@@ -115,6 +121,7 @@ public struct GymDataSnapshot: Sendable, Equatable {
         self.plans = plans
         self.sessions = sessions
         self.bodyWeights = bodyWeights
+        self.plannedWorkouts = plannedWorkouts
     }
 
     /// Gyms that are offered for a new workout.

@@ -1,6 +1,7 @@
 package at.leonhorner.justanothergymapp.core.model
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -66,5 +67,23 @@ object InstantIso8601Serializer : KSerializer<Instant> {
                 null
             }
         }
+    }
+}
+
+/** Serializes [LocalDate] values as `yyyy-MM-dd` and rejects every other text. */
+object LocalDateSerializer : KSerializer<LocalDate> {
+    private val format = Regex("""\d{4}-\d{2}-\d{2}""")
+
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("LocalDate", PrimitiveKind.STRING)
+
+    override fun serialize(encoder: Encoder, value: LocalDate) {
+        encoder.encodeString(value.toString())
+    }
+
+    override fun deserialize(decoder: Decoder): LocalDate {
+        val raw = decoder.decodeString()
+        require(format.matches(raw)) { "Invalid day: $raw" }
+        return LocalDate.parse(raw)
     }
 }

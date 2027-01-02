@@ -37,6 +37,10 @@ struct BackupImportPreviewSheet: View {
                         String(appLocalized: "Body weight"),
                         value: "\(preview.addedBodyWeights.count)"
                     )
+                    LabeledContent(
+                        String(appLocalized: "Planned workouts"),
+                        value: "\(preview.addedPlannedWorkouts.count)"
+                    )
                     if let media {
                         LabeledContent(
                             String(appLocalized: "Photos and videos"),

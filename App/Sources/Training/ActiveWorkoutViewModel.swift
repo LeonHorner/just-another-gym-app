@@ -235,6 +235,8 @@ struct ActiveWorkoutDraft: Codable, Equatable, Sendable {
     var restTimerState: RestTimerState
     /// Missing in drafts of older app versions.
     var continuedExerciseId: UUID?
+    /// The planned single workout; nil for other workouts and in drafts of older app versions.
+    var plannedWorkoutId: UUID?
 
     init(
         version: Int = Self.currentVersion,
@@ -247,7 +249,8 @@ struct ActiveWorkoutDraft: Codable, Equatable, Sendable {
         selectedExerciseIndex: Int,
         exercises: [ActiveExerciseItem],
         restTimerState: RestTimerState,
-        continuedExerciseId: UUID? = nil
+        continuedExerciseId: UUID? = nil,
+        plannedWorkoutId: UUID? = nil
     ) {
         self.version = version
         self.sessionId = sessionId
@@ -260,6 +263,7 @@ struct ActiveWorkoutDraft: Codable, Equatable, Sendable {
         self.exercises = exercises
         self.restTimerState = restTimerState
         self.continuedExerciseId = continuedExerciseId
+        self.plannedWorkoutId = plannedWorkoutId
     }
 }
 
@@ -285,6 +289,8 @@ final class ActiveWorkoutViewModel {
     let sessionId: UUID
     let planVersionId: UUID?
     let trainingDayId: UUID?
+    /// The planned single workout that is done once the session is saved. Its name is the title.
+    let plannedWorkoutId: UUID?
     private(set) var title: String
     let gymId: UUID?
     let startedAt: Date
@@ -358,6 +364,7 @@ final class ActiveWorkoutViewModel {
         title: String,
         planVersionId: UUID?,
         trainingDayId: UUID?,
+        plannedWorkoutId: UUID? = nil,
         gymId: UUID?,
         startedAt: Date,
         exercises: [ActiveExerciseItem],
@@ -367,6 +374,7 @@ final class ActiveWorkoutViewModel {
         self.title = title
         self.planVersionId = planVersionId
         self.trainingDayId = trainingDayId
+        self.plannedWorkoutId = plannedWorkoutId
         self.gymId = gymId
         self.startedAt = startedAt
         self.exercises = exercises
@@ -380,6 +388,38 @@ final class ActiveWorkoutViewModel {
         gymId: UUID?,
         store: GymStore
     ) -> ActiveWorkoutViewModel {
+        startPlanned(
+            day: day,
+            planVersionId: planVersionId,
+            trainingDayId: day.id,
+            plannedWorkoutId: nil,
+            gymId: gymId,
+            store: store
+        )
+    }
+
+    /// Builds a view model for a planned single workout. Like a free workout it belongs to no plan day.
+    static func startPlannedWorkout(_ workout: PlannedWorkout, gymId: UUID?, store: GymStore)
+        -> ActiveWorkoutViewModel
+    {
+        startPlanned(
+            day: TrainingDay(name: workout.name, exercises: workout.exercises),
+            planVersionId: nil,
+            trainingDayId: nil,
+            plannedWorkoutId: workout.id,
+            gymId: gymId,
+            store: store
+        )
+    }
+
+    private static func startPlanned(
+        day: TrainingDay,
+        planVersionId: UUID?,
+        trainingDayId: UUID?,
+        plannedWorkoutId: UUID?,
+        gymId: UUID?,
+        store: GymStore
+    ) -> ActiveWorkoutViewModel {
         let items = day.workoutExercises.enumerated().map { index, planEx in
             var item = buildExerciseItem(
                 exerciseId: planEx.exerciseId,
@@ -390,7 +430,7 @@ final class ActiveWorkoutViewModel {
                 note: planEx.note,
                 isPlanned: true,
                 gymId: gymId,
-                trainingDayId: day.id,
+                trainingDayId: trainingDayId,
                 store: store
             )
             item.planIndex = index
@@ -401,7 +441,8 @@ final class ActiveWorkoutViewModel {
         let viewModel = ActiveWorkoutViewModel(
             title: day.name,
             planVersionId: planVersionId,
-            trainingDayId: day.id,
+            trainingDayId: trainingDayId,
+            plannedWorkoutId: plannedWorkoutId,
             gymId: gymId,
             startedAt: store.now(),
             exercises: items,
@@ -415,7 +456,7 @@ final class ActiveWorkoutViewModel {
 
     /// The title of a free workout is stored when it starts, so it has to follow the app language.
     func applyLanguageChange() {
-        guard isFreeWorkout else { return }
+        guard isFreeWorkout, plannedWorkoutId == nil else { return }
         title = Self.freeWorkoutTitle
     }
 
@@ -1610,6 +1651,7 @@ final class ActiveWorkoutViewModel {
             planVersionId: planVersionId,
             trainingDayId: trainingDayId,
             gymId: gymId,
+            name: plannedWorkoutId == nil ? nil : title,
             startedAt: startedAt,
             durationSeconds: elapsed,
             exercises: sessionExercises
@@ -1638,7 +1680,11 @@ final class ActiveWorkoutViewModel {
     /// chosen by mistake leaves no trace.
     func saveSession(to store: GymStore) -> WorkoutSession? {
         let session = buildSession()
-        store.saveSession(session, layout: workoutLayout())
+        store.saveSession(
+            session,
+            layout: workoutLayout(),
+            completing: plannedWorkoutId
+        )
         guard let saved = store.snapshot.sessions.first(where: { $0.id == session.id }) else {
             return nil
         }
@@ -1661,7 +1707,8 @@ final class ActiveWorkoutViewModel {
             selectedExerciseIndex: selectedExerciseIndex,
             exercises: exercises,
             restTimerState: restTimerState,
-            continuedExerciseId: continuedExerciseId
+            continuedExerciseId: continuedExerciseId,
+            plannedWorkoutId: plannedWorkoutId
         )
     }
 
@@ -1674,6 +1721,7 @@ final class ActiveWorkoutViewModel {
             title: draft.title,
             planVersionId: draft.planVersionId,
             trainingDayId: draft.trainingDayId,
+            plannedWorkoutId: draft.plannedWorkoutId,
             gymId: draft.gymId,
             startedAt: draft.startedAt,
             exercises: draft.exercises,

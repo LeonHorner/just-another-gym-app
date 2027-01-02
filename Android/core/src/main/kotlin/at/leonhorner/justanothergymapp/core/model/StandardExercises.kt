@@ -259,6 +259,9 @@ data class StandardExerciseCatalog(val exercises: List<Entry>) {
                 .flatMap { it.versions }
                 .flatMap { it.days }
                 .flatMap { it.exercises }
+                .plus(
+                    (existing.plannedWorkouts + incoming.plannedWorkouts).flatMap { it.exercises }
+                )
                 .map { it.exerciseId }
                 .toSet()
         val loggedIds =
