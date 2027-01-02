@@ -116,8 +116,8 @@ extension PlanVersion {
             + old.days.indices.filter { !kept.contains($0) }.map { .removed(old.days[$0]) }
     }
 
-    /// Old index for each new index. Days keep their id when a plan is edited, but an applied AI proposal has new
-    /// ids, so the remaining days are matched by their name in order.
+    /// Old index for each new index. Days keep their id when a plan is changed. Applied AI proposals used to
+    /// have new ids, so the remaining days are matched by their name in order.
     private static func matchDays(_ old: [TrainingDay], _ new: [TrainingDay]) -> [Int: Int] {
         var pairs: [Int: Int] = [:]
         var open = Array(old.indices)

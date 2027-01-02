@@ -610,7 +610,8 @@ are not part of backups. Combined variants stay pinned as the kept one.
   with a reason per change.
 - Pasting it into the app validates it against the schema and shows a diff
   (old and new per exercise); accepting creates a new plan version. Days are
-  compared by name, and days with the same name in their order. A proposal cannot
+  compared by name, and days with the same name in their order. Matched days keep
+  their identity and with it the cycle; a renamed day counts as new. A proposal cannot
   state warm-up sets; exercises that were in the plan before keep their number.
 - The app never calls an AI service and never sends data anywhere itself.
 
