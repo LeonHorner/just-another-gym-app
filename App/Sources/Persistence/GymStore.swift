@@ -366,32 +366,26 @@ final class GymStore {
         let mainImage = media.lazy.compactMap(\.mainImage).first
         lastError = nil
         perform { context in
-            do {
-                for model in try context.fetch(FetchDescriptor<SchemaV1.SDSessionExercise>())
-                where removedIds.contains(model.variantId) {
-                    model.variantId = keptId
-                }
-                for model in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
-                where removedIds.contains(model.id) {
-                    context.delete(model)
-                }
-                try GymCoreMapper.deleteDetails(ofVariants: removedIds, from: context)
-                try GymCoreMapper.saveVariant(
-                    kept,
-                    localMediaFilenames: filenames,
-                    mainImage: mainImage,
-                    in: context
-                )
-                for (gym, former) in zip(merged.gyms, snapshot.gyms)
-                where gym.plateSetAssignments != former.plateSetAssignments {
-                    try GymCoreMapper.savePlates(of: gym, in: context)
-                }
-                try context.save()
-            } catch {
-                // Otherwise a later save would store a part of the change.
-                context.rollback()
-                throw error
+            for model in try context.fetch(FetchDescriptor<SchemaV1.SDSessionExercise>())
+            where removedIds.contains(model.variantId) {
+                model.variantId = keptId
             }
+            for model in try context.fetch(FetchDescriptor<SchemaV1.SDVariant>())
+            where removedIds.contains(model.id) {
+                context.delete(model)
+            }
+            try GymCoreMapper.deleteDetails(ofVariants: removedIds, from: context)
+            try GymCoreMapper.saveVariant(
+                kept,
+                localMediaFilenames: filenames,
+                mainImage: mainImage,
+                in: context
+            )
+            for (gym, former) in zip(merged.gyms, snapshot.gyms)
+            where gym.plateSetAssignments != former.plateSetAssignments {
+                try GymCoreMapper.savePlates(of: gym, in: context)
+            }
+            try context.save()
         }
         guard lastError == nil else { return false }
         if let index = pinnedVariantIds.firstIndex(where: ids.contains) {
@@ -1113,6 +1107,8 @@ final class GymStore {
             try work(context)
             reload()
         } catch {
+            // Otherwise a later save would store a part of the change.
+            context.rollback()
             lastError = error.localizedDescription
             return
         }
