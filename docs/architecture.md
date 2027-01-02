@@ -516,3 +516,11 @@ Dated entries; newest last. Each states the decision and its rationale.
   stage. The export gains both as optional fields and keeps its format version: older files stay
   valid, and older app versions ignore them. There are no reminders, because the date is a plan and not an
   appointment.
+- **2027-01-02 — Android writes all stored data before it replaces any.** The training
+  data and the additional data of the app are two files. They used to be stored one after
+  the other, so the first could contain a change that the app reported as failed because of
+  the second. Now both are written and synced as temporary files first, which is the step
+  that fails when the storage is full, and the training data is replaced last. A file is never written in
+  place, because an interruption would damage the only copy. One file for both would rule out
+  the remaining gap between the two renames, but the training data is exactly a backup file and
+  would need a migration.

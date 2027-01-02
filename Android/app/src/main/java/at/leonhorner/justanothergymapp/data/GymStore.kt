@@ -940,8 +940,7 @@ class GymStore(
         if (_state.value.loadFailure != null) return
         val next = transform(_state.value)
         try {
-            storage.saveSnapshot(next.snapshot, now = now())
-            storage.saveMeta(
+            val meta =
                 GymLocalMeta(
                     workoutColumn = next.workoutColumn.rawValue,
                     suggestsWeights = next.suggestsWeights,
@@ -956,7 +955,7 @@ class GymStore(
                     recentWorkoutLayouts = next.recentWorkoutLayouts,
                     pinnedVariantIds = next.pinnedVariantIds.map { it.toString() },
                 )
-            )
+            storage.save(next.snapshot, meta, now = now())
             _state.value = next.copy(lastError = null)
         } catch (e: Exception) {
             _state.value = _state.value.copy(lastError = e.message ?: "Failed to save local data.")
