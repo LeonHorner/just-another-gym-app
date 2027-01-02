@@ -112,4 +112,50 @@ struct VariantMediaTests {
         #expect(store.lastError != nil)
         #expect(store.mediaFiles(of: variant.id).map(\.filename) == [filename])
     }
+
+    /// An edit that replaces the only photo of a stored variant.
+    @MainActor
+    private func replacePhoto(
+        in fixture: FailingStoreFixture,
+        failing: Bool
+    ) throws -> (saved: Variant?, hasFormerPhoto: Bool, hasNewPhoto: Bool) {
+        let former = try LocalMediaStorage.save(data: Data("old".utf8), fileExtension: "jpg")
+        let new = try LocalMediaStorage.save(data: Data("new".utf8), fileExtension: "jpg")
+        defer { [former, new].forEach(LocalMediaStorage.delete(filename:)) }
+        let writable = try fixture.makeWritableStore()
+        let exercise = writable.saveExercise(Exercise(name: "Chest Press"))
+        let variant = writable.saveVariant(
+            Variant(exerciseId: exercise.id, equipment: "Machine"),
+            localMediaFilenames: [former]
+        )
+        var attachments = AttachmentDraft(saved: [former])
+        attachments.remove(former)
+        attachments.add(new)
+        let store = failing ? try fixture.makeFailingStore() : writable
+
+        let saved = store.saveVariant(variant, attachments: attachments)
+
+        return (
+            saved,
+            LocalMediaStorage.url(for: former) != nil,
+            LocalMediaStorage.url(for: new) != nil
+        )
+    }
+
+    @Test("a stored edit deletes the removed photo, a failed one only the added photo")
+    @MainActor
+    func deletesObsoleteFilesOfAnEdit() throws {
+        let fixture = FailingStoreFixture()
+        defer { fixture.remove() }
+
+        let failed = try replacePhoto(in: fixture, failing: true)
+        #expect(failed.saved == nil)
+        #expect(failed.hasFormerPhoto)
+        #expect(!failed.hasNewPhoto)
+
+        let stored = try replacePhoto(in: fixture, failing: false)
+        #expect(stored.saved != nil)
+        #expect(!stored.hasFormerPhoto)
+        #expect(stored.hasNewPhoto)
+    }
 }

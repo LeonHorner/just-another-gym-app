@@ -24,6 +24,7 @@ import at.leonhorner.justanothergymapp.core.model.assigningPlateSet
 import at.leonhorner.justanothergymapp.core.model.plateSetFor
 import at.leonhorner.justanothergymapp.core.model.savingPlateSet
 import at.leonhorner.justanothergymapp.core.model.weightUnitForGym
+import at.leonhorner.justanothergymapp.data.AttachmentDraft
 import at.leonhorner.justanothergymapp.data.GymLocalStorage
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.data.LocalMediaStorage
@@ -438,6 +439,20 @@ class GymStoreTests {
         deletions.getValue(deleted)(media)
 
         assertTrue(media.files.all { media.store.mediaStorage.fileFor(it) == null })
+    }
+
+    @Test
+    fun aFailedEditDeletesOnlyTheFileThatWasAddedInIt(@TempDir tempDir: File) {
+        val media = storeWithMedia(tempDir)
+        val added = media.store.mediaStorage.save(byteArrayOf(2).inputStream(), "jpg")
+        val attachments = AttachmentDraft(media.files).remove(media.files[0]).add(added)
+        blockStorage(tempDir)
+
+        val saved = media.store.saveVariant(media.variant, attachments)
+
+        assertNull(saved)
+        assertEquals(media.files, media.store.mediaFilesOf(media.variant.id))
+        assertNull(media.store.mediaStorage.fileFor(added))
     }
 
     @Test
