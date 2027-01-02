@@ -1,6 +1,7 @@
 package at.leonhorner.justanothergymapp.ui.training
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -66,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
 import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
+import at.leonhorner.justanothergymapp.core.model.PlannedWorkout
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.data.AppFormatting
@@ -77,6 +80,7 @@ import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightEditorSheet
 import at.leonhorner.justanothergymapp.ui.bodyweight.LocalTracksBodyWeight
 import at.leonhorner.justanothergymapp.ui.components.GymChevron
 import at.leonhorner.justanothergymapp.ui.components.GymFullScreenSheet
+import at.leonhorner.justanothergymapp.ui.planned.PlannedWorkoutRow
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.LocalDate
 import java.time.ZoneId
@@ -97,6 +101,9 @@ fun TrainingCalendarSheet(
     store: GymStore,
     onSelectSession: (WorkoutSession) -> Unit,
     onDismiss: () -> Unit,
+    onSelectPlannedWorkout: (PlannedWorkout) -> Unit = {},
+    /** Plans a new workout on the day. */
+    onPlanWorkout: (LocalDate) -> Unit = {},
 ) {
     val state by store.state.collectAsState()
     val today = remember { store.now().atZone(ZoneId.systemDefault()).toLocalDate() }
@@ -107,19 +114,26 @@ fun TrainingCalendarSheet(
     var editedWeight by remember { mutableStateOf<BodyWeightEntry?>(null) }
     var isAddingWeight by remember { mutableStateOf(false) }
 
+    val plannedWorkouts =
+        remember(state.snapshot.plannedWorkouts) {
+            TrainingCalendarModel.plannedWorkoutsByDay(state.snapshot.plannedWorkouts)
+        }
+
     val rows =
-        remember(state.snapshot.sessions, bodyWeights) {
+        remember(state.snapshot.sessions, bodyWeights, plannedWorkouts) {
             val months =
                 TrainingCalendarModel.months(
                     store.now(),
                     state.snapshot.sessions,
                     bodyWeights = bodyWeights,
+                    plannedDays = plannedWorkouts.keys,
                 )
             TrainingCalendarModel.rows(
                 months,
                 store.now(),
                 state.snapshot.sessions,
                 bodyWeights = bodyWeights,
+                plannedWorkouts = plannedWorkouts,
             )
         }
     fun rowOf(date: LocalDate) = rows.indexOfFirst { it is CalendarRow.Week && it.contains(date) }
@@ -172,7 +186,12 @@ fun TrainingCalendarSheet(
         ) {
             val maxDetailHeight = maxHeight / 2
             Column(modifier = Modifier.fillMaxSize()) {
-                if (tracksBodyWeight) Legend()
+                if (tracksBodyWeight || plannedWorkouts.isNotEmpty()) {
+                    Legend(
+                        hasPlannedWorkouts = plannedWorkouts.isNotEmpty(),
+                        hasBodyWeights = tracksBodyWeight,
+                    )
+                }
                 WeekdayRow(weekdayLabels)
                 HorizontalDivider()
                 LazyColumn(
@@ -204,11 +223,17 @@ fun TrainingCalendarSheet(
                     SelectedDay(
                         date = date,
                         snapshot = state.snapshot,
+                        plannedWorkouts = plannedWorkouts[date].orEmpty(),
+                        today = today,
+                        onSelectPlannedWorkout = onSelectPlannedWorkout,
                         onSelectSession = onSelectSession,
                         modifier =
                             Modifier.heightIn(max = maxDetailHeight).testTag(CALENDAR_DAY_TAG),
                         bottomInset = innerPadding.calculateBottomPadding(),
                     ) {
+                        if (date >= today) {
+                            AddButton(stringResource(R.string.planned_new)) { onPlanWorkout(date) }
+                        }
                         if (tracksBodyWeight) {
                             BodyWeightRows(
                                 entries = TrainingCalendarModel.bodyWeightsOn(date, bodyWeights),
@@ -271,6 +296,9 @@ private suspend fun LazyListState.reveal(index: Int) {
 private fun SelectedDay(
     date: LocalDate,
     snapshot: GymDataSnapshot,
+    plannedWorkouts: List<PlannedWorkout>,
+    today: LocalDate,
+    onSelectPlannedWorkout: (PlannedWorkout) -> Unit,
     onSelectSession: (WorkoutSession) -> Unit,
     bottomInset: Dp,
     modifier: Modifier = Modifier,
@@ -300,18 +328,34 @@ private fun SelectedDay(
             )
             Text(
                 text =
-                    if (sessions.isEmpty()) {
-                        stringResource(R.string.calendar_no_sessions)
-                    } else {
-                        pluralStringResource(
-                            R.plurals.calendar_workout_count,
-                            sessions.size,
-                            sessions.size,
+                    listOfNotNull(
+                            sessions.size
+                                .takeIf { it > 0 }
+                                ?.let {
+                                    pluralStringResource(R.plurals.calendar_workout_count, it, it)
+                                },
+                            plannedWorkouts.size
+                                .takeIf { it > 0 }
+                                ?.let { stringResource(R.string.calendar_planned_count, it) },
                         )
-                    },
+                        .joinToString(" · ")
+                        .ifEmpty { stringResource(R.string.calendar_no_sessions) },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        plannedWorkouts.forEach { workout ->
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.background,
+            ) {
+                PlannedWorkoutRow(
+                    workout,
+                    today,
+                    onOpen = { onSelectPlannedWorkout(workout) },
+                    showsDay = false,
+                )
+            }
         }
         if (sessions.size <= MAX_VISIBLE_SESSIONS) {
             SessionRows(sessions, snapshot, onSelectSession)
@@ -382,15 +426,18 @@ private fun BodyWeightRows(
             }
         }
     }
-    if (canAdd) {
-        TextButton(onClick = onAdd) {
-            Icon(
-                Icons.Filled.Add,
-                contentDescription = null,
-                modifier = Modifier.padding(end = 6.dp),
-            )
-            Text(stringResource(R.string.body_weight_add))
-        }
+    if (canAdd) AddButton(stringResource(R.string.body_weight_add), onAdd)
+}
+
+@Composable
+private fun AddButton(text: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Icon(
+            Icons.Filled.Add,
+            contentDescription = null,
+            modifier = Modifier.padding(end = 6.dp),
+        )
+        Text(text)
     }
 }
 
@@ -443,7 +490,7 @@ private fun SessionRows(
 /** Explains the dots. A screen reader names the meaning with each day instead. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Legend() {
+private fun Legend(hasPlannedWorkouts: Boolean, hasBodyWeights: Boolean) {
     FlowRow(
         modifier =
             Modifier.fillMaxWidth()
@@ -451,8 +498,13 @@ private fun Legend() {
                 .clearAndSetSemantics { testTag = CALENDAR_LEGEND_TAG },
         horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
     ) {
-        LegendEntry(stringResource(R.string.session_generic_title)) { TrainingDot(visible = true) }
-        LegendEntry(stringResource(R.string.body_weight_title)) { BodyWeightDot() }
+        LegendEntry(stringResource(R.string.session_generic_title)) { TrainingDot() }
+        if (hasPlannedWorkouts) {
+            LegendEntry(stringResource(R.string.planned_title)) { PlannedMark() }
+        }
+        if (hasBodyWeights) {
+            LegendEntry(stringResource(R.string.body_weight_title)) { BodyWeightDot() }
+        }
     }
 }
 
@@ -506,7 +558,7 @@ private fun MonthTitle(title: CalendarRow.Title) {
             modifier = Modifier.weight(1f),
         )
         if (title.sessionCount > 0) {
-            TrainingDot(visible = true)
+            TrainingDot()
         }
         // Nothing can be logged in a coming month yet, so an empty count would say nothing.
         if (title.sessionCount > 0 || !title.isFuture) {
@@ -560,7 +612,11 @@ private fun CalendarDay(
                 "$fullDate, ${pluralStringResource(R.plurals.calendar_workout_count, cell.sessionCount, cell.sessionCount)}"
             cell.isFuture -> fullDate
             else -> stringResource(R.string.calendar_rest_day, fullDate)
-        } + if (cell.hasBodyWeight) ", ${stringResource(R.string.body_weight_title)}" else ""
+        } +
+            (if (cell.plannedCount > 0)
+                ", ${stringResource(R.string.calendar_planned_count, cell.plannedCount)}"
+            else "") +
+            if (cell.hasBodyWeight) ", ${stringResource(R.string.body_weight_title)}" else ""
 
     Column(
         modifier =
@@ -594,25 +650,33 @@ private fun CalendarDay(
                 },
         )
         Spacer(Modifier.height(2.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            // An invisible dot keeps the height of days without anything logged.
-            if (cell.hasSession || !cell.hasBodyWeight) TrainingDot(visible = cell.hasSession)
+        Row(
+            modifier = Modifier.height(7.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (cell.hasSession) TrainingDot()
+            if (cell.plannedCount > 0) PlannedMark()
             if (cell.hasBodyWeight) BodyWeightDot()
         }
     }
 }
 
+/** Differs from the dots by its shape, not only by its color. */
 @Composable
-private fun TrainingDot(visible: Boolean) {
+private fun PlannedMark() {
+    Box(
+        Modifier.size(7.dp)
+            .border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(1.5.dp))
+    )
+}
+
+@Composable
+private fun TrainingDot() {
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val color =
         if (darkTheme) GymThemeTokens.CompletedTextDark else GymThemeTokens.CompletedTextLight
-    Box(
-        modifier =
-            Modifier.size(5.dp)
-                .clip(CircleShape)
-                .background(if (visible) color else Color.Transparent)
-    )
+    Box(Modifier.size(5.dp).clip(CircleShape).background(color))
 }
 
 @Composable

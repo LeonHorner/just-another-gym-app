@@ -45,11 +45,13 @@ data class WorkoutSession(
     val planVersionId: UUID? = null,
     val trainingDayId: UUID? = null,
     val gymId: UUID? = null,
+    /** Name of the planned single workout the session was started from, as it was called then. */
+    val name: String? = null,
     val startedAt: Instant,
     val durationSeconds: Int? = null,
     val exercises: List<SessionExercise> = emptyList(),
 ) {
-    /** True when the session was logged freely without selecting a plan day. */
+    /** True when the session was logged without a day of a plan, freely or planned on its own. */
     val isFreeWorkout: Boolean
         get() = planVersionId == null && trainingDayId == null
 }
@@ -64,6 +66,7 @@ data class GymDataSnapshot(
     val plans: List<Plan> = emptyList(),
     val sessions: List<WorkoutSession> = emptyList(),
     val bodyWeights: List<BodyWeightEntry> = emptyList(),
+    val plannedWorkouts: List<PlannedWorkout> = emptyList(),
 ) {
     /** Gyms that are offered for a new workout. */
     val activeGyms: List<Gym>
@@ -81,6 +84,7 @@ data class GymDataSnapshot(
             plans = plans.distinctBy { it.id },
             sessions = sessions.distinctBy { it.id },
             bodyWeights = bodyWeights.distinctBy { it.id },
+            plannedWorkouts = plannedWorkouts.distinctBy { it.id },
         )
 }
 

@@ -1,21 +1,36 @@
 import GymCore
 import SwiftUI
 
-/// Plans tab with the active plan. All other plans are in their own list.
+/// The two parts of the plans tab.
+enum PlansSection: Hashable {
+    case trainingPlan
+    case singleWorkouts
+}
+
+/// Plans tab with the active plan and the workouts that are planned on their own. All other plans are in their own list.
 struct PlansView: View {
     @Environment(GymStore.self) private var store
     @Binding var openCreatePlanTrigger: Bool
+    @Binding var section: PlansSection
     @State private var showCreatePlan = false
     @State private var showAIExchange = false
+    @State private var editedWorkout: PlannedWorkout?
+    @State private var isScrolledToTop = true
 
-    init(openCreatePlanTrigger: Binding<Bool> = .constant(false)) {
+    init(
+        openCreatePlanTrigger: Binding<Bool> = .constant(false),
+        section: Binding<PlansSection> = .constant(.trainingPlan)
+    ) {
         _openCreatePlanTrigger = openCreatePlanTrigger
+        _section = section
     }
 
     var body: some View {
         NavigationStack {
             Group {
-                if let plan = store.activePlan {
+                if section == .singleWorkouts {
+                    PlannedWorkoutsList(editedWorkout: $editedWorkout)
+                } else if let plan = store.activePlan {
                     PlanContentView(plan: plan, isInPlansTab: true)
                 } else {
                     ContentUnavailableView {
@@ -42,9 +57,27 @@ struct PlansView: View {
                     }
                 }
             }
+            // At the top, the blur behind the choice would also cover the large title.
+            .onScrollGeometryChange(for: Bool.self) {
+                $0.contentOffset.y + $0.contentInsets.top <= 1
+            } action: { _, isAtTop in
+                isScrolledToTop = isAtTop
+            }
+            .scrollEdgeEffectHidden(isScrolledToTop, for: .top)
+            .safeAreaBar(edge: .top, spacing: 0) {
+                sectionPicker
+            }
             .navigationTitle(String(appLocalized: "Plans"))
             .toolbar {
-                if store.activePlan != nil {
+                if section == .singleWorkouts {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            editedWorkout = PlannedWorkout(name: "", createdAt: store.now())
+                        } label: {
+                            Label(String(appLocalized: "Plan workout"), systemImage: "plus")
+                        }
+                    }
+                } else if store.activePlan != nil {
                     ToolbarItemGroup(placement: .primaryAction) {
                         NavigationLink(String(appLocalized: "All plans")) {
                             AllPlansView()
@@ -63,6 +96,9 @@ struct PlansView: View {
             .sheet(isPresented: $showAIExchange) {
                 AIExchangeSheet(plan: nil)
             }
+            .sheet(item: $editedWorkout) { workout in
+                PlannedWorkoutEditorView(workout: workout)
+            }
             .onAppear {
                 if openCreatePlanTrigger {
                     showCreatePlan = true
@@ -76,6 +112,16 @@ struct PlansView: View {
                 }
             }
         }
+    }
+
+    private var sectionPicker: some View {
+        Picker(String(appLocalized: "Plans"), selection: $section) {
+            Text(String(appLocalized: "Training plan")).tag(PlansSection.trainingPlan)
+            Text(String(appLocalized: "Single workouts")).tag(PlansSection.singleWorkouts)
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal)
+        .padding(.vertical, 8)
     }
 }
 
@@ -455,35 +501,8 @@ private struct PlanContentView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondaryText)
                 .padding(.leading, 12)
-        }
-        let labels = day.exercises.supersetLabels
-        ForEach(Array(day.exercises.enumerated()), id: \.offset) { index, exercise in
-            let name =
-                store.snapshot.exercises.first { $0.id == exercise.exerciseId }?.name
-                ?? String(appLocalized: "Exercise")
-            NavigationLink {
-                ExerciseDetailView(exerciseId: exercise.exerciseId)
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(labels[index]). \(name)")
-                            .font(.subheadline.weight(.medium))
-                        Text(
-                            AppFormatting.formatPlanExercise(
-                                exercise,
-                                exercises: store.snapshot.exercises
-                            )
-                        )
-                        .font(.caption)
-                        .foregroundStyle(.secondaryText)
-                    }
-                    Spacer()
-                    if labels[index].last?.isLetter == true {
-                        SupersetIcon()
-                    }
-                }
-                .padding(.leading, 12)
-            }
+        } else {
+            PlannedExerciseRows(exercises: day.exercises, leadingPadding: 12, showsNotes: false)
         }
     }
 }

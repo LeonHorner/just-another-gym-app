@@ -164,4 +164,6 @@ extension EnvironmentValues {
     @Entry var isWorkoutRunning = false
     /// Training day of the running workout; nil without a workout and for a free one.
     @Entry var runningTrainingDayId: UUID?
+    /// Planned single workout that is running; nil without a workout and for every other one.
+    @Entry var runningPlannedWorkoutId: UUID?
 }

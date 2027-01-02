@@ -50,6 +50,31 @@ data class PlanDraft(
             }
 
         override fun withSupersetGroup(group: Int?) = copy(supersetGroup = group)
+
+        fun toPlanExercise(): PlanExercise =
+            PlanExercise(
+                exerciseId = exerciseId,
+                sets = sets,
+                repRange = requireNotNull(repRange) { "Only a valid draft can be saved" },
+                restSeconds = restSeconds,
+                supersetGroup = supersetGroup,
+                note = note.trim().ifEmpty { null },
+                warmUpSets = warmUpSets,
+            )
+
+        companion object {
+            fun of(exercise: PlanExercise): Exercise =
+                Exercise(
+                    exerciseId = exercise.exerciseId,
+                    sets = exercise.sets,
+                    repMinText = exercise.repRange.min.toString(),
+                    repMaxText = exercise.repRange.max.toString(),
+                    restSeconds = exercise.restSeconds,
+                    supersetGroup = exercise.supersetGroup,
+                    note = exercise.note.orEmpty(),
+                    warmUpSets = exercise.warmUpSets,
+                )
+        }
     }
 
     val isValid: Boolean
@@ -78,6 +103,10 @@ data class PlanDraft(
                     }
             )
         }
+
+    /** Adds the exercise with common targets. */
+    fun addExercise(dayIndex: Int, exerciseId: UUID): PlanDraft =
+        updateDay(dayIndex) { it.copy(exercises = it.exercises + Exercise(exerciseId)) }
 
     fun moveDay(from: Int, to: Int): PlanDraft = copy(days = days.moved(from, to))
 
@@ -140,21 +169,7 @@ data class PlanDraft(
                     TrainingDay(
                         id = day.id,
                         name = day.name.trim().ifEmpty { dayFallback(index) },
-                        exercises =
-                            day.exercises.map { exercise ->
-                                PlanExercise(
-                                    exerciseId = exercise.exerciseId,
-                                    sets = exercise.sets,
-                                    repRange =
-                                        requireNotNull(exercise.repRange) {
-                                            "Only a valid draft can be saved"
-                                        },
-                                    restSeconds = exercise.restSeconds,
-                                    supersetGroup = exercise.supersetGroup,
-                                    note = exercise.note.trim().ifEmpty { null },
-                                    warmUpSets = exercise.warmUpSets,
-                                )
-                            },
+                        exercises = day.exercises.map { it.toPlanExercise() },
                     )
                 },
         )
@@ -169,19 +184,7 @@ data class PlanDraft(
                         name = day.name,
                         // Linked exercises are edited as neighbors, also in plans that stored them
                         // apart.
-                        exercises =
-                            day.exercises.gatheringSupersets().map { exercise ->
-                                Exercise(
-                                    exerciseId = exercise.exerciseId,
-                                    sets = exercise.sets,
-                                    repMinText = exercise.repRange.min.toString(),
-                                    repMaxText = exercise.repRange.max.toString(),
-                                    restSeconds = exercise.restSeconds,
-                                    supersetGroup = exercise.supersetGroup,
-                                    note = exercise.note.orEmpty(),
-                                    warmUpSets = exercise.warmUpSets,
-                                )
-                            },
+                        exercises = day.exercises.gatheringSupersets().map(Exercise::of),
                     )
                 }
             return PlanDraft(

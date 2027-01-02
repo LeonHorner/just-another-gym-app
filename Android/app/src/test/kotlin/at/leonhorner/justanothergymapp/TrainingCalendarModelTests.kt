@@ -1,6 +1,7 @@
 package at.leonhorner.justanothergymapp
 
 import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
+import at.leonhorner.justanothergymapp.core.model.PlannedWorkout
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
 import at.leonhorner.justanothergymapp.training.CalendarRow
 import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
@@ -166,5 +167,33 @@ class TrainingCalendarModelTests {
             listOf(morning, evening),
             TrainingCalendarModel.bodyWeightsOn(LocalDate.of(2026, 12, 8), entries, zone),
         )
+    }
+
+    @Test
+    fun openPlannedWorkoutsAreOnTheirDayAndExtendTheMonths() {
+        val day = LocalDate.of(2027, 4, 2)
+        val workouts =
+            listOf(
+                PlannedWorkout(name = "Hotel", day = day, createdAt = now),
+                PlannedWorkout(name = "Park", createdAt = now),
+                PlannedWorkout(name = "Done", day = day, createdAt = now, completedAt = now),
+            )
+        val planned = TrainingCalendarModel.plannedWorkoutsByDay(workouts)
+
+        val months =
+            TrainingCalendarModel.months(now, emptyList(), zone, plannedDays = planned.keys)
+        val grid =
+            TrainingCalendarModel.monthGrid(
+                YearMonth.of(2027, 4),
+                now,
+                emptyList(),
+                zone,
+                plannedWorkouts = planned,
+            )
+
+        assertEquals(mapOf(day to listOf(workouts[0])), planned)
+        assertEquals(YearMonth.of(2027, 4), months.last())
+        assertEquals(1, grid.filterNotNull().single { it.date == day }.plannedCount)
+        assertEquals(1, grid.filterNotNull().sumOf { it.plannedCount })
     }
 }

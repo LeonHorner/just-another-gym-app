@@ -25,6 +25,11 @@
       "description": "Measured body weights in any order. Absent in older exports.",
       "type": "array",
       "items": { "$ref": "#/$defs/bodyWeight" }
+    },
+    "plannedWorkouts": {
+      "description": "Single workouts prepared in advance, independent of plans, in any order. Absent in older exports.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/plannedWorkout" }
     }
   },
   "$defs": {
@@ -223,9 +228,39 @@
         "planVersionId": { "$ref": "#/$defs/id" },
         "trainingDayId": { "$ref": "#/$defs/id" },
         "gymId": { "$ref": "#/$defs/id" },
+        "name": {
+          "description": "Name of the planned workout the session was started from. Absent for plan days, free workouts and in older exports.",
+          "type": "string",
+          "minLength": 1
+        },
         "startedAt": { "type": "string", "format": "date-time" },
         "durationSeconds": { "type": "integer", "minimum": 0 },
         "exercises": { "type": "array", "items": { "$ref": "#/$defs/sessionExercise" } }
+      }
+    },
+    "plannedWorkout": {
+      "type": "object",
+      "required": ["id", "name", "exercises", "createdAt"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "day": {
+          "description": "Calendar day the workout is planned for, without a time zone. Absent if it can be done at any time.",
+          "type": "string",
+          "format": "date"
+        },
+        "gymId": {
+          "description": "Gym the workout starts in. Absent if it takes the gym selected at the start.",
+          "$ref": "#/$defs/id"
+        },
+        "note": { "type": "string" },
+        "exercises": { "type": "array", "items": { "$ref": "#/$defs/planExercise" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "description": "Absent until the workout was done.", "type": "string", "format": "date-time" },
+        "completedSessionId": {
+          "description": "Session the workout was done with. It may no longer exist.",
+          "$ref": "#/$defs/id"
+        }
       }
     },
     "sessionExercise": {

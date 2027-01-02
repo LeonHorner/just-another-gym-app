@@ -85,8 +85,11 @@ import at.leonhorner.justanothergymapp.ui.components.dismissesKeyboard
 import at.leonhorner.justanothergymapp.ui.components.gymTopBarColors
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseLibraryScreen
 import at.leonhorner.justanothergymapp.ui.exercises.LocalIsWorkoutRunning
+import at.leonhorner.justanothergymapp.ui.planned.LocalRunningPlannedWorkoutId
+import at.leonhorner.justanothergymapp.ui.planned.LocalStartPlannedWorkout
 import at.leonhorner.justanothergymapp.ui.plans.PlansScreen
 import at.leonhorner.justanothergymapp.ui.plans.PlansScreenState
+import at.leonhorner.justanothergymapp.ui.plans.PlansSection
 import at.leonhorner.justanothergymapp.ui.plans.PlansTopBarActions
 import at.leonhorner.justanothergymapp.ui.settings.SettingsScreen
 import at.leonhorner.justanothergymapp.ui.statistics.StatisticsScreen
@@ -130,6 +133,16 @@ fun AppShell(
     CompositionLocalProvider(
         LocalTracksBodyWeight provides prefState.tracksBodyWeight,
         LocalIsWorkoutRunning provides (activeWorkout != null),
+        LocalRunningPlannedWorkoutId provides activeWorkout?.plannedWorkoutId,
+        LocalStartPlannedWorkout provides
+            { workout ->
+                sessionManager.requestStart(
+                    PendingWorkoutStart.Planned(
+                        workout,
+                        gymId = workout.gymId ?: store.state.value.lastSelectedGymId,
+                    )
+                )
+            },
     ) {
         FullScreenHost { AppContent(store, preferences, sessionManager, health) }
     }
@@ -250,7 +263,12 @@ private fun AppContent(
                             activeController?.state?.collectAsState()?.value?.title,
                         onResumeWorkout = { sessionManager.openWorkoutScreen() },
                         onOpenCreatePlan = {
+                            plansScreenState.section = PlansSection.TRAINING_PLAN
                             plansScreenState.isCreating = true
+                            selectedTab = AppTab.PLANS
+                        },
+                        onOpenPlannedWorkouts = {
+                            plansScreenState.section = PlansSection.SINGLE_WORKOUTS
                             selectedTab = AppTab.PLANS
                         },
                         onOpenBackupImport = {

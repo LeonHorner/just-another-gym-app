@@ -7,10 +7,16 @@ struct HomeView: View {
     @Environment(GymStore.self) private var store
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.tracksBodyWeight) private var tracksBodyWeight
+    @Environment(\.startPlannedWorkout) private var startPlannedWorkout
+
+    /// Planned workouts that are shown at once; all of them are in the plans tab.
+    private static let maxPlannedWorkouts = 3
+
     /// Title of the workout in progress. While set, the primary button resumes it.
     var activeWorkoutTitle: String?
     var onResumeWorkout: () -> Void = {}
     var onOpenPlans: () -> Void = {}
+    var onOpenPlannedWorkouts: () -> Void = {}
     var onOpenBackupImport: () -> Void = {}
     var onStartPlanDay: ((PlanVersion, TrainingDay, UUID?) -> Void)?
     var onStartFreeWorkout: ((UUID?) -> Void)?
@@ -22,6 +28,10 @@ struct HomeView: View {
     @State private var showCalendarSheet = false
     @State private var isLoggingWeight = false
     @State private var sessionToDelete: WorkoutSession?
+    @State private var openedPlannedWorkoutId: UUID?
+    @State private var editedPlannedWorkout: PlannedWorkout?
+    /// Chosen in the calendar, which has to close before the workout can open.
+    @State private var workoutStartedInCalendar: PlannedWorkout?
 
     private var selectedGym: Gym? {
         guard let id = store.lastSelectedGymId else { return nil }
@@ -48,8 +58,22 @@ struct HomeView: View {
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle(String(appLocalized: "Training"))
+            .navigationDestination(item: $openedPlannedWorkoutId) {
+                PlannedWorkoutDetailView(workoutId: $0)
+            }
+            .sheet(item: $editedPlannedWorkout) { workout in
+                PlannedWorkoutEditorView(workout: workout)
+            }
             .sheet(isPresented: $showCalendarSheet) {
+                guard let workout = workoutStartedInCalendar else { return }
+                workoutStartedInCalendar = nil
+                startPlannedWorkout(workout)
+            } content: {
                 TrainingCalendarSheet()
+                    .environment(\.startPlannedWorkout) { workout in
+                        workoutStartedInCalendar = workout
+                        showCalendarSheet = false
+                    }
             }
             .sheet(isPresented: $isLoggingWeight) {
                 BodyWeightEditorSheet(entry: nil, store: store)
@@ -220,6 +244,8 @@ struct HomeView: View {
                 } else {
                     noActivePlanCard
                 }
+
+                plannedWorkoutsSection
 
                 if let version = store.activePlan?.latestVersion, version.days.count > 1 {
                     otherDaysSection(version: version)
@@ -613,6 +639,46 @@ struct HomeView: View {
         PlanDayStateLabel(state: cycle.state(ofDay: day.id))
             .font(.caption.weight(.medium))
             .foregroundStyle(.secondaryText)
+    }
+
+    /// Only shown while something is planned.
+    @ViewBuilder
+    private var plannedWorkoutsSection: some View {
+        let workouts = store.snapshot.plannedWorkouts.upcoming(
+            today: CalendarDay(store.now(), calendar: .current)
+        )
+        if !workouts.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(String(appLocalized: "Planned"))
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    if workouts.count > Self.maxPlannedWorkouts {
+                        Button(String(appLocalized: "See all"), action: onOpenPlannedWorkouts)
+                            .font(.subheadline.weight(.medium))
+                            .frame(minHeight: 44)
+                    }
+                    Button {
+                        editedPlannedWorkout = PlannedWorkout(name: "", createdAt: store.now())
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.headline)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(String(appLocalized: "Plan workout"))
+                }
+                VStack(spacing: 8) {
+                    ForEach(workouts.prefix(Self.maxPlannedWorkouts)) { workout in
+                        PlannedWorkoutRow(workout: workout) {
+                            openedPlannedWorkoutId = workout.id
+                        }
+                        .solidCardStyle(cornerRadius: 12)
+                    }
+                }
+            }
+        }
     }
 
     private var recentSessionsSection: some View {

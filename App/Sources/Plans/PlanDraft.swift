@@ -28,6 +28,13 @@ struct PlanDraft: Equatable {
         durationCycles = plan?.durationCycles
     }
 
+    /// Draft with a single unnamed day, which holds the exercises of a planned single workout.
+    init(exercises: [PlanExercise]) {
+        name = ""
+        days = [TrainingDay(name: "", exercises: exercises)]
+        days[0].exercises.gatherSupersets()
+    }
+
     var isValid: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !days.isEmpty
     }
@@ -48,6 +55,17 @@ struct PlanDraft: Equatable {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, let index = days.firstIndex(where: { $0.id == id }) else { return }
         days[index].name = name
+    }
+
+    /// Adds the exercise with common targets and returns its key, because these usually need to be adjusted.
+    mutating func addExercise(_ exerciseId: UUID, toDay dayIndex: Int) -> PlanEditorExerciseKey {
+        days[dayIndex].exercises.append(
+            PlanExercise(exerciseId: exerciseId, sets: 3, repRange: .hypertrophy)
+        )
+        return PlanEditorExerciseKey(
+            day: days[dayIndex],
+            index: days[dayIndex].exercises.count - 1
+        )
     }
 
     mutating func moveDay(at index: Int, by offset: Int) {

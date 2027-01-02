@@ -65,7 +65,8 @@ class GymApplication : Application() {
                 backend = SharedPreferencesBackend(sharedPrefs),
                 scope = MainScope(),
                 workoutTitle = { session ->
-                    store.state.value.snapshot.trainingDayName(session)
+                    session.name
+                        ?: store.state.value.snapshot.trainingDayName(session)
                         ?: getString(
                             if (session.isFreeWorkout) R.string.session_free_title
                             else R.string.session_generic_title

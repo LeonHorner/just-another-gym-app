@@ -309,4 +309,20 @@ struct StandardExercisesTests {
         logged.sessions = [WorkoutSession(startedAt: date, exercises: [exercise])]
         #expect(catalog.importBase(existing: logged, incoming: incoming) == logged)
     }
+
+    @Test("a standard exercise used in a planned workout stays next to an imported one")
+    func standardExercisesInPlannedWorkoutsStay() throws {
+        let bench = try entry("Bench Press")
+        let incoming = GymDataSnapshot(exercises: [Exercise(name: "Bankdrücken")])
+        var existing = seeded([bench])
+        existing.plannedWorkouts = [
+            PlannedWorkout(
+                name: "Hotel",
+                exercises: [PlanExercise(exerciseId: bench.id, sets: 3, repRange: .hypertrophy)],
+                createdAt: Date(timeIntervalSince1970: 0)
+            )
+        ]
+
+        #expect(catalog.importBase(existing: existing, incoming: incoming) == existing)
+    }
 }

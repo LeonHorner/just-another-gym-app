@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
@@ -88,7 +89,7 @@ import java.util.UUID
 private const val MAX_DURATION_CYCLES = 52
 
 /** Offered until the days change again, so that undoing never overwrites later edits. */
-private data class PlanRemoval(
+internal data class PlanRemoval(
     val messageId: Int,
     val before: List<PlanDraft.Day>,
     val after: List<PlanDraft.Day>,
@@ -162,20 +163,15 @@ fun PlanEditorSheet(
             }
         },
         bottomBar = {
-            removal
-                ?.takeIf { it.after == draft.days }
-                ?.let { current ->
-                    Box(modifier = Modifier.navigationBarsPadding()) {
-                        UndoBanner(
-                            message = stringResource(current.messageId),
-                            onUndo = {
-                                draft = draft.copy(days = current.before)
-                                removal = null
-                            },
-                            onDismiss = { removal = null },
-                        )
-                    }
-                }
+            PlanUndoBanner(
+                removal = removal,
+                draft = draft,
+                onUndo = {
+                    draft = it
+                    removal = null
+                },
+                onDismiss = { removal = null },
+            )
         },
     ) { innerPadding ->
         LazyColumn(
@@ -264,93 +260,15 @@ fun PlanEditorSheet(
                         )
                     }
 
-                    val labels = day.exercises.supersetLabels()
-                    day.exercises.forEachIndexed { exerciseIndex, exercise ->
-                        val name =
-                            state.snapshot.exercises
-                                .firstOrNull { it.id == exercise.exerciseId }
-                                ?.name ?: "—"
-                        val defaultRest =
-                            state.snapshot.exercises.defaultRestSecondsOf(exercise.exerciseId)
-                        val key = exerciseKey(day, exerciseIndex)
-                        val isExerciseOpen = key in openExercises || exercise.repRange == null
-                        GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            GymExpandableRow(
-                                title = "${labels[exerciseIndex]}. $name",
-                                summary =
-                                    planExerciseSummary(
-                                        exercise.sets,
-                                        exercise.repRange?.let(AppFormatting::formatRepRange)
-                                            ?: "—",
-                                        exercise.restSeconds ?: defaultRest,
-                                        exercise.warmUpSets,
-                                    ),
-                                isExpanded = isExerciseOpen,
-                                onToggle = { openExercises.toggle(key) },
-                                modifier = Modifier.weight(1f).padding(start = 12.dp),
-                                titleStyle = MaterialTheme.typography.titleSmall,
-                                accessory = {
-                                    if (labels[exerciseIndex].last().isLetter()) SupersetIcon()
-                                },
-                            )
-                            MoveAndRemoveMenu(
-                                name = name,
-                                index = exerciseIndex,
-                                count = day.exercises.size,
-                                canRemove = true,
-                                onMove = {
-                                    draft =
-                                        draft.moveExercise(
-                                            dayIndex,
-                                            exerciseIndex,
-                                            later = it > exerciseIndex,
-                                        )
-                                },
-                                onRemove = {
-                                    remove(
-                                        R.string.workout_exercise_removed,
-                                        draft.removeExercise(dayIndex, exerciseIndex),
-                                    )
-                                },
-                            )
-                        }
-                        if (isExerciseOpen) {
-                            Column(
-                                modifier =
-                                    Modifier.padding(start = 28.dp, end = 16.dp, bottom = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                PlanExerciseFields(exercise, defaultRest) { changed ->
-                                    draft =
-                                        draft.updateExercise(dayIndex, exerciseIndex) { changed }
-                                }
-                                if (exerciseIndex < day.exercises.lastIndex) {
-                                    SupersetLinkButton(
-                                        day.exercises.isLinkedToNext(exerciseIndex)
-                                    ) {
-                                        draft =
-                                            draft.toggleSupersetWithNext(dayIndex, exerciseIndex)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
-                    GymListRow(
-                        title = stringResource(R.string.plans_add_exercise),
-                        titleColor = MaterialTheme.colorScheme.primary,
-                        onClick = { pickExerciseForDayIndex = dayIndex },
-                        leading = {
-                            Icon(
-                                Icons.Filled.Add,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        },
-                        trailing = {},
-                        modifier = Modifier.padding(start = 12.dp),
+                    PlanExerciseRows(
+                        draft = draft,
+                        dayIndex = dayIndex,
+                        exercises = state.snapshot.exercises,
+                        openExercises = openExercises,
+                        indent = 12.dp,
+                        onChange = { draft = it },
+                        onRemove = { remove(R.string.workout_exercise_removed, it) },
+                        onAddExercise = { pickExerciseForDayIndex = dayIndex },
                     )
                 }
             }
@@ -392,10 +310,7 @@ fun PlanEditorSheet(
 
     pickExerciseForDayIndex?.let { dayIndex ->
         fun add(exercise: Exercise) {
-            draft =
-                draft.updateDay(dayIndex) {
-                    it.copy(exercises = it.exercises + PlanDraft.Exercise(exerciseId = exercise.id))
-                }
+            draft = draft.addExercise(dayIndex, exercise.id)
             // A new exercise usually needs its sets and repetitions adjusted.
             val day = draft.days[dayIndex]
             openExercises += exerciseKey(day, day.exercises.lastIndex)
@@ -412,12 +327,127 @@ fun PlanEditorSheet(
 }
 
 /**
+ * Exercises of the day at [dayIndex] with the button to add one, as rows of a card. Used for the
+ * days of a plan and for a planned single workout.
+ */
+@Composable
+internal fun PlanExerciseRows(
+    draft: PlanDraft,
+    dayIndex: Int,
+    exercises: List<Exercise>,
+    openExercises: MutableSet<ExerciseKey>,
+    onChange: (PlanDraft) -> Unit,
+    /** Receives the draft without the exercise, so that the removal can be undone. */
+    onRemove: (PlanDraft) -> Unit,
+    onAddExercise: () -> Unit,
+    /** Indents the rows below the row of their day. */
+    indent: Dp = 0.dp,
+) {
+    val day = draft.days[dayIndex]
+    val labels = day.exercises.supersetLabels()
+    day.exercises.forEachIndexed { exerciseIndex, exercise ->
+        val name = exercises.firstOrNull { it.id == exercise.exerciseId }?.name ?: "—"
+        val defaultRest = exercises.defaultRestSecondsOf(exercise.exerciseId)
+        val key = exerciseKey(day, exerciseIndex)
+        val isExerciseOpen = key in openExercises || exercise.repRange == null
+        // The first row of a card needs no line above it.
+        if (exerciseIndex > 0 || indent > 0.dp) {
+            GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GymExpandableRow(
+                title = "${labels[exerciseIndex]}. $name",
+                summary =
+                    planExerciseSummary(
+                        exercise.sets,
+                        exercise.repRange?.let(AppFormatting::formatRepRange) ?: "—",
+                        exercise.restSeconds ?: defaultRest,
+                        exercise.warmUpSets,
+                    ),
+                isExpanded = isExerciseOpen,
+                onToggle = { openExercises.toggle(key) },
+                modifier = Modifier.weight(1f).padding(start = indent),
+                titleStyle = MaterialTheme.typography.titleSmall,
+                accessory = {
+                    if (labels[exerciseIndex].last().isLetter()) SupersetIcon()
+                },
+            )
+            MoveAndRemoveMenu(
+                name = name,
+                index = exerciseIndex,
+                count = day.exercises.size,
+                canRemove = true,
+                onMove = {
+                    onChange(
+                        draft.moveExercise(dayIndex, exerciseIndex, later = it > exerciseIndex)
+                    )
+                },
+                onRemove = {
+                    onRemove(draft.removeExercise(dayIndex, exerciseIndex))
+                },
+            )
+        }
+        if (isExerciseOpen) {
+            Column(
+                modifier = Modifier.padding(start = 16.dp + indent, end = 16.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PlanExerciseFields(exercise, defaultRest) { changed ->
+                    onChange(draft.updateExercise(dayIndex, exerciseIndex) { changed })
+                }
+                if (exerciseIndex < day.exercises.lastIndex) {
+                    SupersetLinkButton(day.exercises.isLinkedToNext(exerciseIndex)) {
+                        onChange(draft.toggleSupersetWithNext(dayIndex, exerciseIndex))
+                    }
+                }
+            }
+        }
+    }
+
+    if (day.exercises.isNotEmpty() || indent > 0.dp) {
+        GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
+    }
+    GymListRow(
+        title = stringResource(R.string.plans_add_exercise),
+        titleColor = MaterialTheme.colorScheme.primary,
+        onClick = onAddExercise,
+        leading = {
+            Icon(
+                Icons.Filled.Add,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        },
+        trailing = {},
+        modifier = Modifier.padding(start = indent),
+    )
+}
+
+/** Offers to undo [removal] until the days of the draft change again. */
+@Composable
+internal fun PlanUndoBanner(
+    removal: PlanRemoval?,
+    draft: PlanDraft,
+    onUndo: (PlanDraft) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (removal?.after != draft.days) return
+    Box(modifier = Modifier.navigationBarsPadding()) {
+        UndoBanner(
+            message = stringResource(removal.messageId),
+            onUndo = { onUndo(draft.copy(days = removal.before)) },
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+/**
  * An exercise of a day in the editor. Its position would change when exercises are moved, so
  * exercises that are on the day more than once are told apart by their order.
  */
-private data class ExerciseKey(val dayId: UUID, val exerciseId: UUID, val occurrence: Int)
+internal data class ExerciseKey(val dayId: UUID, val exerciseId: UUID, val occurrence: Int)
 
-private fun exerciseKey(day: PlanDraft.Day, index: Int): ExerciseKey {
+internal fun exerciseKey(day: PlanDraft.Day, index: Int): ExerciseKey {
     val id = day.exercises[index].exerciseId
     return ExerciseKey(day.id, id, day.exercises.take(index).count { it.exerciseId == id })
 }

@@ -24,6 +24,7 @@ struct BackupCodecTests {
         #expect(document.plans.first?.versions.first?.days.first?.exercises.count == 1)
         #expect(document.sessions.first?.exercises.first?.sets.count == 1)
         #expect(document.bodyWeights.count == 1)
+        #expect(document.plannedWorkouts.count == 1)
     }
 
     @Test("round-trips full snapshot including allGyms, free workout, and session supersetGroup")

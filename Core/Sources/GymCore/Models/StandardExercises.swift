@@ -224,7 +224,7 @@ public struct StandardExerciseCatalog: Decodable, Sendable {
     ///
     /// Standard exercises are present on every device before a backup is restored. Untouched ones give
     /// way to the version in the backup, unless only its language differs, and to an own exercise with the
-    /// same name. Everything the user changed, uses in a plan or session, or lists in
+    /// same name. Everything the user changed, uses in a plan, planned workout or session, or lists in
     /// `keepingVariantIds` stays.
     public func importBase(
         existing: GymDataSnapshot,
@@ -271,6 +271,8 @@ public struct StandardExerciseCatalog: Decodable, Sendable {
         let plans = existing.plans + incoming.plans
         let plannedIds = Set(
             plans.flatMap(\.versions).flatMap(\.days).flatMap(\.exercises).map(\.exerciseId)
+                + (existing.plannedWorkouts + incoming.plannedWorkouts).flatMap(\.exercises)
+                .map(\.exerciseId)
         )
         let loggedIds = Set(
             (existing.sessions + incoming.sessions).flatMap(\.exercises).map(\.variantId)

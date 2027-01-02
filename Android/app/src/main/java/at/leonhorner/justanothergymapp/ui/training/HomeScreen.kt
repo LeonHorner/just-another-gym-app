@@ -36,12 +36,14 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +71,7 @@ import at.leonhorner.justanothergymapp.core.model.PlanVersion
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.WeightUnit
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.core.model.upcoming
 import at.leonhorner.justanothergymapp.data.GymStore
 import at.leonhorner.justanothergymapp.training.TrainingCalendarModel
 import at.leonhorner.justanothergymapp.ui.bodyweight.BodyWeightEditorSheet
@@ -85,8 +88,13 @@ import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
 import at.leonhorner.justanothergymapp.ui.components.GymSectionTitle
 import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import at.leonhorner.justanothergymapp.ui.components.PlanDayStateLabel
+import at.leonhorner.justanothergymapp.ui.planned.LocalStartPlannedWorkout
+import at.leonhorner.justanothergymapp.ui.planned.PlannedWorkoutPages
+import at.leonhorner.justanothergymapp.ui.planned.PlannedWorkoutPagesState
+import at.leonhorner.justanothergymapp.ui.planned.PlannedWorkoutRow
 import at.leonhorner.justanothergymapp.ui.theme.GymThemeTokens
 import java.time.Instant
+import java.time.ZoneId
 import java.util.UUID
 
 @Composable
@@ -99,6 +107,7 @@ fun HomeScreen(
     onOpenBackupImport: () -> Unit,
     onStartPlanDay: (PlanVersion, TrainingDay, UUID?) -> Unit,
     onStartFreeWorkout: (UUID?) -> Unit,
+    onOpenPlannedWorkouts: () -> Unit = {},
 ) {
     val state by store.state.collectAsState()
     var showNewGymDialog by remember { mutableStateOf(false) }
@@ -108,6 +117,7 @@ fun HomeScreen(
     val tracksBodyWeight = LocalTracksBodyWeight.current
     var isLoggingWeight by remember { mutableStateOf(false) }
     var openedSession by remember { mutableStateOf<WorkoutSession?>(null) }
+    val plannedPages = remember { PlannedWorkoutPagesState() }
     var dayToRestart by remember { mutableStateOf<TrainingDay?>(null) }
 
     val selectedGym =
@@ -296,6 +306,40 @@ fun HomeScreen(
                 }
             }
 
+            // Only shown while something is planned.
+            val today = store.now().atZone(ZoneId.systemDefault()).toLocalDate()
+            val planned = state.snapshot.plannedWorkouts.upcoming(today)
+            if (planned.isNotEmpty()) {
+                item {
+                    GymSectionTitle(stringResource(R.string.planned_title)) {
+                        if (planned.size > PLANNED_WORKOUT_COUNT) {
+                            TextButton(onClick = onOpenPlannedWorkouts) {
+                                Text(stringResource(R.string.home_see_all))
+                            }
+                        }
+                        IconButton(onClick = { plannedPages.plan(store.now()) }) {
+                            Icon(
+                                Icons.Filled.Add,
+                                contentDescription = stringResource(R.string.planned_new),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+                item {
+                    GymSectionCard(contentPadding = PaddingValues(0.dp)) {
+                        planned.take(PLANNED_WORKOUT_COUNT).forEachIndexed { index, workout ->
+                            if (index > 0) GymSectionDivider(inset = 16.dp, verticalPadding = 0.dp)
+                            PlannedWorkoutRow(
+                                workout,
+                                today,
+                                onOpen = { plannedPages.openedId = workout.id },
+                            )
+                        }
+                    }
+                }
+            }
+
             val otherDays = latestVersion?.days.orEmpty().filter { it.id != nextDay?.id }
             if (activeWorkoutTitle == null && latestVersion != null && otherDays.isNotEmpty()) {
                 item { GymSectionTitle(stringResource(R.string.home_other_days)) }
@@ -408,14 +452,27 @@ fun HomeScreen(
     }
 
     if (showCalendarSheet) {
-        TrainingCalendarSheet(
-            store = store,
-            // The workout opens above the calendar, which keeps its day and position for the way
-            // back.
-            onSelectSession = { openedSession = it },
-            onDismiss = { showCalendarSheet = false },
-        )
+        val start = LocalStartPlannedWorkout.current
+        CompositionLocalProvider(
+            LocalStartPlannedWorkout provides
+                {
+                    showCalendarSheet = false
+                    start(it)
+                }
+        ) {
+            TrainingCalendarSheet(
+                store = store,
+                onSelectPlannedWorkout = { plannedPages.openedId = it.id },
+                onPlanWorkout = { plannedPages.plan(store.now(), it) },
+                // The workout opens above the calendar, which keeps its day and position for the
+                // way back.
+                onSelectSession = { openedSession = it },
+                onDismiss = { showCalendarSheet = false },
+            )
+        }
     }
+
+    PlannedWorkoutPages(store, plannedPages)
 
     if (isLoggingWeight) {
         BodyWeightEditorSheet(store, entry = null, onDismiss = { isLoggingWeight = false })
@@ -435,6 +492,9 @@ fun HomeScreen(
 }
 
 private const val RECENT_SESSION_COUNT = 5
+
+/** Planned workouts that are shown at once; all of them are in the plans tab. */
+private const val PLANNED_WORKOUT_COUNT = 3
 
 /** Days of the current week, filled when trained. Opens the calendar. [footer] follows the days. */
 @Composable

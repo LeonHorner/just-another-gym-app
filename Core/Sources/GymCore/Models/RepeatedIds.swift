@@ -19,6 +19,7 @@ extension GymDataSnapshot {
         result.plans = plans.keepingFirstOfEachId()
         result.sessions = sessions.keepingFirstOfEachId()
         result.bodyWeights = bodyWeights.keepingFirstOfEachId()
+        result.plannedWorkouts = plannedWorkouts.keepingFirstOfEachId()
         return result
     }
 }

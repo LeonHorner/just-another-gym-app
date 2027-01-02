@@ -12,6 +12,7 @@ import at.leonhorner.justanothergymapp.core.model.GymDataSnapshot
 import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanUpdate
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
+import at.leonhorner.justanothergymapp.core.model.PlannedWorkout
 import at.leonhorner.justanothergymapp.core.model.SkippedTrainingDay
 import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
 import at.leonhorner.justanothergymapp.core.model.Variant
@@ -74,7 +75,10 @@ data class GymStoreState(
             ?.takeIf { it.isNotBlank() }
 
     val isEmptyFirstLaunch: Boolean
-        get() = snapshot.plans.isEmpty() && snapshot.sessions.isEmpty()
+        get() =
+            snapshot.plans.isEmpty() &&
+                snapshot.sessions.isEmpty() &&
+                snapshot.plannedWorkouts.isEmpty()
 }
 
 /** A change of the user that other parts of the app can follow. Imported data is not reported. */
@@ -296,7 +300,15 @@ class GymStore(
                     else variant
                 }
             current.copy(
-                snapshot = current.snapshot.copy(gyms = updatedGyms, variants = updatedVariants),
+                snapshot =
+                    current.snapshot.copy(
+                        gyms = updatedGyms,
+                        variants = updatedVariants,
+                        plannedWorkouts =
+                            current.snapshot.plannedWorkouts.map {
+                                if (it.gymId == id) it.copy(gymId = null) else it
+                            },
+                    ),
                 lastSelectedGymId =
                     if (current.lastSelectedGymId == id) null else current.lastSelectedGymId,
             )
@@ -621,9 +633,14 @@ class GymStore(
 
     /**
      * [layout] is only known right after the workout. Without it, as after editing, the workout is
-     * no longer compared with its plan.
+     * no longer compared with its plan. [plannedWorkoutId] is the planned workout that the session
+     * completes.
      */
-    fun saveSession(session: WorkoutSession, layout: List<WorkoutLayoutEntry> = emptyList()) {
+    fun saveSession(
+        session: WorkoutSession,
+        layout: List<WorkoutLayoutEntry> = emptyList(),
+        plannedWorkoutId: UUID? = null,
+    ) {
         val isNew = _state.value.snapshot.sessions.none { it.id == session.id }
         updateState(GymStoreChange.SessionSaved(session.id, isNew)) { current ->
             val existing = current.snapshot.sessions
@@ -635,7 +652,15 @@ class GymStore(
                 }
             val layouts = current.recentWorkoutLayouts.without(session.id)
             current.copy(
-                snapshot = current.snapshot.copy(sessions = updated),
+                snapshot =
+                    current.snapshot.copy(
+                        sessions = updated,
+                        // The planned workout may have been deleted during the session.
+                        plannedWorkouts =
+                            current.snapshot.plannedWorkouts.map {
+                                if (it.id == plannedWorkoutId) it.completedWith(session) else it
+                            },
+                    ),
                 recentWorkoutLayouts =
                     if (session.isFreeWorkout || layout.isEmpty()) {
                         layouts
@@ -684,6 +709,28 @@ class GymStore(
             current.copy(
                 snapshot = current.snapshot.copy(sessions = emptyList()),
                 recentWorkoutLayouts = emptyList(),
+            )
+        }
+    }
+
+    // MARK: - Planned workouts
+
+    /** Adds the workout or replaces the one with the same id. */
+    fun savePlannedWorkout(workout: PlannedWorkout) {
+        updateState { current ->
+            val others = current.snapshot.plannedWorkouts.filterNot { it.id == workout.id }
+            current.copy(snapshot = current.snapshot.copy(plannedWorkouts = others + workout))
+        }
+    }
+
+    /** Sessions that were logged with the workout stay. */
+    fun deletePlannedWorkout(id: UUID) {
+        updateState { current ->
+            current.copy(
+                snapshot =
+                    current.snapshot.copy(
+                        plannedWorkouts = current.snapshot.plannedWorkouts.filterNot { it.id == id }
+                    )
             )
         }
     }
@@ -849,6 +896,7 @@ class GymStore(
             val planIds = existing.plans.map { it.id }.toSet()
             val sessionIds = existing.sessions.map { it.id }.toSet()
             val bodyWeightIds = existing.bodyWeights.map { it.id }.toSet()
+            val plannedWorkoutIds = existing.plannedWorkouts.map { it.id }.toSet()
 
             val mergedPlans = existing.plans + incoming.plans.filter { it.id !in planIds }
             val merged =
@@ -866,6 +914,9 @@ class GymStore(
                         (existing.bodyWeights +
                                 incoming.bodyWeights.filter { it.id !in bodyWeightIds })
                             .sortedBy { it.measuredAt },
+                    plannedWorkouts =
+                        existing.plannedWorkouts +
+                            incoming.plannedWorkouts.filter { it.id !in plannedWorkoutIds },
                 )
             current.copy(
                 snapshot = merged,

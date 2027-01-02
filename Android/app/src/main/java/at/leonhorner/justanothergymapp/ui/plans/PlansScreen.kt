@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import at.leonhorner.justanothergymapp.R
 import at.leonhorner.justanothergymapp.core.model.Exercise
@@ -53,6 +54,7 @@ import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanCycle
 import at.leonhorner.justanothergymapp.core.model.PlanCycleStatus
 import at.leonhorner.justanothergymapp.core.model.PlanDayState
+import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.TrainingDay
 import at.leonhorner.justanothergymapp.core.model.supersetLabels
 import at.leonhorner.justanothergymapp.core.statistics.plannedMuscles
@@ -68,16 +70,28 @@ import at.leonhorner.justanothergymapp.ui.components.GymIconBadge
 import at.leonhorner.justanothergymapp.ui.components.GymListRow
 import at.leonhorner.justanothergymapp.ui.components.GymSectionCard
 import at.leonhorner.justanothergymapp.ui.components.GymSectionDivider
+import at.leonhorner.justanothergymapp.ui.components.GymSegmentedSelector
 import at.leonhorner.justanothergymapp.ui.components.GymTagPill
 import at.leonhorner.justanothergymapp.ui.components.PlanDayStateLabel
 import at.leonhorner.justanothergymapp.ui.exercises.ExerciseDetailSheet
+import at.leonhorner.justanothergymapp.ui.planned.PlannedWorkoutPages
+import at.leonhorner.justanothergymapp.ui.planned.PlannedWorkoutPagesState
+import at.leonhorner.justanothergymapp.ui.planned.PlannedWorkoutsList
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.UUID
 
+/** The two parts of the plans tab. */
+enum class PlansSection {
+    TRAINING_PLAN,
+    SINGLE_WORKOUTS,
+}
+
 /** Which page, sheet or dialog of the plans tab is open. Shared by the top bar and the content. */
 class PlansScreenState {
+    var section by mutableStateOf(PlansSection.TRAINING_PLAN)
+    val plannedWorkouts = PlannedWorkoutPagesState()
     var isListOpen by mutableStateOf(false)
     var openedPlanId by mutableStateOf<UUID?>(null)
     var isCreating by mutableStateOf(false)
@@ -92,6 +106,12 @@ class PlansScreenState {
 @Composable
 fun PlansTopBarActions(store: GymStore, screenState: PlansScreenState) {
     val state by store.state.collectAsState()
+    if (screenState.section == PlansSection.SINGLE_WORKOUTS) {
+        IconButton(onClick = { screenState.plannedWorkouts.plan(store.now()) }) {
+            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.planned_new))
+        }
+        return
+    }
     if (state.activePlan == null) return
     TextButton(onClick = { screenState.isListOpen = true }) {
         Text(stringResource(R.string.plans_all), fontWeight = FontWeight.SemiBold)
@@ -230,8 +250,9 @@ private fun SwitchPlanMenu(plans: List<Plan>, activePlan: Plan, onActivate: (UUI
 }
 
 /**
- * The active plan, structured like the iOS plans tab. All other plans are in their own list.
- * [runningDayId] is the training day of the running workout.
+ * The active plan, structured like the iOS plans tab, or the workouts that are planned on their
+ * own. All other plans are in their own list. [runningDayId] is the training day of the running
+ * workout.
  */
 @Composable
 fun PlansScreen(store: GymStore, screenState: PlansScreenState, runningDayId: UUID? = null) {
@@ -239,25 +260,43 @@ fun PlansScreen(store: GymStore, screenState: PlansScreenState, runningDayId: UU
     var openedExerciseId by remember { mutableStateOf<UUID?>(null) }
     val activePlan = state.activePlan
 
-    if (activePlan == null) {
-        GymEmptyStateCard(
-            icon = Icons.AutoMirrored.Filled.ListAlt,
-            title = stringResource(R.string.plans_empty_title),
-            subtitle = stringResource(R.string.plans_empty_subtitle),
-            actionLabel = stringResource(R.string.plans_new),
-            onAction = { screenState.isCreating = true },
-            modifier = Modifier.fillMaxSize(),
+    Column(modifier = Modifier.fillMaxSize()) {
+        val sectionNames =
+            mapOf(
+                PlansSection.TRAINING_PLAN to stringResource(R.string.plans_section_plan),
+                PlansSection.SINGLE_WORKOUTS to stringResource(R.string.plans_section_single),
+            )
+        GymSegmentedSelector(
+            options = PlansSection.entries,
+            selected = screenState.section,
+            labelFor = { sectionNames.getValue(it) },
+            onSelect = { screenState.section = it },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
-    } else {
-        PlanContent(
-            store,
-            activePlan,
-            screenState,
-            runningDayId = runningDayId,
-            onOpenExercise = { openedExerciseId = it },
-            isInPlansTab = true,
-        )
+        if (screenState.section == PlansSection.SINGLE_WORKOUTS) {
+            PlannedWorkoutsList(store, screenState.plannedWorkouts)
+        } else if (activePlan == null) {
+            GymEmptyStateCard(
+                icon = Icons.AutoMirrored.Filled.ListAlt,
+                title = stringResource(R.string.plans_empty_title),
+                subtitle = stringResource(R.string.plans_empty_subtitle),
+                actionLabel = stringResource(R.string.plans_new),
+                onAction = { screenState.isCreating = true },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            PlanContent(
+                store,
+                activePlan,
+                screenState,
+                runningDayId = runningDayId,
+                onOpenExercise = { openedExerciseId = it },
+                isInPlansTab = true,
+            )
+        }
     }
+
+    PlannedWorkoutPages(store, screenState.plannedWorkouts)
 
     if (screenState.isListOpen) {
         AllPlansPage(state, screenState)
@@ -583,7 +622,6 @@ private fun PlanDayExercises(
     onOpenExercise: (UUID) -> Unit,
     onOpenMuscles: () -> Unit,
 ) {
-    val exerciseNames = remember(exercises) { exercises.associate { it.id to it.name } }
     val muscles = remember(day, exercises) { day.plannedMuscles(exercises) }
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
         if (day.exercises.isEmpty()) {
@@ -603,20 +641,41 @@ private fun PlanDayExercises(
                 modifier = Modifier.padding(start = 12.dp),
             )
         }
-        val labels = day.exercises.supersetLabels()
-        day.exercises.forEachIndexed { index, exercise ->
-            val name = exerciseNames[exercise.exerciseId]
-            GymSectionDivider(inset = 28.dp, verticalPadding = 0.dp)
-            GymListRow(
-                title = "${labels[index]}. ${name ?: "—"}",
-                subtitle = planExerciseSummary(exercise, exercises),
-                onClick = if (name != null) ({ onOpenExercise(exercise.exerciseId) }) else null,
-                trailing = {
-                    if (labels[index].last().isLetter()) SupersetIcon()
-                    if (name != null) GymChevron()
-                },
-                modifier = Modifier.padding(start = 12.dp),
-            )
+        PlannedExerciseRows(day.exercises, exercises, onOpenExercise, indent = 12.dp)
+    }
+}
+
+/** Exercises with their targets; each one opens its page. */
+@Composable
+internal fun PlannedExerciseRows(
+    planned: List<PlanExercise>,
+    exercises: List<Exercise>,
+    onOpenExercise: (UUID) -> Unit,
+    indent: Dp = 0.dp,
+    showsNotes: Boolean = false,
+) {
+    val exerciseNames = remember(exercises) { exercises.associate { it.id to it.name } }
+    val labels = planned.supersetLabels()
+    planned.forEachIndexed { index, exercise ->
+        val name = exerciseNames[exercise.exerciseId]
+        // The first row of a card needs no line above it.
+        if (index > 0 || indent > 0.dp) {
+            GymSectionDivider(inset = 16.dp + indent, verticalPadding = 0.dp)
         }
+        GymListRow(
+            title = "${labels[index]}. ${name ?: "—"}",
+            subtitle =
+                listOfNotNull(
+                        planExerciseSummary(exercise, exercises),
+                        exercise.note?.takeIf { showsNotes },
+                    )
+                    .joinToString("\n"),
+            onClick = if (name != null) ({ onOpenExercise(exercise.exerciseId) }) else null,
+            trailing = {
+                if (labels[index].last().isLetter()) SupersetIcon()
+                if (name != null) GymChevron()
+            },
+            modifier = Modifier.padding(start = indent),
+        )
     }
 }

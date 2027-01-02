@@ -133,7 +133,8 @@ enum GymCoreMapper {
         let sessionModels = try context.fetch(
             FetchDescriptor<SchemaV1.SDSession>(sortBy: [SortDescriptor(\.startedAt)])
         )
-        let sessions = sessionModels.map { mapSession($0) }
+        let sessionNames = try sessionNames(from: context)
+        let sessions = sessionModels.map { mapSession($0, name: sessionNames[$0.id]) }
 
         let bodyWeights = try context.fetch(
             FetchDescriptor<SchemaV7.SDBodyWeightEntry>(sortBy: [SortDescriptor(\.measuredAt)])
@@ -154,7 +155,8 @@ enum GymCoreMapper {
             variants: variants,
             plans: plans,
             sessions: sessions,
-            bodyWeights: bodyWeights
+            bodyWeights: bodyWeights,
+            plannedWorkouts: try loadPlannedWorkouts(from: context)
         )
     }
 
@@ -276,7 +278,9 @@ enum GymCoreMapper {
         )
     }
 
-    private static func mapSession(_ model: SchemaV1.SDSession) -> WorkoutSession {
+    private static func mapSession(_ model: SchemaV1.SDSession, name: String?)
+        -> WorkoutSession
+    {
         let sortedExercises = model.exercises.sorted { $0.orderIndex < $1.orderIndex }
         let exercises = sortedExercises.map { ex -> SessionExercise in
             let sortedSets = ex.sets.sorted { $0.orderIndex < $1.orderIndex }
@@ -302,6 +306,7 @@ enum GymCoreMapper {
             planVersionId: model.planVersionId,
             trainingDayId: model.trainingDayId,
             gymId: model.gymId,
+            name: name,
             startedAt: model.startedAt,
             durationSeconds: model.durationSeconds,
             exercises: exercises
@@ -837,6 +842,9 @@ enum GymCoreMapper {
         )
         for session in snapshot.sessions where !existingSessionIds.contains(session.id) {
             context.insert(makeSessionModel(session))
+            if session.name != nil {
+                try saveName(of: session, in: context)
+            }
         }
 
         let existingBodyWeightIds = Set(
@@ -844,6 +852,14 @@ enum GymCoreMapper {
         )
         for entry in snapshot.bodyWeights where !existingBodyWeightIds.contains(entry.id) {
             context.insert(makeBodyWeightModel(entry))
+        }
+
+        let existingPlannedWorkoutIds = Set(
+            try context.fetch(FetchDescriptor<SchemaV13.SDPlannedWorkout>()).map(\.id)
+        )
+        for workout in snapshot.plannedWorkouts
+        where !existingPlannedWorkoutIds.contains(workout.id) {
+            try savePlannedWorkout(workout, in: context)
         }
 
         let settings = try fetchOrCreateSettings(in: context)

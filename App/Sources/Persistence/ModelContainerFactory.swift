@@ -6,14 +6,14 @@ enum ModelContainerFactory {
     /// The database file of the app, which is used when no other place is given.
     static var defaultStoreURL: URL {
         ModelConfiguration(
-            schema: Schema(versionedSchema: SchemaV12.self),
+            schema: Schema(versionedSchema: SchemaV13.self),
             isStoredInMemoryOnly: false
         ).url
     }
 
     static func makeContainer(inMemory: Bool = false, storeURL: URL? = nil) throws -> ModelContainer
     {
-        let schema = Schema(versionedSchema: SchemaV12.self)
+        let schema = Schema(versionedSchema: SchemaV13.self)
         let configuration: ModelConfiguration
         if inMemory {
             configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)

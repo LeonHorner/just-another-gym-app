@@ -1,7 +1,9 @@
 package at.leonhorner.justanothergymapp.training
 
 import at.leonhorner.justanothergymapp.core.model.BodyWeightEntry
+import at.leonhorner.justanothergymapp.core.model.PlannedWorkout
 import at.leonhorner.justanothergymapp.core.model.WorkoutSession
+import at.leonhorner.justanothergymapp.core.model.dated
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -16,6 +18,7 @@ data class CalendarDayCell(
     val sessionCount: Int,
     val isFuture: Boolean = false,
     val hasBodyWeight: Boolean = false,
+    val plannedCount: Int = 0,
 ) {
     val hasSession: Boolean
         get() = sessionCount > 0
@@ -75,6 +78,10 @@ object TrainingCalendarModel {
             .filter { it.measuredAt.atZone(zoneId).toLocalDate() == date }
             .sortedBy { it.measuredAt }
 
+    /** Open planned workouts by their day. */
+    fun plannedWorkoutsByDay(workouts: List<PlannedWorkout>): Map<LocalDate, List<PlannedWorkout>> =
+        workouts.dated.groupBy { requireNotNull(it.day) { "Dated workouts have a day" } }
+
     fun currentWeekDays(
         now: Instant,
         sessions: List<WorkoutSession>,
@@ -96,20 +103,22 @@ object TrainingCalendarModel {
     }
 
     /**
-     * Consecutive months the calendar scrolls through, oldest first. Covers every workout and body
-     * weight, the current month, the next one and at least the eleven months before.
+     * Consecutive months the calendar scrolls through, oldest first. Covers every workout, body
+     * weight and planned day, the current month, the next one and at least the eleven months
+     * before.
      */
     fun months(
         now: Instant,
         sessions: List<WorkoutSession>,
         zoneId: ZoneId = ZoneId.systemDefault(),
         bodyWeights: List<BodyWeightEntry> = emptyList(),
+        plannedDays: Collection<LocalDate> = emptyList(),
     ): List<YearMonth> {
         val current = YearMonth.from(now.atZone(zoneId))
         val used =
             (sessions.map { it.startedAt } + bodyWeights.map { it.measuredAt }).map {
                 YearMonth.from(it.atZone(zoneId))
-            }
+            } + plannedDays.map { YearMonth.from(it) }
         val first = (used + current.minusMonths(MINIMUM_PAST_MONTHS)).min()
         val last = (used + current.plusMonths(FUTURE_MONTHS)).max()
         return generateSequence(first) { it.plusMonths(1) }.takeWhile { it <= last }.toList()
@@ -123,6 +132,7 @@ object TrainingCalendarModel {
         zoneId: ZoneId = ZoneId.systemDefault(),
         firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
         bodyWeights: List<BodyWeightEntry> = emptyList(),
+        plannedWorkouts: Map<LocalDate, List<PlannedWorkout>> = emptyMap(),
     ): List<CalendarRow> {
         val currentMonth = YearMonth.from(now.atZone(zoneId))
         val weighedDays = bodyWeights.map { it.measuredAt.atZone(zoneId).toLocalDate() }.toSet()
@@ -130,7 +140,15 @@ object TrainingCalendarModel {
         return months.flatMap { month ->
             val monthSessions = sessionsByMonth[month].orEmpty()
             val weeks =
-                monthGrid(month, now, monthSessions, zoneId, firstDayOfWeek, weighedDays)
+                monthGrid(
+                        month,
+                        now,
+                        monthSessions,
+                        zoneId,
+                        firstDayOfWeek,
+                        weighedDays,
+                        plannedWorkouts,
+                    )
                     .chunked(7)
                     .mapIndexed { index, days -> CalendarRow.Week(month, index, days) }
             listOf(CalendarRow.Title(month, monthSessions.size, isFuture = month > currentMonth)) +
@@ -146,6 +164,7 @@ object TrainingCalendarModel {
         zoneId: ZoneId = ZoneId.systemDefault(),
         firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
         weighedDays: Set<LocalDate> = emptySet(),
+        plannedWorkouts: Map<LocalDate, List<PlannedWorkout>> = emptyMap(),
     ): List<CalendarDayCell?> {
         val today = now.atZone(zoneId).toLocalDate()
         val counts = sessionCounts(sessions, zoneId)
@@ -159,6 +178,7 @@ object TrainingCalendarModel {
                     sessionCount = counts[date] ?: 0,
                     isFuture = date > today,
                     hasBodyWeight = date in weighedDays,
+                    plannedCount = plannedWorkouts[date].orEmpty().size,
                 )
             }
         val trailingSlots = (7 - (leadingSlots + days.size) % 7) % 7

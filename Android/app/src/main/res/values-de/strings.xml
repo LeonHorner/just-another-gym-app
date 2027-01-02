@@ -782,4 +782,27 @@
     <string name="workout_rest_value">Pause %1$s</string>
     <string name="workout_rest_hint">Gilt ab der nächsten Pause und nur für dieses Training. Plan und Übung bleiben, wie sie sind.</string>
     <string name="plans_change_rest_default">Standard</string>
+    <string name="plans_section_plan">Trainingsplan</string>
+    <string name="plans_section_single">Einzelne</string>
+    <string name="planned_title">Geplant</string>
+    <string name="planned_workouts">Geplante Trainings</string>
+    <string name="planned_new">Training planen</string>
+    <string name="planned_edit">Training bearbeiten</string>
+    <string name="planned_delete">Training löschen</string>
+    <string name="planned_duplicate">Duplizieren</string>
+    <string name="planned_again">Nochmal planen</string>
+    <string name="planned_start_now">Jetzt starten</string>
+    <string name="planned_cycle_hint">Der Trainingszyklus bleibt dabei unverändert.</string>
+    <string name="planned_empty_title">Noch nichts geplant</string>
+    <string name="planned_empty_subtitle">Plane ein einzelnes Training, mit oder ohne Datum. Dein Trainingsplan ändert sich dadurch nicht.</string>
+    <string name="planned_dated">Mit Datum</string>
+    <string name="planned_undated">Ohne Datum</string>
+    <string name="planned_completed">Erledigt</string>
+    <string name="planned_completed_on">Erledigt am %1$s</string>
+    <string name="planned_no_exercises">Noch keine Übungen.</string>
+    <string name="planned_name">Name</string>
+    <string name="planned_day">Tag</string>
+    <string name="planned_gym">Gym</string>
+    <string name="planned_gym_at_start">Beim Start wählen</string>
+    <string name="calendar_planned_count">%1$d geplant</string>
 </resources>

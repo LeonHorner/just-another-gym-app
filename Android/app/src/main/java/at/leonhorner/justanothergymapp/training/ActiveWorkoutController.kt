@@ -1,5 +1,6 @@
 package at.leonhorner.justanothergymapp.training
 
+import at.leonhorner.justanothergymapp.core.model.PlannedWorkout
 import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.RestDuration
 import at.leonhorner.justanothergymapp.core.model.SessionExercise
@@ -41,6 +42,8 @@ data class ActiveWorkoutState(
     val title: String,
     val planVersionId: UUID? = null,
     val trainingDayId: UUID? = null,
+    /** The planned single workout that is done once the session is saved. Its name is the title. */
+    val plannedWorkoutId: UUID? = null,
     val gymId: UUID? = null,
     val startedAt: Instant,
     val exercises: List<ActiveExerciseItem> = emptyList(),
@@ -123,6 +126,9 @@ class ActiveWorkoutController(
     val now: () -> Instant = { Instant.now() },
 ) {
     private val _state = MutableStateFlow(initialState)
+
+    /** The planned single workout, which stays the same during the whole workout. */
+    val plannedWorkoutId: UUID? = initialState.plannedWorkoutId
     val state: StateFlow<ActiveWorkoutState> = _state.asStateFlow()
 
     var onSetRestEvent: ((CompletedSetRestEvent) -> Unit)? = null
@@ -143,7 +149,9 @@ class ActiveWorkoutController(
      */
     fun applyLanguageChange(freeWorkoutTitle: String) {
         val current = _state.value
-        if (current.isFreeWorkout) _state.value = current.copy(title = freeWorkoutTitle)
+        if (current.isFreeWorkout && plannedWorkoutId == null) {
+            _state.value = current.copy(title = freeWorkoutTitle)
+        }
     }
 
     fun nextUnloggedSetIndex(exerciseIndex: Int): Int? =
@@ -943,6 +951,7 @@ class ActiveWorkoutController(
             planVersionId = current.planVersionId,
             trainingDayId = current.trainingDayId,
             gymId = current.gymId,
+            name = current.title.takeIf { plannedWorkoutId != null },
             startedAt = current.startedAt,
             durationSeconds = elapsed,
             exercises = recordedExercises,
@@ -975,7 +984,7 @@ class ActiveWorkoutController(
      */
     fun saveSession(store: GymStore): WorkoutSession =
         buildSession().also { session ->
-            store.saveSession(session, workoutLayout())
+            store.saveSession(session, workoutLayout(), plannedWorkoutId)
             session.gymId?.let { gymId ->
                 session.exercises.forEach { store.adoptVariant(it.variantId, gymId) }
             }
@@ -994,6 +1003,7 @@ class ActiveWorkoutController(
             exercises = current.exercises,
             restTimerState = restTimerState,
             continuedExerciseId = current.continuedExerciseId,
+            plannedWorkoutId = plannedWorkoutId,
         )
     }
 
@@ -1175,12 +1185,37 @@ class ActiveWorkoutController(
             planVersionId: UUID,
             gymId: UUID?,
             store: GymStore,
+        ): ActiveWorkoutController =
+            startPlanned(day, planVersionId, day.id, plannedWorkoutId = null, gymId, store)
+
+        /** Like a free workout, a planned single workout belongs to no plan day. */
+        fun startPlannedWorkout(
+            workout: PlannedWorkout,
+            gymId: UUID?,
+            store: GymStore,
+        ): ActiveWorkoutController =
+            startPlanned(
+                day = TrainingDay(name = workout.name, exercises = workout.exercises),
+                planVersionId = null,
+                trainingDayId = null,
+                plannedWorkoutId = workout.id,
+                gymId = gymId,
+                store = store,
+            )
+
+        private fun startPlanned(
+            day: TrainingDay,
+            planVersionId: UUID?,
+            trainingDayId: UUID?,
+            plannedWorkoutId: UUID?,
+            gymId: UUID?,
+            store: GymStore,
         ): ActiveWorkoutController {
             val items =
                 day.workoutExercises.mapIndexed { index, ex ->
                     buildExerciseItem(
                             exerciseId = ex.exerciseId,
-                            variant = preferredVariant(ex.exerciseId, gymId, day.id, store),
+                            variant = preferredVariant(ex.exerciseId, gymId, trainingDayId, store),
                             setsCount = ex.sets,
                             repRange = ex.repRange,
                             restSeconds = store.state.value.snapshot.exercises.restSecondsOf(ex),
@@ -1188,7 +1223,7 @@ class ActiveWorkoutController(
                             note = ex.note ?: "",
                             isPlanned = true,
                             gymId = gymId,
-                            trainingDayId = day.id,
+                            trainingDayId = trainingDayId,
                             store = store,
                         )
                         .copy(planIndex = index, restOverride = ex.restSeconds)
@@ -1204,7 +1239,8 @@ class ActiveWorkoutController(
                     ActiveWorkoutState(
                         title = day.name,
                         planVersionId = planVersionId,
-                        trainingDayId = day.id,
+                        trainingDayId = trainingDayId,
+                        plannedWorkoutId = plannedWorkoutId,
                         gymId = gymId,
                         startedAt = store.now(),
                         exercises = items,
@@ -1249,6 +1285,7 @@ class ActiveWorkoutController(
                         exercises = draft.exercises,
                         selectedExerciseIndex = clampedIndex,
                         continuedExerciseId = draft.continuedExerciseId,
+                        plannedWorkoutId = draft.plannedWorkoutId,
                     ),
                 now = now,
             )

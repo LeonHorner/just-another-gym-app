@@ -8,6 +8,7 @@ import at.leonhorner.justanothergymapp.core.model.LocalizedCopy
 import at.leonhorner.justanothergymapp.core.model.Plan
 import at.leonhorner.justanothergymapp.core.model.PlanExercise
 import at.leonhorner.justanothergymapp.core.model.PlanVersion
+import at.leonhorner.justanothergymapp.core.model.PlannedWorkout
 import at.leonhorner.justanothergymapp.core.model.RepRange
 import at.leonhorner.justanothergymapp.core.model.SessionExercise
 import at.leonhorner.justanothergymapp.core.model.StandardExerciseCatalog
@@ -288,6 +289,27 @@ class StandardExercisesTests {
                         )
                 )
 
+        val plannedOnItsOwn =
+            seeded(bench)
+                .copy(
+                    plannedWorkouts =
+                        listOf(
+                            PlannedWorkout(
+                                name = "Hotel",
+                                exercises =
+                                    listOf(
+                                        PlanExercise(
+                                            exerciseId = bench.id,
+                                            sets = 3,
+                                            repRange = RepRange.HYPERTROPHY,
+                                        )
+                                    ),
+                                createdAt = Instant.EPOCH,
+                            )
+                        )
+                )
+
+        assertEquals(plannedOnItsOwn, catalog.importBase(plannedOnItsOwn, incoming))
         assertEquals(planned, catalog.importBase(planned, incoming))
         assertEquals(logged, catalog.importBase(logged, incoming))
     }
