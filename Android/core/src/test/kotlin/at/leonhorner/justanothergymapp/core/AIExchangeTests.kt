@@ -177,7 +177,8 @@ class AIExchangeTests {
         val current =
             PlanVersion(
                 createdAt = now,
-                days = listOf("Push", "Pull", "Full Body", "Full Body").map { TrainingDay(name = it) },
+                days =
+                    listOf("Push", "Pull", "Full Body", "Full Body").map { TrainingDay(name = it) },
             )
         val expectedOrigins =
             mapOf(

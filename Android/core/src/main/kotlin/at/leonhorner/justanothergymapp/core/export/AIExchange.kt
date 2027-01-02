@@ -618,9 +618,9 @@ object AIPlanProposalValidator {
 
     /**
      * Converts an accepted [AIPlanProposal] into a brand new [PlanVersion] (plus any newly
-     * introduced exercises). A day that matches one of [current] keeps its id, so that the cycle and
-     * the history of the day go on. A proposal cannot state planned warm-up sets, so exercises keep
-     * those of [current].
+     * introduced exercises). A day that matches one of [current] keeps its id, so that the cycle
+     * and the history of the day go on. A proposal cannot state planned warm-up sets, so exercises
+     * keep those of [current].
      */
     fun apply(
         proposal: AIPlanProposal,
