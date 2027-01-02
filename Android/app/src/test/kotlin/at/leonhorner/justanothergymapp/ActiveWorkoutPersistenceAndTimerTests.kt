@@ -105,6 +105,23 @@ class ActiveWorkoutPersistenceAndTimerTests {
     }
 
     @Test
+    fun aDraftThatCannotBeWrittenLeavesTheFormerOne(@TempDir tempDir: File) {
+        val draftStore = ActiveWorkoutDraftStore(File(tempDir, "draft.json"))
+        val former =
+            ActiveWorkoutDraft(
+                sessionId = UUID.randomUUID(),
+                title = "Push Day",
+                startedAt = Instant.parse("2026-12-22T09:00:00Z"),
+            )
+        draftStore.save(former)
+        File(tempDir, "draft.json.tmp/blocker").mkdirs()
+
+        draftStore.save(former.copy(title = "Pull Day"))
+
+        assertEquals(former, draftStore.load())
+    }
+
+    @Test
     fun restTimerRestoresRunningExpiredAdjustAndDismiss() {
         var clock = Instant.parse("2026-12-22T10:00:00Z")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
