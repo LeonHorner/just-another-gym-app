@@ -363,9 +363,9 @@ class GymStore(
     }
 
     /**
-     * Stores an edited variant and returns it, or `null` when that failed. Afterwards the files that
-     * the stored data does not refer to are deleted: those removed in the edit, or those added in it
-     * when storing failed.
+     * Stores an edited variant and returns it, or `null` when that failed. Afterwards the files
+     * that the stored data does not refer to are deleted: those removed in the edit, or those added
+     * in it when storing failed.
      */
     fun saveVariant(variant: Variant, attachments: AttachmentDraft): Variant? {
         val normalized = variant.normalized()
@@ -380,32 +380,31 @@ class GymStore(
         normalized: Variant,
         localMediaFilenames: List<String>?,
         mainImage: MainImage?,
-    ): Boolean =
-        updateState { current ->
-            val existing = current.snapshot.variants
-            val updated =
-                if (existing.any { it.id == normalized.id }) {
-                    existing.map { if (it.id == normalized.id) normalized else it }
-                } else {
-                    existing + normalized
-                }
-            val updatedMedia =
+    ): Boolean = updateState { current ->
+        val existing = current.snapshot.variants
+        val updated =
+            if (existing.any { it.id == normalized.id }) {
+                existing.map { if (it.id == normalized.id) normalized else it }
+            } else {
+                existing + normalized
+            }
+        val updatedMedia =
+            if (localMediaFilenames != null) {
+                current.localMediaByVariant + (normalized.id to localMediaFilenames)
+            } else {
+                current.localMediaByVariant
+            }
+        current.copy(
+            snapshot = current.snapshot.copy(variants = updated),
+            localMediaByVariant = updatedMedia,
+            mainImageByVariant =
                 if (localMediaFilenames != null) {
-                    current.localMediaByVariant + (normalized.id to localMediaFilenames)
+                    current.mainImageByVariant.with(normalized.id, mainImage)
                 } else {
-                    current.localMediaByVariant
-                }
-            current.copy(
-                snapshot = current.snapshot.copy(variants = updated),
-                localMediaByVariant = updatedMedia,
-                mainImageByVariant =
-                    if (localMediaFilenames != null) {
-                        current.mainImageByVariant.with(normalized.id, mainImage)
-                    } else {
-                        current.mainImageByVariant
-                    },
-            )
-        }
+                    current.mainImageByVariant
+                },
+        )
+    }
 
     /** Changes only the machine settings of a variant, for example during a workout. */
     fun saveSettings(variantId: UUID, settings: String) {
