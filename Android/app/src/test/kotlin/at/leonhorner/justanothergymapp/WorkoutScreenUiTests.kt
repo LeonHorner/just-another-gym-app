@@ -43,6 +43,7 @@ import java.io.File
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -65,6 +66,7 @@ class WorkoutScreenUiTests {
     private var clock = Instant.ofEpochSecond(1_800_000_000)
     private lateinit var store: GymStore
     private lateinit var manager: ActiveWorkoutSessionManager
+    private lateinit var draftStore: ActiveWorkoutDraftStore
 
     private val workout
         get() = manager.activeController.value!!.state.value
@@ -99,12 +101,8 @@ class WorkoutScreenUiTests {
                     },
             )
         store.createPlan("Sample", PlanVersion(createdAt = store.now(), days = listOf(day)))
-        manager =
-            ActiveWorkoutSessionManager(
-                compose.activity,
-                store,
-                ActiveWorkoutDraftStore(File(folder.root, "draft.json")),
-            )
+        draftStore = ActiveWorkoutDraftStore(File(folder.root, "draft.json"))
+        manager = ActiveWorkoutSessionManager(compose.activity, store, draftStore)
         compose.setContent {
             JustAnotherGymAppTheme {
                 AppShell(store, AppPreferences(InMemoryPreferenceBackend()), manager)
@@ -296,6 +294,41 @@ class WorkoutScreenUiTests {
         assertEquals(listOf(3, 2, 2), plan.latestVersion!!.days.single().exercises.map { it.sets })
         assertEquals(2, plan.versions.size)
     }
+
+    @Test
+    fun aWorkoutThatCannotBeStoredStaysActiveWithItsDraft() {
+        manager.activeController.value!!.toggleCheckOff(0, 0, store)
+        blockStorage()
+
+        manager.finishWorkout()
+        compose.waitForIdle()
+
+        assertEquals(1, manager.activeController.value?.state?.value?.completedWorkingSetCount)
+        assertEquals(workout.sessionId, draftStore.load()?.sessionId)
+        assertNull(manager.completedWorkout.value)
+        compose.onNodeWithText("Something went wrong").assertExists()
+    }
+
+    @Test
+    fun finishingAgainStoresTheWorkoutOnceTheStorageWorks() {
+        manager.activeController.value!!.toggleCheckOff(0, 0, store)
+        val sessionId = workout.sessionId
+        val blocker = blockStorage()
+        manager.finishWorkout()
+
+        blocker.deleteRecursively()
+        manager.finishWorkout()
+        compose.waitForIdle()
+
+        assertEquals(listOf(sessionId), store.state.value.snapshot.sessions.map { it.id })
+        assertNull(manager.activeController.value)
+        assertNull(draftStore.load())
+        compose.onNodeWithText("Workout complete").assertExists()
+    }
+
+    /** Makes storing fail until the returned directory, which is in the way, is deleted. */
+    private fun blockStorage(): File =
+        File(folder.root, "gym-data-v1.json.tmp").also { File(it, "blocker").mkdirs() }
 
     @Test
     fun cancellingLeavesThePlanUntouched() {

@@ -109,7 +109,7 @@ class PlannedWorkoutTests {
             ActiveWorkoutController.restore(controller.makeDraft(RestTimerState.Idle)) { now }
         restored.applyLanguageChange("Freies Training")
         assertEquals("Hotel", restored.state.value.title)
-        val session = restored.saveSession(store)
+        val session = restored.saveSession(store)!!
 
         assertEquals("Hotel", session.name)
         assertNull(session.trainingDayId)

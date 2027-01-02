@@ -979,16 +979,19 @@ class ActiveWorkoutController(
     }
 
     /**
-     * Stores the workout. Only now the variants it was done with become available in its gym, so
-     * that one that was only tried out or chosen by mistake leaves no trace.
+     * Stores the workout and returns it, or `null` when that failed. Only now the variants it was
+     * done with become available in its gym, so that one that was only tried out or chosen by
+     * mistake leaves no trace.
      */
-    fun saveSession(store: GymStore): WorkoutSession =
-        buildSession().also { session ->
-            store.saveSession(session, workoutLayout(), plannedWorkoutId)
-            session.gymId?.let { gymId ->
-                session.exercises.forEach { store.adoptVariant(it.variantId, gymId) }
-            }
+    fun saveSession(store: GymStore): WorkoutSession? {
+        val session = buildSession()
+        store.saveSession(session, workoutLayout(), plannedWorkoutId)
+        if (session !in store.state.value.snapshot.sessions) return null
+        session.gymId?.let { gymId ->
+            session.exercises.forEach { store.adoptVariant(it.variantId, gymId) }
         }
+        return session
+    }
 
     fun makeDraft(restTimerState: RestTimerState): ActiveWorkoutDraft {
         val current = _state.value

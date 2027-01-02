@@ -412,7 +412,8 @@ cardio tracking UI, Apple Watch, sync between devices, web.
   notes and selected exercise) are continuously persisted locally, and both
   workout duration and rest timers rely on timestamps so reopening the app
   automatically restores the active session until it is explicitly finished,
-  discarded or replaced.
+  discarded or replaced. A workout that cannot be stored when it is finished stays
+  active, and the app shows the error.
 
 ## Weight suggestions
 

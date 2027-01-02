@@ -1,6 +1,7 @@
 package at.leonhorner.justanothergymapp.training
 
 import java.io.File
+import java.io.IOException
 import kotlinx.serialization.json.Json
 
 /**
@@ -12,14 +13,19 @@ class ActiveWorkoutDraftStore(private val file: File) {
         encodeDefaults = true
     }
 
+    /**
+     * When the draft cannot be written, for example because the storage is full, the former one
+     * stays and the workout goes on.
+     */
     fun save(draft: ActiveWorkoutDraft) {
         val dir = file.parentFile
         if (dir != null && !dir.exists()) dir.mkdirs()
         val encoded = json.encodeToString(ActiveWorkoutDraft.serializer(), draft)
         val tmp = File(dir ?: File("."), "${file.name}.tmp")
-        tmp.writeText(encoded, Charsets.UTF_8)
-        if (!tmp.renameTo(file)) {
-            file.writeText(encoded, Charsets.UTF_8)
+        try {
+            tmp.writeText(encoded, Charsets.UTF_8)
+            if (!tmp.renameTo(file)) throw IOException("Could not replace ${file.name}")
+        } catch (_: IOException) {
             tmp.delete()
         }
     }
