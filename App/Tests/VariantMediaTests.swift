@@ -91,4 +91,25 @@ struct VariantMediaTests {
 
         #expect(store.mediaFiles(of: variant.id).map(\.filename) == [filename])
     }
+
+    @Test("deleting all data keeps the files when it cannot be stored")
+    @MainActor
+    func keepsFilesOfFailedDeletion() throws {
+        let fixture = FailingStoreFixture()
+        defer { fixture.remove() }
+        let filename = try LocalMediaStorage.save(data: Data("photo".utf8), fileExtension: "jpg")
+        defer { LocalMediaStorage.delete(filename: filename) }
+        let writable = try fixture.makeWritableStore()
+        let exercise = writable.saveExercise(Exercise(name: "Chest Press"))
+        let variant = writable.saveVariant(
+            Variant(exerciseId: exercise.id, equipment: "Machine"),
+            localMediaFilenames: [filename]
+        )
+        let store = try fixture.makeFailingStore()
+
+        store.deleteAllData()
+
+        #expect(store.lastError != nil)
+        #expect(store.mediaFiles(of: variant.id).map(\.filename) == [filename])
+    }
 }

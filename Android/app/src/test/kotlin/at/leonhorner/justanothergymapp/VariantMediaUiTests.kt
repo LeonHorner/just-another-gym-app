@@ -23,6 +23,7 @@ import at.leonhorner.justanothergymapp.ui.exercises.ExerciseDetailSheet
 import at.leonhorner.justanothergymapp.ui.exercises.VariantEditorSheet
 import at.leonhorner.justanothergymapp.ui.theme.JustAnotherGymAppTheme
 import at.leonhorner.justanothergymapp.ui.training.ActiveExerciseDetailSheet
+import java.io.File
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -144,5 +145,24 @@ class VariantMediaUiTests {
         compose.onNodeWithText("Save").performClick()
         assertEquals(listOf(kept), store.mediaFilesOf(variant.id))
         assertEquals(null, store.mediaStorage.fileFor(removed))
+    }
+
+    @Test
+    fun anEditThatCannotBeStoredKeepsTheRemovedFileAndIsNotHandedOn() {
+        val removed = aFile("mp4")
+        val variant = variant("", removed)
+        var saved: Variant? = null
+        show { VariantEditorSheet(store, exercise.id, variant, onSaved = { saved = it }) {} }
+        compose
+            .onNode(hasScrollToNodeAction())
+            .performScrollToNode(hasContentDescription("Delete: Video 1 of 1"))
+        compose.onNodeWithContentDescription("Delete: Video 1 of 1").performClick()
+        // Storing fails while a directory is in the way.
+        File(folder.root, "gym-data-v1.json.tmp/blocker").mkdirs()
+
+        compose.onNodeWithText("Save").performClick()
+
+        assertEquals(listOf(removed), store.mediaFilesOf(variant.id))
+        assertEquals(null, saved)
     }
 }
