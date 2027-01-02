@@ -1,0 +1,12 @@
+home de light large home 0 none
+home-dunkel de dark large home 0 none
+ohne-plan de light large noplan 0 none
+einzelne de light large plans 0 none
+plan de light large plantab 0 none
+detail de light large detail 0 none
+editor de light large editor 0 none
+editor-offen de light large editoropen 0.4 none
+kalender de light large calendar 0 none
+home-gross de light accessibility-extra-large home 0.5 none
+einzelne-gross en dark accessibility-extra-large plans 0 none
+leer de light large emptyplans 0 none
