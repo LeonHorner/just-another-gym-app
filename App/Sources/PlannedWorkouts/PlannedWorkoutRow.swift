@@ -6,6 +6,7 @@ struct PlannedWorkoutRow: View {
     @Environment(GymStore.self) private var store
     @Environment(\.startPlannedWorkout) private var start
     @Environment(\.runningPlannedWorkoutId) private var runningId
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let workout: PlannedWorkout
     /// Not needed below the date itself.
@@ -16,7 +17,8 @@ struct PlannedWorkoutRow: View {
         HStack(spacing: 12) {
             Button(action: onOpen) {
                 HStack(spacing: 12) {
-                    if showsDay, workout.day != nil {
+                    // The largest text sizes need the width for the name.
+                    if showsDay, workout.day != nil, !dynamicTypeSize.isAccessibilitySize {
                         Image(systemName: "calendar")
                             .foregroundStyle(.tint)
                             .accessibilityHidden(true)
